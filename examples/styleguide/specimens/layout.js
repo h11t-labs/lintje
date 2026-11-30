@@ -183,6 +183,19 @@ export default {
           },
         },
         {
+          label: 'Rijen tot de rand zonder kop',
+          note: 'Zonder kop valt de lijn van de eerste rij op het kader, zoals die van de laatste zonder voetnoot.',
+          html: `<lintje-tile flush>
+            <lintje-list label="Openstaande aanvragen"></lintje-list>
+          </lintje-tile>`,
+          setup(stage) {
+            stage.querySelector('lintje-list').items = [
+              { id: 'a1', title: 'Aanvraag verblijfsvergunning', sub: 'Ingediend op 3 november', meta: 'vandaag' },
+              { id: 'a2', title: 'Wijziging adresgegevens', sub: 'Ingediend op 28 oktober', meta: 'gisteren' },
+            ]
+          },
+        },
+        {
           label: 'Met een eigen scrollvak',
           note:
             'Met `content-scroll` en een eigen hoogte scrolt de inhoud binnen de tegel. Het ' +

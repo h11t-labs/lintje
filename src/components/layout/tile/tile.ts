@@ -57,6 +57,7 @@ export class LintjeTile extends LintjeGridItemElement {
     footnote: { type: String },
     footnoteSlotted: { state: true },
     asideSlotted: { state: true },
+    aboveSlotted: { state: true },
     legendBelow: { type: Boolean, attribute: 'legend-below' },
     expandable: { type: Boolean },
     collapsedMobile: { type: Boolean, attribute: 'collapsed-mobile', reflect: true },
@@ -84,6 +85,8 @@ export class LintjeTile extends LintjeGridItemElement {
   /** The `<p>` stays in the template, hidden when empty: an unrendered slot reports nothing. */
   footnoteSlotted: boolean = false
   asideSlotted: boolean = false
+  /** A notice or legend stands above the content: a flush tile then keeps its top padding. */
+  aboveSlotted: boolean = false
   legendBelow: boolean = false
   expandable: boolean = false
   /**
@@ -104,7 +107,8 @@ export class LintjeTile extends LintjeGridItemElement {
   /** The tile has a height of its own: what does not fit scrolls inside it. */
   contentScroll: boolean = false
   /** The content runs to the tile's edges and indents what it draws by the tile's padding: rows
-   * whose lines reach the frame, as a work list's. */
+   * whose lines reach the frame, as a work list's. With nothing above or below the rows, their
+   * first and last lines are the frame's. */
   flush: boolean = false
   /** On paper the tile may break between two sheets, as a long table does; otherwise it moves to
    * the next sheet whole where it fits. */
@@ -155,19 +159,24 @@ export class LintjeTile extends LintjeGridItemElement {
     })
   }
 
-  private static filled(event: Event): boolean {
-    const nodes = (event.target as HTMLSlotElement).assignedNodes({ flatten: true })
+  private static filled(slot: HTMLSlotElement): boolean {
+    const nodes = slot.assignedNodes({ flatten: true })
     return nodes.some(
       (node) => node.nodeType !== Node.TEXT_NODE || (node.textContent ?? '').trim() !== '',
     )
   }
 
   private onFootnoteChange(event: Event): void {
-    this.footnoteSlotted = LintjeTile.filled(event)
+    this.footnoteSlotted = LintjeTile.filled(event.target as HTMLSlotElement)
   }
 
   private onAsideChange(event: Event): void {
-    this.asideSlotted = LintjeTile.filled(event)
+    this.asideSlotted = LintjeTile.filled(event.target as HTMLSlotElement)
+  }
+
+  private onAboveChange(): void {
+    const slots = this.renderRoot.querySelectorAll<HTMLSlotElement>('slot.lintje-tile__above')
+    this.aboveSlotted = [...slots].some((slot) => LintjeTile.filled(slot))
   }
 
   /** The button that folds a `collapsed-mobile` tile on a phone: its word, and the title it is about. */
@@ -207,8 +216,14 @@ export class LintjeTile extends LintjeGridItemElement {
       (this.expandable && ready) ||
       (this.download && ready)
 
+    // Nothing above the rows: their first line is the frame's, as the last one is without a footnote.
+    const rowsFirst = this.flush && ready && !head && !this.intro && !this.aboveSlotted
     return html`<section
-      class=${classMap({ 'lintje-tile': true, 'lintje-tile--flush': this.flush })}
+      class=${classMap({
+        'lintje-tile': true,
+        'lintje-tile--flush': this.flush,
+        'lintje-tile--rows-first': rowsFirst,
+      })}
       aria-labelledby=${titleId && this.heading ? titleId : nothing}
     >
       ${
@@ -265,9 +280,17 @@ export class LintjeTile extends LintjeGridItemElement {
         class=${classMap({ 'lintje-tile__fold': true, 'is-unfolded': foldable && this.unfolded })}
         ?hidden=${folded}
       >
-      <slot name="notice"></slot>
+      <slot name="notice" class="lintje-tile__above" @slotchange=${this.onAboveChange}></slot>
       ${this.intro ? html`<p class="lintje-tile__intro">${this.intro}</p>` : nothing}
-      ${this.legendBelow ? nothing : html`<slot name="legend"></slot>`}
+      ${
+        this.legendBelow
+          ? nothing
+          : html`<slot
+            name="legend"
+            class="lintje-tile__above"
+            @slotchange=${this.onAboveChange}
+          ></slot>`
+      }
       <div
         class=${classMap({
           'lintje-tile__body': true,
