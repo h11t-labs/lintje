@@ -735,10 +735,7 @@ export interface ShellLink {
   label: string
   /** Without it the entry has no page and is drawn muted. */
   href?: string
-  /**
-   * The page the reader is on; the host decides. On an `action` entry it marks the button the
-   * same way, for a view without a URL; one that only opens a sheet leaves it unset.
-   */
+  /** Marks the entry as the reader's page, a link or an `action` button; the host decides which. */
   active?: boolean
   /** An icon file name: the side menu's rail and a submenu draw it. */
   icon?: string
