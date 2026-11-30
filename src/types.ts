@@ -735,7 +735,10 @@ export interface ShellLink {
   label: string
   /** Without it the entry has no page and is drawn muted. */
   href?: string
-  /** The page the reader is on; the host decides. */
+  /**
+   * The page the reader is on; the host decides. Ignored on an `action` entry: what it opens is
+   * not a page. A view the reader can be on takes an `href`, even when the host handles the click.
+   */
   active?: boolean
   /** An icon file name: the side menu's rail and a submenu draw it. */
   icon?: string

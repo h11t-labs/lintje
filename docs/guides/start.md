@@ -22,7 +22,8 @@ Wisselt een lezer op een telefoon steeds tussen drie tot vijf pagina's, zet dan 
 `lintje-shell`: onder 768 px staan de losse pagina's van `navigation` als tabs onderaan, met Menu
 als laatste. Met `tab-parts` stuur je ook Zoeken, Meldingen of jouw menu naar de tabs (`tab-parts="notifications user menu"`); wat een tab is, staat niet ook in de balk bovenaan. Een pagina dieper krijgt `back` in de data van de shell. Een ingang die geen pagina
 opent maar een blad van jou, krijgt `action` in plaats van `href`; de shell stuurt dan
-`lintje-action` met die naam. Wat onderaan plakt, staat boven de tabs met
+`lintje-action` met die naam. Zo'n ingang licht nooit op als huidige pagina, ook niet met
+`active`; een weergave waar de lezer op staat, krijgt een `href`, ook als jij de klik afhandelt. Wat onderaan plakt, staat boven de tabs met
 `bottom: var(--lintje-shell-bottom, 0px)`; een blad van jou dat uit een tab komt, stopt daar ook
 en is ten hoogste `var(--h-sheet)` hoog, zoals de bladen van Lintje.
 
