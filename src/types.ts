@@ -736,8 +736,8 @@ export interface ShellLink {
   /** Without it the entry has no page and is drawn muted. */
   href?: string
   /**
-   * The page the reader is on; the host decides. Ignored on an `action` entry: what it opens is
-   * not a page. A view the reader can be on takes an `href`, even when the host handles the click.
+   * The page the reader is on; the host decides. On an `action` entry it marks the button the
+   * same way, for a view without a URL; one that only opens a sheet leaves it unset.
    */
   active?: boolean
   /** An icon file name: the side menu's rail and a submenu draw it. */
@@ -755,8 +755,7 @@ export interface ShellLink {
   noAccess?: boolean
   /**
    * An entry that opens something of the host's instead of a page, such as a sheet: a button
-   * instead of a link, never marked as the reader's page. A click sends `lintje-action` with this
-   * name. Takes the place of `href`.
+   * instead of a link. A click sends `lintje-action` with this name. Takes the place of `href`.
    */
   action?: string
 }

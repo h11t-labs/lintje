@@ -273,7 +273,12 @@ export function renderMobileItem(shell: LintjeShell, item: ShellLink): TemplateR
   if (isAction(item)) {
     return html`<button
       type="button"
-      class="lintje-mobile-menu__item lintje-mobile-menu__item--action"
+      class=${classMap({
+        'lintje-mobile-menu__item': true,
+        'lintje-mobile-menu__item--action': true,
+        'is-active': Boolean(item.active),
+      })}
+      aria-current=${item.active ? 'page' : nothing}
       @click=${() => {
         shell.menuOpen = false
         shell.act(item)

@@ -152,7 +152,7 @@ function pageBadge(item: ShellLink): TemplateResult | typeof nothing {
   })
 }
 
-/** An entry with `action`: a button with the entry's look, never marked as the reader's page. */
+/** An entry with `action`: a button with the entry's look, marked when the host says the reader is on it. */
 function actionButton(
   options: NavBarOptions,
   item: ShellLink,
@@ -161,7 +161,13 @@ function actionButton(
 ): TemplateResult {
   return html`<button
     type="button"
-    class=${`${className} ${className}--action focus-inset`}
+    class=${classMap({
+      [className]: true,
+      [`${className}--action`]: true,
+      'focus-inset': true,
+      'is-active': Boolean(item.active),
+    })}
+    aria-current=${item.active ? 'page' : nothing}
     @click=${() => {
       options.onOpen(null)
       options.onAction?.(item)
