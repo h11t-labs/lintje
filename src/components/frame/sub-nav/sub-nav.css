@@ -49,6 +49,11 @@
   transition: color var(--dur-hover) var(--ease-in-motion), background var(--dur-hover) var(--ease-in-motion);
 }
 .lintje-sub-nav__link--action { width: calc(100% + var(--sub-nav-inset) * 2); }
+/* A nested row's fill starts at the line it hangs from; the word stays on the 24 px indent. */
+.lintje-sub-nav__list--nested .lintje-sub-nav__link {
+  margin-left: calc((var(--space-6) - var(--lintje-sub-nav-line)) * -1);
+  padding-left: calc(var(--space-6) - var(--lintje-sub-nav-line));
+}
 
 /* Under the pointer the word is underlined, or the row fills (`--color-sub-nav-hover-*`). Only the
    word is underlined: an icon or a count under a line reads as part of the link text. */
