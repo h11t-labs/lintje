@@ -30,6 +30,9 @@
  * RijksSans from `@nl-rvo/assets`. A shadow root ignores `@font-face` (Chromium), so the
  * typography comes from the page.
  *
+ * `prose.css` — the look of `lintje-prose` for HTML the server writes into the page itself
+ * (`scripts/page-prose.mjs`), from the same `prose.css` the element adopts.
+ *
  * The bundle carries only the icons it draws itself (`src/icons/register.ts`); a name
  * that comes from data is fetched as one file from the page's icon folder
  * (`setIconSource()`, `src/icons/loader.ts`).
@@ -39,6 +42,7 @@ import { copyFileSync, cpSync, mkdirSync, readdirSync, readFileSync, writeFileSy
 import { join } from 'node:path'
 import { fileURLToPath, URL } from 'node:url'
 import { CATEGORY_NAMES, tagEntryName, tagModules } from './scripts/entries.mjs'
+import { pageProse } from './scripts/page-prose.mjs'
 
 const resolvePath = (p: string) => fileURLToPath(new URL(p, import.meta.url))
 
@@ -49,6 +53,8 @@ const PACKAGE = JSON.parse(readFileSync(resolvePath('./package.json'), 'utf8')) 
 const TOKENS = resolvePath('./src/tokens/tokens.css')
 const THEMES = resolvePath('./src/tokens/themes.css')
 const FONTS = resolvePath('./src/tokens/fonts.css')
+const PROSE = resolvePath('./src/components/content/prose/prose.css')
+const PROSE_PAGE = resolvePath('./src/components/content/prose/prose-page.css')
 
 /**
  * The entries of the second run, by the name of their file:
@@ -108,8 +114,8 @@ function guide(file: string): string {
 }
 
 /**
- * Writes `tokens.css`, `fonts.css` and the `fonts/` it names next to the module, the guides, and
- * the agent skill (`skills/lintje/`) beside `custom-elements.json`, which it reads.
+ * Writes `tokens.css`, `fonts.css` and the `fonts/` it names, and `prose.css`, next to the module,
+ * the guides, and the agent skill (`skills/lintje/`) beside `custom-elements.json`, which it reads.
  */
 function emitAssets(): Plugin {
   return {
@@ -118,6 +124,10 @@ function emitAssets(): Plugin {
       const dir = options.dir ?? outDir
       writeFileSync(join(dir, 'tokens.css'), pageTokens())
       writeFileSync(join(dir, 'fonts.css'), pageFonts())
+      writeFileSync(
+        join(dir, 'prose.css'),
+        pageProse(readFileSync(PROSE, 'utf8'), readFileSync(PROSE_PAGE, 'utf8')),
+      )
       mkdirSync(join(dir, 'fonts'), { recursive: true })
       for (const file of fontFiles()) {
         copyFileSync(resolvePath(`./src/tokens/${FONT_DIR}${file}`), join(dir, 'fonts', file))

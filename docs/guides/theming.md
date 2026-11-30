@@ -17,6 +17,27 @@ body {
 **Het bestand is niet optioneel.** De variabelen van het thema staan alleen daar, dus zonder het bestand heeft een
 element geen primaire kleur.
 
+## Tekst die je server schreef
+
+Gerenderde markdown of een artikel uit een CMS krijgt de opmaak van `lintje-prose`. Geef je de html
+aan het element, dan staat de tekst in zijn shadow root. Moet de tekst in de pagina zelf staan,
+omdat een anker, een zoekfunctie of je eigen script hem moet vinden, link dan `prose.css` na
+`tokens.css` en zet de klasse op het blok:
+
+```html
+<link rel="stylesheet" href="/static/lintje/prose.css" />
+
+<article class="lintje-prose">
+  <h3>Wie kan een vergunning aanvragen</h3>
+  <p>…</p>
+</article>
+```
+
+Het zijn dezelfde regels als die van het element, dus de tekst ziet er hetzelfde uit en volgt de
+huisstijl en de modus. Buiten een blok met de klasse doet het bestand niets. Een codeblok dat
+zijwaarts scrolt, geef je zelf een Tab-stop, zoals het element doet:
+`tabindex="0" role="region" aria-label="Codeblok"` op de `<pre>`.
+
 ## Het lettertype
 
 RijksSans komt uit de set van RVO (`@nl-rvo/assets`). `fonts.css` bevat de twee `@font-face`-regels

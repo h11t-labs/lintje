@@ -93,6 +93,7 @@
     },
     "./tokens.css": "./dist-elements/tokens.css",
     "./fonts.css": "./dist-elements/fonts.css",
+    "./prose.css": "./dist-elements/prose.css",
     "./fonts/*": "./dist-elements/fonts/*",
     "./custom-elements.json": "./dist-elements/custom-elements.json",
     "./icons/*": "./dist-icons/*",
