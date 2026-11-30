@@ -1882,7 +1882,7 @@ const ROWS: Row[] = [
     tag: 'lintje-repeater',
     marker: 'the fields of a row stand under each other',
     mount: async () => {
-      const element = create('lintje-repeater', { label: 'Contactpersoon' })
+      const element = create('lintje-repeater', { heading: 'Contactpersoon' })
       element.innerHTML =
         '<lintje-repeater-row><lintje-text-input name="naam" label="Naam"></lintje-text-input>' +
         '<lintje-text-input name="telefoon" label="Telefoon"></lintje-text-input></lintje-repeater-row>'

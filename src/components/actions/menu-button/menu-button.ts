@@ -167,6 +167,7 @@ export class LintjeMenuButton extends LintjeElement {
 
   static override properties: PropertyDeclarations = {
     label: { type: String },
+    accessibleName: { type: String, attribute: 'accessible-name' },
     accessibleLabel: { type: String, attribute: 'accessible-label' },
     variant: { type: String, reflect: true },
     icon: { type: Boolean, reflect: true },
@@ -187,7 +188,9 @@ export class LintjeMenuButton extends LintjeElement {
    * The trigger's and the menu's name when `label` alone does not say what it chooses ("1×").
    * It contains the label, so speech input finds the button by what it shows.
    */
-  accessibleLabel: string = ''
+  accessibleName: string = ''
+  /** @deprecated The old name of `accessibleName` (`accessible-name`); it works until 1.0.0. */
+  declare accessibleLabel?: string
   variant: MenuButtonVariant = 'secondary'
   /**
    * The icon-button form: `functioneel-meer`; `label` is then its accessible name. Outlined, or
@@ -196,7 +199,7 @@ export class LintjeMenuButton extends LintjeElement {
   icon: boolean = false
   /**
    * An icon file name before the label, saying what the label is a value of (the speed's "1×").
-   * Without a `label` the trigger is this icon alone, in a square; `accessible-label` names it.
+   * Without a `label` the trigger is this icon alone, in a square; `accessible-name` names it.
    */
   leadingIcon: string = ''
   disabled: boolean = false
@@ -233,6 +236,10 @@ export class LintjeMenuButton extends LintjeElement {
   // names the popover, because the `role="menu"` panel is in the popover's shadow root.
   private readonly menuId = uniqueId('lintje-menu')
   private pendingFocus: number | null = null
+
+  private get spokenName(): string {
+    return this.accessibleName || this.accessibleLabel || ''
+  }
 
   private get unavailable(): boolean {
     return this.disabled || Boolean(this.busyLabel)
@@ -452,7 +459,7 @@ export class LintjeMenuButton extends LintjeElement {
           'is-disabled': this.disabled,
           'is-working': busy,
         })}
-        aria-label=${this.accessibleLabel || `Meer bij ${this.label}`}
+        aria-label=${this.spokenName || `Meer bij ${this.label}`}
         aria-haspopup=${this.popup}
         aria-expanded=${String(this.open)}
         aria-controls=${this.menuId}
@@ -513,7 +520,7 @@ export class LintjeMenuButton extends LintjeElement {
         …
       </button>`
     }
-    // Only an icon: a square of the button's height, named by `accessible-label`.
+    // Only an icon: a square of the button's height, named by `accessible-name`.
     const square = !this.label && Boolean(this.leadingIcon)
     return html`<button
       type="button"
@@ -524,8 +531,8 @@ export class LintjeMenuButton extends LintjeElement {
         'lintje-menu-button__trigger--flat': this.variant === 'flat',
         'lintje-menu-button__trigger--square': square,
       })}
-      title=${square ? this.accessibleLabel : nothing}
-      aria-label=${this.accessibleLabel || nothing}
+      title=${square ? this.spokenName : nothing}
+      aria-label=${this.spokenName || nothing}
       aria-haspopup=${this.popup}
       aria-expanded=${String(this.open)}
       aria-controls=${this.menuId}
@@ -599,7 +606,7 @@ export class LintjeMenuButton extends LintjeElement {
     return html`${this.renderTrigger()}<lintje-popover
         id=${this.menuId}
         panel-role=${this.popup}
-        label=${ifDefined(this.accessibleLabel || this.label || undefined)}
+        label=${ifDefined(this.spokenName || this.label || undefined)}
         placement=${this.placement}
         ?open=${this.open}
         @lintje-close=${this.onPopoverClose}

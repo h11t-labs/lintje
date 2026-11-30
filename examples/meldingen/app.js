@@ -781,7 +781,7 @@ const FORM = `
       </lintje-form-section>
       <lintje-form-section variant="tile" heading="Betrokkenen"
         description="Alleen wie je zelf hebt gesproken. De melder staat bovenaan.">
-        <lintje-repeater legend="Naam en rol" item-label="Betrokkene" min="1" max="10"></lintje-repeater>
+        <lintje-repeater heading="Naam en rol" item-label="Betrokkene" min="1" max="10"></lintje-repeater>
       </lintje-form-section>
       <lintje-form-section variant="tile" heading="Bijlagen" description="Foto's of een verklaring. Niet verplicht.">
         <lintje-file-upload name="bijlagen" label="Bijlagen" hide-label accept=".pdf,.jpg,.png" max-size="10485760"></lintje-file-upload>
