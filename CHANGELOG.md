@@ -11,6 +11,12 @@ hernoemen of verwijderen is een brekende wijziging en begint hier met **Brekend:
 
 ## [Unreleased]
 
+## [0.18.0] - 2026-11-30
+
+### Toegevoegd
+
+- Een resultaat in `lintje-app-search` kan een `description` hebben: een fragment van ten hoogste twee regels onder het label, met de gezochte term vet (#453)
+
 ## [0.17.0] - 2026-11-30
 
 ### Toegevoegd
@@ -958,7 +964,8 @@ hernoemen of verwijderen is een brekende wijziging en begint hier met **Brekend:
   (`src/categories.json`), met zes thema's in licht en donker, de styleguide, de handleidingen in
   `docs/guides/` en de voorbeeldapplicaties met fictieve data.
 
-[unreleased]: https://github.com/h11t-labs/lintje/compare/v0.17.0...HEAD
+[unreleased]: https://github.com/h11t-labs/lintje/compare/v0.18.0...HEAD
+[0.18.0]: https://github.com/h11t-labs/lintje/compare/v0.17.0...v0.18.0
 [0.17.0]: https://github.com/h11t-labs/lintje/compare/v0.16.0...v0.17.0
 [0.16.0]: https://github.com/h11t-labs/lintje/compare/v0.15.0...v0.16.0
 [0.15.0]: https://github.com/h11t-labs/lintje/compare/v0.14.0...v0.15.0
