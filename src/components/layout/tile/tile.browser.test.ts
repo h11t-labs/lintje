@@ -1,4 +1,4 @@
-/** A flush tile in a browser: where its last row ends against the frame, in both house styles. */
+/** A flush tile in a browser: where its first and last rows meet the frame, in both house styles. */
 import { afterEach, describe, expect, it } from 'vitest'
 import './tile'
 import '../../tables/pagination/pagination'
@@ -8,10 +8,11 @@ async function mount(
   style: 'classic' | 'new',
   last: string,
   footnote?: string,
+  heading = 'Aanvragen',
 ): Promise<LintjeTile> {
   document.documentElement.dataset.styleVersion = style
   const element = Object.assign(document.createElement('lintje-tile'), {
-    heading: 'Aanvragen',
+    heading,
     flush: true,
     footnote,
   })
@@ -28,6 +29,10 @@ const frame = (element: LintjeTile): HTMLElement =>
 const strip = (element: LintjeTile): number =>
   frame(element).getBoundingClientRect().bottom -
   element.lastElementChild!.getBoundingClientRect().bottom
+/** The distance from the tile's outer edge to the top of its first slotted child. */
+const stripTop = (element: LintjeTile): number =>
+  element.firstElementChild!.getBoundingClientRect().top -
+  frame(element).getBoundingClientRect().top
 /** The tile's padding and border under its content. */
 const padding = (element: LintjeTile): number => {
   const style = getComputedStyle(frame(element))
@@ -70,6 +75,28 @@ for (const style of ['classic', 'new'] as const) {
         frame(element).getBoundingClientRect().bottom - note.getBoundingClientRect().bottom,
       ).toBeCloseTo(padding(element), 0)
       expect(getComputedStyle(note).borderTopWidth).toBe('0px')
+    })
+
+    it('starts its first row on the frame without a head', async () => {
+      const row = '<div style="height: 40px">Laatste rij</div>'
+      const element = await mount(style, row, undefined, '')
+      await expect.poll(() => Math.abs(stripTop(element))).toBeLessThan(1)
+    })
+
+    it('keeps the padding above the rows under a head, an intro or a notice', async () => {
+      const row = '<div style="height: 40px">Laatste rij</div>'
+      const headed = await mount(style, row)
+      const head = headed.shadowRoot!.querySelector('.lintje-tile__head')!.getBoundingClientRect()
+      expect(headed.firstElementChild!.getBoundingClientRect().top).toBeGreaterThan(head.bottom)
+      const introduced = await mount(style, row, undefined, '')
+      introduced.intro = 'Wat de lijst toont.'
+      await introduced.updateComplete
+      expect(stripTop(introduced)).toBeGreaterThan(padding(introduced))
+      const noticed = await mount(style, row, undefined, '')
+      noticed.insertAdjacentHTML('afterbegin', '<p slot="notice">Bijgewerkt om 10:00.</p>')
+      await expect
+        .poll(() => noticed.shadowRoot!.querySelector('.lintje-tile--rows-first'))
+        .toBeNull()
     })
   })
 }
