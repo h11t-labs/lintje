@@ -210,7 +210,7 @@ describe('lintje-pagination', () => {
     await element.updateComplete
     const menu = element.shadowRoot!.querySelector('lintje-menu-button')!
     expect(menu.label).toBe('10 per pagina')
-    expect(menu.accessibleLabel).toBe('Documenten: 10 per pagina')
+    expect(menu.accessibleName).toBe('Documenten: 10 per pagina')
     expect(menu.variant).toBe('flat')
     const items = menu.items as { value: string; checked: boolean; radio: boolean }[]
     expect(items.map((item) => item.value)).toEqual(['5', '10', '20'])

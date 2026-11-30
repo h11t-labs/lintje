@@ -252,7 +252,7 @@ export class LintjePagination extends LintjeElement {
       variant="flat"
       placement="bottom-end"
       label=${`${formatNumber(current)} per pagina`}
-      accessible-label=${`${many[0].toUpperCase()}${many.slice(1)}: ${formatNumber(current)} per pagina`}
+      accessible-name=${`${many[0].toUpperCase()}${many.slice(1)}: ${formatNumber(current)} per pagina`}
       .items=${all.map((size) => ({
         value: String(size),
         label: `${formatNumber(size)} per pagina`,

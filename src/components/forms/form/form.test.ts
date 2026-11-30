@@ -231,7 +231,7 @@ describe('lintje-form', () => {
 
   it('while busy turns off the fields in a repeater, and gives them back on after', async () => {
     const form = document.createElement('lintje-form')
-    form.innerHTML = `<lintje-repeater legend="Betrokkenen"><lintje-repeater-row
+    form.innerHTML = `<lintje-repeater heading="Betrokkenen"><lintje-repeater-row
       ><lintje-text-input name="naam" label="Naam"></lintje-text-input></lintje-repeater-row
     ></lintje-repeater>`
     document.body.append(form)

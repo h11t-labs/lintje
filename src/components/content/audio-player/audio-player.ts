@@ -480,7 +480,7 @@ export class LintjeAudioPlayer extends LintjePlayerElement {
       placement="bottom-end"
       leading-icon=${mobile ? '' : 'multimedia-player-vooruitspoelen'}
       label=${label}
-      accessible-label=${`Afspeelsnelheid ${label}`}
+      accessible-name=${`Afspeelsnelheid ${label}`}
       ?disabled=${!this.ready}
       .items=${items}
       @lintje-action=${this.onSpeedMenu}

@@ -281,7 +281,7 @@ describe('lintje-audio-player', () => {
     const media = await loaded(element)
     const menu = root(element).querySelector('lintje-menu-button')!
     expect(menu.label).toBe('1×')
-    expect(menu.accessibleLabel).toBe('Afspeelsnelheid 1×')
+    expect(menu.accessibleName).toBe('Afspeelsnelheid 1×')
     const items = menu.items as { label: string; checked?: boolean; radio?: boolean }[]
     expect(items.map((item) => item.label)).toEqual(['1×', '1,25×', '1,5×', '2×'])
     expect(items.map((item) => item.checked)).toEqual([true, false, false, false])
