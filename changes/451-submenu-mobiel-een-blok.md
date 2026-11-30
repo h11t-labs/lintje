@@ -1,0 +1,3 @@
+### Opgelost
+
+- Het submenu onder 768 px is opengeklapt één blok met zijn knop: de lijst springt in als de knop, zonder lege strook boven en onder, op de achtergrond van de knop, en de knop sluit zijn onderhoeken. In de nieuwe huisstijl loopt de vulling van een regel tot de randen. (#451)
