@@ -853,7 +853,8 @@ De besluiten hieronder gelden voor alle elementen.
   niets: de rij opent het resultaat, zonder "Openen" ernaast.
 - **In een kader reiken de rijen tot de randen** (een `flush`-tegel): de kop van het kader noemt
   de lijst, de rijen houden de inspringing van de kop, en de lijn van de laatste rij is de streep
-  van de voetnoot.
+  van de voetnoot. Zonder kop, intro of melding erboven valt de lijn van de eerste rij op het
+  kader, zoals die van de laatste zonder voetnoot: geen lege strook en geen tweede streep.
 - **"Klaar" alleen waar werk nog loopt.** In een lijst met alleen afgerond werk is de staat ruis.
 - **Nieuwste eerst, gegroepeerd per moment** ("Vandaag", "Gisteren", "Eerder") waar de lijst lang
   is. Een register om te doorzoeken en te sorteren is een tabel, geen werklijst.

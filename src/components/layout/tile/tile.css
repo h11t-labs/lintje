@@ -138,6 +138,10 @@
   margin-bottom: calc(var(--tile-pad-y) * -1 - var(--lintje-tile-border));
   --lintje-inset-end: calc(var(--tile-pad-y) + var(--lintje-tile-border));
 }
+/* Without a head the first row's line is the frame's too: no empty strip above it. */
+.lintje-tile--rows-first .lintje-tile__body {
+  margin-top: calc(var(--tile-pad-y) * -1 - var(--lintje-tile-border));
+}
 
 /* Enlarging and downloading are for the screen. A tile split over two sheets is a block:
    Chromium sizes a flex column that breaks too short, and what follows overlaps its rows. */
