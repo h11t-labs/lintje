@@ -187,7 +187,9 @@ describe('lintje-date-range', () => {
     expect(element.shadowRoot!.activeElement).toBe(field(element))
 
     const seen: unknown[] = []
-    element.addEventListener('lintje-change', (event) => seen.push((event as CustomEvent).detail))
+    element.addEventListener('lintje-change', (event) =>
+      seen.push((event as CustomEvent).detail.value),
+    )
     field(element).click()
     await element.updateComplete
     const apply = [...element.shadowRoot!.querySelectorAll('lintje-button')].find(
@@ -239,7 +241,7 @@ describe('lintje-date-range', () => {
       )!
     const changes: unknown[] = []
     element.addEventListener('lintje-change', (event) =>
-      changes.push((event as CustomEvent).detail),
+      changes.push((event as CustomEvent).detail.value),
     )
     button('Wissen').click()
     await element.updateComplete

@@ -6,8 +6,8 @@
  * sets `open` on that row. More rows may stand open at once unless `exclusive`. Hide nothing here
  * that every reader needs: what a row holds is easily missed.
  *
- * Events: none of its own. Each row sends `lintje-toggle`, also when `exclusive` or the link
- * "Alles openen" opened or closed it.
+ * Events: none of its own. Each row sends `lintje-toggle` `{ open }`, also when `exclusive` or the
+ * link "Alles openen" opened or closed it.
  */
 import {
   html,
@@ -112,10 +112,12 @@ export class LintjeAccordion extends LintjeElement {
   }
 
   readonly #onToggle = (event: Event): void => {
-    // Only a row's own title counts: a toggletip or a deeper row in its content bubbles here too.
-    const row = event.target
+    // Only a row's own title counts: a toggletip or a deeper row in its content bubbles here too,
+    // with the same `{ open }`, so the event's first target decides, not its shape.
+    const row = event.composedPath()[0]
     if (!(row instanceof LintjeExpander) || row.parentElement !== this) return
-    if (this.#own || !this.exclusive || (event as CustomEvent<boolean>).detail !== true) return
+    if (this.#own || !this.exclusive) return
+    if ((event as CustomEvent<{ open?: unknown }>).detail?.open !== true) return
     this.#set(
       this.rows.filter((other) => other !== row),
       false,
@@ -129,7 +131,7 @@ export class LintjeAccordion extends LintjeElement {
       if (row.open === open) continue
       row.open = open
       row.dispatchEvent(
-        new CustomEvent('lintje-toggle', { detail: open, bubbles: true, composed: true }),
+        new CustomEvent('lintje-toggle', { detail: { open }, bubbles: true, composed: true }),
       )
     }
     this.#own = false

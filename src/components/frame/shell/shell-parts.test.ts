@@ -545,7 +545,7 @@ describe('what "Weergave" offers when the host lets the reader choose', () => {
     expect(group.options).toEqual(THEMES)
     expect(group.value).toBe('marechaussee')
     const changes = await changesAfter(shell, () =>
-      group.dispatchEvent(new CustomEvent('lintje-change', { detail: 'rijksoverheid' })),
+      group.dispatchEvent(new CustomEvent('lintje-change', { detail: { value: 'rijksoverheid' } })),
     )
     expect(changes).toEqual([{ theme: 'rijksoverheid' }])
   })

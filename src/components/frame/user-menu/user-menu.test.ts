@@ -80,7 +80,7 @@ describe('lintje-user-menu', () => {
     const actions: unknown[] = []
     const hrefs: unknown[] = []
     element.addEventListener('lintje-action', (event) =>
-      actions.push((event as CustomEvent).detail),
+      actions.push((event as CustomEvent).detail.value),
     )
     element.addEventListener('lintje-navigate', (event) =>
       hrefs.push((event as CustomEvent).detail),

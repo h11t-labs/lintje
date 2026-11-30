@@ -244,7 +244,7 @@ function worksheet(stage) {
     element.data = { ...element.data, columns, hiddenColumns: hidden }
   })
   element.addEventListener('lintje-checked-change', (event) => {
-    element.data = { ...element.data, checkedIds: event.detail }
+    element.data = { ...element.data, checkedIds: event.detail.ids }
   })
   for (const name of ['lintje-row-open', 'lintje-row-action', 'lintje-bulk-action', 'lintje-sort-change']) {
     element.addEventListener(name, (event) => say(`${name} ${JSON.stringify(event.detail)}`))
@@ -321,7 +321,7 @@ function hostPaging(stage, { hold = false } = {}) {
     ask({ ...query, page: event.detail.page })
   })
   element.addEventListener('lintje-checked-change', (event) => {
-    element.data = { ...element.data, checkedIds: event.detail }
+    element.data = { ...element.data, checkedIds: event.detail.ids }
   })
   for (const name of ['lintje-bulk-action', 'lintje-tile-download']) {
     element.addEventListener(name, (event) => say(`${name} ${JSON.stringify(event.detail ?? null)}`))
@@ -410,7 +410,7 @@ function dashboard(stage, data = tableData) {
     element.addEventListener(name, (event) => say(`${name} ${JSON.stringify(event.detail)}`))
   }
   element.addEventListener('lintje-checked-change', (event) => {
-    element.data = { ...element.data, checkedIds: event.detail }
+    element.data = { ...element.data, checkedIds: event.detail.ids }
   })
   element.addEventListener('lintje-columns-change', (event) => {
     say(`lintje-columns-change ${JSON.stringify(event.detail)}`)
@@ -458,7 +458,7 @@ function actions(stage, extra = {}) {
   )
   const say = log(stage)
   element.addEventListener('lintje-checked-change', (event) => {
-    element.data = { ...element.data, checkedIds: event.detail }
+    element.data = { ...element.data, checkedIds: event.detail.ids }
   })
   for (const name of ['lintje-row-open', 'lintje-row-action']) {
     element.addEventListener(name, (event) => say(`${name} ${JSON.stringify(event.detail)}`))

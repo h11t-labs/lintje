@@ -4,7 +4,7 @@
  * It copies `text`, or the text of the element named in `for`, read on press. With nothing to
  * copy it is disabled; a `for` target that appears later enables it.
  *
- * Events: `lintje-copy` `string` (the text copied), `lintje-copy-error` `string` (the browser
+ * Events: `lintje-copy` `{ text }` (the text copied), `lintje-copy-error` `{ text }` (the browser
  * refused).
  */
 import {
@@ -120,7 +120,7 @@ export class LintjeCopyButton extends LintjeElement {
       await navigator.clipboard.writeText(text)
     } catch {
       this.failed = true
-      this.emit('lintje-copy-error', text)
+      this.emit('lintje-copy-error', { text })
       return
     }
     this.failed = false
@@ -136,7 +136,7 @@ export class LintjeCopyButton extends LintjeElement {
       this.status = ''
       this.gap = setTimeout(() => (this.status = COPIED), ANNOUNCE_GAP)
     } else this.status = COPIED
-    this.emit('lintje-copy', text)
+    this.emit('lintje-copy', { text })
   }
 
   private onToastClose(event: Event): void {

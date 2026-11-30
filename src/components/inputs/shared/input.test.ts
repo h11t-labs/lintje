@@ -143,6 +143,14 @@ describe.each(CONTROLS)('%s', (tag, fill) => {
     expect(seen).toEqual([{ 'p.iets': 'iets' }])
   })
 
+  it('tells its owner the value as lintje-change { value }', async () => {
+    const element = await mount(tag, fill)
+    const seen: unknown[] = []
+    element.addEventListener('lintje-change', (event) => seen.push((event as CustomEvent).detail))
+    ;(element as unknown as { commit(value: unknown): void }).commit('iets')
+    expect(seen).toEqual([{ value: 'iets' }])
+  })
+
   it('says nothing to the host without a name — the filter bar case', async () => {
     const element = await mount(tag, fill)
     const seen: unknown[] = []
@@ -659,7 +667,9 @@ describe.each(FORM_FIELDS)('%s as a form field', (tag, filled) => {
     expect(control.disabled).toBe(false)
     expect(element.hasAttribute('readonly')).toBe(true)
     const seen: unknown[] = []
-    element.addEventListener('lintje-change', (event) => seen.push((event as CustomEvent).detail))
+    element.addEventListener('lintje-change', (event) =>
+      seen.push((event as CustomEvent).detail.value),
+    )
     element.addEventListener('lintje-values-change', (event) =>
       seen.push((event as CustomEvent).detail),
     )
@@ -789,7 +799,9 @@ describe.each(FORM_FIELDS)('%s in a form', (tag, filled, submitted) => {
   it('goes back to its first value on form.reset(), without an event', async () => {
     const element = await mount(tag, none, { ...filled, name: 'p.iets' })
     const seen: unknown[] = []
-    element.addEventListener('lintje-change', (event) => seen.push((event as CustomEvent).detail))
+    element.addEventListener('lintje-change', (event) =>
+      seen.push((event as CustomEvent).detail.value),
+    )
     element.addEventListener('lintje-values-change', (event) =>
       seen.push((event as CustomEvent).detail),
     )
@@ -831,7 +843,9 @@ describe.each(FORM_FIELDS)('%s in a form', (tag, filled, submitted) => {
   it('commits what was typed and submits the form on Enter, once', async () => {
     const element = await mount(tag, none, { ...filled, name: 'p.iets' })
     const seen: unknown[] = []
-    element.addEventListener('lintje-change', (event) => seen.push((event as CustomEvent).detail))
+    element.addEventListener('lintje-change', (event) =>
+      seen.push((event as CustomEvent).detail.value),
+    )
     const control = native(element)
     const typed = typedInto(tag)
     control.value = typed

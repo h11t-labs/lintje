@@ -1,8 +1,8 @@
 /**
  * `LintjeInputElement` — what every control in `components/inputs/` has in common.
  *
- * Events: `lintje-change` (bubbles, not composed) carries the value to the component that drew
- * the control. `lintje-values-change` (composed, `{ [name]: value }`) goes out only when `name`
+ * Events: `lintje-change` `{ value }` (bubbles, not composed) carries the value to the component
+ * that drew the control. `lintje-values-change` (composed, `{ [name]: value }`) goes out only when `name`
  * is set, so an input inside another component's shadow root does not leak a filter change.
  */
 import {
@@ -320,7 +320,7 @@ export abstract class LintjeInputElement extends LintjeGridItemElement {
   protected announce(value: unknown, url: unknown = value): void {
     // A disabled control commits nothing, even when something else moves it.
     if (this.isDisabled) return
-    this.emitLocal('lintje-change', value)
+    this.emitLocal('lintje-change', { value })
     if (this.name) this.emit('lintje-values-change', this.valuesChange(url))
   }
 
@@ -638,7 +638,7 @@ export abstract class LintjeChoiceGroupElement extends LintjeInputElement {
   protected commitOther(text: string): void {
     if (this.isDisabled) return
     this.otherText = text
-    this.emitLocal('lintje-other-change', text)
+    this.emitLocal('lintje-other-change', { text })
     if (this.name) this.emit('lintje-values-change', this.valuesChange(readControl(this)))
   }
 

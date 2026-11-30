@@ -8,8 +8,8 @@
  * and side navigation; unset, the new house style takes light and the earlier one filled.
  * `mobile-tabs` puts the loose pages below 768 px as tabs at the bottom of the screen, and
  * `tab-parts` says which of the shell's parts stand there as a tab instead of in the bar at the
- * top. An entry with `action` sends `lintje-action` with its name. `end` takes what a host
- * puts at the end of the bar, such as
+ * top. An entry with `action` sends `lintje-action` `{ value }` with its name. `end` takes what a
+ * host puts at the end of the bar, such as
  * `lintje-language-nav`, before the search and the user. `header` holds the `lintje-page-header`,
  * the page's head; `full` runs edge to edge above the content (a filter bar, a hero), under the
  * head in the new style and above it in the earlier one; `footer` holds the `lintje-footer`. The events of its parts (`lintje-action`, `lintje-logout`,
@@ -21,7 +21,7 @@
  * follows the bar as it grows, stops sticking or goes.
  *
  * Events: `lintje-navigate` `{ href }`, `lintje-view-change` `ShellViewChange`,
- * `lintje-search-open`, `lintje-action` with the entry's `action`.
+ * `lintje-search-open`, `lintje-action` `{ value }` (the entry's `action`).
  */
 import {
   html,
@@ -386,7 +386,7 @@ export class LintjeShell extends LintjeElement {
   /** An entry with `action`: the host opens what it names. */
   act(item: ShellLink): void {
     this.openGroup = null
-    this.emit('lintje-action', item.action)
+    this.emit('lintje-action', { value: item.action })
   }
 
   /** How many overlays hold the page still; the menu's own panel is one of them while open. */

@@ -5,7 +5,7 @@
  * `single`, `value` is the step itself, and a change is that step. A drag or a press on the track
  * commits when the pointer is let go, a key press at once.
  *
- * Events: `lintje-change` `[number, number] | number | string`, `lintje-values-change`
+ * Events: `lintje-change` `{ value: [number, number] | number | string }`, `lintje-values-change`
  * `{ [name]: value }` (with a `name`), `lintje-reset` (the reset link was pressed).
  */
 import {

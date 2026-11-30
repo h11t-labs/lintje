@@ -1,9 +1,9 @@
 /**
  * `LintjePlayerElement` — what the audio and video players share; registers no tag.
  *
- * Events: `lintje-time-change` (seconds; at most four a second while playing, at once after a
- * seek or pause), `lintje-seek` (seconds: the reader moved the position, with the bar, a key or a
- * skip), `lintje-play`, `lintje-pause`, `lintje-retry` ("Opnieuw proberen" was pressed).
+ * Events: `lintje-time-change` `{ time }` (seconds; at most four a second while playing, at once
+ * after a seek or pause), `lintje-seek` `{ time }` (seconds: the reader moved the position, with the
+ * bar, a key or a skip), `lintje-play`, `lintje-pause`, `lintje-retry` ("Opnieuw proberen" was pressed).
  *
  * Setting `currentTime` seeks without an event of its own, so a host that answers
  * `lintje-time-change` by setting it cannot loop. A seek before the duration is known is kept.
@@ -103,13 +103,14 @@ export abstract class LintjePlayerElement extends LintjeElement {
       this.pendingSeek = target
     }
     if (report) {
-      this.emit('lintje-seek', target)
+      this.emit('lintje-seek', { time: target })
       this.report(true)
     }
   }
 
   protected report(force: boolean): void {
-    if (this.limit.allow(Date.now(), force)) this.emit('lintje-time-change', this.position)
+    if (this.limit.allow(Date.now(), force))
+      this.emit('lintje-time-change', { time: this.position })
   }
 
   protected toggle(): void {

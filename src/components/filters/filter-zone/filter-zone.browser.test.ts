@@ -20,7 +20,7 @@ async function mount(open: boolean, modified = 0): Promise<LintjeFilterZone> {
   element.sentence = [{ text: 'Je ziet: alles', emphasis: false }]
   element.innerHTML = '<input aria-label="Periode" />'
   element.addEventListener('lintje-zone-open-change', (event) => {
-    element.open = (event as CustomEvent<boolean>).detail
+    element.open = (event as CustomEvent<{ open: boolean }>).detail.open
   })
   element.addEventListener('lintje-filters-reset', () => {
     element.modified = 0
@@ -68,7 +68,7 @@ describe('the focus in the filter zone', () => {
     const element = await mount(true)
     const asked: boolean[] = []
     element.addEventListener('lintje-zone-open-change', (event) =>
-      asked.push((event as CustomEvent<boolean>).detail),
+      asked.push((event as CustomEvent<{ open: boolean }>).detail.open),
     )
     element.querySelector('input')!.focus()
     window.scrollTo(0, 200)
@@ -93,8 +93,8 @@ describe('pinning the zone', () => {
     element.stick = 'fixed'
     const reports: boolean[] = []
     element.addEventListener('lintje-zone-scrolled-change', (event) => {
-      reports.push((event as CustomEvent<boolean>).detail)
-      element.scrolled = (event as CustomEvent<boolean>).detail
+      reports.push((event as CustomEvent<{ scrolled: boolean }>).detail.scrolled)
+      element.scrolled = (event as CustomEvent<{ scrolled: boolean }>).detail.scrolled
     })
     const below = document.createElement('div')
     document.body.append(below)
@@ -147,8 +147,8 @@ describe('a zone moved in the page', () => {
     const element = await mount(false)
     const reports: boolean[] = []
     element.addEventListener('lintje-zone-scrolled-change', (event) => {
-      reports.push((event as CustomEvent<boolean>).detail)
-      element.scrolled = (event as CustomEvent<boolean>).detail
+      reports.push((event as CustomEvent<{ scrolled: boolean }>).detail.scrolled)
+      element.scrolled = (event as CustomEvent<{ scrolled: boolean }>).detail.scrolled
     })
     await moveTwice(element)
     reports.length = 0
@@ -175,7 +175,7 @@ describe('a zone moved in the page', () => {
     await moveTwice(element)
     const asked: boolean[] = []
     element.addEventListener('lintje-zone-open-change', (event) =>
-      asked.push((event as CustomEvent<boolean>).detail),
+      asked.push((event as CustomEvent<{ open: boolean }>).detail.open),
     )
     window.scrollTo(0, 200)
     await expect.poll(() => asked).toEqual([false])
@@ -204,7 +204,7 @@ describe('a report that arrives late', () => {
       const element = await mount(false)
       const reports: boolean[] = []
       element.addEventListener('lintje-zone-scrolled-change', (event) =>
-        reports.push((event as CustomEvent<boolean>).detail),
+        reports.push((event as CustomEvent<{ scrolled: boolean }>).detail.scrolled),
       )
       expect(heard.length).toBeGreaterThan(0)
       window.scrollTo(0, 1000)

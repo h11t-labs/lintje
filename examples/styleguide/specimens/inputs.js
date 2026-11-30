@@ -70,7 +70,7 @@ function findInText(stage) {
   find.addEventListener('lintje-change', draw)
   find.addEventListener('lintje-find-step', (event) => {
     const total = find.total ?? 0
-    find.current = ((find.current - 1 + event.detail + total) % total) + 1
+    find.current = ((find.current - 1 + event.detail.direction + total) % total) + 1
     mark()
   })
   draw()
@@ -101,9 +101,9 @@ const setOptions = (tag, options, value) => (stage) => {
 const setSteps = (tag, steps) => (stage) => {
   const control = stage.querySelector(tag)
   control.steps = steps
-  control.addEventListener('lintje-change', ({ detail }) => {
-    if (Array.isArray(detail)) [control.from, control.to] = detail
-    else control.value = detail
+  control.addEventListener('lintje-change', ({ detail: { value } }) => {
+    if (Array.isArray(value)) [control.from, control.to] = value
+    else control.value = value
   })
 }
 
@@ -111,7 +111,7 @@ const setSelected = (options, selected) => (stage) => {
   const control = stage.querySelector('lintje-multiselect')
   control.options = options
   control.selected = selected
-  control.addEventListener('lintje-change', ({ detail }) => (control.selected = detail))
+  control.addEventListener('lintje-change', ({ detail }) => (control.selected = detail.value))
 }
 
 const setRange = (stage) => {
@@ -119,7 +119,7 @@ const setRange = (stage) => {
   control.range = PERIOD
   control.today = LAST_DAY
   control.maxDate = LAST_DAY
-  control.addEventListener('lintje-change', ({ detail }) => (control.range = detail))
+  control.addEventListener('lintje-change', ({ detail }) => (control.range = detail.value))
 }
 
 /** Three days of half-hour slots: one taken on each day with times, and Wednesday has none. */
@@ -140,7 +140,7 @@ const setDays = (stage, value = '') => {
   const picker = stage.querySelector('lintje-slot-picker')
   picker.days = SLOT_DAYS
   picker.value = value
-  picker.addEventListener('lintje-change', ({ detail }) => (picker.value = detail))
+  picker.addEventListener('lintje-change', ({ detail }) => (picker.value = detail.value))
 }
 
 const LOCATIES = [
@@ -185,7 +185,7 @@ function fakeUploads(upload) {
   let next = 0
   const set = (rows) => (upload.files = rows)
   upload.addEventListener('lintje-files-add', (event) => {
-    for (const file of event.detail) {
+    for (const file of event.detail.files) {
       const id = `demo-${(next += 1)}`
       set([...(upload.files ?? []), { id, name: file.name, size: file.size, state: 'busy', progress: 0 }])
       const timer = setInterval(() => {
@@ -297,7 +297,7 @@ export default {
             const field = stage.querySelector('lintje-text-input')
             const woorden = ['roostermaker', 'roosterwijziging', 'rooster vergaderzaal']
             field.addEventListener('lintje-change', (event) => {
-              const query = String(event.detail).toLowerCase()
+              const query = String(event.detail.value).toLowerCase()
               const count = query ? woorden.filter((woord) => woord.includes(query)).length : 0
               field.hint = query ? `${count} ${count === 1 ? 'resultaat' : 'resultaten'}` : ''
             })
@@ -955,7 +955,7 @@ export default {
               { value: 'txt', label: 'Platte tekst (.txt)', description: 'Zonder opmaak' },
             ]
             group.value = 'docx'
-            group.addEventListener('lintje-change', (event) => (group.value = event.detail))
+            group.addEventListener('lintje-change', (event) => (group.value = event.detail.value))
           },
         },
       ],

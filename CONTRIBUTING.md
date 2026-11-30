@@ -464,6 +464,9 @@ welke tag wat stuurt, staat in de referentie van de styleguide, gelezen uit de `
   (`lintje-values-change`), een verzoek is `lintje-<what>-<verb>` of een kaal werkwoord als het
   element zelf het onderwerp is (`lintje-row-click`, `lintje-navigate`, `lintje-close`). Een
   `click` op een echte `<button>` in de shadow root gaat de grens al over; stuur die niet opnieuw.
+- **Het detail is een object met benoemde velden** (`{ value }`, `{ open }`, `{ ids }`), nooit
+  een losse waarde; een event zonder inhoud stuurt geen detail. De unit- en browsertests
+  falen op een `lintje-*`-event dat het anders doet.
 - **Verzin nooit een event waarvoor een datavorm geen veld heeft**: `KpiData` heeft geen klik, dus
   `lintje-kpi` stuurt niets.
 - **Een onderdeel praat met zijn eigenaar via een niet-composed event** (`lintje-change`,

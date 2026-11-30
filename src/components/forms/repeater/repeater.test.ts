@@ -85,7 +85,7 @@ describe('lintje-repeater', () => {
     })
     addButton(element).click()
     await settle(element)
-    expect(asked).toEqual([1])
+    expect(asked).toEqual([{ count: 1 }])
     expect(element.shadowRoot!.querySelector('[aria-live]')!.textContent).toBe(
       'Betrokkene 2 toegevoegd',
     )
@@ -98,13 +98,13 @@ describe('lintje-repeater', () => {
       'lintje-row-remove',
       (event) => {
         asked.push((event as CustomEvent).detail)
-        rows(element)[(event as CustomEvent<number>).detail].remove()
+        rows(element)[(event as CustomEvent<{ index: number }>).detail.index].remove()
       },
       { once: true },
     )
     removeButton(rows(element)[1]).click()
     await settle(element)
-    expect(asked).toEqual([1])
+    expect(asked).toEqual([{ index: 1 }])
     expect(rows(element).map((item) => item.index)).toEqual([0, 1])
     expect(element.shadowRoot!.querySelector('[aria-live]')!.textContent).toBe(
       'Betrokkene 2 verwijderd',
@@ -128,7 +128,7 @@ describe('lintje-repeater', () => {
       )
       document.addEventListener(
         'lintje-row-remove',
-        (event) => rows(element)[(event as CustomEvent<number>).detail].remove(),
+        (event) => rows(element)[(event as CustomEvent<{ index: number }>).detail.index].remove(),
         { once: true },
       )
       removeButton(rows(element)[1]).click()

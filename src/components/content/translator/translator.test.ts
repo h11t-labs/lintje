@@ -70,16 +70,16 @@ describe('lintje-translator', () => {
 
   it('sends a typed text as lintje-text-change and keeps the field’s own change inside', async () => {
     const element = await mount()
-    const heard: string[] = []
+    const heard: { text: string }[] = []
     element.addEventListener('lintje-text-change', (event) =>
-      heard.push((event as CustomEvent<string>).detail),
+      heard.push((event as CustomEvent<{ text: string }>).detail),
     )
     let leaked = false
     document.body.addEventListener('lintje-change', () => (leaked = true))
     field(element).dispatchEvent(
-      new CustomEvent('lintje-change', { detail: 'Hallo', bubbles: true }),
+      new CustomEvent('lintje-change', { detail: { value: 'Hallo' }, bubbles: true }),
     )
-    expect(heard).toEqual(['Hallo'])
+    expect(heard).toEqual([{ text: 'Hallo' }])
     expect(element.value).toBe('Hallo')
     expect(leaked).toBe(false)
   })
@@ -89,15 +89,15 @@ describe('lintje-translator', () => {
     expect(empty.shadowRoot!.querySelector('.lintje-translator__clear')).toBeNull()
 
     const element = await mount({ value: 'Hallo' })
-    const heard: string[] = []
+    const heard: { text: string }[] = []
     element.addEventListener('lintje-text-change', (event) =>
-      heard.push((event as CustomEvent<string>).detail),
+      heard.push((event as CustomEvent<{ text: string }>).detail),
     )
     const clear = element.shadowRoot!.querySelector<HTMLElement>('.lintje-translator__clear')!
     expect(clear.getAttribute('label')).toBe('Tekst wissen')
     clear.click()
     await element.updateComplete
-    expect(heard).toEqual([''])
+    expect(heard).toEqual([{ text: '' }])
     expect(element.value).toBe('')
     expect(element.shadowRoot!.querySelector('.lintje-translator__clear')).toBeNull()
   })

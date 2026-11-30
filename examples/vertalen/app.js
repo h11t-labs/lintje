@@ -283,14 +283,14 @@ function setLanguages(source, target) {
 for (const field of [from, docFrom]) {
   field.addEventListener('lintje-change', (event) => {
     touched = true
-    setLanguages(event.detail ?? from.value, to.value)
+    setLanguages(event.detail.value ?? from.value, to.value)
     request()
   })
 }
 for (const field of [to, docTo]) {
   field.addEventListener('lintje-change', (event) => {
     touched = true
-    setLanguages(from.value, event.detail ?? to.value)
+    setLanguages(from.value, event.detail.value ?? to.value)
     request()
   })
 }
@@ -394,7 +394,7 @@ function openTab(value) {
   showBlocks()
 }
 showBlocks()
-tabs.addEventListener('lintje-tab-change', (event) => openTab(event.detail))
+tabs.addEventListener('lintje-tab-change', (event) => openTab(event.detail.value))
 
 /* Translated before: texts with their translation, kept on this device. The start mixes them
    with the finished documents, newest first; the history page shows each kind whole. A text opens
@@ -598,7 +598,7 @@ function searchFor(text) {
     ...(found.length ? [{ label: 'Documenten', items: found.slice(0, 6).map(docResult) }] : []),
   ]
 }
-search.addEventListener('lintje-search', (event) => searchFor(event.detail))
+search.addEventListener('lintje-search', (event) => searchFor(event.detail.query))
 search.addEventListener('lintje-navigate', (event) => {
   event.preventDefault()
   location.href = event.detail.href
@@ -739,10 +739,10 @@ pager.addEventListener('lintje-page-size-change', (event) => {
   renderDocs()
 })
 for (const list of [queue, jobsList]) {
-  list.addEventListener('lintje-job-cancel', (event) => moveDoc(event.detail, { state: 'cancelled' }))
-  list.addEventListener('lintje-job-retry', (event) => moveDoc(event.detail, { state: 'queued' }))
+  list.addEventListener('lintje-job-cancel', (event) => moveDoc(event.detail.id, { state: 'cancelled' }))
+  list.addEventListener('lintje-job-retry', (event) => moveDoc(event.detail.id, { state: 'queued' }))
   list.addEventListener('lintje-job-remove', (event) => {
-    docs = docs.filter((doc) => doc.id !== event.detail)
+    docs = docs.filter((doc) => doc.id !== event.detail.id)
     renderDocs()
   })
 }
@@ -775,7 +775,7 @@ function tick() {
 /* A new document: the upload, then a place in the queue. */
 let uploads = 0
 upload.addEventListener('lintje-files-add', (event) => {
-  for (const file of event.detail) {
+  for (const file of event.detail.files) {
     const id = `u${(uploads += 1)}`
     upload.files = [...(upload.files ?? []), { id, name: file.name, size: file.size, state: 'busy', progress: 0 }]
     const step = setInterval(() => {

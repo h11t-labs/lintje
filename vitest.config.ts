@@ -78,6 +78,7 @@ export default defineConfig({
           ...unit,
           name: 'unit-window',
           include: FRESH_WINDOW,
+          setupFiles: ['src/bundle/window-setup.ts'],
         },
       },
       {

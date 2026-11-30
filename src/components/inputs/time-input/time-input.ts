@@ -6,8 +6,8 @@
  * text holds the form back until it is fixed or erased. A typed time between two in the list stays as typed.
  * It knows no day or time zone. Tab out of the element closes the list.
  *
- * Events: `lintje-change` `string | null` (`HH:MM`), `lintje-values-change` `{ [name]: value }`
- * (with a `name`), `lintje-reset` (the reset link was pressed).
+ * Events: `lintje-change` `{ value: string | null }` (`HH:MM`), `lintje-values-change`
+ * `{ [name]: value }` (with a `name`), `lintje-reset` (the reset link was pressed).
  */
 import {
   html,

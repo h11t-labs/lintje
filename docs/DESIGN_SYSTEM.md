@@ -69,7 +69,8 @@ huisstijl: `data-style-new-corner="square"` laat hem weg, zonder attribuut is hi
    tonen. Een tweede component met dezelfde betekenis is een bug.
 6. **De host bezit de staat.** Een element haalt nooit iets op, leest nooit de URL en houdt nooit
    een timer voor de server bij. Een verzoek vertrekt als event; de host antwoordt door een
-   property te zetten.
+   property te zetten. Wat een event meedraagt, is een object met benoemde velden, nooit een
+   losse waarde; een event zonder inhoud draagt niets.
 7. **Beide modi, elk thema, elke breedte.** Niets is ontworpen voor alleen licht, desktop en één
    organisatie.
 

@@ -75,6 +75,20 @@ describe('lintje-expander', () => {
     expect(body.id).not.toBe('')
   })
 
+  it('sends lintje-toggle with { open } when the reader presses the title', async () => {
+    const element = await expander(false)
+    const toggles: unknown[] = []
+    element.addEventListener('lintje-toggle', (event) =>
+      toggles.push((event as CustomEvent).detail),
+    )
+    const button = element.shadowRoot!.querySelector('button')!
+    button.click()
+    await element.updateComplete
+    button.click()
+    await element.updateComplete
+    expect(toggles).toEqual([{ open: true }, { open: false }])
+  })
+
   it('gives two expanders on one page two different body ids', async () => {
     const first = await expander(false)
     const second = await expander(false)

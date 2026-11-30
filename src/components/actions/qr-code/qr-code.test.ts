@@ -90,14 +90,14 @@ describe('lintje-qr-code', () => {
   })
 
   it('puts a PNG on the clipboard, says so and sends lintje-copy', async () => {
-    const element = await mount({ src: SRC })
+    const element = await mount({ src: SRC, value: 'https://example.nl/' })
     const copied = vi.fn()
-    element.addEventListener('lintje-copy', copied)
+    element.addEventListener('lintje-copy', (event) => copied((event as CustomEvent).detail))
     await press(element)
     expect(write).toHaveBeenCalledTimes(1)
     const [item] = write.mock.calls[0][0] as { items: Record<string, unknown> }[]
     expect(Object.keys(item.items)).toEqual(['image/png'])
-    expect(copied).toHaveBeenCalled()
+    expect(copied).toHaveBeenCalledWith({ text: 'https://example.nl/' })
     expect(element.shadowRoot!.querySelector('[role="status"]')!.textContent).toContain(
       'Afbeelding gekopieerd',
     )
@@ -107,9 +107,9 @@ describe('lintje-qr-code', () => {
     write.mockRejectedValue(new Error('denied'))
     const element = await mount({ src: SRC })
     const refused = vi.fn()
-    element.addEventListener('lintje-copy-error', refused)
+    element.addEventListener('lintje-copy-error', (event) => refused((event as CustomEvent).detail))
     await press(element)
-    expect(refused).toHaveBeenCalled()
+    expect(refused).toHaveBeenCalledWith({ text: '' })
     expect(element.shadowRoot!.querySelector('lintje-toast')!.textContent).toContain(
       'schermafbeelding',
     )

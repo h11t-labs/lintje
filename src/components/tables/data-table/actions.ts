@@ -42,9 +42,9 @@ export function renderRowActions(
     placement="bottom-end"
     label=${`Acties voor ${name}`}
     .items=${actions}
-    @lintje-action=${(event: CustomEvent<string>) => {
+    @lintje-action=${(event: CustomEvent<{ value: string }>) => {
       event.stopPropagation()
-      onAction(event.detail)
+      onAction(event.detail.value)
     }}
   ></lintje-menu-button>`
 }
@@ -61,9 +61,9 @@ export function renderSelectionBar(
       ? html`<lintje-menu-button
           label="Acties"
           .items=${actions}
-          @lintje-action=${(event: CustomEvent<string>) => {
+          @lintje-action=${(event: CustomEvent<{ value: string }>) => {
             event.stopPropagation()
-            onAction(event.detail)
+            onAction(event.detail.value)
           }}
         ></lintje-menu-button>`
       : nothing

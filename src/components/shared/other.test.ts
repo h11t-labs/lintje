@@ -142,7 +142,7 @@ describe.each([RADIO, CHECKBOX])('$tag with other', (kind) => {
     await choose(kind, element)
     await field(element)!.updateComplete
     const input = field(element)!.renderRoot.querySelector('input')!
-    expect(changes).toEqual([kind.chosen])
+    expect(changes).toEqual([{ value: kind.chosen }])
     expect(field(element)!.label).toBe('Anders, namelijk')
     expect(field(element)!.hideLabel).toBe(true)
     expect(input.placeholder).toBe('Bijvoorbeeld: via de buren')
@@ -172,7 +172,7 @@ describe.each([RADIO, CHECKBOX])('$tag with other', (kind) => {
     expect(texts).toEqual([])
     input.dispatchEvent(new Event('change', { bubbles: true }))
     await typeOther(element, 'Op een beurs', 'enter')
-    expect(texts).toEqual(['Van een buurvrouw', 'Op een beurs'])
+    expect(texts).toEqual([{ text: 'Van een buurvrouw' }, { text: 'Op een beurs' }])
     expect(element.otherText).toBe('Op een beurs')
     expect(values.at(-1)).toEqual({ bron: kind.chosen, 'bron-other': 'Op een beurs' })
   })

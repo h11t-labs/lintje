@@ -7,7 +7,7 @@
  * host answers its events. With `collapsed-mobile` a phone shows only the head and a button that
  * unfolds the rest, for a tile that matters less there than its neighbours.
  *
- * Events: `lintje-tile-expand`, `lintje-tile-download`, `lintje-toggle` `boolean` (unfolded on a
+ * Events: `lintje-tile-expand`, `lintje-tile-download`, `lintje-toggle` `{ open }` (unfolded on a
  * phone, after the reader pressed the button).
  */
 import { html, nothing, type PropertyValues, type TemplateResult } from 'lit'
@@ -181,7 +181,7 @@ export class LintjeTile extends LintjeGridItemElement {
       aria-describedby=${this.heading ? titleId : nothing}
       @click=${() => {
         this.unfolded = !open
-        this.emit('lintje-toggle', this.unfolded)
+        this.emit('lintje-toggle', { open: this.unfolded })
       }}
     >
       ${renderIcon('functioneel-delta-omlaag', { size: 16, className: 'lintje-tile__fold-icon' })}${

@@ -6,8 +6,8 @@
  * the video loads or cannot be loaded, the controls stay in the tab order but do nothing; a failed
  * load says so on the picture, with "Opnieuw proberen".
  *
- * Events: `lintje-time-change` `number` (seconds, at most four times a second), `lintje-seek`
- * `number` (seconds: the reader moved the position), `lintje-play`, `lintje-pause`, `lintje-retry`
+ * Events: `lintje-time-change` `{ time }` (seconds, at most four times a second), `lintje-seek`
+ * `{ time }` (seconds: the reader moved the position), `lintje-play`, `lintje-pause`, `lintje-retry`
  * ("Opnieuw proberen" was pressed).
  */
 import {
@@ -216,12 +216,13 @@ export class LintjeVideoPlayer extends LintjePlayerElement {
     )
   }
 
-  private onMenuAction(event: CustomEvent<string>): void {
+  private onMenuAction(event: CustomEvent<{ value: string }>): void {
     // The menu belongs to this player; its action is not the host's.
     event.stopPropagation()
-    if (event.detail === CAPTIONS) this.captions = !this.captions
-    else if (event.detail === DESCRIBED) void this.switchDescribed()
-    else this.setSpeed(Number(event.detail))
+    const { value } = event.detail
+    if (value === CAPTIONS) this.captions = !this.captions
+    else if (value === DESCRIBED) void this.switchDescribed()
+    else this.setSpeed(Number(value))
   }
 
   private onKeydown(event: KeyboardEvent): void {

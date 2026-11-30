@@ -61,10 +61,10 @@ describe('lintje-checkbox-group', () => {
     )
     await press(element, 0)
     expect(element.selected).toEqual(['id', 'huur'])
-    expect(changes).toEqual([['id', 'huur']])
+    expect(changes).toEqual([{ value: ['id', 'huur'] }])
     expect(values).toEqual([{ bijlagen: ['id', 'huur'] }])
     await press(element, 2)
-    expect(changes.at(-1)).toEqual(['id'])
+    expect(changes.at(-1)).toEqual({ value: ['id'] })
   })
 
   it('keeps a value the options do not hold, after them', async () => {

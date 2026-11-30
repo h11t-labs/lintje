@@ -119,7 +119,7 @@ describe('lintje-document-viewer', () => {
 
     await press('End')
     await press('Home')
-    expect(pages).toEqual([5, 1])
+    expect(pages).toEqual([{ page: 5 }, { page: 1 }])
     // An unavailable button stays a stop of the arrows.
     expect(off(element, 'Vorige pagina')).toBe(true)
     await press('ArrowRight')
@@ -166,7 +166,7 @@ describe('lintje-document-viewer', () => {
     view.dispatchEvent(new KeyboardEvent('keydown', { key: 'PageUp', bubbles: true }))
     await element.updateComplete
     view.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true }))
-    expect(pages).toEqual([2, 5, 4, 1])
+    expect(pages).toEqual([{ page: 2 }, { page: 5 }, { page: 4 }, { page: 1 }])
   })
 
   it('swallows a press on an unavailable button, which keeps the focus', async () => {
@@ -239,7 +239,7 @@ describe('lintje-document-viewer', () => {
     expect(pages).toEqual([])
     Object.defineProperty(view, 'scrollTop', { value: 800, configurable: true })
     expect(press('PageDown').defaultPrevented).toBe(true)
-    expect(pages).toEqual([3])
+    expect(pages).toEqual([{ page: 3 }])
   })
 
   it('zooms on the buttons and on + and -, and reports the zoom', async () => {
@@ -253,7 +253,7 @@ describe('lintje-document-viewer', () => {
     view.dispatchEvent(new KeyboardEvent('keydown', { key: '-', bubbles: true }))
     await element.updateComplete
     root(element).querySelector<HTMLButtonElement>('[aria-pressed]')!.click()
-    expect(zooms).toEqual([125, 150, 125, 'fit'])
+    expect(zooms).toEqual([{ zoom: 125 }, { zoom: 150 }, { zoom: 125 }, { zoom: 'fit' }])
     await element.updateComplete
     expect(element.getAttribute('zoom')).toBe('fit')
   })

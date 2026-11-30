@@ -42,7 +42,7 @@ describe('lintje-slot-picker', () => {
     const changes: unknown[] = []
     const values: unknown[] = []
     element.addEventListener('lintje-change', (event) =>
-      changes.push((event as CustomEvent).detail),
+      changes.push((event as CustomEvent).detail.value),
     )
     element.addEventListener('lintje-values-change', (event) =>
       values.push((event as CustomEvent).detail),

@@ -32,7 +32,7 @@ const panels = (element: LintjeTabs): HTMLElement[] => [
 function listen(element: LintjeTabs): string[] {
   const heard: string[] = []
   element.addEventListener('lintje-tab-change', (event) =>
-    heard.push(`tab:${(event as CustomEvent<string>).detail}`),
+    heard.push(`tab:${(event as CustomEvent<{ value: string }>).detail.value}`),
   )
   element.addEventListener('lintje-navigate', (event) =>
     heard.push(`href:${(event as CustomEvent<{ href: string }>).detail.href}`),
