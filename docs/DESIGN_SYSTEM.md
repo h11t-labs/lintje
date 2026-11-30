@@ -46,7 +46,7 @@ band in de primaire kleur als paginakop, de kleine hoek op knoppen en velden (`-
 een lade, een smalle band en een fotowand (`--radius-corner`), de focusring, de keuzerand en de veldrand in het accent, de koelgrijze sluier,
 de typografische schaal van de paginatitel, de marges en de inhoudsbreedte, de vier kolommen op
 een telefoon, de foutmelding boven het veld met de balk en de fouttint, de balk en de gekleurde
-iconen op een statusblok, een waarschuwing in donkergeel, de kaderloze tertiaire knop, de uitklapper als accordeonrij, de koppen
+iconen op een statusblok, een waarschuwing in donkergeel, het woord van de tertiaire knop in de primaire kleur, de uitklapper als accordeonrij, de koppen
 en het citaat in lopende tekst, het pijlvak van de select, de regel en de chevrons van de voet,
 de getinte paginering, het kruimelpad zonder de pagina zelf, de dialoogknoppen links zonder lijnen, het gevulde submenu, de paginakop
 boven de filterbalk, en in donker het gespiegelde grijs. Wat beide delen, staat niet onder de
@@ -611,6 +611,13 @@ De besluiten hieronder gelden voor alle elementen.
   zichzelf vanzelf omgekeerd, via de overervende `--lintje-button-*`-hooks die het vlak zet:
   primair wit met het woord in de primaire kleur, secundair wit omlijnd, tertiair een wit woord.
   Buiten zo'n vlak kiest een host die vorm zelf met `inverse` en `inverse-secondary`.
+- **De menuknop spreekt de woorden van de knop.** `variant` zegt alleen hoe hij eruitziet, in
+  elke vorm, ook de drie puntjes: primair gevuld, secundair omlijnd, tertiair zonder lijn.
+  `icon-only` laat de tekst weg; het label is dan de naam en het icoon is `leading-icon`, anders
+  de drie puntjes. `size` is de maat van de knop: `regular` is zo hoog als de knoppen ernaast,
+  `compact` zet het element dat hem tekent in een tabelrij, een lijst of een werkbalk tussen
+  icoonknoppen. De knop raadt nooit zelf waar hij staat. Tertiair heeft in beide huisstijlen geen
+  lijn, ook uitgeschakeld, zodat het woord in beide hetzelfde betekent.
 - **Een gesplitste knop is één knop: de menuknop met `split`**, nooit een eigen samenstelling van
   twee knoppen. De eigen helft doet de gewone actie, het pijltje opent de andere wegen ernaartoe:
   een menu met `items`, of zonder `items` de eigen inhoud als paneel, voor keuzes die geen actie

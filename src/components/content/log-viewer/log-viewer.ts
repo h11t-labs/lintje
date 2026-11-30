@@ -678,7 +678,8 @@ export class LintjeLogViewer extends LintjeContentTileElement {
     if (this.fit === 'narrow') {
       return html`<span class="lintje-log-viewer__tools">
         <lintje-menu-button
-          accessible-name="Weergave, kopiëren en meer"
+          icon-only
+          label="Weergave, kopiëren en meer"
           leading-icon="functioneel-meer"
           variant="tertiary"
           placement="bottom-end"
@@ -697,7 +698,8 @@ export class LintjeLogViewer extends LintjeContentTileElement {
     }
     return html`<span class="lintje-log-viewer__tools">
       <lintje-menu-button
-        accessible-name="Weergave"
+        icon-only
+        label="Weergave"
         leading-icon="functioneel-filters"
         variant="tertiary"
         placement="bottom-end"
@@ -705,7 +707,8 @@ export class LintjeLogViewer extends LintjeContentTileElement {
         @lintje-action=${this.onViewAction}
       ></lintje-menu-button>
       <lintje-menu-button
-        accessible-name=${this.copied === 'menu' ? 'Gekopieerd' : 'Kopiëren of downloaden'}
+        icon-only
+        label=${this.copied === 'menu' ? 'Gekopieerd' : 'Kopiëren of downloaden'}
         leading-icon=${this.copied === 'menu' ? 'functioneel-vinkje' : 'functioneel-kopieren'}
         variant="tertiary"
         placement="bottom-end"
@@ -713,7 +716,8 @@ export class LintjeLogViewer extends LintjeContentTileElement {
         @lintje-action=${this.onCopyAction}
       ></lintje-menu-button>
       <lintje-menu-button
-        accessible-name="Meer acties"
+        icon-only
+        label="Meer acties"
         leading-icon="functioneel-meer"
         variant="tertiary"
         placement="bottom-end"

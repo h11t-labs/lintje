@@ -246,10 +246,10 @@ export class LintjePagination extends LintjeElement {
     // A size the host set outside the list still shows as the chosen one.
     const all = sizes.includes(current) ? sizes : [...sizes, current].sort((a, b) => a - b)
     const many = this.countUnit.many
-    // Flat, like the steps: a bordered field here would outweigh the pages themselves.
+    // Without a line, like the steps: a bordered field here would outweigh the pages themselves.
     return html`<lintje-menu-button
       class="lintje-pagination__size"
-      variant="flat"
+      variant="tertiary"
       placement="bottom-end"
       label=${`${formatNumber(current)} per pagina`}
       accessible-name=${`${many[0].toUpperCase()}${many.slice(1)}: ${formatNumber(current)} per pagina`}
