@@ -62,7 +62,9 @@ const media = (element: LintjeAudioPlayer): HTMLAudioElement =>
 
 function seeks(element: LintjeAudioPlayer): number[] {
   const heard: number[] = []
-  element.addEventListener('lintje-seek', (event) => heard.push((event as CustomEvent).detail))
+  element.addEventListener('lintje-seek', (event) =>
+    heard.push((event as CustomEvent<{ time: number }>).detail.time),
+  )
   return heard
 }
 

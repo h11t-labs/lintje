@@ -196,7 +196,7 @@ function codeBox(kinds, read, label = 'Code') {
   }
   tabs.addEventListener('lintje-tab-change', (event) => {
     event.stopPropagation()
-    tabs.value = event.detail
+    tabs.value = event.detail.value
   })
   box.append(tabs)
   box.fill()
@@ -421,7 +421,7 @@ export function renderElementPage(host, item, context) {
   }
   tabs.addEventListener('lintje-tab-change', (event) => {
     event.stopPropagation()
-    open(event.detail)
+    open(event.detail.value)
   })
 
   // The specimens, a row each; with groups, the chooser first and then the chosen one's.

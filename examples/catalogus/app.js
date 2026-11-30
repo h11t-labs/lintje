@@ -220,14 +220,14 @@ search.groups = RECENT()
 // The start page opens the way this one looks.
 shell.addEventListener('lintje-action', (event) => {
   if (event.target !== shell && event.target.localName !== 'lintje-user-menu') return
-  if (event.detail === 'start') location.href = carry('../')
+  if (event.detail.value === 'start') location.href = carry('../')
 })
 shell.addEventListener('lintje-search-open', () => (search.open = true))
 search.addEventListener('lintje-open', () => (search.open = true))
 search.addEventListener('lintje-close', () => (search.open = false))
-search.addEventListener('lintje-search', (event) => searchFor(event.detail))
+search.addEventListener('lintje-search', (event) => searchFor(event.detail.query))
 search.addEventListener('lintje-action', (event) => {
-  const item = PRODUCTS.find((entry) => entry.id === event.detail)
+  const item = PRODUCTS.find((entry) => entry.id === event.detail.value)
   if (item) location.href = productHref(item)
 })
 

@@ -641,7 +641,7 @@ const SEGMENTS: TranscriptSegment[] = [
 async function transcript(): Promise<LintjeTranscript> {
   const element = await mount<LintjeTranscript>('lintje-transcript', { segments: SEGMENTS })
   element.addEventListener('lintje-segment-edit', (event) => {
-    element.editingId = (event as CustomEvent<string>).detail
+    element.editingId = (event as CustomEvent<{ id: string }>).detail.id
   })
   element.addEventListener('lintje-segment-cancel', () => {
     element.editingId = null
@@ -1024,7 +1024,7 @@ async function repeater(count: number): Promise<HTMLElement> {
     element.append(row)
   }
   element.addEventListener('lintje-row-remove', (event) => {
-    element.children[(event as CustomEvent<number>).detail]?.remove()
+    element.children[(event as CustomEvent<{ index: number }>).detail.index]?.remove()
   })
   document.body.append(element)
   await (element as Updating).updateComplete
@@ -2072,7 +2072,7 @@ async function zone(open: boolean, modified: number): Promise<Zone> {
   Object.assign(element, { total: 3, modified, open, stick: 'fixed', sentence: [] })
   element.innerHTML = '<label>Regio <select><option>Alle</option></select></label>'
   element.addEventListener('lintje-zone-open-change', (event) => {
-    element.open = (event as CustomEvent<boolean>).detail
+    element.open = (event as CustomEvent<{ open: boolean }>).detail.open
   })
   element.addEventListener('lintje-filters-reset', () => (element.modified = 0))
   document.body.append(element)
@@ -2775,7 +2775,7 @@ async function logViewer(data: Record<string, unknown>): Promise<LogElement> {
     log.data = { ...log.data, filter, entries: filter.level === 'all' ? LINES : [] }
   })
   log.addEventListener('lintje-log-select', (event) => {
-    log.data = { ...log.data, selected: (event as CustomEvent<string | null>).detail }
+    log.data = { ...log.data, selected: (event as CustomEvent<{ id: string | null }>).detail.id }
   })
   return log
 }

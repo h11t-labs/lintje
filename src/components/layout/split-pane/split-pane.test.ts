@@ -103,9 +103,9 @@ describe('lintje-split-pane', () => {
 
   it('reports a double click on the strip once, and only when the split moved', async () => {
     const element = await mount({ value: 65 })
-    const heard: number[] = []
+    const heard: unknown[] = []
     element.addEventListener('lintje-split-change', (event) =>
-      heard.push((event as CustomEvent<number>).detail),
+      heard.push((event as CustomEvent).detail),
     )
     const strip = element.shadowRoot!.querySelector<HTMLElement>('.lintje-split-pane__strip')!
     const click = (): void => {
@@ -115,18 +115,18 @@ describe('lintje-split-pane', () => {
     click()
     click()
     strip.dispatchEvent(new MouseEvent('dblclick'))
-    expect(heard).toEqual([50])
+    expect(heard).toEqual([{ value: 50 }])
     click()
     click()
     strip.dispatchEvent(new MouseEvent('dblclick'))
-    expect(heard).toEqual([50])
+    expect(heard).toEqual([{ value: 50 }])
   })
 
   it('lifts the split with a click on the strip and places it with the next click', async () => {
     const element = await mount()
-    const heard: number[] = []
+    const heard: unknown[] = []
     element.addEventListener('lintje-split-change', (event) =>
-      heard.push((event as CustomEvent<number>).detail),
+      heard.push((event as CustomEvent).detail),
     )
     const root = element.shadowRoot!
     const block = root.querySelector<HTMLElement>('.lintje-split-pane')!
@@ -157,7 +157,7 @@ describe('lintje-split-pane', () => {
     pointer(pane, 'pointermove', 700)
     pointer(pane, 'pointerup', 700)
     expect(element.value).toBe(70)
-    expect(heard).toEqual([70])
+    expect(heard).toEqual([{ value: 70 }])
     // The placing click does not also press what it landed on.
     const click = new MouseEvent('click', { bubbles: true, composed: true, cancelable: true })
     pane.dispatchEvent(click)
@@ -176,7 +176,7 @@ describe('lintje-split-pane', () => {
     pointer(pane, 'pointermove', 300)
     document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0 }))
     expect(element.value).toBe(70)
-    expect(heard).toEqual([70])
+    expect(heard).toEqual([{ value: 70 }])
     element.remove()
   })
 
@@ -184,9 +184,9 @@ describe('lintje-split-pane', () => {
     'keeps the split lifted and lets the next click through when the placing press ends in a %s',
     async (end) => {
       const element = await mount({ storageKey: 'vertalen' })
-      const heard: number[] = []
+      const heard: unknown[] = []
       element.addEventListener('lintje-split-change', (event) =>
-        heard.push((event as CustomEvent<number>).detail),
+        heard.push((event as CustomEvent).detail),
       )
       const root = element.shadowRoot!
       const block = root.querySelector<HTMLElement>('.lintje-split-pane')!
@@ -223,7 +223,7 @@ describe('lintje-split-pane', () => {
       expect(element.value).toBe(60)
       pointer(pane, 'pointerdown', 650)
       pointer(pane, 'pointerup', 650)
-      expect(heard).toEqual([65])
+      expect(heard).toEqual([{ value: 65 }])
       expect(localStorage.getItem('vertalen')).toBe('65')
       element.remove()
     },
@@ -231,9 +231,9 @@ describe('lintje-split-pane', () => {
 
   it('places nothing when Escape puts the split back during the placing press', async () => {
     const element = await mount()
-    const heard: number[] = []
+    const heard: unknown[] = []
     element.addEventListener('lintje-split-change', (event) =>
-      heard.push((event as CustomEvent<number>).detail),
+      heard.push((event as CustomEvent).detail),
     )
     const root = element.shadowRoot!
     const pane = root.querySelector<HTMLElement>('.lintje-split-pane__pane--end')!
@@ -287,9 +287,9 @@ describe('lintje-split-pane', () => {
 
   it('moves with the keys, reports every step that moves it and stops at the limits', async () => {
     const element = await mount()
-    const heard: number[] = []
+    const heard: unknown[] = []
     element.addEventListener('lintje-split-change', (event) =>
-      heard.push((event as CustomEvent<number>).detail),
+      heard.push((event as CustomEvent).detail),
     )
     press(element, 'ArrowRight')
     press(element, 'End')
@@ -298,7 +298,7 @@ describe('lintje-split-pane', () => {
     press(element, 'Home')
     press(element, 'x')
     await element.updateComplete
-    expect(heard).toEqual([55, 80, 50, 20])
+    expect(heard).toEqual([{ value: 55 }, { value: 80 }, { value: 50 }, { value: 20 }])
     expect(handle(element).getAttribute('aria-valuenow')).toBe('20')
   })
 

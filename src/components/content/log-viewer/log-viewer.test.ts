@@ -224,7 +224,11 @@ describe('lintje-log-viewer filter and find', () => {
     const element = await mount({ filter: { search: 'timeout' } })
     const steps = listen(element, 'lintje-find-step')
     find(element).dispatchEvent(
-      new CustomEvent('lintje-find-step', { detail: 1, bubbles: true, composed: true }),
+      new CustomEvent('lintje-find-step', {
+        detail: { direction: 1 },
+        bubbles: true,
+        composed: true,
+      }),
     )
     await element.updateComplete
     expect(find(element).current).toBe(2)
@@ -320,7 +324,7 @@ describe('lintje-log-viewer menus', () => {
     let leaked = false
     element.addEventListener('lintje-action', () => (leaked = true))
     choose(menus(element)[2]!, 'retry-import')
-    expect(actions).toEqual(['retry-import'])
+    expect(actions).toEqual([{ value: 'retry-import' }])
     expect(leaked).toBe(false)
   })
 
@@ -350,7 +354,7 @@ describe('lintje-log-viewer choosing a line', () => {
     const third = rows(element)[2]!
     expect(third.tabIndex).toBe(0)
     press(third, 'Enter')
-    expect(seen).toEqual(['r3'])
+    expect(seen).toEqual([{ id: 'r3' }])
     press(third, 'Home')
     await element.updateComplete
     expect(rows(element)[0]!.tabIndex).toBe(0)
@@ -391,7 +395,10 @@ describe('lintje-log-viewer choosing a line', () => {
   it('says the line the reader chose, and that the choice went', async () => {
     const element = await mount()
     element.addEventListener('lintje-log-select', (event) => {
-      element.data = { ...element.data!, selected: (event as CustomEvent<string | null>).detail }
+      element.data = {
+        ...element.data!,
+        selected: (event as CustomEvent<{ id: string | null }>).detail.id,
+      }
     })
     press(rows(element).at(-1)!, 'Enter')
     await element.updateComplete
@@ -414,6 +421,6 @@ describe('lintje-log-viewer choosing a line', () => {
     expect(rows(element)[1]!.classList.contains('is-selected')).toBe(true)
     expect(foot(element)).toContain('Regel van 14:03:22.000 gekozen')
     root(element).querySelector<HTMLElement>('.lintje-log-viewer__foot lintje-icon-button')!.click()
-    expect(seen).toEqual([null])
+    expect(seen).toEqual([{ id: null }])
   })
 })

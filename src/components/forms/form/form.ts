@@ -8,7 +8,7 @@
  * `<name>-other`, in the draft, the submit and `errors.fields`.
  *
  * Events: `lintje-submit` `{ values }`, `lintje-invalid` `FormErrors`, `lintje-dirty-change`
- * `boolean`.
+ * `{ dirty: boolean }`.
  */
 import {
   html,
@@ -475,7 +475,7 @@ export class LintjeForm extends LintjeElement {
     const dirty = Object.keys(this.#draft).length > 0
     if (dirty !== this.dirty) {
       this.dirty = dirty
-      this.emit('lintje-dirty-change', dirty)
+      this.emit('lintje-dirty-change', { dirty })
     }
     this.phase = phase === 'dirty' && !dirty ? '' : phase
   }

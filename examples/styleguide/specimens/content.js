@@ -185,7 +185,7 @@ function wireLog(stage, { lines = LOG, filter = {}, title = 'Importlog', ...rest
     draw()
   })
   viewer.addEventListener('lintje-log-select', (event) => {
-    selected = event.detail
+    selected = event.detail.id
     draw()
   })
   draw()
@@ -215,7 +215,7 @@ function wireTranscript(transcript, segments = SEGMENTS) {
   transcript.segments = segments.map((segment) => ({ ...segment }))
   transcript.addEventListener('lintje-segment-edit', (event) => {
     transcript.errors = {}
-    transcript.editingId = event.detail
+    transcript.editingId = event.detail.id
   })
   transcript.addEventListener('lintje-segment-cancel', () => {
     transcript.errors = {}
@@ -243,17 +243,17 @@ function wireTranscript(transcript, segments = SEGMENTS) {
   transcript.addEventListener('lintje-speaker-new', (event) => {
     const count = new Set(transcript.segments.map((segment) => segment.speaker)).size
     transcript.segments = transcript.segments.map((segment) =>
-      segment.id === event.detail ? { ...segment, speaker: `Spreker ${count + 1}` } : segment,
+      segment.id === event.detail.id ? { ...segment, speaker: `Spreker ${count + 1}` } : segment,
     )
   })
 }
 
 /** A player and a transcript that follow each other, the way a host wires them. */
 function wirePair(player, transcript) {
-  player.addEventListener('lintje-time-change', (event) => (transcript.currentTime = event.detail))
+  player.addEventListener('lintje-time-change', (event) => (transcript.currentTime = event.detail.time))
   // "Speel af vanaf 0:18" plays from there.
   transcript.addEventListener('lintje-seek', (event) => {
-    player.currentTime = event.detail
+    player.currentTime = event.detail.time
     player.play()
   })
 }
@@ -342,7 +342,7 @@ function translator(stage, text) {
   }
   element.value = text
   show(text)
-  element.addEventListener('lintje-text-change', (event) => show(event.detail))
+  element.addEventListener('lintje-text-change', (event) => show(event.detail.text))
   element.addEventListener('lintje-languages-swap', () => {
     ;[from.value, to.value] = [to.value, from.value]
     element.sourceLang = from.value
@@ -884,7 +884,7 @@ export default {
                 { value: 'verwijder', label: 'Logs van deze batch verwijderen…', danger: true },
               ],
             }).viewer
-            viewer.addEventListener('lintje-log-action', (event) => say(`lintje-log-action: ${event.detail}`))
+            viewer.addEventListener('lintje-log-action', (event) => say(`lintje-log-action: ${event.detail.value}`))
           },
         },
         {

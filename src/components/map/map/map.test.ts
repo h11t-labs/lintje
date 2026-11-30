@@ -121,6 +121,28 @@ async function click(element: MapTile, node: Element, init: MouseEventInit = {})
   await element.updateComplete
 }
 
+describe('lintje-map layer switch', () => {
+  it('asks for the chosen layer and shows it at once', async () => {
+    const layers = [
+      { value: 'wachttijd', label: 'Wachttijd' },
+      { value: 'bezoekers', label: 'Bezoekers' },
+    ]
+    const element = await mapTile(tileData({ layers, layer: 'wachttijd' }))
+    const asked: unknown[] = []
+    element.addEventListener('lintje-layer-change', (event) =>
+      asked.push((event as CustomEvent).detail),
+    )
+    const buttons = element.renderRoot.querySelectorAll('.lintje-map-chart__layer')
+    await click(element, buttons[1]!)
+    expect(asked).toEqual([{ value: 'bezoekers' }])
+    expect(
+      element.renderRoot
+        .querySelectorAll('.lintje-map-chart__layer')[1]!
+        .getAttribute('aria-pressed'),
+    ).toBe('true')
+  })
+})
+
 describe('lintje-map selection', () => {
   let selects: CustomEvent[]
 

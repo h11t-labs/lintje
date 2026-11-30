@@ -70,7 +70,7 @@ function findInText(stage) {
   find.addEventListener('lintje-change', draw)
   find.addEventListener('lintje-find-step', (event) => {
     const total = find.total ?? 0
-    find.current = ((find.current - 1 + event.detail + total) % total) + 1
+    find.current = ((find.current - 1 + event.detail.direction + total) % total) + 1
     mark()
   })
   draw()

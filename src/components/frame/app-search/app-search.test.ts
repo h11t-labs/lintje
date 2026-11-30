@@ -136,7 +136,7 @@ describe('lintje-app-search', () => {
     vi.advanceTimersByTime(199)
     expect(terms).toEqual([])
     vi.advanceTimersByTime(1)
-    expect(terms).toEqual(['teamo'])
+    expect(terms).toEqual([{ query: 'teamo' }])
   })
 
   it('opens a page with lintje-navigate, an action with lintje-action, and then asks to close', async () => {

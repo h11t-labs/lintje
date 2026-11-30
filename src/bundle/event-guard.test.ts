@@ -16,12 +16,14 @@ describe('the guard on event details', () => {
     send(target, 'lintje-toggle', false)
     send(target, 'lintje-row-add', 3)
     const found = takeBareDetails()
-    expect(found).toHaveLength(3)
+    expect(found).toHaveLength(4)
     expect(found[0]).toContain('lintje-change')
     expect(found[0]).toContain('"rood"')
     expect(found[1]).toContain('["a","b"]')
     expect(found[2]).toContain('lintje-toggle')
     expect(found[2]).toContain('false')
+    expect(found[3]).toContain('lintje-row-add')
+    expect(found[3]).toContain('3')
   })
 
   it('hears an event sent inside a shadow root', () => {

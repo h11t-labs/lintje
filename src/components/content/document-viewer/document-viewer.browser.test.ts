@@ -58,7 +58,7 @@ describe('lintje-document-viewer measures "Passend" again', () => {
     element.parentElement!.style.width = '500px'
     await expect.poll(() => percent(element)).toBe(narrow)
     element.shadowRoot!.querySelector<HTMLButtonElement>('[aria-label="Inzoomen"]')!.click()
-    expect(zooms).toEqual([Math.floor(narrow / 25) * 25 + 25])
+    expect(zooms).toEqual([{ zoom: Math.floor(narrow / 25) * 25 + 25 }])
     // A frame for an observer to report a loop, had there been one.
     await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
     expect(loops).toEqual([])

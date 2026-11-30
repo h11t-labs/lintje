@@ -71,7 +71,9 @@ describe('lintje-video-player scrubs', () => {
   it('moves to where the pointer presses the bar', async () => {
     const element = await mount()
     const heard: number[] = []
-    element.addEventListener('lintje-seek', (event) => heard.push((event as CustomEvent).detail))
+    element.addEventListener('lintje-seek', (event) =>
+      heard.push((event as CustomEvent<{ time: number }>).detail.time),
+    )
     await element.updateComplete
     const box = bar(element).getBoundingClientRect()
     await userEvent.click(bar(element), { position: { x: (box.width * 3) / 4, y: box.height / 2 } })

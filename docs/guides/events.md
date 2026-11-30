@@ -7,6 +7,12 @@ op `document` hoort het vanaf elke diepte: de inhoud is `event.detail`, `event.t
 dat het stuurde. De uitzondering is het sluiten van een zwevende laag: dat hoor je op de laag zelf
 ([een event uit de inhoud](#een-event-uit-de-inhoud)). Welke tag wat stuurt, staat in de stijlgids, onder elk element.
 
+**De inhoud is altijd een object met benoemde velden**, nooit een losse waarde: een keuze is
+`{ value }`, een uitklapper `{ open }`, een selectie `{ ids }`, een bestand `{ files }`. Een event
+zonder inhoud heeft geen detail (`event.detail` is `null`). Lees dus altijd het veld:
+`if (event.detail)` is ook waar bij `{ open: false }`. Eén event stuurt bewust `null`:
+`lintje-sort-change`, terug naar de standaardvolgorde.
+
 ## Links
 
 Een element dat een bestemming tekent, tekent een echte `<a href>`, en **de browser volgt die**: een
@@ -159,7 +165,7 @@ knop alleen de positie.
 
 ```js
 transcript.addEventListener('lintje-seek', (event) => {
-  player.currentTime = event.detail
+  player.currentTime = event.detail.time
   player.play()
 })
 ```
@@ -179,7 +185,7 @@ een slot. Vergelijk daarom `event.target` met het element waarop je luistert:
 ```js
 expander.addEventListener('lintje-toggle', (event) => {
   if (event.target !== expander) return // a toggletip or a menu in its content
-  state.open = event.detail
+  state.open = event.detail.open
 })
 ```
 

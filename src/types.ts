@@ -198,7 +198,7 @@ export interface ChartData extends FrameSettings, TileData, ContentState {
 
 /**
  * Events: `lintje-mark-select` `{id, label, href?}` on a click on an area or point,
- * `{id: null, href: clearHref}` when undone; `lintje-layer-change` with the chosen layer;
+ * `{id: null, href: clearHref}` when undone; `lintje-layer-change` `{value}` with the chosen layer;
  * with `controls.lasso` or `controls.circle`, `lintje-area-select` `{area, ids}` for a drawn area and
  * `{area: null, ids: []}` when it is undone. An uncancelled `lintje-mark-select` goes to its
  * `href`.
@@ -718,7 +718,7 @@ export interface FilterDefinition {
 
 /**
  * Events: `lintje-values-change` with `{key: value, …}` when filters commit (at once in the bar,
- * on "Toepassen" in the sheet); `lintje-filters-open-change` with a boolean.
+ * on "Toepassen" in the sheet); `lintje-filters-open-change` `{open}`.
  */
 export interface FilterBarData extends FrameSettings {
   filters: FilterDefinition[]
@@ -897,8 +897,8 @@ export interface LogFilter {
 }
 
 /**
- * Events: `lintje-log-filter-change` `LogFilter`, `lintje-log-select` `string | null` (the chosen
- * line), `lintje-log-action` `string` (one of `actions`), `lintje-log-retry`.
+ * Events: `lintje-log-filter-change` `LogFilter`, `lintje-log-select` `{ id }` (the chosen line,
+ * `null` for none), `lintje-log-action` `{ value }` (one of `actions`), `lintje-log-retry`.
  */
 export interface LogViewerData extends FrameSettings, TileData, ContentState {
   /** Oldest first. */

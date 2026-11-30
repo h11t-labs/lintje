@@ -61,6 +61,22 @@ describe('lintje-filter-bar', () => {
     expect(await said(element)).toBe('Je ziet: Regio Alle regio’s.')
   })
 
+  it('takes the open state of its zone and passes it on, closing as well as opening', async () => {
+    const element = await mount()
+    const zone = element.shadowRoot!.querySelector('lintje-filter-zone')!
+    const told: unknown[] = []
+    element.addEventListener('lintje-filters-open-change', (event) =>
+      told.push((event as CustomEvent).detail),
+    )
+    for (const open of [true, false]) {
+      zone.dispatchEvent(new CustomEvent('lintje-zone-open-change', { detail: { open } }))
+      await element.updateComplete
+      expect(element.open).toBe(open)
+      expect(zone.open).toBe(open)
+    }
+    expect(told).toEqual([{ open: true }, { open: false }])
+  })
+
   it('keeps quiet about data the host sends of itself', async () => {
     const element = await mount()
     element.data = { ...element.data!, filters: [{ ...REGION, value: 'alle' }] }

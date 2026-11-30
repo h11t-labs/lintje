@@ -130,7 +130,7 @@ describe('an edit in a window', () => {
     await expect.poll(() => field.shadowRoot?.querySelector('textarea')).toBeTruthy()
     field.shadowRoot!.querySelector('textarea')!.focus()
     await userEvent.keyboard('{Escape}')
-    expect(cancels).toEqual(['s1'])
+    expect(cancels).toEqual([{ id: 's1' }])
     expect(closes).toBe(0)
   })
 })

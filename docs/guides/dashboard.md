@@ -38,7 +38,7 @@ ze, met de "Je ziet"-zin opgebouwd uit hun waarden. `lintje-values-change` draag
 `{ key: value, … }` wanneer filters vastleggen: zet elke waarde in zijn filter, teken opnieuw en bewaar haar
 in de URL. Komt je nieuwe `data` binnen, dan zegt de balk de nieuwe zin in een live-regio ("Je ziet:
 Periode Deze week · Regio Noord."), zodat een lezer die niet kijkt hoort dat de cijfers veranderd
-zijn; een tabel of kaartenlijst zegt daarna zelf hoeveel rijen er over zijn. `lintje-filters-open-change` meldt dat de lezer de balk in- of uitklapte: bewaar het en zet
+zijn; een tabel of kaartenlijst zegt daarna zelf hoeveel rijen er over zijn. `lintje-filters-open-change` `{ open }` meldt dat de lezer de balk in- of uitklapte: bewaar het en zet
 het terug als `data.open`.
 
 Zet **één** filterbalk op een pagina: twee zouden allebei eigenaar zijn van het aantal filters, de paginanaam en de
@@ -99,8 +99,8 @@ applicatie.
 kaarttegels. Heeft de rij of markering een `href`, dan gaat het element erheen, tenzij je het event
 annuleert; dan zet je `data.selectedId` zelf. Een selectie ongedaan maken is hetzelfde event met de
 id null, en gaat zo naar de `href` die je als `clearHref` gaf.
-`lintje-sort-change` zet `data.sort`, `lintje-checked-change` `data.checkedIds`,
-`lintje-layer-change` de `data.layer` van de kaart.
+`lintje-sort-change` zet `data.sort`, `lintje-checked-change` `{ ids }` `data.checkedIds`,
+`lintje-layer-change` `{ value }` de `data.layer` van de kaart.
 
 De tabel rekent niets uit. Een totaalrij geef je zelf mee als `totals`, per kolom een waarde of
 `{ value, how }`, waarbij `how` het woordje is dat zegt hoe ("gem."); met `groupBy` op een kolom

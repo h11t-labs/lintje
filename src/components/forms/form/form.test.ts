@@ -87,7 +87,7 @@ describe('lintje-form', () => {
 
   it('is dirty while the draft differs, and says so once per change of mind', async () => {
     const form = await mount()
-    const flips = listen<boolean>(form, 'lintje-dirty-change')
+    const flips = listen<{ dirty: boolean }>(form, 'lintje-dirty-change')
     await type(form, 'titel', 'Gevonden fiets')
     await type(form, 'titel', 'Gevonden fiets, rood')
     expect(form.dirty).toBe(true)
@@ -95,7 +95,7 @@ describe('lintje-form', () => {
     expect(form.querySelector<LintjeFormActions>('lintje-form-actions')!.state).toBe('dirty')
     await type(form, 'titel', 'Onbeheerde tas')
     expect(form.dirty).toBe(false)
-    expect(flips).toEqual([true, false])
+    expect(flips).toEqual([{ dirty: true }, { dirty: false }])
   })
 
   it('submits once, with the values, from the submit button and from Enter', async () => {

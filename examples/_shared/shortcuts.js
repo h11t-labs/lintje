@@ -29,7 +29,7 @@ export function shortcutOverview(dialog) {
   const list = dialog.querySelector('lintje-description-list')
   const toggle = dialog.querySelector('lintje-toggle')
   toggle.checked = characterKeys()
-  toggle.addEventListener('lintje-change', (event) => setCharacterKeys(event.detail))
+  toggle.addEventListener('lintje-change', (event) => setCharacterKeys(event.detail.value))
   dialog.addEventListener('lintje-close', () => (dialog.open = false))
 
   const open = () => {

@@ -7,7 +7,7 @@
  * page: two would both write the count and own the sheet.
  *
  * Events: `lintje-values-change` `{ [key]: value }` (the filters that commit),
- * `lintje-filters-open-change` `boolean` (the reader shows or hides the controls).
+ * `lintje-filters-open-change` `{ open: boolean }` (the reader shows or hides the controls).
  */
 import {
   html,
@@ -422,11 +422,12 @@ export class LintjeFilterBar extends LintjeElement {
         .sheetOpen=${sheetOpen}
         .sentence=${parts}
         @lintje-filters-reset=${() => this.commit(this.defaults)}
-        @lintje-zone-open-change=${(event: CustomEvent<boolean>) => {
-          this.open = event.detail
-          this.emit('lintje-filters-open-change', event.detail)
+        @lintje-zone-open-change=${(event: CustomEvent<{ open: boolean }>) => {
+          this.open = event.detail.open
+          this.emit('lintje-filters-open-change', { open: event.detail.open })
         }}
-        @lintje-zone-scrolled-change=${(event: CustomEvent<boolean>) => setScrolled(event.detail)}
+        @lintje-zone-scrolled-change=${(event: CustomEvent<{ scrolled: boolean }>) =>
+          setScrolled(event.detail.scrolled)}
         @lintje-zone-sheet-open=${() => this.setSheetOpen(true)}
       >
         ${this.fields(this.values, false, (next) => this.commit(next))}

@@ -5,7 +5,7 @@
  * searches nothing itself. It is a dialog that traps the focus; below 768 px it opens from below
  * as a sheet.
  *
- * Events: `lintje-open`, `lintje-search` `string` (the term), `lintje-navigate` `{ href }`,
+ * Events: `lintje-open`, `lintje-search` `{ query: string }` (the term), `lintje-navigate` `{ href }`,
  * `lintje-action` `{ value }` (the row's id), `lintje-close`
  * `{ reason: 'escape' | 'scrim' | 'button' | 'choice' }`.
  */
@@ -181,7 +181,7 @@ export class LintjeAppSearch extends LintjeElement {
 
   private onInput(event: Event): void {
     this.query = (event.target as HTMLInputElement).value
-    this.#debounce.schedule(() => this.emit('lintje-search', this.query))
+    this.#debounce.schedule(() => this.emit('lintje-search', { query: this.query }))
   }
 
   private onFieldKeydown(event: KeyboardEvent): void {

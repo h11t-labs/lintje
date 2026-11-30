@@ -75,13 +75,13 @@ describe('the filter toggle', () => {
   it('asks the owner for the other state, from either side', async () => {
     for (const open of [true, false]) {
       const element = await mount(open)
-      const asked: boolean[] = []
+      const asked: unknown[] = []
       element.addEventListener('lintje-zone-open-change', (event) => {
-        asked.push((event as CustomEvent<boolean>).detail)
+        asked.push((event as CustomEvent).detail)
       })
       toggle(element)?.click()
       await element.updateComplete
-      expect(asked).toEqual([!open])
+      expect(asked).toEqual([{ open: !open }])
     }
   })
 })
@@ -90,7 +90,7 @@ describe('closed until the reader opens it', () => {
   const asks = (element: LintjeFilterZone): boolean[] => {
     const asked: boolean[] = []
     element.addEventListener('lintje-zone-open-change', (event) => {
-      asked.push((event as CustomEvent<boolean>).detail)
+      asked.push((event as CustomEvent<{ open: boolean }>).detail.open)
     })
     return asked
   }
@@ -152,8 +152,8 @@ describe('stuck and open over the page', () => {
     document.body.append(outside)
     const asked: boolean[] = []
     element.addEventListener('lintje-zone-open-change', (event) => {
-      asked.push((event as CustomEvent<boolean>).detail)
-      element.open = (event as CustomEvent<boolean>).detail
+      asked.push((event as CustomEvent<{ open: boolean }>).detail.open)
+      element.open = (event as CustomEvent<{ open: boolean }>).detail.open
     })
     await element.updateComplete
     return { element, control, outside, asked }
@@ -219,7 +219,7 @@ describe('below 768 px, the sentence', () => {
     const zoneAsked: boolean[] = []
     element.addEventListener('lintje-zone-sheet-open', () => sheetAsked++)
     element.addEventListener('lintje-zone-open-change', (event) => {
-      zoneAsked.push((event as CustomEvent<boolean>).detail)
+      zoneAsked.push((event as CustomEvent<{ open: boolean }>).detail.open)
     })
     button.click()
     // The sheet, not the zone: the zone's open state is the URL's and stays as it is.

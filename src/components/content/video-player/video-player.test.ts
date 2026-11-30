@@ -366,13 +366,13 @@ describe('lintje-video-player', () => {
   it('moves on the arrows like the audio player and reports it', async () => {
     const element = await mount()
     await loaded(element)
-    const times: number[] = []
+    const times: { time: number }[] = []
     element.addEventListener('lintje-time-change', (event) =>
-      times.push((event as CustomEvent<number>).detail),
+      times.push((event as CustomEvent<{ time: number }>).detail),
     )
     root(element)
       .querySelector('[role="slider"]')!
       .dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }))
-    expect(times).toEqual([5])
+    expect(times).toEqual([{ time: 5 }])
   })
 })

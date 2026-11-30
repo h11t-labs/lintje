@@ -138,8 +138,8 @@ describe('lintje-transcript', () => {
     choose('new')
     choose('rename')
     expect(moves).toEqual([{ id: 's2', speaker: 'Spreker 1' }])
-    expect(news).toEqual(['s2'])
-    expect(renames).toEqual(['Spreker 2'])
+    expect(news).toEqual([{ id: 's2' }])
+    expect(renames).toEqual([{ speaker: 'Spreker 2' }])
   })
 
   it('shows the note row only once the host gives it a sentence', async () => {
@@ -219,8 +219,8 @@ describe('lintje-transcript', () => {
     const edits = collect(element, 'lintje-segment-edit')
     items(element)[2]!.querySelector<HTMLButtonElement>('.lintje-transcript__time')!.click()
     items(element)[0]!.querySelector<HTMLElement>('.lintje-transcript__edit')!.click()
-    expect(seeks).toEqual([739])
-    expect(edits).toEqual(['s1'])
+    expect(seeks).toEqual([{ time: 739 }])
+    expect(edits).toEqual([{ id: 's1' }])
   })
 
   it('draws the field and the buttons for the segment in editing, and sends save and cancel', async () => {
@@ -238,7 +238,7 @@ describe('lintje-transcript', () => {
     save!.click()
     cancel!.click()
     expect(saves).toEqual([{ id: 's3', text: 'Nog niet. Ik bel vandaag.' }])
-    expect(cancels).toEqual(['s3'])
+    expect(cancels).toEqual([{ id: 's3' }])
   })
 
   it('saves on Ctrl+Enter and cancels on Escape in its field, and leaves its buttons their keys', async () => {
@@ -253,12 +253,12 @@ describe('lintje-transcript', () => {
     const escape = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })
     field.dispatchEvent(escape)
     expect(saves).toHaveLength(1)
-    expect(cancels).toEqual(['s1'])
+    expect(cancels).toEqual([{ id: 's1' }])
     expect(escape.defaultPrevented).toBe(true)
     // On Opslaan, Escape is not the edit's: a window around the transcript hears it.
     const save = editor.querySelector('lintje-button')!
     save.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
-    expect(cancels).toEqual(['s1'])
+    expect(cancels).toEqual([{ id: 's1' }])
   })
 
   it('disables the field and makes Opslaan busy while saving, and shows the error', async () => {

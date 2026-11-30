@@ -10,7 +10,7 @@
  * `href` in a new tab, without that event.
  *
  * Events: `lintje-mark-select` `{ id, label, href? }` (deselected, `id: null` and
- * `href: data.clearHref`), `lintje-layer-change` `string` (the chosen layer's value),
+ * `href: data.clearHref`), `lintje-layer-change` `{ value: string }` (the chosen layer's value),
  * `lintje-area-select` `{ area, ids }` (undone, `{ area: null, ids: [] }`).
  */
 import {
@@ -252,7 +252,7 @@ export class LintjeMap extends LintjeContentTileElement {
       },
       onLayerChange: (value) => {
         this.layer = value
-        this.emit('lintje-layer-change', value)
+        this.emit('lintje-layer-change', { value })
       },
       onArea: (area, ids) => this.emit('lintje-area-select', { area, ids }),
     }

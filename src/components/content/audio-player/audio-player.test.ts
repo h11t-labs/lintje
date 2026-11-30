@@ -176,6 +176,7 @@ describe('lintje-audio-player', () => {
     const element = await mount({ peaks: [0.5] })
     const media = await loaded(element)
     const times = collect(element, 'lintje-time-change')
+    const seeks = collect(element, 'lintje-seek')
     slider(element).dispatchEvent(
       new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }),
     )
@@ -185,7 +186,8 @@ describe('lintje-audio-player', () => {
     expect(element.currentTime).toBe(35)
     slider(element).dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true }))
     expect(element.currentTime).toBe(2832)
-    expect(times).toEqual([5, 35, 2832])
+    expect(times).toEqual([{ time: 5 }, { time: 35 }, { time: 2832 }])
+    expect(seeks).toEqual(times)
   })
 
   it('plays and pauses on the button and on Space, and says so', async () => {
@@ -217,7 +219,7 @@ describe('lintje-audio-player', () => {
       media.currentTime = step
       media.dispatchEvent(new Event('timeupdate'))
     }
-    expect(times).toEqual([1])
+    expect(times).toEqual([{ time: 1 }])
     expect(element.currentTime).toBe(8)
   })
 

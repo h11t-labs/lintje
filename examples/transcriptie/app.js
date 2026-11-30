@@ -306,7 +306,8 @@ shell.addEventListener('lintje-navigate', (event) => {
   openPage(link?.page ?? null)
 })
 shell.addEventListener('lintje-action', (event) => {
-  const value = event.detail?.value ?? event.detail
+  // A toast's action has no detail.
+  const value = event.detail?.value
   if (value === 'start') location.href = carry('../')
   if (value !== 'modus' && value !== 'huisstijl') return
   // The mode and the house style are in the URL; the page stays, and its links carry the new one.
@@ -336,7 +337,7 @@ const soort = $('soort')
 soort.options = Object.entries(KINDS).map(([value, kind]) => ({ value, label: kind.label, description: kind.text }))
 soort.value = kindOf(params.get('soort'))
 soort.addEventListener('lintje-change', (event) => {
-  setParam('soort', event.detail === 'vergadering' ? null : event.detail)
+  setParam('soort', event.detail.value === 'vergadering' ? null : event.detail.value)
   fillFromKind()
   renderStart()
 })
@@ -349,7 +350,7 @@ function chooseWay(value) {
   setParam('nieuw', value === 'bestand' ? 'bestand' : null)
   renderStart()
 }
-way.addEventListener('lintje-tab-change', (event) => chooseWay(event.detail))
+way.addEventListener('lintje-tab-change', (event) => chooseWay(event.detail.value))
 
 /** Where a live recording records: this computer or the phone, `?bron` in the URL. */
 const bron = $('bron')
@@ -363,7 +364,7 @@ function chooseSource(value) {
   setParam('bron', value === 'telefoon' ? 'telefoon' : null)
   renderStart()
 }
-bron.addEventListener('lintje-change', (event) => chooseSource(event.detail))
+bron.addEventListener('lintje-change', (event) => chooseSource(event.detail.value))
 
 const LANGUAGES = [
   { value: 'auto', label: 'Automatisch (één taal)' },
@@ -398,8 +399,8 @@ $('lists').selected = ['afkortingen', 'team']
 const SPEAKER_STEPS = Array.from({ length: 12 }, (_, index) => index + 1)
 for (const id of ['spk-range', 'spk-one', 'st-spk-range', 'st-spk-one']) $(id).steps = SPEAKER_STEPS
 // The range only asks; the page holds the handles.
-$('spk-range').addEventListener('lintje-change', (event) => ([$('spk-range').from, $('spk-range').to] = event.detail))
-$('spk-one').addEventListener('lintje-change', (event) => ($('spk-one').value = event.detail))
+$('spk-range').addEventListener('lintje-change', (event) => ([$('spk-range').from, $('spk-range').to] = event.detail.value))
+$('spk-one').addEventListener('lintje-change', (event) => ($('spk-one').value = event.detail.value))
 for (const id of ['spk-mode', 'language', 'mic', 'spk-range', 'spk-one', 'lists', 'soft', 'own-name']) {
   $(id).addEventListener('lintje-change', renderStart)
 }
@@ -692,7 +693,7 @@ $('phone-simulate').addEventListener('click', () => {
 const upload = $('upload')
 let uploads = 0
 upload.addEventListener('lintje-files-add', (event) => {
-  for (const file of event.detail) {
+  for (const file of event.detail.files) {
     const id = `u${(uploads += 1)}`
     upload.files = [...(upload.files ?? []), { id, name: file.name, size: file.size, state: 'busy', progress: 0 }]
     const timer = setInterval(() => {
@@ -885,11 +886,11 @@ function wireJobs(list) {
     openRecording(new URL(event.detail.href, location.href).searchParams.get('opname'))
   })
   list.addEventListener('lintje-job-cancel', (event) => {
-    if (find(event.detail)?.state === 'live') return askDiscard(event.detail)
-    changeRecording(event.detail, { state: 'cancelled', progress: null, cancelledAt: clock() })
+    if (find(event.detail.id)?.state === 'live') return askDiscard(event.detail.id)
+    changeRecording(event.detail.id, { state: 'cancelled', progress: null, cancelledAt: clock() })
   })
-  list.addEventListener('lintje-job-retry', (event) => changeRecording(event.detail, { state: 'queued', progress: null }))
-  list.addEventListener('lintje-job-remove', (event) => askRemove(event.detail))
+  list.addEventListener('lintje-job-retry', (event) => changeRecording(event.detail.id, { state: 'queued', progress: null }))
+  list.addEventListener('lintje-job-remove', (event) => askRemove(event.detail.id))
 }
 wireJobs(queue)
 wireJobs(allJobs)
@@ -969,7 +970,7 @@ exportMenu.addEventListener('lintje-action', async (event) => {
   event.stopPropagation()
   const item = find(openId)
   if (!item) return
-  const value = String(event.detail)
+  const value = String(event.detail.value)
   if (item.state === 'busy' && value !== 'audio') {
     return toast('Het transcript is nog niet klaar; de audio staat al onder het pijltje.', 'info')
   }
@@ -1201,16 +1202,16 @@ function loadRecording(item) {
   renderTranscript()
 }
 
-player.addEventListener('lintje-time-change', (event) => (transcript.currentTime = event.detail))
+player.addEventListener('lintje-time-change', (event) => (transcript.currentTime = event.detail.time))
 // Moved by the reader: the text goes there too, also when they scrolled away from it.
 player.addEventListener('lintje-seek', (event) => {
-  transcript.currentTime = event.detail
+  transcript.currentTime = event.detail.time
   transcript.reveal()
 })
 // "Speel af vanaf 0:18": the player goes there and plays.
 transcript.addEventListener('lintje-seek', (event) => {
-  player.currentTime = event.detail
-  transcript.currentTime = event.detail
+  player.currentTime = event.detail.time
+  transcript.currentTime = event.detail.time
   player.play()
 })
 
@@ -1233,7 +1234,7 @@ const viewMenu = $('view-menu')
 const view = { layout: 'rows', size: 'regular', tinted: false, grouped: false }
 viewMenu.addEventListener('lintje-action', (event) => {
   event.stopPropagation()
-  const value = String(event.detail)
+  const value = String(event.detail.value)
   if (value.startsWith('layout:')) view.layout = value.slice('layout:'.length)
   else if (value.startsWith('size:')) view.size = value.slice('size:'.length)
   else view[value] = !view[value]
@@ -1313,7 +1314,7 @@ function renderTranscript() {
 }
 
 search.addEventListener('lintje-change', (event) => {
-  query = String(event.detail ?? '')
+  query = event.detail.value
   matchIndex = 0
   setParam('q', query.trim() ? query : null)
   renderTranscript()
@@ -1327,7 +1328,7 @@ function step(by) {
     transcript.currentTime = hits[matchIndex].start
   }
 }
-search.addEventListener('lintje-find-step', (event) => step(event.detail))
+search.addEventListener('lintje-find-step', (event) => step(event.detail.direction))
 
 /* Live, the transcript follows what is said; the reader can stop that and come back to now. */
 let following = true
@@ -1338,7 +1339,7 @@ function follow(on) {
   if (on && last) transcript.currentTime = last.start
   renderTranscript()
 }
-$('follow').addEventListener('lintje-change', (event) => follow(Boolean(event.detail)))
+$('follow').addEventListener('lintje-change', (event) => follow(event.detail.value))
 $('catch-up-now').addEventListener('click', () => {
   // Back to now: the focus goes along, to the fragment said last.
   handOff($('catch-up'), () => focusTranscript({ last: true }))
@@ -1431,7 +1432,7 @@ $('clear-search').addEventListener('click', () => {
 /* Editing: the transcript asks, the page decides and saves after a short delay. */
 transcript.addEventListener('lintje-segment-edit', (event) => {
   transcript.errors = {}
-  transcript.editingId = event.detail
+  transcript.editingId = event.detail.id
 })
 transcript.addEventListener('lintje-segment-cancel', () => {
   transcript.errors = {}
@@ -1474,10 +1475,10 @@ function moveSegment(id, speaker) {
 transcript.addEventListener('lintje-segment-speaker', (event) => moveSegment(event.detail.id, event.detail.speaker))
 transcript.addEventListener('lintje-speaker-new', (event) => {
   const name = nextSpeaker(find(openId))
-  moveSegment(event.detail, name)
+  moveSegment(event.detail.id, name)
   toast(`Het fragment is van ${name}. Geef een naam bij Sprekers.`)
 })
-transcript.addEventListener('lintje-speaker-rename', (event) => renameSpeaker(event.detail))
+transcript.addEventListener('lintje-speaker-rename', (event) => renameSpeaker(event.detail.speaker))
 
 const speakers = $('speakers')
 function renderSpeakers(item, segments) {
@@ -1623,7 +1624,7 @@ function renderAiMenu(item) {
 aiMenu.addEventListener('lintje-action', (event) => {
   event.stopPropagation()
   const item = find(openId)
-  const [verb, id] = String(event.detail).split(':')
+  const [verb, id] = String(event.detail.value).split(':')
   if (verb === 'toon') {
     aiOpen.add(id)
     changeRecording(item.id, { aiHidden: [...hiddenAi(item)].filter((other) => other !== id) })
@@ -1679,9 +1680,10 @@ function aiRow(kind) {
   })
   // The reader's choice to fold it, kept for the next draw; its tools show only while it is open.
   row.addEventListener('lintje-toggle', (event) => {
-    if (event.detail) aiOpen.add(kind.id)
+    if (event.target !== row) return
+    if (event.detail.open) aiOpen.add(kind.id)
     else aiOpen.delete(kind.id)
-    redo.hidden = hide.hidden = !event.detail
+    redo.hidden = hide.hidden = !event.detail.open
   })
   const wait = document.createElement('div')
   wait.className = 'pending'
@@ -1802,7 +1804,7 @@ function renderWords() {
 }
 wordsKind.addEventListener('lintje-change', (event) => {
   params.delete('lijst')
-  setParam('soort-lijst', event.detail === 'zoeken' ? 'zoeken' : null)
+  setParam('soort-lijst', event.detail.value === 'zoeken' ? 'zoeken' : null)
   renderWords()
 })
 $('words-lists').addEventListener('lintje-row-click', (event) => {
@@ -1816,9 +1818,9 @@ function changeList(change) {
   wordLists = { ...wordLists, [kind]: wordLists[kind].map((list) => (list.id === id ? { ...list, ...change } : list)) }
   renderWords()
 }
-$('words').addEventListener('lintje-change', (event) => changeList({ words: event.detail ?? [] }))
-$('words-fuzzy').addEventListener('lintje-change', (event) => changeList({ fuzzy: event.detail }))
-$('words-share').addEventListener('lintje-change', (event) => changeList({ share: event.detail }))
+$('words').addEventListener('lintje-change', (event) => changeList({ words: event.detail.value ?? [] }))
+$('words-fuzzy').addEventListener('lintje-change', (event) => changeList({ fuzzy: event.detail.value }))
+$('words-share').addEventListener('lintje-change', (event) => changeList({ share: event.detail.value }))
 $('words-new').addEventListener('click', () => {
   const kind = wordsKind.value
   const id = `nieuw-${Date.now()}`
@@ -1934,21 +1936,21 @@ const KIND_FIELDS = {
 for (const [id, key] of Object.entries(KIND_FIELDS)) {
   $(id).addEventListener('lintje-change', (event) => {
     const which = params.get('soort-instelling')
-    kindSettings = { ...kindSettings, [which]: { ...kindSettings[which], [key]: event.detail } }
+    kindSettings = { ...kindSettings, [which]: { ...kindSettings[which], [key]: event.detail.value } }
     renderSettings()
     saved()
   })
 }
 $('st-spk-range').addEventListener('lintje-change', (event) => {
   const which = params.get('soort-instelling')
-  const [from, to] = event.detail
+  const [from, to] = event.detail.value
   kindSettings = { ...kindSettings, [which]: { ...kindSettings[which], min: from + 1, max: to + 1 } }
   renderSettings()
   saved()
 })
 for (const [id, key] of Object.entries({ 'st-think': 'think', 'st-format': 'format', 'st-layout': 'layout', 'st-top': 'top', 'st-merge': 'merge' })) {
   $(id).addEventListener('lintje-change', (event) => {
-    general = { ...general, [key]: event.detail }
+    general = { ...general, [key]: event.detail.value }
     saved()
   })
 }

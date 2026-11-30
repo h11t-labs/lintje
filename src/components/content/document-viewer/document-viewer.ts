@@ -7,8 +7,8 @@
  * reported. The toolbar is one Tab stop: the arrows move along its buttons, while Home and End
  * stay the first and the last page, as PageUp, PageDown, + and − stay the page and the zoom.
  *
- * Events: `lintje-page-change` `number` (the page, from 1), `lintje-zoom-change`
- * `number | 'fit'` (a percentage), `lintje-download`.
+ * Events: `lintje-page-change` `{ page }` (from 1), `lintje-zoom-change` `{ zoom }`
+ * (`number | 'fit'`, a percentage), `lintje-download`.
  */
 import {
   html,
@@ -153,14 +153,14 @@ export class LintjeDocumentViewer extends LintjeElement {
     if (next === this.page) return
     this.page = next
     this.said = pageLabel(next, this.count)
-    this.emit('lintje-page-change', next)
+    this.emit('lintje-page-change', { page: next })
   }
 
   private setZoom(zoom: ZoomLevel): void {
     if (zoom === this.zoom) return
     this.zoom = zoom
     this.said = zoom === 'fit' ? 'Zoom passend' : `Zoom ${zoom}%`
-    this.emit('lintje-zoom-change', zoom)
+    this.emit('lintje-zoom-change', { zoom })
   }
 
   private zoomBy(direction: 1 | -1): void {

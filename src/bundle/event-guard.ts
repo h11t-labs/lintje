@@ -6,44 +6,6 @@
  */
 import { afterAll, afterEach } from 'vitest'
 
-/**
- * TEMPORARY (#387, phase 2): the events whose emitters still send a bare value. Phase 2 moves
- * each to an object and empties this list.
- */
-export const BARE_DETAIL_ALLOWED = new Set<string>([
-  'lintje-copy',
-  'lintje-copy-error',
-  'lintje-page-change',
-  'lintje-zoom-change',
-  'lintje-tab-change',
-  'lintje-search',
-  'lintje-seek',
-  'lintje-time-change',
-  'lintje-segment-edit',
-  'lintje-segment-cancel',
-  'lintje-speaker-new',
-  'lintje-speaker-rename',
-  'lintje-text-change',
-  'lintje-log-select',
-  'lintje-find-step',
-  'lintje-dirty-change',
-  'lintje-row-add',
-  'lintje-row-remove',
-  'lintje-split-change',
-  'lintje-pane-change',
-  'lintje-layer-change',
-  'lintje-zone-open-change',
-  'lintje-filters-open-change',
-  'lintje-zone-scrolled-change',
-  // Not in the map, awaiting a decision: the log viewer passes on its menu's value as is, the
-  // job list sends a job's id.
-  'lintje-log-action',
-  'lintje-job-cancel',
-  'lintje-job-retry',
-  'lintje-job-resume',
-  'lintje-job-remove',
-])
-
 /** A plain object from any realm: a frame has its own `Object`. */
 function isPlainObject(value: unknown): boolean {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) return false
@@ -66,7 +28,6 @@ function describeValue(value: unknown): string {
 export function bareDetail(event: Event): string | null {
   // By shape, not `instanceof`: a frame or another window has its own `CustomEvent`.
   if (!('detail' in event) || !event.type.startsWith('lintje-')) return null
-  if (BARE_DETAIL_ALLOWED.has(event.type)) return null
   const detail: unknown = event.detail
   if (detail === null || detail === undefined || isPlainObject(detail)) return null
   return `${event.type} sent a bare detail: ${describeValue(detail)}; a detail is an object with named fields`

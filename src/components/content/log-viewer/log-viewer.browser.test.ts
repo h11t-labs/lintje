@@ -154,7 +154,9 @@ describe('lintje-log-viewer follows in its own log', () => {
     const page = window.scrollY
     const before = log.scrollTop
 
-    part(element, 'lintje-find')!.dispatchEvent(new CustomEvent('lintje-find-step', { detail: 1 }))
+    part(element, 'lintje-find')!.dispatchEvent(
+      new CustomEvent('lintje-find-step', { detail: { direction: 1 } }),
+    )
     await expect.poll(() => current()?.closest('[data-id]')?.getAttribute('data-id')).toBe('r55')
     await expect.poll(inLog).toBe(true)
     expect(log.scrollTop).toBeGreaterThan(before)
@@ -233,7 +235,10 @@ describe('lintje-log-viewer in its modal', () => {
   it('says the chosen line in a region of its own', async () => {
     const element = await expanded()
     element.addEventListener('lintje-log-select', (event) => {
-      element.data = { ...element.data!, selected: (event as CustomEvent<string | null>).detail }
+      element.data = {
+        ...element.data!,
+        selected: (event as CustomEvent<{ id: string | null }>).detail.id,
+      }
     })
     const last = modalRows(element).at(-1)!
     for (let n = 0; n < 8 && focused(element) !== last; n++) await userEvent.keyboard(TAB)

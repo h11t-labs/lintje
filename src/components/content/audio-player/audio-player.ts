@@ -4,8 +4,8 @@
  *
  * It never autoplays.
  *
- * Events: `lintje-time-change` `number` (seconds, at most four times a second), `lintje-seek`
- * `number` (seconds: the reader moved the position), `lintje-play`, `lintje-pause`, `lintje-retry`
+ * Events: `lintje-time-change` `{ time }` (seconds, at most four times a second), `lintje-seek`
+ * `{ time }` (seconds: the reader moved the position), `lintje-play`, `lintje-pause`, `lintje-retry`
  * ("Opnieuw proberen" was pressed).
  */
 import {
