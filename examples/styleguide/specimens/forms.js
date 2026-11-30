@@ -127,9 +127,9 @@ function repeaterHost(stage, people) {
       role.label = `Rol van betrokkene ${index + 1}`
     })
   people.forEach((person, index) => repeater.append(personRow(index, person)))
-  repeater.addEventListener('lintje-row-add', ({ detail }) => repeater.append(personRow(detail)))
+  repeater.addEventListener('lintje-row-add', ({ detail }) => repeater.append(personRow(detail.count)))
   repeater.addEventListener('lintje-row-remove', ({ detail }) => {
-    repeater.children[detail]?.remove()
+    repeater.children[detail.index]?.remove()
     renumber()
   })
 }
@@ -158,7 +158,7 @@ export default {
         {
           label: 'Bezig',
           note: 'Ook de herhaalde groep staat uit: tijdens het opslaan komt er geen rij bij of af.',
-          html: `<lintje-form>${FIELDS}<lintje-repeater legend="Betrokkenen" item-label="Betrokkene" min="1" max="10"></lintje-repeater>${ACTIONS}</lintje-form>`,
+          html: `<lintje-form>${FIELDS}<lintje-repeater heading="Betrokkenen" item-label="Betrokkene" min="1" max="10"></lintje-repeater>${ACTIONS}</lintje-form>`,
           setup(stage) {
             const form = stage.querySelector('lintje-form')
             form.values = SAVED
@@ -282,19 +282,19 @@ export default {
       specimens: [
         {
           label: 'In gebruik',
-          html: '<lintje-repeater legend="Betrokkenen" item-label="Betrokkene" min="1" max="10"></lintje-repeater>',
+          html: '<lintje-repeater heading="Betrokkenen" item-label="Betrokkene" min="1" max="10"></lintje-repeater>',
           setup: (stage) => repeaterHost(stage, PEOPLE),
         },
         {
           label: 'Op min en max',
           note: 'Bij `min` kan de enige rij niet weg, bij `max` kan er geen rij bij.',
-          html: `<lintje-repeater legend="Contactpersoon" item-label="Contactpersoon" min="1" max="1"></lintje-repeater>`,
+          html: `<lintje-repeater heading="Contactpersoon" item-label="Contactpersoon" min="1" max="1"></lintje-repeater>`,
           setup: (stage) => repeaterHost(stage, [{ naam: 'A. Jansen', rol: 'eigenaar' }]),
         },
         {
           label: 'Uitgeschakeld',
           note: 'De knoppen en de velden in de rijen gaan uit, zoals in een uitgeschakelde formuliersectie.',
-          html: '<lintje-repeater legend="Betrokkenen" item-label="Betrokkene" min="1" max="10" disabled></lintje-repeater>',
+          html: '<lintje-repeater heading="Betrokkenen" item-label="Betrokkene" min="1" max="10" disabled></lintje-repeater>',
           setup: (stage) => repeaterHost(stage, PEOPLE),
         },
       ],
@@ -306,12 +306,12 @@ export default {
         {
           label: 'Verwijderbaar',
           note: 'De rij staat in een herhaler.',
-          html: '<lintje-repeater legend="Betrokkenen" item-label="Betrokkene" min="0" max="10"></lintje-repeater>',
+          html: '<lintje-repeater heading="Betrokkenen" item-label="Betrokkene" min="0" max="10"></lintje-repeater>',
           setup(stage) {
             const repeater = stage.querySelector('lintje-repeater')
             repeater.append(personRow(0, { naam: 'J. de Vries', rol: 'melder' }))
             const say = log(stage)
-            repeater.addEventListener('lintje-row-add', ({ detail }) => repeater.append(personRow(detail)))
+            repeater.addEventListener('lintje-row-add', ({ detail }) => repeater.append(personRow(detail.count)))
             repeater.addEventListener('lintje-row-remove', ({ detail, target }) => {
               say(`lintje-row-remove ${JSON.stringify(detail)} van ${target.localName}`)
               target.remove()
@@ -321,7 +321,7 @@ export default {
         {
           label: 'Eén rij bij min',
           note: 'Verwijderen kan niet.',
-          html: '<lintje-repeater legend="Contactpersoon" item-label="Contactpersoon" min="1" max="1"></lintje-repeater>',
+          html: '<lintje-repeater heading="Contactpersoon" item-label="Contactpersoon" min="1" max="1"></lintje-repeater>',
           setup: (stage) =>
             stage.querySelector('lintje-repeater').append(personRow(0, { naam: 'A. Jansen', rol: 'eigenaar' })),
         },

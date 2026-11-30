@@ -24,7 +24,7 @@ import type { LintjeTextInput } from '../../inputs/text-input/text-input'
 
 /** What a field does when it commits: the non-composed `lintje-change` with its value. */
 function announce(control: Element, value: unknown): void {
-  control.dispatchEvent(new CustomEvent('lintje-change', { detail: value, bubbles: true }))
+  control.dispatchEvent(new CustomEvent('lintje-change', { detail: { value }, bubbles: true }))
 }
 
 const tick = (): Promise<void> => new Promise((resolve) => setTimeout(resolve))
@@ -87,7 +87,7 @@ describe('lintje-form', () => {
 
   it('is dirty while the draft differs, and says so once per change of mind', async () => {
     const form = await mount()
-    const flips = listen<boolean>(form, 'lintje-dirty-change')
+    const flips = listen<{ dirty: boolean }>(form, 'lintje-dirty-change')
     await type(form, 'titel', 'Gevonden fiets')
     await type(form, 'titel', 'Gevonden fiets, rood')
     expect(form.dirty).toBe(true)
@@ -95,7 +95,7 @@ describe('lintje-form', () => {
     expect(form.querySelector<LintjeFormActions>('lintje-form-actions')!.state).toBe('dirty')
     await type(form, 'titel', 'Onbeheerde tas')
     expect(form.dirty).toBe(false)
-    expect(flips).toEqual([true, false])
+    expect(flips).toEqual([{ dirty: true }, { dirty: false }])
   })
 
   it('submits once, with the values, from the submit button and from Enter', async () => {
@@ -231,7 +231,7 @@ describe('lintje-form', () => {
 
   it('while busy turns off the fields in a repeater, and gives them back on after', async () => {
     const form = document.createElement('lintje-form')
-    form.innerHTML = `<lintje-repeater legend="Betrokkenen"><lintje-repeater-row
+    form.innerHTML = `<lintje-repeater heading="Betrokkenen"><lintje-repeater-row
       ><lintje-text-input name="naam" label="Naam"></lintje-text-input></lintje-repeater-row
     ></lintje-repeater>`
     document.body.append(form)
@@ -519,7 +519,7 @@ describe('lintje-form', () => {
     await textarea.updateComplete
     const changes: unknown[] = []
     textarea.addEventListener('lintje-change', (event) =>
-      changes.push((event as CustomEvent).detail),
+      changes.push((event as CustomEvent).detail.value),
     )
     const submits = listen<{ values: FormValues }>(form, 'lintje-submit')
     const area = textarea.shadowRoot!.querySelector('textarea')!

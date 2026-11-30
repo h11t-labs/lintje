@@ -22,6 +22,7 @@ import { holdsFocus, passFocus } from '../../../core/focus'
 import '../../actions/logo/logo'
 import { renderBadge } from '../../feedback/badge/badge'
 import type { ShellLink } from '../../../types'
+import { answerEscape, isFreshEscape } from '../../../core/escape'
 
 /** Pages as the bars draw them: adjacent loose pages form one group without a heading. */
 export interface NavGroup {
@@ -151,7 +152,7 @@ function pageBadge(item: ShellLink): TemplateResult | typeof nothing {
   })
 }
 
-/** An entry with `action`: a button with the entry's look, never marked as the reader's page. */
+/** An entry with `action`: a button with the entry's look, marked when the host says the reader is on it. */
 function actionButton(
   options: NavBarOptions,
   item: ShellLink,
@@ -160,7 +161,13 @@ function actionButton(
 ): TemplateResult {
   return html`<button
     type="button"
-    class=${`${className} ${className}--action focus-inset`}
+    class=${classMap({
+      [className]: true,
+      [`${className}--action`]: true,
+      'focus-inset': true,
+      'is-active': Boolean(item.active),
+    })}
+    aria-current=${item.active ? 'page' : nothing}
     @click=${() => {
       options.onOpen(null)
       options.onAction?.(item)
@@ -335,7 +342,7 @@ function pageList(options: NavBarOptions, items: ShellLink[], labelledBy: string
 }
 
 const isActiveIn = (items: ShellLink[]): boolean =>
-  items.some((item) => hasPage(item) && Boolean(item.active))
+  items.some((item) => (hasPage(item) || isAction(item)) && Boolean(item.active))
 
 function barGroup(options: NavBarOptions, group: NavGroup, index: number): TemplateResult {
   return barPanel(
@@ -432,9 +439,10 @@ export class SubmenuController implements ReactiveController {
   }
 
   readonly #onKeyDown = (event: KeyboardEvent): void => {
-    if (event.key !== 'Escape' || this.host.openGroup === null) return
+    if (!isFreshEscape(event) || this.host.openGroup === null) return
     const bar = this.#bar
     if (bar && !ownsEscape(bar)) return
+    answerEscape(event)
     const entry = this.host.renderRoot.querySelector<HTMLButtonElement>(
       '.lintje-navbar__entry[aria-expanded="true"]',
     )

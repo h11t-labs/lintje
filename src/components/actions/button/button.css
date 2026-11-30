@@ -8,7 +8,6 @@
   vertical-align: middle;
 }
 :host([hidden]) { display: none; }
-:host(.lintje-button--block),
 :host([block]) { display: flex; }
 :host([block]) .lintje-button { width: 100%; }
 :host([span]) .lintje-button { width: 100%; }
@@ -25,7 +24,8 @@
   align-items: center;
   justify-content: center;
   gap: var(--space-2);
-  --lintje-button-border: 1px;
+  /* A field in error passes the width of its own frame to the button that stands against it. */
+  --lintje-button-border: var(--field-button-border, 1px);
   /* A minimum, so a wrapped label grows the button. The padding keeps a second line off the
      edge, and stays under what one line leaves of the height, so one line stays as high. */
   min-height: var(--lintje-button-height);
@@ -41,6 +41,8 @@
               color var(--dur-hover) var(--ease-in-motion),
               border-color var(--dur-hover) var(--ease-in-motion);
 }
+/* The side against the field it belongs to is square: field and button read as one frame. */
+.lintje-button--attached-start { border-start-start-radius: 0; border-end-start-radius: 0; }
 .lintje-button__label {
   min-width: 0;
   overflow: hidden;
@@ -86,12 +88,12 @@
 .lintje-button--secondary:not(.is-disabled, .is-busy, :disabled, [aria-disabled='true']):hover { background: var(--lintje-button-secondary-hover, var(--color-action-secondary-hover)); }
 .lintje-button--secondary:not(.is-disabled, .is-busy, :disabled, [aria-disabled='true']):active { background: var(--lintje-button-secondary-pressed, var(--color-action-secondary-pressed)); }
 
-/* The third weight: outlined with the text colour, or a word in the primary without a box
-   (`--color-action-tertiary-*`); a transparent border keeps its height beside the others. */
+/* The third weight: a word without a box; a transparent border keeps its height beside the
+   others. */
 .lintje-button--tertiary {
   background: transparent;
   color: var(--lintje-button-tertiary-text, var(--color-action-tertiary-text));
-  border-color: var(--color-action-tertiary-border);
+  border-color: transparent;
 }
 .lintje-button--tertiary:not(.is-disabled, .is-busy, :disabled, [aria-disabled='true']):hover { background: var(--lintje-button-tertiary-hover, var(--color-action-tertiary-hover)); }
 .lintje-button--tertiary:not(.is-disabled, .is-busy, :disabled, [aria-disabled='true']):active { background: var(--lintje-button-tertiary-pressed, var(--color-action-tertiary-pressed)); }
@@ -172,8 +174,8 @@
 .lintje-button--tertiary.is-disabled,
 .lintje-button--tertiary:disabled,
 .lintje-button--tertiary[aria-disabled='true']:not(.is-busy, .is-working) {
-  background: var(--color-action-tertiary-disabled-bg);
-  border-color: var(--color-action-tertiary-disabled-border);
+  background: transparent;
+  border-color: transparent;
 }
 
 /* --- Busy --------------------------------------------------------------- */

@@ -7,7 +7,7 @@
  * page: two would both write the count and own the sheet.
  *
  * Events: `lintje-values-change` `{ [key]: value }` (the filters that commit),
- * `lintje-filters-open-change` `boolean` (the reader shows or hides the controls).
+ * `lintje-filters-open-change` `{ open: boolean }` (the reader shows or hides the controls).
  */
 import {
   html,
@@ -289,6 +289,7 @@ export class LintjeFilterBar extends LintjeElement {
     const options = filter.options ?? []
     switch (filter.kind) {
       // Every control is `hide-label`: the `lintje-field` around it draws the label.
+      // `modified` beside `bold`: the field draws the dot, the control only carries the state.
       case 'segmented':
         return html`<lintje-segmented
           ?stacked=${stacked}
@@ -297,7 +298,8 @@ export class LintjeFilterBar extends LintjeElement {
           value=${(value as string) ?? ''}
           .options=${options}
           ?bold=${modified}
-          @lintje-change=${(event: CustomEvent<string>) => onChange(event.detail)}
+          ?modified=${modified}
+          @lintje-change=${(event: CustomEvent<{ value: string }>) => onChange(event.detail.value)}
         ></lintje-segmented>`
       case 'select':
         return html`<lintje-select
@@ -307,7 +309,7 @@ export class LintjeFilterBar extends LintjeElement {
           value=${(value as string) ?? ''}
           .options=${options}
           ?bold=${modified}
-          @lintje-change=${(event: CustomEvent<string>) => onChange(event.detail)}
+          @lintje-change=${(event: CustomEvent<{ value: string }>) => onChange(event.detail.value)}
         ></lintje-select>`
       case 'multiselect':
         return html`<lintje-multiselect
@@ -316,7 +318,7 @@ export class LintjeFilterBar extends LintjeElement {
           label=${filter.label}
           .options=${options}
           .selected=${Array.isArray(value) ? (value as string[]) : []}
-          @lintje-change=${(event: CustomEvent<string[]>) => onChange(event.detail)}
+          @lintje-change=${(event: CustomEvent<{ value: string[] }>) => onChange(event.detail.value)}
         ></lintje-multiselect>`
       case 'date-range': {
         const range = value as { from: string | null; to: string | null } | null
@@ -327,8 +329,8 @@ export class LintjeFilterBar extends LintjeElement {
           ?bold=${modified}
           .range=${{ from: isoToPicker(range?.from ?? null), to: isoToPicker(range?.to ?? null) }}
           .maxDate=${typeof filter.max === 'string' ? isoToDate(filter.max) : undefined}
-          @lintje-change=${(event: CustomEvent<DateRange>) =>
-            onChange({ from: pickerToIso(event.detail.from), to: pickerToIso(event.detail.to) })}
+          @lintje-change=${({ detail: { value: picked } }: CustomEvent<{ value: DateRange }>) =>
+            onChange({ from: pickerToIso(picked.from), to: pickerToIso(picked.to) })}
         ></lintje-date-range>`
       }
       case 'range': {
@@ -341,7 +343,7 @@ export class LintjeFilterBar extends LintjeElement {
           .steps=${steps}
           .from=${from}
           .to=${to}
-          @lintje-change=${(event: CustomEvent<[number, number]>) => onChange(event.detail)}
+          @lintje-change=${(event: CustomEvent<{ value: [number, number] }>) => onChange(event.detail.value)}
         ></lintje-range>`
       }
       case 'slider': {
@@ -354,7 +356,7 @@ export class LintjeFilterBar extends LintjeElement {
           unit=${filter.unit ?? nothing}
           .steps=${steps}
           .value=${typeof value === 'number' ? value : (steps[0] ?? null)}
-          @lintje-change=${(event: CustomEvent<number>) => onChange(event.detail)}
+          @lintje-change=${(event: CustomEvent<{ value: number }>) => onChange(event.detail.value)}
         ></lintje-range>`
       }
       case 'toggle':
@@ -362,7 +364,7 @@ export class LintjeFilterBar extends LintjeElement {
           hide-label
           label=${filter.label}
           ?checked=${value === true}
-          @lintje-change=${(event: CustomEvent<boolean>) => onChange(event.detail)}
+          @lintje-change=${(event: CustomEvent<{ value: boolean }>) => onChange(event.detail.value)}
         ></lintje-toggle>`
       case 'text':
         return html`<lintje-text-input
@@ -372,7 +374,7 @@ export class LintjeFilterBar extends LintjeElement {
           label=${filter.label}
           .value=${typeof value === 'string' ? value : ''}
           placeholder=${filter.placeholder ?? nothing}
-          @lintje-change=${(event: CustomEvent<string>) => onChange(event.detail)}
+          @lintje-change=${(event: CustomEvent<{ value: string }>) => onChange(event.detail.value)}
         ></lintje-text-input>`
       case 'number':
         return html`<lintje-number-input
@@ -385,7 +387,7 @@ export class LintjeFilterBar extends LintjeElement {
           .step=${filter.step ?? 1}
           unit=${filter.unit ?? nothing}
           .stepper=${filter.unit === undefined}
-          @lintje-change=${(event: CustomEvent<number | null>) => onChange(event.detail)}
+          @lintje-change=${(event: CustomEvent<{ value: number | null }>) => onChange(event.detail.value)}
         ></lintje-number-input>`
     }
   }
@@ -420,11 +422,12 @@ export class LintjeFilterBar extends LintjeElement {
         .sheetOpen=${sheetOpen}
         .sentence=${parts}
         @lintje-filters-reset=${() => this.commit(this.defaults)}
-        @lintje-zone-open-change=${(event: CustomEvent<boolean>) => {
-          this.open = event.detail
-          this.emit('lintje-filters-open-change', event.detail)
+        @lintje-zone-open-change=${(event: CustomEvent<{ open: boolean }>) => {
+          this.open = event.detail.open
+          this.emit('lintje-filters-open-change', { open: event.detail.open })
         }}
-        @lintje-zone-scrolled-change=${(event: CustomEvent<boolean>) => setScrolled(event.detail)}
+        @lintje-zone-scrolled-change=${(event: CustomEvent<{ scrolled: boolean }>) =>
+          setScrolled(event.detail.scrolled)}
         @lintje-zone-sheet-open=${() => this.setSheetOpen(true)}
       >
         ${this.fields(this.values, false, (next) => this.commit(next))}

@@ -1,0 +1,19 @@
+/* On a page, prose needs what a shadow root gets from `base.css`. Each rule weighs one class: it
+   wins over a page's bare tag rule (`p { margin-bottom: 1rem }`), and every rule of `prose.css`,
+   as heavy and later, wins over it. */
+:where(.lintje-prose) {
+  -webkit-font-smoothing: antialiased;
+  font-variant-numeric: tabular-nums;
+}
+.lintje-prose :where(*, *::before, *::after) { box-sizing: border-box; }
+.lintje-prose :where(h1, h2, h3, h4, h5, h6, p, figure, ul, ol) { margin: 0; }
+
+/* The house style's ring, as in `base.css`; a scrolling `pre` draws it inside (`prose.css`). */
+.lintje-prose :where(:focus-visible) {
+  outline: var(--focus-width) solid var(--lintje-focus, var(--color-focus));
+  outline-offset: var(--focus-offset);
+  box-shadow: 0 0 0 var(--focus-offset) var(--lintje-focus-inner, var(--color-focus-inner));
+}
+@media (forced-colors: active) {
+  .lintje-prose :where(:focus-visible) { outline-color: Highlight; }
+}

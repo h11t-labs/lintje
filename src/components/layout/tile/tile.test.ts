@@ -175,14 +175,14 @@ describe('lintje-tile collapsed-mobile', () => {
       'Aanvragen per regio',
     )
 
-    const toggled: boolean[] = []
+    const toggled: unknown[] = []
     tile.addEventListener('lintje-toggle', (event) => toggled.push((event as CustomEvent).detail))
     toggle.click()
     await tile.updateComplete
     expect(fold.hasAttribute('hidden')).toBe(false)
     expect(toggle.getAttribute('aria-expanded')).toBe('true')
     expect(toggle.textContent!.trim()).toBe('Verbergen')
-    expect(toggled).toEqual([true])
+    expect(toggled).toEqual([{ open: true }])
   })
 
   it('stays unfolded when a toggletip in its content opens, and sends no toggle of its own', async () => {

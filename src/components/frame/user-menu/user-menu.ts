@@ -8,7 +8,7 @@
  * A menu, not a dialog: it traps no focus, and an Escape in a dialog opened over it is the
  * dialog's.
  *
- * Events: `lintje-action` `string` (the row's value), `lintje-navigate` `{ href }` (a link row),
+ * Events: `lintje-action` `{ value }` (the row's value), `lintje-navigate` `{ href }` (a link row),
  * `lintje-logout` (without `logout-action`), `lintje-toggle` `{ open }` (the menu opens or closes).
  */
 import {
@@ -46,6 +46,7 @@ import { standsIn } from '../../../core/focus'
 import { titleWhenCut } from '../../shared/cut-text'
 import type { Person } from '../../../types'
 import { uniqueId } from '../../../core/id'
+import { answerEscape, isFreshEscape } from '../../../core/escape'
 
 export class LintjeUserMenu extends LintjeElement {
   static override styles = [
@@ -181,8 +182,8 @@ export class LintjeUserMenu extends LintjeElement {
   private readonly onMenuKeydown = (event: KeyboardEvent): void => {
     if (this.inline) return
     // The sheet has no popover to answer Escape.
-    if (event.key === 'Escape' && this.sheet) {
-      event.preventDefault()
+    if (isFreshEscape(event) && this.sheet) {
+      answerEscape(event)
       this.hide(true)
       return
     }
@@ -232,7 +233,7 @@ export class LintjeUserMenu extends LintjeElement {
     }
     if (item.href && !isPlainClick(event)) return
     this.hide(!this.inline)
-    this.emit('lintje-action', item.value)
+    this.emit('lintje-action', { value: item.value })
     if (item.href) this.followLink(item.href, event)
   }
 

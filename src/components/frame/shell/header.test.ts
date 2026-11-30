@@ -44,6 +44,26 @@ function draw(overrides: Partial<NavBarOptions> = {}): HTMLElement {
 }
 
 describe('renderNavBar', () => {
+  it('marks an action entry the host marks active, in the bar and in a submenu', () => {
+    const view = { label: 'Overzicht', action: 'overview', active: true }
+    const bar = draw({ groups: [{ items: [view, { label: 'Filters', action: 'filters' }] }] })
+    const [current, sheet] = [...bar.querySelectorAll('.lintje-navbar__entry')]
+    expect(current.tagName).toBe('BUTTON')
+    expect(current.getAttribute('aria-current')).toBe('page')
+    expect(current.classList.contains('is-active')).toBe(true)
+    expect(sheet.hasAttribute('aria-current')).toBe(false)
+    expect(sheet.classList.contains('is-active')).toBe(false)
+    const menu = draw({
+      groups: [{ items: [{ label: 'Start', href: '/' }] }, { heading: 'Weergaven', items: [view] }],
+      open: 1,
+    })
+    const page = menu.querySelector('.lintje-navbar__page--action')!
+    expect(page.getAttribute('aria-current')).toBe('page')
+    expect(page.classList.contains('is-active')).toBe(true)
+    const group = menu.querySelector('.lintje-navbar__entry--group')!
+    expect(group.classList.contains('is-active')).toBe(true)
+  })
+
   it('writes behind an entry of the bar why it cannot be opened: the words, or the lock', () => {
     const root = draw({
       groups: [

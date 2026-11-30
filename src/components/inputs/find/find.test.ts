@@ -120,7 +120,7 @@ describe('lintje-find typing', () => {
     vi.advanceTimersByTime(299)
     expect(seen).toEqual([])
     vi.advanceTimersByTime(1)
-    expect(seen).toEqual(['timeout'])
+    expect(seen).toEqual([{ value: 'timeout' }])
   })
 
   it('tells a host with a name the term as a filter value', async () => {
@@ -139,7 +139,7 @@ describe('lintje-find typing', () => {
     const steps = listen(element, 'lintje-find-step')
     type(element, 'timeout')
     press(element, 'Enter')
-    expect(terms).toEqual(['timeout'])
+    expect(terms).toEqual([{ value: 'timeout' }])
     expect(steps).toEqual([])
   })
 })
@@ -150,7 +150,7 @@ describe('lintje-find steps', () => {
     const steps = listen(element, 'lintje-find-step')
     press(element, 'Enter')
     press(element, 'Enter', true)
-    expect(steps).toEqual([1, -1])
+    expect(steps).toEqual([{ direction: 1 }, { direction: -1 }])
   })
 
   it('steps with the buttons', async () => {
@@ -158,7 +158,7 @@ describe('lintje-find steps', () => {
     const steps = listen(element, 'lintje-find-step')
     button(element, 'next').click()
     button(element, 'previous').click()
-    expect(steps).toEqual([1, -1])
+    expect(steps).toEqual([{ direction: 1 }, { direction: -1 }])
   })
 
   it('does not step without hits', async () => {
@@ -185,7 +185,7 @@ describe('lintje-find clearing', () => {
     press(element, 'Escape')
     await element.updateComplete
     expect(element.value).toBe('')
-    expect(seen).toEqual([''])
+    expect(seen).toEqual([{ value: '' }])
     expect(part(element, '.lintje-find__button')).toBeNull()
   })
 
@@ -216,7 +216,7 @@ describe('lintje-find status region', () => {
   it('reads out the position after a step', async () => {
     const element = await mount({ value: 'timeout', total: 7, current: 2 })
     element.addEventListener('lintje-find-step', (event) => {
-      element.current += (event as CustomEvent<number>).detail
+      element.current += (event as CustomEvent<{ direction: number }>).detail.direction
     })
     button(element, 'next').click()
     expect(await spoken(element)).toBe('3 van 7')

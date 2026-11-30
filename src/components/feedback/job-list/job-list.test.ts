@@ -100,24 +100,22 @@ describe('lintje-job-list', () => {
 
   it('sends the id with the action of each state', async () => {
     const element = await mount()
-    const heard: string[] = []
+    const heard: [string, unknown][] = []
     for (const name of [
       'lintje-job-cancel',
       'lintje-job-resume',
       'lintje-job-retry',
       'lintje-job-remove',
     ]) {
-      element.addEventListener(name, (event) =>
-        heard.push(`${name}:${(event as CustomEvent).detail}`),
-      )
+      element.addEventListener(name, (event) => heard.push([name, (event as CustomEvent).detail]))
     }
     for (const row of rows(element)) row.querySelector<HTMLElement>('lintje-button')?.click()
     expect(heard).toEqual([
-      'lintje-job-cancel:q',
-      'lintje-job-cancel:b',
-      'lintje-job-resume:p',
-      'lintje-job-retry:e',
-      'lintje-job-remove:c',
+      ['lintje-job-cancel', { id: 'q' }],
+      ['lintje-job-cancel', { id: 'b' }],
+      ['lintje-job-resume', { id: 'p' }],
+      ['lintje-job-retry', { id: 'e' }],
+      ['lintje-job-remove', { id: 'c' }],
     ])
   })
 

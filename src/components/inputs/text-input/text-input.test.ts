@@ -254,12 +254,12 @@ describe('lintje-text-input with an addition', () => {
       order.push(`commit ${JSON.stringify((event as CustomEvent).detail)}`),
     )
     element.addEventListener('lintje-action', (event) =>
-      order.push(`action ${(event as CustomEvent).detail}`),
+      order.push(`action ${JSON.stringify((event as CustomEvent).detail)}`),
     )
     type(element, 'AB-12-CD')
     button(element).click()
     vi.advanceTimersByTime(400)
-    expect(order).toEqual(['commit {"p.kenteken":"AB-12-CD"}', 'action AB-12-CD'])
+    expect(order).toEqual(['commit {"p.kenteken":"AB-12-CD"}', 'action {"value":"AB-12-CD"}'])
   })
 
   it('does not commit an unchanged value twice', async () => {
@@ -267,7 +267,7 @@ describe('lintje-text-input with an addition', () => {
     const seen = listen(element)
     const actions: unknown[] = []
     element.addEventListener('lintje-action', (event) =>
-      actions.push((event as CustomEvent).detail),
+      actions.push((event as CustomEvent).detail.value),
     )
     button(element).click()
     expect(seen).toEqual([])
@@ -285,7 +285,9 @@ describe('lintje-text-input with an addition', () => {
     })
     const seen = listen(fixed)
     const actions: unknown[] = []
-    fixed.addEventListener('lintje-action', (event) => actions.push((event as CustomEvent).detail))
+    fixed.addEventListener('lintje-action', (event) =>
+      actions.push((event as CustomEvent).detail.value),
+    )
     expect(button(fixed).disabled).toBe(false)
     button(fixed).click()
     expect(actions).toEqual(['2026-0412'])

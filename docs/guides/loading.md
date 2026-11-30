@@ -6,7 +6,7 @@ bouw hem in je eigen bouwstap en serveer hem in zijn geheel als statische bestan
 
 Het npm-pakket `lintje` (`npm install lintje`) bevat dezelfde map, met een naam per ingang:
 `lintje` is `lintje.js`, `lintje/core` is `core.js`, `lintje/<category>` een categorie,
-`lintje/tag/<name>` één tag, en `lintje/tokens.css`, `/fonts.css` en `/icons/<name>.svg` de
+`lintje/tag/<name>` één tag, en `lintje/tokens.css`, `/fonts.css`, `/prose.css` en `/icons/<name>.svg` de
 bestanden ernaast. Het heeft geen verplichte afhankelijkheden: Lit, Leaflet, dagre en d3-force zitten in de bestanden. `lit` 3 is een optionele
 `peerDependency`, alleen voor de typen van de geërfde leden van een element.
 
@@ -23,6 +23,7 @@ bestanden ernaast. Het heeft geen verplichte afhankelijkheden: Lit, Leaflet, dag
 | `workers/layout-worker.js` | de indeling van een groot entiteitendiagram (`lintje-graph`), buiten de pagina berekend. De module vindt hem naast zich; ontbreekt hij, of laat het beleid van de pagina geen worker toe, dan deelt de pagina de graaf zelf in |
 | `tokens.css` | de thema's en de tokens ([thema's](theming.md)) |
 | `fonts.css` | de twee `@font-face`-regels voor RijksSans, die wijzen naar `fonts/` ernaast. Optioneel |
+| `prose.css` | de opmaak van `lintje-prose` voor tekst die je server in de pagina zet ([thema's](theming.md#tekst-die-je-server-schreef)). Optioneel |
 | `custom-elements.json` | de tag-referentie, gelezen uit de broncode |
 | `tokens.json` | elk token dat een pagina mag noemen, met zijn groep en zijn commentaar uit `tokens.css`; zonder waarde, want die hangt af van modus en thema |
 | `*.d.ts`, `types/` | de typen: een `.d.ts` naast elk bestand hierboven, en de datavormen in `types/types.d.ts`. Met `lit` 3 als devDependency zijn ook de geërfde leden van een element getypeerd |

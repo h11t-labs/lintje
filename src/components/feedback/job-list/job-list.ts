@@ -7,7 +7,7 @@
  * with an `href` opens a done job's result, or what runs where it can be followed.
  *
  * Events: `lintje-job-cancel`, `lintje-job-retry`, `lintje-job-resume`, `lintje-job-remove`, each
- * `string` (the job's id), `lintje-navigate` `{ href }` (a row with an `href`; cancel it to route),
+ * `{ id: string }` (the job's id), `lintje-navigate` `{ href }` (a row with an `href`; cancel it to route),
  * `lintje-jobs-empty` (the last job went with the focus in the list; cancel it to put the focus on
  * a visible target of your own, or it lands on the status region).
  */
@@ -164,7 +164,7 @@ export class LintjeJobList extends LintjeElement {
   private onAction(event: CustomEvent<RowActionDetail>): void {
     event.stopPropagation()
     const { id, action } = event.detail
-    if (action.startsWith('lintje-job-')) this.emit(action as JobEvent, id)
+    if (action.startsWith('lintje-job-')) this.emit(action as JobEvent, { id })
   }
 
   // A done job's row opens its result, on its name or beside it: the list's click is taken over.

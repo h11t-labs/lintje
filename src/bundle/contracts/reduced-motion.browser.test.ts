@@ -103,7 +103,7 @@ const zone = (still: boolean) =>
       Object.assign(element, { total: 1, sentence: [{ text: 'Je ziet: alles', emphasis: false }] })
       element.innerHTML = '<input aria-label="Periode" />'
       element.addEventListener('lintje-zone-open-change', (event) => {
-        element.open = (event as CustomEvent<boolean>).detail
+        element.open = (event as CustomEvent<{ open: boolean }>).detail.open
       })
     },
   )

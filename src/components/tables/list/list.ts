@@ -43,6 +43,7 @@ import { isPlainClick } from '../../../core/links'
 import { focusTarget } from '../../shared/focus-trap'
 import { MediaController } from '../../../core/media'
 import type { Person, RowActionDetail, RowClickDetail } from '../../../types'
+import { answerEscape, isFreshEscape } from '../../../core/escape'
 
 export interface ListItem {
   id: string
@@ -256,9 +257,9 @@ export class LintjeList extends LintjeElement {
           if (event.key === 'Enter') {
             event.preventDefault()
             this.saveRename(item)
-          } else if (event.key === 'Escape') {
+          } else if (isFreshEscape(event)) {
             // The cancel is the Escape's answer: a dialog or drawer around the list stays open.
-            event.preventDefault()
+            answerEscape(event)
             event.stopPropagation()
             this.emit('lintje-row-rename-cancel', { id: item.id })
           }
@@ -300,9 +301,9 @@ export class LintjeList extends LintjeElement {
     if (!this.emit('lintje-row-click', this.detail(item)) || !onLink) event.preventDefault()
   }
 
-  private onAction(event: CustomEvent<string>, item: ListItem): void {
+  private onAction(event: CustomEvent<{ value: string }>, item: ListItem): void {
     event.stopPropagation()
-    this.rowAction(item, event.detail)
+    this.rowAction(item, event.detail.value)
   }
 
   private rowAction(item: ListItem, action: string): void {
@@ -447,11 +448,12 @@ export class LintjeList extends LintjeElement {
                   ? html`<lintje-menu-button
                       class="lintje-list__action"
                       data-part="action"
-                      icon
+                      icon-only
+                      size="compact"
                       placement="bottom-end"
                       label=${`Acties voor ${item.title}`}
                       .items=${item.actions ?? []}
-                      @lintje-action=${(event: CustomEvent<string>) => this.onAction(event, item)}
+                      @lintje-action=${(event: CustomEvent<{ value: string }>) => this.onAction(event, item)}
                     ></lintje-menu-button>`
                   : nothing
               }

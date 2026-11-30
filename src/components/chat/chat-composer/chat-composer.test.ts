@@ -187,7 +187,10 @@ describe('lintje-chat-composer', () => {
     const picker = element.renderRoot.querySelector('lintje-multiselect')
     expect(picker?.getAttribute('summary')).toBe('Bronnen: 1 van 2')
     picker?.dispatchEvent(
-      new CustomEvent('lintje-change', { detail: ['requests', 'staffing'], bubbles: true }),
+      new CustomEvent('lintje-change', {
+        detail: { value: ['requests', 'staffing'] },
+        bubbles: true,
+      }),
     )
     await element.updateComplete
     expect(changes).toEqual([{ ids: ['requests', 'staffing'] }])
@@ -313,7 +316,7 @@ describe('lintje-chat-composer', () => {
       'Versturen met',
     ])
     groups[1].dispatchEvent(
-      new CustomEvent('lintje-change', { detail: 'ctrl-enter', bubbles: true }),
+      new CustomEvent('lintje-change', { detail: { value: 'ctrl-enter' }, bubbles: true }),
     )
     expect(element.sendKey).toBe('ctrl-enter')
     expect(localStorage.getItem('lintje-chat-send-key')).toBe('ctrl-enter')
@@ -486,7 +489,7 @@ describe('lintje-chat-composer with attachments', () => {
     const good = file('beleidsregel.pdf', 'application/pdf')
     element.add([good, file('foto.heic', 'image/heic'), file('scan.pdf', '', 30 * 1024 * 1024)])
     await element.updateComplete
-    expect(added).toEqual([[good]])
+    expect(added).toEqual([{ files: [good] }])
     const refused = chips(element)
     await Promise.all(refused.map((chip) => chip.updateComplete))
     expect(refused.map((chip) => chip.refused)).toEqual([true, true])
@@ -546,7 +549,9 @@ describe('lintje-chat-composer with attachments', () => {
     expect(withText.defaultPrevented).toBe(false)
     const withoutText = paste('')
     expect(withoutText.defaultPrevented).toBe(true)
-    expect((added[0] as File[]).map((pasted) => pasted.name)).toEqual(['schermafbeelding.png'])
+    expect((added[0] as { files: File[] }).files.map((pasted) => pasted.name)).toEqual([
+      'schermafbeelding.png',
+    ])
   })
 
   it('takes no pasted files without `files`', async () => {

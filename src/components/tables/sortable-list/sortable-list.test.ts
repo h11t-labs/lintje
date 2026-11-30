@@ -141,7 +141,7 @@ describe('lintje-sortable-list', () => {
     await press(element, 'ernst', 'Enter')
     expect(await said(element)).toBe('Ernst neergelegd op plaats 2.')
     const order = ['titel', 'ernst', 'categorie', 'datum']
-    expect(local).toEqual([order])
+    expect(local).toEqual([{ value: order }])
     expect(values).toEqual([{ kolommen: order }])
   })
 
@@ -254,7 +254,7 @@ describe('lintje-sortable-list', () => {
       // The next tap counts.
       await tapGrip(element, 'titel')
       expect(labels(element)).toEqual(['Datum', 'Titel', 'Categorie', 'Ernst'])
-      expect(local).toEqual([['datum', 'titel', 'categorie', 'ernst']])
+      expect(local).toEqual([{ value: ['datum', 'titel', 'categorie', 'ernst'] }])
     },
   )
 
@@ -305,7 +305,7 @@ describe('lintje-sortable-list', () => {
     const input = boxes[0]!.shadowRoot!.querySelector('input')!
     input.checked = false
     input.dispatchEvent(new Event('change', { bubbles: true }))
-    expect(checked).toEqual([['categorie', 'ernst']])
+    expect(checked).toEqual([{ ids: ['categorie', 'ernst'] }])
     // The box's own lintje-change stops at the list.
     expect(local).toEqual([])
   })

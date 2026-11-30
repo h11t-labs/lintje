@@ -615,9 +615,9 @@ describe('the phone representation', () => {
     element.addEventListener('lintje-sort-change', (event) =>
       sorts.push((event as CustomEvent).detail),
     )
-    menu.dispatchEvent(new CustomEvent('lintje-action', { detail: 'column:staff' }))
+    menu.dispatchEvent(new CustomEvent('lintje-action', { detail: { value: 'column:staff' } }))
     await element.updateComplete
-    menu.dispatchEvent(new CustomEvent('lintje-action', { detail: 'direction:asc' }))
+    menu.dispatchEvent(new CustomEvent('lintje-action', { detail: { value: 'direction:asc' } }))
     await element.updateComplete
     expect(sorts).toEqual([
       { key: 'staff', direction: 'desc' },

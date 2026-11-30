@@ -7,8 +7,8 @@
  * never guesses: a line without a level has no badge. Lines without time, level or source are
  * drawn as plain output. A danger action is the host's to confirm.
  *
- * Events: `lintje-log-filter-change` `{ level, search, onlyHits }`, `lintje-log-select`
- * `string | null` (the chosen line), `lintje-log-action` `string` (one of `actions`),
+ * Events: `lintje-log-filter-change` `{ level, search, onlyHits }`, `lintje-log-select` `{ id }`
+ * (the chosen line, `null` for none), `lintje-log-action` `{ value }` (one of `actions`),
  * `lintje-log-retry`.
  */
 import {
@@ -399,7 +399,7 @@ export class LintjeLogViewer extends LintjeContentTileElement {
   private select(id: string | null, place: Place = 'tile'): void {
     this.#lastSelected ??= this.data?.selected ?? null
     this.#choosing = place
-    this.emit('lintje-log-select', id)
+    this.emit('lintje-log-select', { id })
   }
 
   /* Finding ----------------------------------------------------------------- */
@@ -409,12 +409,12 @@ export class LintjeLogViewer extends LintjeContentTileElement {
     return this.shown.map((entry) => countHits(plain(entry.message), term))
   }
 
-  private onStep(event: CustomEvent<1 | -1>): void {
+  private onStep(event: CustomEvent<{ direction: 1 | -1 }>): void {
     event.stopPropagation()
     const total = this.hitCounts.reduce((sum, count) => sum + count, 0)
     if (!total) return
     const from = Math.min(this.hit, total)
-    this.hit = ((from - 1 + event.detail + total) % total) + 1
+    this.hit = ((from - 1 + event.detail.direction + total) % total) + 1
     this.following = false
     this.#jump = true
   }
@@ -443,9 +443,9 @@ export class LintjeLogViewer extends LintjeContentTileElement {
 
   /* Menus ------------------------------------------------------------------- */
 
-  private onViewAction(event: CustomEvent<string>): void {
+  private onViewAction(event: CustomEvent<{ value: string }>): void {
     event.stopPropagation()
-    const [, key] = event.detail.split(':')
+    const [, key] = event.detail.value.split(':')
     const view = this.view
     if (key === 'wrap') this.view = { ...view, wrap: !view.wrap }
     else if (key === 'fold') this.view = { ...view, fold: !view.fold }
@@ -455,11 +455,11 @@ export class LintjeLogViewer extends LintjeContentTileElement {
     } else if (key === 'only-hits') this.askFilter({ onlyHits: !this.filter.onlyHits })
   }
 
-  private onCopyAction(event: CustomEvent<string>): void {
+  private onCopyAction(event: CustomEvent<{ value: string }>): void {
     event.stopPropagation()
     const lines = this.shown
     const name = this.fileName
-    switch (event.detail) {
+    switch (event.detail.value) {
       case 'copy:text':
         void this.copy(asText(lines), 'menu')
         break
@@ -478,9 +478,9 @@ export class LintjeLogViewer extends LintjeContentTileElement {
     }
   }
 
-  private onMoreAction(event: CustomEvent<string>): void {
+  private onMoreAction(event: CustomEvent<{ value: string }>): void {
     event.stopPropagation()
-    if (event.detail === 'log:clear') {
+    if (event.detail.value === 'log:clear') {
       const hidden = this.entries.length
       this.clearedAfter = this.entries.at(-1)?.id ?? null
       this.toLatest()
@@ -488,12 +488,12 @@ export class LintjeLogViewer extends LintjeContentTileElement {
       this.#live.say(`Venster leeggemaakt, ${lineCount(hidden)} verborgen`)
       return
     }
-    this.emit('lintje-log-action', event.detail)
+    this.emit('lintje-log-action', { value: event.detail.value })
   }
 
   /** In a narrow row the three menus are one: what does not fit beside the level folds into "Meer". */
-  private readonly onAnyAction = (event: CustomEvent<string>): void => {
-    const [kind] = event.detail.split(':')
+  private readonly onAnyAction = (event: CustomEvent<{ value: string }>): void => {
+    const [kind] = event.detail.value.split(':')
     if (kind === 'view') this.onViewAction(event)
     else if (kind === 'copy' || kind === 'save') this.onCopyAction(event)
     else this.onMoreAction(event)
@@ -678,7 +678,8 @@ export class LintjeLogViewer extends LintjeContentTileElement {
     if (this.fit === 'narrow') {
       return html`<span class="lintje-log-viewer__tools">
         <lintje-menu-button
-          accessible-label="Weergave, kopiëren en meer"
+          icon-only
+          label="Weergave, kopiëren en meer"
           leading-icon="functioneel-meer"
           variant="tertiary"
           placement="bottom-end"
@@ -697,7 +698,8 @@ export class LintjeLogViewer extends LintjeContentTileElement {
     }
     return html`<span class="lintje-log-viewer__tools">
       <lintje-menu-button
-        accessible-label="Weergave"
+        icon-only
+        label="Weergave"
         leading-icon="functioneel-filters"
         variant="tertiary"
         placement="bottom-end"
@@ -705,7 +707,8 @@ export class LintjeLogViewer extends LintjeContentTileElement {
         @lintje-action=${this.onViewAction}
       ></lintje-menu-button>
       <lintje-menu-button
-        accessible-label=${this.copied === 'menu' ? 'Gekopieerd' : 'Kopiëren of downloaden'}
+        icon-only
+        label=${this.copied === 'menu' ? 'Gekopieerd' : 'Kopiëren of downloaden'}
         leading-icon=${this.copied === 'menu' ? 'functioneel-vinkje' : 'functioneel-kopieren'}
         variant="tertiary"
         placement="bottom-end"
@@ -713,7 +716,8 @@ export class LintjeLogViewer extends LintjeContentTileElement {
         @lintje-action=${this.onCopyAction}
       ></lintje-menu-button>
       <lintje-menu-button
-        accessible-label="Meer acties"
+        icon-only
+        label="Meer acties"
         leading-icon="functioneel-meer"
         variant="tertiary"
         placement="bottom-end"
@@ -769,9 +773,9 @@ export class LintjeLogViewer extends LintjeContentTileElement {
             stacked
             .value=${level}
             .options=${options}
-            @lintje-change=${(event: CustomEvent<string>) => {
+            @lintje-change=${(event: CustomEvent<{ value: string }>) => {
               event.stopPropagation()
-              this.askFilter({ level: event.detail as LogLevel | 'all' })
+              this.askFilter({ level: event.detail.value as LogLevel | 'all' })
             }}
           ></lintje-select>`
         : html`<lintje-segmented
@@ -780,9 +784,9 @@ export class LintjeLogViewer extends LintjeContentTileElement {
             hide-label
             .value=${level}
             .options=${options}
-            @lintje-change=${(event: CustomEvent<string>) => {
+            @lintje-change=${(event: CustomEvent<{ value: string }>) => {
               event.stopPropagation()
-              this.askFilter({ level: event.detail as LogLevel | 'all' })
+              this.askFilter({ level: event.detail.value as LogLevel | 'all' })
             }}
           ></lintje-segmented>`
     const find = html`<lintje-find
@@ -791,9 +795,9 @@ export class LintjeLogViewer extends LintjeContentTileElement {
       .value=${search}
       .total=${this.term ? total : null}
       .current=${total ? Math.min(this.hit, total) : 0}
-      @lintje-change=${(event: CustomEvent<string>) => {
+      @lintje-change=${(event: CustomEvent<{ value: string }>) => {
         event.stopPropagation()
-        this.askFilter({ search: event.detail })
+        this.askFilter({ search: event.detail.value })
       }}
       @lintje-find-step=${this.onStep}
     ></lintje-find>`
@@ -1030,7 +1034,7 @@ export class LintjeLogViewer extends LintjeContentTileElement {
           entry.details
             ? html`<button
                 type="button"
-                class=${classMap({ 'lintje-log-viewer__open': true, 'is-open': details })}
+                class="lintje-log-viewer__open"
                 tabindex=${tab}
                 aria-expanded=${String(details)}
                 aria-label="Details"

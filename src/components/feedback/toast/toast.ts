@@ -8,7 +8,8 @@
  * `scroll-padding-bottom` and scrolls a focused element that still ends up under it clear. It
  * stands above an open window and stays in its reach: Tab goes from the window into the toast.
  *
- * Events: `lintje-close` (timed out or closed), `lintje-action` (its action was pressed).
+ * Events: `lintje-close` `{ reason: 'escape' | 'button' | 'timeout' }` (`timeout`: it closed by
+ * itself), `lintje-action` (its action was pressed).
  */
 import { html, nothing, type PropertyDeclarations, type TemplateResult } from 'lit'
 import { LintjeElement, define } from '../../../core/element'
@@ -27,11 +28,15 @@ import { deepActiveElement, standBeside } from '../../shared/focus-trap'
 import { openFeet, watchFeet } from '../../shared/dialog'
 import { statusIcon, type Tone } from '../../shared/tone'
 import toastCss from './toast.css?inline'
+import dialogCloseCss from '../../shared/dialog-close.css?inline'
 import screenOnlyCss from '../../shared/screen-only.css?inline'
+import { answerEscape, isFreshEscape } from '../../../core/escape'
 
 const LIFETIME = 6000
 
 export type ToastKind = 'ok' | 'error' | 'info' | 'warning'
+
+export type ToastCloseReason = 'escape' | 'button' | 'timeout'
 
 const KIND_TONE: Record<ToastKind, Tone> = {
   ok: 'success',
@@ -59,7 +64,12 @@ function mainRegion(from: Node): HTMLElement | null {
 }
 
 export class LintjeToast extends LintjeElement {
-  static override styles = [iconStyles, shadowCss(toastCss), shadowCss(screenOnlyCss)]
+  static override styles = [
+    iconStyles,
+    shadowCss(dialogCloseCss),
+    shadowCss(toastCss),
+    shadowCss(screenOnlyCss),
+  ]
 
   static override properties: PropertyDeclarations = {
     kind: { type: String, reflect: true },
@@ -88,9 +98,10 @@ export class LintjeToast extends LintjeElement {
 
   /** An Escape elsewhere is not the toast's; its own goes no further, so a window around stays. */
   readonly #onKeyDown = (event: KeyboardEvent): void => {
-    if (event.key !== 'Escape' || event.defaultPrevented) return
+    if (!isFreshEscape(event)) return
+    answerEscape(event)
     event.stopPropagation()
-    this.#close()
+    this.#close('escape')
   }
 
   readonly #onFocusIn = (): void => {
@@ -216,7 +227,7 @@ export class LintjeToast extends LintjeElement {
   #start(): void {
     clearTimeout(this.#timer)
     if (this.#stays || this.#hovered || this.#focused) return
-    this.#timer = window.setTimeout(() => this.#close(), LIFETIME)
+    this.#timer = window.setTimeout(() => this.#close('timeout'), LIFETIME)
   }
 
   #hold(by: 'pointer' | 'focus', held: boolean): void {
@@ -229,13 +240,13 @@ export class LintjeToast extends LintjeElement {
   }
 
   /** Gives the focus back, else to the page's `<main>`, before the host removes the toast. */
-  #close(): void {
+  #close(reason: ToastCloseReason): void {
     if (holdsFocus(this)) {
       const before = this.#before
       const back = before?.isConnected && before !== document.body ? before : mainRegion(this)
       back?.focus()
     }
-    this.emit('lintje-close')
+    this.emit('lintje-close', { reason })
   }
 
   protected override render(): TemplateResult {
@@ -273,9 +284,9 @@ export class LintjeToast extends LintjeElement {
       }
       <button
         type="button"
-        class="lintje-toast__close"
+        class="lintje-dialog-close lintje-toast__close"
         aria-label="Melding sluiten"
-        @click=${() => this.#close()}
+        @click=${() => this.#close('button')}
       >
         ${renderIcon('functioneel-kruis', { size: 16 })}
       </button>`

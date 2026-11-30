@@ -46,7 +46,7 @@ band in de primaire kleur als paginakop, de kleine hoek op knoppen en velden (`-
 een lade, een smalle band en een fotowand (`--radius-corner`), de focusring, de keuzerand en de veldrand in het accent, de koelgrijze sluier,
 de typografische schaal van de paginatitel, de marges en de inhoudsbreedte, de vier kolommen op
 een telefoon, de foutmelding boven het veld met de balk en de fouttint, de balk en de gekleurde
-iconen op een statusblok, een waarschuwing in donkergeel, de kaderloze tertiaire knop, de uitklapper als accordeonrij, de koppen
+iconen op een statusblok, een waarschuwing in donkergeel, het woord van de tertiaire knop in de primaire kleur, de uitklapper als accordeonrij, de koppen
 en het citaat in lopende tekst, het pijlvak van de select, de regel en de chevrons van de voet,
 de getinte paginering, het kruimelpad zonder de pagina zelf, de dialoogknoppen links zonder lijnen, het gevulde submenu, de paginakop
 boven de filterbalk, en in donker het gespiegelde grijs. Wat beide delen, staat niet onder de
@@ -69,7 +69,8 @@ huisstijl: `data-style-new-corner="square"` laat hem weg, zonder attribuut is hi
    tonen. Een tweede component met dezelfde betekenis is een bug.
 6. **De host bezit de staat.** Een element haalt nooit iets op, leest nooit de URL en houdt nooit
    een timer voor de server bij. Een verzoek vertrekt als event; de host antwoordt door een
-   property te zetten.
+   property te zetten. Wat een event meedraagt, is een object met benoemde velden, nooit een
+   losse waarde; een event zonder inhoud draagt niets.
 7. **Beide modi, elk thema, elke breedte.** Niets is ontworpen voor alleen licht, desktop en één
    organisatie.
 
@@ -145,7 +146,7 @@ contrastondergrenzen verschillen:
 | Gebruik | Token | Ondergrens |
 |---|---|---|
 | Een vulling met witte inhoud erop | `--color-accent` (de primaire kleur zelf) | — |
-| Een lijn: omlijning, ring, baan van een schuifregelaar; ook de stip van een radio, die zonder witte inhoud op het oppervlak staat | `--color-accent-line` | 3:1 (WCAG 1.4.11) |
+| Een lijn: omlijning, ring, het gevulde stuk van een schuifregelaar; ook de stip van een radio, die zonder witte inhoud op het oppervlak staat | `--color-accent-line` | 3:1 (WCAG 1.4.11) |
 | Een woord, of een icoon dat ervoor in de plaats staat | `--color-accent-text`, `--color-link` | 4.5:1 (WCAG 1.4.3) |
 
 In licht zijn alle drie de primaire kleur. De lijntint is per constructie 3:1, dus **een woord
@@ -154,6 +155,10 @@ oppervlak (een gekozen rij, een actief menu-item, een term, vandaag in een gekoz
 in donker de teksttint: de lijntint haalt alleen op het oppervlak 3:1. Daarvoor zijn er
 `--color-selected-edge`, `--color-nav-active-edge`, `--color-term-line` en
 `--color-today-in-range`.
+
+**De baan van een schuifregelaar is grijs, geen themakleur**: `--color-slider-track`, 3:1 op het
+oppervlak, onder de regelaar, de positiebalk en de volumebalk. De vulling in de lijntint staat er
+zo los van, ook waar die even licht is als de baan.
 
 **Een tint voor de donkere modus tilt alleen de waargenomen lichtheid op** (OKLCH): hij houdt de
 eigen kleurtoon en chroma van de kleur, zodat hij leest als de primaire kleur, niet als
@@ -291,9 +296,11 @@ bestanden serveert, staat in
 
 Tekst die een host niet zelf schreef — gerenderde markdown, een notitie — gaat door
 `lintje-prose`, dat de schaal op gewone tags legt, zodat een pagina nooit een kop opnieuw opmaakt
-in haar eigen stylesheet. De zes kopniveaus lopen af over de schaal, zoals de huisstijl ze tekent:
-40, 32, 24, 20, 16 en 16 px; een blok dat onder de titel van een pagina staat, begint bij `h3`,
-want de pagina heeft de `h1` en de titel de `h2`. De koppen staan in de primaire kleur, zoals de
+in haar eigen stylesheet. Moet de tekst in de pagina zelf staan, voor ankers of zoeken, dan geeft
+`prose.css` dezelfde regels aan een blok met de klasse `lintje-prose`: één bron, geen kopie. De zes
+kopniveaus lopen af over de schaal, zoals de huisstijl ze tekent: 40, 32, 24, 20, 16 en 16 px; een
+blok dat onder de titel van een pagina staat, begint bij `h3`, want de pagina heeft de `h1` en de
+titel de `h2`. De koppen staan in de primaire kleur, zoals de
 huisstijl ze zet (de teksttint, want een kop is een woord). Een citaat is het kader van de
 huisstijl: twee lijnen in de accentlijn, boven en links, met de ene afgeronde hoek waar ze elkaar
 raken, en eronder de bron achter een streepje (`<cite>` of `<footer>` in het `<blockquote>`).
@@ -339,7 +346,9 @@ raken, en eronder de bron achter een streepje (`<cite>` of `<footer>` in het `<b
   zoomknoppen, vorige en volgende) ronden alleen hun buitenhoeken af. Een gevuld deel tegen de rand
   van een afgerond kader (de werkbalk van de teksteditor, de stapknoppen van het getalveld, de
   toevoeging en de knop van een veld) volgt de hoek binnen die rand, anders tekent het de ronde
-  hoek recht.
+  hoek recht. Een veld met een knop aan zijn eind is één kader: recht waar veld en knop elkaar
+  raken, rond alleen aan de buitenkant. Dat zet het veld zelf op zijn eigen knop (`attached`); een
+  host heeft geen hoek om te zetten, dus geen knop wordt ronder dan de kleine hoek.
 - **De ene afgeronde hoek loopt nooit van de pagina af.** De vormtaal van de huisstijl is een
   rechthoek met één afgeronde hoek: hoogstens drie per beeld, spaarzaam, nooit een vlak met een
   hoek in een vlak met een hoek, en nooit op een vlak dat van de pagina afloopt. De band aan de kop
@@ -564,8 +573,12 @@ De besluiten hieronder gelden voor alle elementen.
 - **Een veld legt vast als de lezer het verlaat of op Enter drukt.** Enter verstuurt daarna het
   formulier eromheen, ook in een datum- of tijdveld. Weigert het veld wat getypt is — een dag die
   niet bestaat, een getal, dag of tijd buiten `min` en `max` — dan zegt het waarom op de plek van
-  de hint en legt het niets vast. Enter in dat veld verstuurt dan niets; de verzendknop verstuurt
-  wel, met de laatst vastgelegde waarde, terwijl de foutregel staat.
+  de hint en legt het niets vast. Zolang die tekst er staat, houdt het veld het formulier tegen,
+  met Enter en met de verzendknop: een gewoon formulier zet de focus erop met die melding, zoals
+  bij een leeg verplicht veld, en `lintje-form` zet de focus erop en noemt het in de
+  foutsamenvatting. De tekst verbeteren of wissen geeft het formulier vrij; een `error` van de host
+  houdt niets tegen. Verlaat de lezer het veld met een druk van muis of vinger, dan verschijnt of
+  verdwijnt de melding pas na het loslaten, zodat wat hij indrukt niet onder hem wegschuift.
 - **Een vaste toevoeging aan een veld staat in een eigen vak** (een valutateken, een domein, een
   eenheid, een vast voorvoegsel): het gedempte oppervlak met een lichte lijn naar de invoer, zodat
   wat vaststaat apart staat van wat de lezer typt. Ze hoort nooit bij de waarde en beschrijft het
@@ -600,6 +613,13 @@ De besluiten hieronder gelden voor alle elementen.
   zichzelf vanzelf omgekeerd, via de overervende `--lintje-button-*`-hooks die het vlak zet:
   primair wit met het woord in de primaire kleur, secundair wit omlijnd, tertiair een wit woord.
   Buiten zo'n vlak kiest een host die vorm zelf met `inverse` en `inverse-secondary`.
+- **De menuknop spreekt de woorden van de knop.** `variant` zegt alleen hoe hij eruitziet, in
+  elke vorm, ook de drie puntjes: primair gevuld, secundair omlijnd, tertiair zonder lijn.
+  `icon-only` laat de tekst weg; het label is dan de naam en het icoon is `leading-icon`, anders
+  de drie puntjes. `size` is de maat van de knop: `regular` is zo hoog als de knoppen ernaast,
+  `compact` zet het element dat hem tekent in een tabelrij, een lijst of een werkbalk tussen
+  icoonknoppen. De knop raadt nooit zelf waar hij staat. Tertiair heeft in beide huisstijlen geen
+  lijn, ook uitgeschakeld, zodat het woord in beide hetzelfde betekent.
 - **Een gesplitste knop is één knop: de menuknop met `split`**, nooit een eigen samenstelling van
   twee knoppen. De eigen helft doet de gewone actie, het pijltje opent de andere wegen ernaartoe:
   een menu met `items`, of zonder `items` de eigen inhoud als paneel, voor keuzes die geen actie
@@ -655,8 +675,9 @@ De besluiten hieronder gelden voor alle elementen.
   80 %** (Cool Gray 900); in donker is hij zwart op 60 %, omdat het koelgrijs een donkere pagina
   blauw kleurt. Het venster staat erop met zijn eigen oppervlak en rand.
 - **Wat over de pagina ligt, ligt in een vaste volgorde**, sluier en kader samen, van onder naar
-  boven: het menu van de schil, een lade, een groot venster, een dialoog, een popover of
-  toggletip, een toast en een tooltip. Een vraag boven een open lade ligt er dus helemaal boven.
+  boven: het menu van de schil, een lade, het zoekpaneel of het meldingenblad, een groot venster,
+  een dialoog, een popover of toggletip, een toast en een tooltip. Een vraag boven een open lade,
+  zoekpaneel of meldingenblad ligt er dus helemaal boven.
   Wat onder de sluier ligt, krijgt geen klik; een popover, toggletip of tooltip in een venster
   staat erboven. Een toast blijft bereikbaar terwijl een venster open is: de aanwijzer raakt hem
   en Tab gaat van het venster naar de toast en terug. Reikt de voet van het venster tot waar de
@@ -782,15 +803,15 @@ De besluiten hieronder gelden voor alle elementen.
   combinatie is twee toetsen naast elkaar.
 - **Escape sluit wat open is**, en in een popover alleen de popover. Een toast sluit met Escape
   alleen vanuit zichzelf: een Escape elders is niet de zijne. Escape is eerst van het kleinste:
-  één Escape sluit één zwevende laag, de bovenste eerst — de tooltip, dan de uitleg, de popover
-  of de lijst van een veld, dan het venster eromheen. Wat een Escape al beantwoordde
-  (`preventDefault`), zoals een tooltip, een uitleg, een popover of een bewerking ter plekke,
-  sluit geen laag eronder: de popover, de uitleg, de lijst van een veld en een venster slaan een
-  beantwoorde Escape over, en de eerste drie beantwoorden hem zelf als ze sluiten. De tooltip
-  hoort hem als eerste. Of er een dialoog boven een open popup staat, volgt uit de focus: Escape
-  blijft ongemoeid zolang de focus in een `aria-modal="true"` staat waar de popup niet in zit.
-  Een dialoog zet dus `aria-modal` en neemt de focus bij het openen; één die dat niet doet, telt
-  niet mee.
+  één Escape doet één ding. Elk element dat op Escape iets sluit, wist of ongedaan maakt, slaat
+  een Escape over die al beantwoord is (`preventDefault`) en beantwoordt hem zelf als het
+  handelt (een venster, de onderste laag, slaat hem alleen over); de regel staat op één plek,
+  `core/escape.ts`. De tooltip hoort hem als eerste, dan de
+  zwevende lagen — de uitleg, de popover, de lijst van een veld — van de laatst geopende naar de
+  eerste, dan wat eromheen staat: een bewerking ter plekke, een keuze, een venster. Of er een
+  dialoog boven een open popup staat, volgt uit de focus: Escape blijft ongemoeid zolang de focus
+  in een `aria-modal="true"` staat waar de popup niet in zit. Een dialoog zet dus `aria-modal` en
+  neemt de focus bij het openen; één die dat niet doet, telt niet mee.
 - **Twee vensters: een groot voor inhoud, een klein voor een vraag of een kort formulier.**
   `lintje-modal` toont inhoud, zoals een vergrote tegel of een tekst, en is zo hoog als die
   inhoud, ten hoogste het venster: een grafiek die de ruimte vult, maakt hem vol, een halter of
@@ -1411,6 +1432,10 @@ geheel, met zijn kop en alle knoppen.
 knoppen op één lijn met de velden; op zijn eigen plek na het laatste veld is hij de laatste rij van
 het formulier.
 
+**Een hoogte naar het venster is die van het zichtbare venster** (`dvh`): de schil, het zijmenu,
+de opengeklapte filterzone en een blad. Op een telefoon met een meeschuivende adresbalk valt
+anders de onderkant weg.
+
 **Een element dat zijn vorm kiest naar zijn eigen breedte, meet een frame nadat die veranderde.**
 Zo verandert zijn maat nooit in de ronde van zijn waarnemer, die de browser anders als fout van de
 pagina meldt. Een rij die niet meer past, staat hooguit één frame te breed.
@@ -1621,7 +1646,9 @@ kleinste correctie, en leg die hier vast.
   tabrij van de paginakop en de filterbalk eronder, de tabs onderaan, de actiebalk van het
   formulier, de vastgeplakte vraag en het vraagvak van het gesprek, een toast die blijft staan,
   en een eigen balk van de host met
-  `data-sticky`, die de shell meet. De foutsamenvatting scrolt een veld naar het midden. Een element
+  `data-sticky`, die de shell meet. Wat onder de balk van de shell plakt (de zin van de
+  filterbalk, de vraag van het gesprek), plakt onder de tabrij van een paginakop met tabs, en meet
+  zijn ruimte opnieuw zodra die lijn verschuift. De foutsamenvatting scrolt een veld naar het midden. Een element
   waar de focus toch onder belandt, scrollen de actiebalk, de toast en de selectiebalk van de tabel
   van zich vrij, met rand en al. Een toast staat boven wat verder onderaan plakt, nooit eroverheen;
   boven de tabs ook, behalve als een blad ze bedekt. Over een open venster ligt hij wel heen,

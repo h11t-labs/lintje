@@ -6,8 +6,8 @@
  * that asks the owner to open its sheet. Stuck and expanded it lies over the page, so it asks to
  * close as the focus leaves it, and on Escape, which puts the focus on its toggle.
  *
- * Events: `lintje-filters-reset`, `lintje-zone-open-change` `boolean`,
- * `lintje-zone-scrolled-change` `boolean`, `lintje-zone-sheet-open` (below 768 px).
+ * Events: `lintje-filters-reset`, `lintje-zone-open-change` `{ open: boolean }`,
+ * `lintje-zone-scrolled-change` `{ scrolled: boolean }`, `lintje-zone-sheet-open` (below 768 px).
  */
 import {
   html,
@@ -36,6 +36,7 @@ import { scrollRoot } from '../../../core/host-config'
 import { watchRoom } from '../../../core/scroll-room'
 import { holdsFocus, ownsEscape, standsIn } from '../../../core/focus'
 import { heightSettleMs } from '../../shared/transition'
+import { answerEscape, isFreshEscape } from '../../../core/escape'
 
 /** Where the zone sticks: under the top bar, or what the shell says sticks there with it. */
 function stickTop(element: Element): number {
@@ -121,8 +122,9 @@ export class LintjeFilterZone extends LintjeElement {
   }
 
   readonly #onKeyDown = (event: KeyboardEvent): void => {
-    if (event.key !== 'Escape' || event.defaultPrevented || !this.#overPage) return
+    if (!isFreshEscape(event) || !this.#overPage) return
     if (!ownsEscape(this)) return
+    answerEscape(event)
     event.stopPropagation()
     this.#toToggle = true
     this.act({ type: 'collapse' })
@@ -268,7 +270,7 @@ export class LintjeFilterZone extends LintjeElement {
   private report(scrolled: boolean): void {
     // The owner holds `scrolled`; it comes back through the property. Going down only pins where
     // the page stays long enough; going back up always unpins.
-    this.emitLocal('lintje-zone-scrolled-change', scrolled && this.canPin())
+    this.emitLocal('lintje-zone-scrolled-change', { scrolled: scrolled && this.canPin() })
   }
 
   // Only a `fixed` zone takes height out of the page when it pins: it leaves a placeholder of
@@ -297,7 +299,7 @@ export class LintjeFilterZone extends LintjeElement {
   private act(action: ZoneAction): void {
     const next = zoneReduce(this.state, action)
     if (next.open === this.open) return
-    this.emitLocal('lintje-zone-open-change', next.open)
+    this.emitLocal('lintje-zone-open-change', { open: next.open })
   }
 
   #openedAt = 0

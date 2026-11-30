@@ -78,7 +78,8 @@ describe('row actions', () => {
     const menus = [...root(element).querySelectorAll('.lintje-data-table__full lintje-menu-button')]
     expect(menus).toHaveLength(3)
     expect(menus[1]?.getAttribute('label')).toBe('Acties voor Verloren toegangspas')
-    expect(menus[1]?.hasAttribute('icon')).toBe(true)
+    expect(menus[1]?.hasAttribute('icon-only')).toBe(true)
+    expect(menus[1]?.getAttribute('size')).toBe('compact')
     expect(menus[1]?.getAttribute('variant')).toBe('tertiary')
     const head = root(element).querySelector('.lintje-data-table__full thead th:last-child')
     expect(head?.textContent?.trim()).toBe('Acties')
@@ -94,7 +95,11 @@ describe('row actions', () => {
     }
     const menu = root(element).querySelectorAll('.lintje-data-table__full lintje-menu-button')[0]
     menu?.dispatchEvent(
-      new CustomEvent('lintje-action', { detail: 'openen', bubbles: true, composed: true }),
+      new CustomEvent('lintje-action', {
+        detail: { value: 'openen' },
+        bubbles: true,
+        composed: true,
+      }),
     )
     menu?.parentElement?.click()
     expect(seen).toEqual([
@@ -110,7 +115,11 @@ describe('row actions', () => {
     )
     const menu = root(element).querySelectorAll('.lintje-data-table__mobile lintje-menu-button')[1]
     menu?.dispatchEvent(
-      new CustomEvent('lintje-action', { detail: 'verwijderen', bubbles: true, composed: true }),
+      new CustomEvent('lintje-action', {
+        detail: { value: 'verwijderen' },
+        bubbles: true,
+        composed: true,
+      }),
     )
     expect(seen).toEqual([{ id: 'm2', label: 'Verloren toegangspas', action: 'verwijderen' }])
   })
@@ -199,7 +208,7 @@ describe('the selection bar', () => {
 
     const checked: string[][] = []
     element.addEventListener('lintje-checked-change', (event) =>
-      checked.push((event as CustomEvent<string[]>).detail),
+      checked.push((event as CustomEvent<{ ids: string[] }>).detail.ids),
     )
     ;(buttons[2] as HTMLElement).click()
     await element.updateComplete
@@ -211,7 +220,7 @@ describe('the selection bar', () => {
     const element = await mount()
     const checked: string[][] = []
     element.addEventListener('lintje-checked-change', (event) =>
-      checked.push((event as CustomEvent<string[]>).detail),
+      checked.push((event as CustomEvent<{ ids: string[] }>).detail.ids),
     )
     rowBoxes(element)[0]?.click()
     await element.updateComplete
@@ -225,7 +234,7 @@ describe('the selection bar', () => {
     expect(rowBoxes(element)[1]?.disabled).toBe(true)
     const checked: string[][] = []
     element.addEventListener('lintje-checked-change', (event) =>
-      checked.push((event as CustomEvent<string[]>).detail),
+      checked.push((event as CustomEvent<{ ids: string[] }>).detail.ids),
     )
     root(element)
       .querySelector<HTMLInputElement>('.lintje-data-table__full thead .lintje-choice__input')

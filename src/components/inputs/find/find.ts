@@ -8,9 +8,9 @@
  * sight unless the host sets `.hideLabel=${false}`; a hint, an error and the reset stand round
  * the box as in every field.
  *
- * Events: `lintje-change` `string` (the term, 300 ms after the last key; `''` when cleared),
- * `lintje-values-change` `{ [name]: term }` (with a `name`), `lintje-find-step` `1 | -1` (to the
- * next or the previous hit; the host answers with `current`).
+ * Events: `lintje-change` `{ value: string }` (the term, 300 ms after the last key; `''` when
+ * cleared), `lintje-values-change` `{ [name]: term }` (with a `name`), `lintje-find-step`
+ * `{ direction: 1 | -1 }` (to the next or the previous hit; the host answers with `current`).
  */
 import {
   html,
@@ -30,6 +30,7 @@ import { LiveMessage } from '../../shared/live-message'
 import { LintjeInputElement } from '../shared/input'
 import inputCss from '../shared/input.css?inline'
 import findCss from './find.css?inline'
+import { answerEscape, isFreshEscape } from '../../../core/escape'
 
 const COUNT_ID = 'lintje-find-count'
 
@@ -133,8 +134,8 @@ export class LintjeFind extends LintjeInputElement {
       if (this.typing.pending) this.typing.flush()
       else this.step(event.shiftKey ? -1 : 1)
     }
-    if (event.key === 'Escape' && this.value !== '') {
-      event.preventDefault()
+    if (isFreshEscape(event) && this.value !== '') {
+      answerEscape(event)
       event.stopPropagation()
       this.clear()
     }
@@ -143,7 +144,7 @@ export class LintjeFind extends LintjeInputElement {
   private step(direction: 1 | -1): void {
     if (!this.navigable) return
     this.#stepped = direction
-    this.emit('lintje-find-step', direction)
+    this.emit('lintje-find-step', { direction })
   }
 
   private clear(): void {

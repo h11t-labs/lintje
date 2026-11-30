@@ -8,10 +8,10 @@
  * "Speel af vanaf 0:18": the host answers its `lintje-seek` by moving the player there and calling
  * the player's `play()`.
  *
- * Events: `lintje-seek` `number` (seconds), `lintje-segment-edit` `string` (the id),
- * `lintje-segment-save` `{ id, text }`, `lintje-segment-cancel` `string` (the id),
- * `lintje-segment-speaker` `{ id, speaker }` (to another speaker), `lintje-speaker-new` `string`
- * (the id, to a speaker not named yet), `lintje-speaker-rename` `string` (the speaker's name).
+ * Events: `lintje-seek` `{ time }` (seconds), `lintje-segment-edit` `{ id }`,
+ * `lintje-segment-save` `{ id, text }`, `lintje-segment-cancel` `{ id }`,
+ * `lintje-segment-speaker` `{ id, speaker }` (to another speaker), `lintje-speaker-new` `{ id }`
+ * (to a speaker not named yet), `lintje-speaker-rename` `{ speaker }` (the speaker's name).
  */
 import {
   html,
@@ -37,6 +37,7 @@ import { styleProps } from '../../../core/style-props'
 import { badgeStyles, renderBadge, type BadgeTone } from '../../feedback/badge/badge'
 import { iconStyles, renderIcon } from '../../../icons/render'
 import transcriptCss from './transcript.css?inline'
+import { answerEscape, isFreshEscape } from '../../../core/escape'
 
 export interface TranscriptSegment {
   id: string
@@ -226,11 +227,11 @@ export class LintjeTranscript extends LintjeElement {
   }
 
   private seek(segment: TranscriptSegment): void {
-    this.emit('lintje-seek', segment.start)
+    this.emit('lintje-seek', { time: segment.start })
   }
 
   private edit(segment: TranscriptSegment): void {
-    this.emit('lintje-segment-edit', segment.id)
+    this.emit('lintje-segment-edit', { id: segment.id })
   }
 
   private save(segment: TranscriptSegment): void {
@@ -241,12 +242,12 @@ export class LintjeTranscript extends LintjeElement {
 
   private cancel(segment: TranscriptSegment): void {
     if (this.busyId === segment.id) return
-    this.emit('lintje-segment-cancel', segment.id)
+    this.emit('lintje-segment-cancel', { id: segment.id })
   }
 
   private onEditorKeydown(segment: TranscriptSegment, event: KeyboardEvent): void {
-    if (event.key === 'Escape') {
-      event.preventDefault()
+    if (isFreshEscape(event)) {
+      answerEscape(event)
       this.cancel(segment)
     } else if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
       event.preventDefault()
@@ -255,16 +256,16 @@ export class LintjeTranscript extends LintjeElement {
   }
 
   /** The menu's own `lintje-action` ends here, as the request it stands for. */
-  private onSpeakerAction(segment: TranscriptSegment, event: CustomEvent<string>): void {
+  private onSpeakerAction(segment: TranscriptSegment, event: CustomEvent<{ value: string }>): void {
     event.stopPropagation()
-    const value = String(event.detail)
+    const value = String(event.detail.value)
     if (value.startsWith('speaker:')) {
       const speaker = value.slice('speaker:'.length)
       if (speaker !== segment.speaker) {
         this.emit('lintje-segment-speaker', { id: segment.id, speaker })
       }
-    } else if (value === 'new') this.emit('lintje-speaker-new', segment.id)
-    else if (value === 'rename') this.emit('lintje-speaker-rename', segment.speaker)
+    } else if (value === 'new') this.emit('lintje-speaker-new', { id: segment.id })
+    else if (value === 'rename') this.emit('lintje-speaker-rename', { speaker: segment.speaker })
   }
 
   protected override willUpdate(changed: PropertyValues<this>): void {
@@ -443,11 +444,12 @@ export class LintjeTranscript extends LintjeElement {
     }
     return html`<lintje-menu-button
       class="lintje-transcript__speaker"
-      variant="flat"
+      variant="tertiary"
+      size="compact"
       label=${segment.speaker}
-      accessible-label=${`Spreker: ${segment.speaker}, wisselen`}
+      accessible-name=${`Spreker: ${segment.speaker}, wisselen`}
       .items=${speakerMenu(segment.speaker, speakers)}
-      @lintje-action=${(event: CustomEvent<string>) => this.onSpeakerAction(segment, event)}
+      @lintje-action=${(event: CustomEvent<{ value: string }>) => this.onSpeakerAction(segment, event)}
     ></lintje-menu-button>`
   }
 

@@ -8,8 +8,8 @@
  * and side navigation; unset, the new house style takes light and the earlier one filled.
  * `mobile-tabs` puts the loose pages below 768 px as tabs at the bottom of the screen, and
  * `tab-parts` says which of the shell's parts stand there as a tab instead of in the bar at the
- * top. An entry with `action` sends `lintje-action` with its name. `end` takes what a host
- * puts at the end of the bar, such as
+ * top. An entry with `action` sends `lintje-action` `{ value }` with its name. `end` takes what a
+ * host puts at the end of the bar, such as
  * `lintje-language-nav`, before the search and the user. `header` holds the `lintje-page-header`,
  * the page's head; `full` runs edge to edge above the content (a filter bar, a hero), under the
  * head in the new style and above it in the earlier one; `footer` holds the `lintje-footer`. The events of its parts (`lintje-action`, `lintje-logout`,
@@ -21,7 +21,7 @@
  * follows the bar as it grows, stops sticking or goes.
  *
  * Events: `lintje-navigate` `{ href }`, `lintje-view-change` `ShellViewChange`,
- * `lintje-search-open`, `lintje-action` with the entry's `action`.
+ * `lintje-search-open`, `lintje-action` `{ value }` (the entry's `action`).
  */
 import {
   html,
@@ -72,6 +72,7 @@ import { SheetLeave } from '../../shared/sheet'
 import tabBarCss from './tab-bar.css?inline'
 import dialogCloseCss from '../../shared/dialog-close.css?inline'
 import keyCss from '../../shared/key.css?inline'
+import { answerEscape, isFreshEscape } from '../../../core/escape'
 
 const MAIN_ID = 'lintje-shell-main'
 /** How much the visual viewport loses before it is a keyboard and not a browser's own bar. */
@@ -246,9 +247,10 @@ export class LintjeShell extends LintjeElement {
   #layoutChosen = false
 
   readonly #onEscape = (event: KeyboardEvent): void => {
-    if (event.key !== 'Escape') return
+    if (!isFreshEscape(event)) return
     if (this.#sheetReleased) {
       if (!this.#sheetTrap.isTopmost()) return
+      answerEscape(event)
       this.viewOpen = false
       this.shareOpen = false
       return
@@ -256,6 +258,7 @@ export class LintjeShell extends LintjeElement {
     if (this.viewOpen || this.shareOpen) {
       // A dialog opened over the bar (the shortcuts overview) takes its own Escape.
       if (!ownsEscape(this)) return
+      answerEscape(event)
       // The focus goes back to the tool only from the panel or the tool itself, never from
       // elsewhere on the page.
       if (this.#panelHoldsFocus()) {
@@ -268,10 +271,12 @@ export class LintjeShell extends LintjeElement {
     }
     // The rail expanded under the pointer folds from anywhere on the page, the focus staying put.
     if (this.railExpanded && ownsEscape(this)) {
+      answerEscape(event)
       this.railExpanded = false
       return
     }
     if (!this.menuOpen || !this.#menuTrap.isTopmost()) return
+    answerEscape(event)
     this.menuOpen = false
   }
 
@@ -381,7 +386,7 @@ export class LintjeShell extends LintjeElement {
   /** An entry with `action`: the host opens what it names. */
   act(item: ShellLink): void {
     this.openGroup = null
-    this.emit('lintje-action', item.action)
+    this.emit('lintje-action', { value: item.action })
   }
 
   /** How many overlays hold the page still; the menu's own panel is one of them while open. */

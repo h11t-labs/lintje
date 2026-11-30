@@ -18,7 +18,7 @@ async function mount(
   props: Partial<LintjeRepeater> = {},
 ): Promise<LintjeRepeater> {
   const element = Object.assign(document.createElement('lintje-repeater'), {
-    legend: 'Betrokkenen',
+    heading: 'Betrokkenen',
     itemLabel: 'Betrokkene',
     ...props,
   })
@@ -43,6 +43,17 @@ const removeButton = (item: LintjeRepeaterRow) =>
 const addButton = (element: LintjeRepeater) => element.shadowRoot!.querySelector('lintje-button')!
 
 describe('lintje-repeater', () => {
+  it('still takes its heading from the old `legend`, and `heading` wins', async () => {
+    const element = await mount([], { heading: '' })
+    element.setAttribute('legend', 'Contactpersonen')
+    await element.updateComplete
+    const legend = element.shadowRoot!.querySelector('fieldset legend')!
+    expect(legend.textContent).toBe('Contactpersonen')
+    element.heading = 'Betrokkenen'
+    await element.updateComplete
+    expect(legend.textContent).toBe('Betrokkenen')
+  })
+
   it('is a fieldset with its legend, the add button and the count', async () => {
     const element = await mount(['J. de Vries', 'A. Jansen'], { max: 10 })
     const root = element.shadowRoot!
@@ -85,7 +96,7 @@ describe('lintje-repeater', () => {
     })
     addButton(element).click()
     await settle(element)
-    expect(asked).toEqual([1])
+    expect(asked).toEqual([{ count: 1 }])
     expect(element.shadowRoot!.querySelector('[aria-live]')!.textContent).toBe(
       'Betrokkene 2 toegevoegd',
     )
@@ -98,13 +109,13 @@ describe('lintje-repeater', () => {
       'lintje-row-remove',
       (event) => {
         asked.push((event as CustomEvent).detail)
-        rows(element)[(event as CustomEvent<number>).detail].remove()
+        rows(element)[(event as CustomEvent<{ index: number }>).detail.index].remove()
       },
       { once: true },
     )
     removeButton(rows(element)[1]).click()
     await settle(element)
-    expect(asked).toEqual([1])
+    expect(asked).toEqual([{ index: 1 }])
     expect(rows(element).map((item) => item.index)).toEqual([0, 1])
     expect(element.shadowRoot!.querySelector('[aria-live]')!.textContent).toBe(
       'Betrokkene 2 verwijderd',
@@ -128,7 +139,7 @@ describe('lintje-repeater', () => {
       )
       document.addEventListener(
         'lintje-row-remove',
-        (event) => rows(element)[(event as CustomEvent<number>).detail].remove(),
+        (event) => rows(element)[(event as CustomEvent<{ index: number }>).detail.index].remove(),
         { once: true },
       )
       removeButton(rows(element)[1]).click()

@@ -81,15 +81,15 @@ function wireJobs(list, jobs) {
     })
   }
   list.addEventListener('lintje-job-cancel', (event) =>
-    move(event.detail, () => ({ state: 'cancelled', progress: null, detail: 'Zojuist geannuleerd' })),
+    move(event.detail.id, () => ({ state: 'cancelled', progress: null, detail: 'Zojuist geannuleerd' })),
   )
   list.addEventListener('lintje-job-resume', (event) =>
-    move(event.detail, (job) => ({ state: 'busy', detail: `Uploaden · ${job.progress}%` })),
+    move(event.detail.id, (job) => ({ state: 'busy', detail: `Uploaden · ${job.progress}%` })),
   )
   list.addEventListener('lintje-job-retry', (event) =>
-    move(event.detail, () => ({ state: 'queued', detail: 'Plaats 1 in de wachtrij' })),
+    move(event.detail.id, () => ({ state: 'queued', detail: 'Plaats 1 in de wachtrij' })),
   )
-  list.addEventListener('lintje-job-remove', (event) => move(event.detail, () => null))
+  list.addEventListener('lintje-job-remove', (event) => move(event.detail.id, () => null))
 }
 
 const announcement = (kind, title, text, extra = '') =>

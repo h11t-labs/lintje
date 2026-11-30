@@ -4,8 +4,8 @@
  *
  * In a filter bar it is `hide-label` and nameless: the bar decides what to commit.
  *
- * Events: `lintje-change` `string`, `lintje-values-change` `{ [name]: value }` (with a `name`),
- * `lintje-reset` (the reset link was pressed).
+ * Events: `lintje-change` `{ value: string }`, `lintje-values-change` `{ [name]: value }` (with a
+ * `name`), `lintje-reset` (the reset link was pressed).
  */
 import {
   html,
@@ -39,7 +39,10 @@ export class LintjeSegmented extends LintjeInputElement {
   }
 
   value: string = ''
-  /** Bold the chosen option, as a modified filter does. */
+  /**
+   * Bold the chosen option, as a modified filter does. The chosen option is bold already, so it
+   * shows nothing: `modified` draws the dot at the label.
+   */
   bold: boolean = false
   stacked: boolean = false
   declare options?: FilterOption[]

@@ -4,6 +4,8 @@
  * `html` is for formatted content: the host renders the markdown and sanitises it, and it is
  * written into the shadow root as it stands. `text` is one paragraph. The slot is for plain text
  * only, in the block's font and colour: a heading, list or paragraph in it gets no styling.
+ * HTML that must stand in the page itself, for anchors or search, takes the same look from
+ * `prose.css` on a block with `class="lintje-prose"`.
  */
 import { html, type PropertyDeclarations, type PropertyValues, type TemplateResult } from 'lit'
 import { unsafeHTML } from 'lit/directives/unsafe-html.js'

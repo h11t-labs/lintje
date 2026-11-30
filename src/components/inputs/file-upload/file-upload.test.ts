@@ -140,7 +140,7 @@ describe('lintje-file-upload', () => {
     const good = file('verklaring.pdf', 'application/pdf')
     element.add([good, file('beeld.mov', 'video/quicktime'), file('groot.pdf', '', 20 * MB)])
     await element.updateComplete
-    expect(added).toEqual([[good]])
+    expect(added).toEqual([{ files: [good] }])
     await Promise.all(chips(element).map((chip) => chip.updateComplete))
     expect(chips(element).map(detailOf)).toEqual(['Dit bestandstype kan niet', 'Groter dan 10 MB'])
     expect(chips(element).every((chip) => chip.refused)).toBe(true)

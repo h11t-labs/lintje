@@ -34,17 +34,18 @@ export function renderRowActions(
   name: string,
   onAction: (action: string) => void,
 ): TemplateResult {
-  // Flat: a box in every row would weigh more than the data beside it.
+  // Without a line: a box in every row would weigh more than the data beside it.
   return html`<lintje-menu-button
     class="lintje-data-table__row-menu"
-    icon
+    icon-only
     variant="tertiary"
+    size="compact"
     placement="bottom-end"
     label=${`Acties voor ${name}`}
     .items=${actions}
-    @lintje-action=${(event: CustomEvent<string>) => {
+    @lintje-action=${(event: CustomEvent<{ value: string }>) => {
       event.stopPropagation()
-      onAction(event.detail)
+      onAction(event.detail.value)
     }}
   ></lintje-menu-button>`
 }
@@ -61,9 +62,9 @@ export function renderSelectionBar(
       ? html`<lintje-menu-button
           label="Acties"
           .items=${actions}
-          @lintje-action=${(event: CustomEvent<string>) => {
+          @lintje-action=${(event: CustomEvent<{ value: string }>) => {
             event.stopPropagation()
-            onAction(event.detail)
+            onAction(event.detail.value)
           }}
         ></lintje-menu-button>`
       : nothing

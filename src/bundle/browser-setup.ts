@@ -9,8 +9,10 @@ import '../tokens/fonts.css'
 import '../tokens/themes.css'
 import '../tokens/tokens.css'
 import { setIconSource } from '../icons/loader'
+import { guardEventDetails } from './event-guard'
 
 setIconSource({ base: '/dist-icons/' })
+guardEventDetails()
 
 // Lit's `change-in-update` (a reactive property set after a render draws the element twice)
 // and a key registered twice fail the test. A wrapper, not `vi.spyOn`: the style guide's test

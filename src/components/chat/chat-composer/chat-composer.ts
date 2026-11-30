@@ -11,9 +11,10 @@
  *
  * Events: `lintje-message-send` `{ text, terms, sources, form, attachments }` (`attachments`: the
  * ids of the done files), `lintje-answer-stop`, `lintje-sources-change` `{ ids }`,
- * `lintje-draft-change` `{ text }` (200 ms after the last key), `lintje-files-add` `File[]`; from
- * its chips `lintje-file-remove` `{ id }`, `lintje-file-cancel` `{ id }` and `lintje-file-retry`
- * `{ id }`; with `variant="edit"` instead `lintje-submit` `{ text, terms }` and `lintje-cancel`.
+ * `lintje-draft-change` `{ text }` (200 ms after the last key), `lintje-files-add` `{ files }`;
+ * from its chips `lintje-file-remove` `{ id }`, `lintje-file-cancel` `{ id }` and
+ * `lintje-file-retry` `{ id }`; with `variant="edit"` instead `lintje-submit` `{ text, terms }` and
+ * `lintje-cancel`.
  */
 import {
   html,
@@ -62,6 +63,7 @@ import type {
   ChatTermRange,
   FilterOption,
 } from '../../../types'
+import { answerEscape, isFreshEscape } from '../../../core/escape'
 
 export type ChatComposerVariant = 'ask' | 'edit'
 export type ChatSendKey = 'enter' | 'ctrl-enter'
@@ -462,7 +464,7 @@ export class LintjeChatComposer extends LintjeElement {
       this.refused = [...this.refused, ...refused]
       this.#news.say(rowNews([], refused, true))
     }
-    if (passed.length) this.emit('lintje-files-add', passed)
+    if (passed.length) this.emit('lintje-files-add', { files: passed })
   }
 
   private pick(): void {
@@ -580,8 +582,8 @@ export class LintjeChatComposer extends LintjeElement {
     ) {
       event.preventDefault()
       this.complete(list[Math.min(this.completionIndex, list.length - 1)])
-    } else if (list.length && event.key === 'Escape') {
-      event.preventDefault()
+    } else if (list.length && isFreshEscape(event)) {
+      answerEscape(event)
       this.completionOff = true
     } else if (this.sends(event)) {
       event.preventDefault()
@@ -589,7 +591,8 @@ export class LintjeChatComposer extends LintjeElement {
     } else if (event.key === 'Enter' && !this.#plain && !event.isComposing) {
       event.preventDefault()
       document.execCommand('insertLineBreak')
-    } else if (event.key === 'Escape') {
+    } else if (isFreshEscape(event) && (this.variant === 'edit' || this.busy)) {
+      answerEscape(event)
       if (this.variant === 'edit') this.emitLocal('lintje-cancel')
       else if (this.busy) this.emit('lintje-answer-stop', {})
     } else if (event.key === 'ArrowUp' && this.draft === '' && this.recall) {
@@ -743,11 +746,7 @@ export class LintjeChatComposer extends LintjeElement {
           : nothing
       }
       <div
-        class=${classMap({
-          'lintje-chat-frame': true,
-          'lintje-chat-composer__frame': true,
-          'is-dragging': this.dragging && this.takesFiles,
-        })}
+        class="lintje-chat-frame lintje-chat-composer__frame"
         ?hidden=${collapsed}
         @dragover=${this.onDragOver}
         @drop=${this.onDrop}
@@ -918,9 +917,9 @@ export class LintjeChatComposer extends LintjeElement {
               description: [source.description, source.asOf].filter(Boolean).join(' · '),
             }))}
             .selected=${this.selectedIds}
-            @lintje-change=${(event: CustomEvent<string[]>) => {
+            @lintje-change=${(event: CustomEvent<{ value: string[] }>) => {
               event.stopPropagation()
-              this.emit('lintje-sources-change', { ids: event.detail })
+              this.emit('lintje-sources-change', { ids: event.detail.value })
             }}
           ></lintje-multiselect>`
         : nothing
@@ -943,7 +942,7 @@ export class LintjeChatComposer extends LintjeElement {
                 variant="primary"
                 label="Versturen"
                 leading-icon="functioneel-verzenden"
-                accessible-label="Opties bij versturen"
+                accessible-name="Opties bij versturen"
                 placement="top-end"
                 ?icon-only=${this.#mobile.matches}
                 ?action-disabled=${off}
@@ -984,18 +983,18 @@ export class LintjeChatComposer extends LintjeElement {
           label="Antwoord als"
           .options=${FORMS}
           value=${this.form}
-          @lintje-change=${(event: CustomEvent<ChatAnswerForm>) => {
+          @lintje-change=${(event: CustomEvent<{ value: ChatAnswerForm }>) => {
             event.stopPropagation()
-            this.form = event.detail
+            this.form = event.detail.value
           }}
         ></lintje-radio-group>
         <lintje-radio-group
           label="Versturen met"
           .options=${SEND_KEYS}
           value=${this.sendKey}
-          @lintje-change=${(event: CustomEvent<ChatSendKey>) => {
+          @lintje-change=${(event: CustomEvent<{ value: ChatSendKey }>) => {
             event.stopPropagation()
-            this.setSendKey(event.detail)
+            this.setSendKey(event.detail.value)
           }}
         ></lintje-radio-group>
         <div class="lintje-chat-composer__shortcuts">

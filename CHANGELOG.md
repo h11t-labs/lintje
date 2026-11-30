@@ -11,6 +11,84 @@ hernoemen of verwijderen is een brekende wijziging en begint hier met **Brekend:
 
 ## [Unreleased]
 
+## [0.16.0] - 2026-11-30
+
+### Toegevoegd
+
+- `lintje-button` met `attached="start"`: de kant tegen het veld waar hij bij hoort is recht; voor de eigen knop van een veld (#436)
+- `refusal` op elk invoerelement: de melding over getypte tekst die het veld niet kan vastleggen, leeg als er niets geweigerd is (#433)
+- `lintje-date-input` en `lintje-time-input` kennen `readonly`, zoals het tekstveld: te lezen en te focussen, niet te wijzigen, en de kalender of de lijst gaat niet open (#401)
+- `lintje-find` tekent een hint, een foutregel, de stip van `modified` en de knop terug naar de standaard, zoals elk veld; met `.hideLabel=${false}` staat zijn label erboven (#401)
+- `lintje-date-range` kent `bold`, zoals de keuzelijst (#401)
+- Tegel (`lintje-tile`): `level` (2 tot 6, standaard 3) bepaalt het kopniveau van de titel; het uiterlijk verandert niet. (#398)
+- Een aantal dat nog laadt (`count: null`) houdt in een segment en in een tab een lege tellerbadge op zijn plek, zodat herladen niets laat verspringen (#360).
+- `lintje-cells`: de feiten van één ding naast elkaar, elk een vlak met een label boven zijn waarde en een smalle voeg ertussen, zonder lijn, als raster of vrije rij, op een waas in de kleur van het oppervlak; een toon vult zijn vlak; een vak draagt ook toetsen, een persoon in zijn slot en een verborgen woord bij het teken van een toon, en een vak met `live` zegt een wisseling van zijn waarde (#138)
+- `lintje-level-meter` tekent met `steps` elke maat in stappen, in de lijnkleur van zijn toon, met de naam en het woord van de host (#138)
+
+### Gewijzigd
+
+- `lintje-menu-button` heet zijn toegankelijke naam `accessible-name` en `lintje-repeater` zijn kop `heading`, zoals de andere elementen. De oude namen `accessible-label` en `legend` werken tot 1.0.0 en staan als verouderd in de referentie. (#448)
+- Een ingang met `action` in het zijmenu, de navigatiebalk, het mobiele menu en de tabbalk licht met `active` op als huidige pagina, met `aria-current="page"`, zoals een link. Welke ingangen actief zijn, bepaalt de host. (#446)
+- **Brekend:** het `detail` van elk `lintje-*`-event is een object met benoemde velden, nooit een kale waarde; een event zonder inhoud heeft geen detail. Wie `event.detail` als de waarde las, leest nu een veld: `lintje-change` `{ value }`, `lintje-action` `{ value }`, `lintje-toggle` `{ open }`, `lintje-close` `{ reason }` (ook bij `lintje-modal` en `lintje-toast`), `lintje-checked-change` `{ ids }`, `lintje-files-add` `{ files }`, `lintje-tab-change` `{ value }`, `lintje-search` `{ query }`, `lintje-seek` en `lintje-time-change` `{ time }`, `lintje-dirty-change` `{ dirty }`, `lintje-filters-open-change` `{ open }`. Een luisteraar die een boolean las (`if (event.detail)`) is op een object altijd waar: lees het veld. De vorm per event staat in de stijlgids onder elk element; `docs/guides/events.md` zegt de regel (#445)
+- Waarden die alleen in de nieuwe huisstijl verschillen, staan als componenttoken in `tokens.css`; ronde hoeken en 4 px komen uit hun token, en `block` op `lintje-button` is een gedeclareerde eigenschap. Een open popover staat standaard 4 px van zijn anker in plaats van 6, en in de nieuwe huisstijl is de kop in een uitgeschakelde `lintje-text-editor` grijs zoals de rest in plaats van in de accentkleur. De compacte voet van `lintje-footer` is ook in de nieuwe huisstijl klein en op één rij: zijn regel is niet meer de grote slogan van de volledige voet (#444)
+- **Brekend:** de `lintje-close` van `lintje-popover` bubbelt niet meer en gaat niet door een shadow root: wie hem hoger in de pagina opving, luistert op de popover zelf. Een venster eromheen hoort zo het sluiten van een popover erin niet meer. `docs/guides/events.md` zegt hoe je een event uit de inhoud van een omhullend element herkent (#439)
+- De baan van `lintje-range`, de positiebalk van de spelers en de volumebalk zijn grijs in de nieuwe token `--color-slider-track`, 3:1 op het oppervlak, los van de vulling in de lijntint (#434)
+- Een icoon in een knop van gewone hoogte is overal 16 px, links en rechts, ook in `lintje-menu-button` en zijn gesplitste vorm; eerder 18 en 20 px (#434)
+- Een getal-, datum- of tijdveld met getypte tekst die het weigert, houdt het formulier tegen, ook bij een druk op de verzendknop of Enter meteen na het typen: een gewoon `<form>` via de geldigheid van het element, `lintje-form` door de focus op het veld te zetten en het in de foutsamenvatting te noemen. Voorheen verstuurde de verzendknop de vorige waarde. De melding verschijnt of verdwijnt na het loslaten van een druk, zodat de knop onder de aanwijzer niet verschuift. (#433)
+- `lintje-tree-view`, `lintje-sortable-list`, `lintje-timeline` en `lintje-notifications` tonen zonder data de compacte lege toestand, met `emptyText` (`empty-text`) en een eigen Nederlandse standaardzin; `empty` op `lintje-timeline` werkt tot 1.0.0 als verouderde naam (#416)
+- Accordeon (`lintje-accordion`): een specimen met een toelichting in een rij; voor een host verandert er niets. (#414)
+- In de eerdere huisstijl staat een `lintje-page-header` met tabs boven wat in het slot `full` van `lintje-shell` staat, zoals in de nieuwe huisstijl, nog in de kolom van de inhoud (#413)
+- Een `state` die de host op `lintje-progress-bar` zet, wint ook bij 100%; zonder `state` wordt de balk bij 100% vanzelf klaar, zoals voorheen (#409)
+- `lintje-date-range` staat niet meer vanzelf vet zodra er een periode is gekozen, alleen met `bold`; de filterbalk zet `bold` als de periode van de standaard afwijkt en geeft de datumreeks een verborgen `label` in plaats van `accessible-name` (#401)
+- De CI draait op Node 22, zodat een mislukte test zijn bewering in de log toont; onder Node 20 crashte het foutoverzicht van Vitest. (#361)
+- In de nieuwe huisstijl heeft `lintje-segmented` een rustig grijs kader met een lijn tussen de opties, en alleen de gekozen optie draagt de accentlijn. Segmenten, tabs, paginanummers en het submenu blijven bij elke keuze even breed (#360).
+- `lintje-description-list` kent geen `layout="grid"`, `surface` en `columns` meer, en op een item geen `icon`, `span` en `large`: een rij vakken is `lintje-cells` (#138)
+- De opengeklapte rij van `lintje-data-table` toont haar velden als vakken (#138)
+
+### Verwijderd
+
+- `lintje-recording-status`: een host stelt de opnamestatus samen uit `lintje-cells` (#138)
+
+### Opgelost
+
+- Escape sluit één laag per keer in elk element dat op Escape iets sluit of ongedaan maakt: een open tooltip neemt de eerste Escape, en van twee open zwevende lagen sluit de laatst geopende eerst. Een Escape die zo'n element beantwoordt, is daarna `defaultPrevented`: de eigen Escape-luisteraar van een host die daarop let, en een venster eromheen, doen bij die toets niets meer (#438)
+- Een grafiek in een geschaalde container (`transform: scale` of `zoom` op een voorouder, of `zoom` op het element zelf) tekent op de breedte van zijn opmaak en zet zijn tooltip bij het teken; onder `zoom` wordt de hele grafiek groter, ook de as- en datalabels, waar de tekening eerst platter werd en de labels hun maat op het scherm hielden. Het toetsenbord schuift een teken op de kaart in zo'n container ook goed in beeld (#437)
+- In de nieuwe huisstijl zijn een tekstveld en de knop aan zijn eind (Tonen of een actie) één kader: recht waar ze elkaar raken, zonder de inkeping in de boven- en onderlijn. (#436)
+- De vastgeplakte vraag van `lintje-chat` plakt onder de tabrij van een paginakop met tabs, niet eroverheen, en houdt de focus vrij als de tabrij later verschijnt (#435)
+- Elementen die hetzelfde doen, zijn gelijk getekend: een klikbare legendarij is minstens 24 px hoog, de geluidsspeler tekent de afspeelkop van de spelers (ook in forced colors), de stip "wijkt af van de standaard" is overal 6 px in de lijntint van aandacht, de "…"-knop en "Herstel standaard" reageren op de aanwijzer, een hoogte naar het venster rekent met `dvh`, toast en mededeling hebben de sluitknop van de dialogen, en `lintje-drawer` kiest zijn eerste focus zoals de dialoog (#434)
+- `lintje-map` op een ondergrond zet op een telefoon de hint boven de schaalbalk en de selectie onder de kaart, vrij van een bronvermelding van twee regels (#432)
+- Het specimen van een afwijkend segmentenfilter toont de stip van "wijkt af van de standaard" bij zijn label, en de filterbalk zet `modified` naast `bold` op een afwijkend segmentenfilter (#431)
+- Een dialoog of groot venster ligt boven het open meldingenblad op een telefoon, sluier en kader; het blad en het zoekpaneel staan in de volgorde van de lagen (#430)
+- Drie toestandsklassen die geen regel en geen test hadden, verdwijnen uit de templates van chat-invoer, logvenster en personengroep; er verandert niets zichtbaars (#429).
+- In de nieuwe huisstijl hebben de knoppen en velden die hem misten de kleine hoek, ronden knoppen in een groep alleen hun buitenhoeken af en volgt een gevuld deel tegen een afgerond kader diens hoek; de teller op een knoop van de graaf heeft de kleine hoek (#415)
+- Een `lintje-filter-bar` onder een `lintje-page-header` met tabs plakt direct onder de tabrij in plaats van eroverheen, en de schil houdt de tabrij en de balk samen vrij boven de focus (#413)
+- Eén Escape sluit één zwevende laag, de bovenste eerst: een tooltip boven een open `lintje-popover` of `lintje-toggletip` sluit eerst, en de popover, uitleg, meerkeuzelijst en datumreeks laten een Escape liggen die een laag erboven al beantwoordde (#412)
+- De balk van `lintje-toast` heeft in de nieuwe huisstijl bij elke soort de lijnkleur van zijn status, de sluitknop reageert op de aanwijzer en een schermlezer hoort bij een waarschuwing "Waarschuwing" (#411)
+- Een gekozen rij ziet er overal hetzelfde uit: `lintje-log-viewer` tekent het gekozen vlak en de rand links met de foutlijn ernaast, de gekozen miniatuur van `lintje-gallery` draagt de gekozen rand, het kleurstaal van `lintje-list` staat naast de rand en `lintje-tree-view` houdt de breedte van zijn vette label vrij (#410)
+- `lintje-progress-bar` tekent onderbroken in de toon van let op, zoals de badge van die staat, en toont het teken van klaar, fout en onderbroken ook zonder label, vóór de balk en zonder dat de balk hoger wordt (#409)
+- De balk van `lintje-stepper` op een telefoon is op de laatste stap vol maar nog niet klaar, zolang die stap open is (#409)
+- Segmenten (`lintje-segmented`): `bold` werkt, en de filterbalk geeft het door aan een segmentenfilter dat afwijkt van zijn standaard; vijf toestandsklassen zonder regel zijn weg, en een test bewaakt dat elke getekende toestandsklasse een regel heeft. (#407)
+- `lintje-range single` zonder waarde verstuurt in een formulier de stap waar de greep op staat, en meldt die stap zodra de lezer de greep aanraakt, ook als hij hem laat staan (#406)
+- Uitgeschakeld ziet er bij elk veld hetzelfde uit, ook over een fout: `lintje-select` op volle dekking, `lintje-file-upload` zonder foutrand, de link terug naar de standaard als gedempte tekst; `lintje-segmented` in fout krijgt de fouttint, en na een antwoord blijft de gekozen chip van `lintje-chat-questions` leesbaar en worden de andere grijs (#405)
+- `lintje-multiselect` toont zonder opties geen aangevinkte "Alles selecteren" meer, een chip toont een waarde buiten de opties als zichzelf en "Alles selecteren" laat zo'n waarde staan, een rij licht op onder de aanwijzer, het zoekveld heeft de hoek van een veld en een klik naast de open lijst gaat door naar wat eronder ligt; `lintje-multiselect` en `lintje-date-range` sluiten hun lijst of paneel als ze uitgeschakeld worden (#404)
+- `lintje-tag-input`: Tab voegt de aangewezen suggestie toe, zoals Enter, in plaats van de getypte tekst; Home en End wijzen in de open lijst de eerste en laatste suggestie aan (#403)
+- Een dialoog of groot venster ligt helemaal boven een open lade, en een toast ligt boven elk venster, boven de knoppen in zijn voet, en blijft met aanwijzer en Tab bereikbaar (#402)
+- `lintje-number-input` weigert een getypt getal buiten `min` of `max` met een foutregel op de plek van de hint, en stuurt het niet door; een reset of de host die de waarde opnieuw zet, haalt de weigering weg, ook in het datum- en het tijdveld (#401)
+- `lintje-checkbox` verbergt met `hide-label` zijn label, zoals de schakelaar; de naam blijft voor een schermlezer (#401)
+- Een uitgeschakelde `lintje-repeater` schakelt ook de velden in zijn rijen uit, zoals `lintje-form-section`, en geeft ze terug zoals ze waren (#401)
+- `lintje-date-range` is een veld als de andere: de foutbalk van de nieuwe huisstijl en `layout="row"` werken (#401)
+- Enter in een datum- of tijdveld verstuurt een gewoon `<form>`, zoals in een tekstveld; een veld dat weigert wat er getypt is, verstuurt niets (#401)
+- De focusring heeft overal zijn binnenlijn, ook waar een blok om het bedieningselement hem tekent: keuzevak, radio, schakelaar, zoeken in tekst, taginvoer, teksteditor, tijdkiezer, bijlage en kaart; de ring in grafieken neemt de dikte van de huisstijl (#400)
+- `lintje-map`: op een telefoon staat de schaalbalk boven een bronvermelding van twee regels, niet meer over de zoomknoppen; een test bewaakt dat elke `var(--…)` onder `src/` een gedeclareerd token noemt of een terugvalwaarde heeft (#399)
+- Tegel (`lintje-tile`): zonder `message` toont en zegt een tegel in fout "Laden mislukt." en een lege tegel "Geen gegevens.". (#398)
+- Dialoog (`lintje-dialog`): de sluitknop blijft grijs onder de aanwijzer terwijl de dialoog bezig is, net als in de modal en het zijpaneel; de titel leest hetzelfde token als die van de modal. (#397)
+- Een klikbare rij van de tabel licht weer op onder de aanwijzer, op een breed scherm en op een telefoon; een gekozen rij houdt daarbij haar eigen vlak en rand, en een aangevinkte rij haar eigen vlak (#396)
+- Icoonknop (`lintje-icon-button`): uitgeschakeld wint van actief en live, zonder vulling en met stilstaande golfjes; hover en indrukken volgen de secundaire en de tertiaire knop. (#395)
+- Submenu (`lintje-sub-nav`): een ingang zonder pagina krijgt onder de aanwijzer geen onderstreping meer in de eerdere huisstijl; een ingang die niet te kiezen is, verandert niet onder de aanwijzer. (#394)
+- `lintje-tabs` en `lintje-filter-zone` werken weer na een verplaatsing in de pagina: de randschaduw volgt de breedte, de zone plakt weer en gaat open weer dicht als de pagina verder scrolt (#393)
+- Modal en dialoog (`lintje-modal`, `lintje-dialog`): een klik op de inhoud bereikt de host en `document` weer; alleen een klik die op de sluier begint en eindigt sluit, een sleep vanuit het kader of het kader in niet. (#392)
+- Menu (`lintje-shell`): de knop om het menu vast te zetten blijft zichtbaar bij hover in de nieuwe huisstijl; het icoon viel weg in de hoverkleur. (#359)
+
 ## [0.15.0] - 2026-11-26
 
 ### Toegevoegd
@@ -861,7 +939,8 @@ hernoemen of verwijderen is een brekende wijziging en begint hier met **Brekend:
   (`src/categories.json`), met zes thema's in licht en donker, de styleguide, de handleidingen in
   `docs/guides/` en de voorbeeldapplicaties met fictieve data.
 
-[unreleased]: https://github.com/h11t-labs/lintje/compare/v0.15.0...HEAD
+[unreleased]: https://github.com/h11t-labs/lintje/compare/v0.16.0...HEAD
+[0.16.0]: https://github.com/h11t-labs/lintje/compare/v0.15.0...v0.16.0
 [0.15.0]: https://github.com/h11t-labs/lintje/compare/v0.14.0...v0.15.0
 [0.14.0]: https://github.com/h11t-labs/lintje/compare/v0.13.2...v0.14.0
 [0.13.2]: https://github.com/h11t-labs/lintje/compare/v0.13.1...v0.13.2

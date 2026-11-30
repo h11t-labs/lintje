@@ -61,6 +61,22 @@ describe('lintje-filter-bar', () => {
     expect(await said(element)).toBe('Je ziet: Regio Alle regio’s.')
   })
 
+  it('takes the open state of its zone and passes it on, closing as well as opening', async () => {
+    const element = await mount()
+    const zone = element.shadowRoot!.querySelector('lintje-filter-zone')!
+    const told: unknown[] = []
+    element.addEventListener('lintje-filters-open-change', (event) =>
+      told.push((event as CustomEvent).detail),
+    )
+    for (const open of [true, false]) {
+      zone.dispatchEvent(new CustomEvent('lintje-zone-open-change', { detail: { open } }))
+      await element.updateComplete
+      expect(element.open).toBe(open)
+      expect(zone.open).toBe(open)
+    }
+    expect(told).toEqual([{ open: true }, { open: false }])
+  })
+
   it('keeps quiet about data the host sends of itself', async () => {
     const element = await mount()
     element.data = { ...element.data!, filters: [{ ...REGION, value: 'alle' }] }
@@ -74,6 +90,25 @@ describe('lintje-filter-bar', () => {
     element.data = { ...element.data!, filters: [{ ...REGION, value: 'alle' }] }
     await element.updateComplete
     expect(segmented().bold).toBe(false)
+  })
+
+  it('marks a segmented filter off its default with the dot and its words, as it does a select', async () => {
+    const element = await mount()
+    const field = () => element.shadowRoot!.querySelector('lintje-field')!
+    const dot = () => field().shadowRoot!.querySelector('.lintje-filter-field__dot')
+    const label = () => field().shadowRoot!.querySelector('.lintje-filter-field__label')!
+    expect(dot()).not.toBeNull()
+    expect(label().textContent).toContain('afwijkend van standaard')
+    const segmented = element.shadowRoot!.querySelector('lintje-segmented')!
+    expect(segmented.modified).toBe(true)
+    // One dot: the control's label is hidden, the field's draws it.
+    expect(segmented.renderRoot.querySelector('.lintje-label__dot')).toBeNull()
+    element.data = { ...element.data!, filters: [{ ...REGION, value: 'alle' }] }
+    await element.updateComplete
+    await field().updateComplete
+    expect(dot()).toBeNull()
+    expect(label().textContent).not.toContain('afwijkend van standaard')
+    expect(element.shadowRoot!.querySelector('lintje-segmented')!.modified).toBe(false)
   })
 })
 

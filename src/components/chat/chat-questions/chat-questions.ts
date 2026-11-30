@@ -542,15 +542,15 @@ export class LintjeChatQuestions extends LintjeElement {
         .value=${draft.text}
         ?required=${common.required}
         ?optional=${common.optional}
-        @lintje-change=${(event: CustomEvent<string>) => {
+        @lintje-change=${(event: CustomEvent<{ value: string }>) => {
           event.stopPropagation()
-          this.change(question.id, { text: event.detail })
+          this.change(question.id, { text: event.detail.value })
         }}
       ></lintje-textarea>`
     }
-    const onOther = (event: CustomEvent<string>): void => {
+    const onOther = (event: CustomEvent<{ text: string }>): void => {
       event.stopPropagation()
-      this.change(question.id, { other: event.detail })
+      this.change(question.id, { other: event.detail.text })
     }
     if (question.kind === 'many') {
       return html`<lintje-checkbox-group
@@ -567,9 +567,9 @@ export class LintjeChatQuestions extends LintjeElement {
         .otherError=${problem.otherError}
         ?required=${common.required}
         ?optional=${common.optional}
-        @lintje-change=${(event: CustomEvent<string[]>) => {
+        @lintje-change=${(event: CustomEvent<{ value: string[] }>) => {
           event.stopPropagation()
-          this.change(question.id, { values: event.detail })
+          this.change(question.id, { values: event.detail.value })
         }}
         @lintje-other-change=${onOther}
       ></lintje-checkbox-group>`
@@ -588,9 +588,9 @@ export class LintjeChatQuestions extends LintjeElement {
       .otherError=${problem.otherError}
       ?required=${common.required}
       ?optional=${common.optional}
-      @lintje-change=${(event: CustomEvent<string>) => {
+      @lintje-change=${(event: CustomEvent<{ value: string }>) => {
         event.stopPropagation()
-        this.change(question.id, { values: event.detail ? [event.detail] : [] })
+        this.change(question.id, { values: event.detail.value ? [event.detail.value] : [] })
       }}
       @lintje-other-change=${onOther}
     ></lintje-radio-group>`

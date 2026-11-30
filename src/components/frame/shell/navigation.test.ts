@@ -100,6 +100,16 @@ describe('a row in the side menu', () => {
     expect(other.hasAttribute('aria-current')).toBe(false)
   })
 
+  it('marks an action entry the host marks active, as a link, and leaves it unmarked otherwise', () => {
+    const view = row({ label: 'Overzicht', action: 'overview', active: true })
+    expect(view.tagName).toBe('BUTTON')
+    expect(view.getAttribute('aria-current')).toBe('page')
+    expect(view.classList.contains('is-active')).toBe(true)
+    const sheet = row({ label: 'Filters', action: 'filters' })
+    expect(sheet.hasAttribute('aria-current')).toBe(false)
+    expect(sheet.classList.contains('is-active')).toBe(false)
+  })
+
   it('keeps its label for a screen reader in the rail, where only the icon shows', () => {
     const host = document.createElement('div')
     document.body.append(host)

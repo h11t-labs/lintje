@@ -216,10 +216,10 @@ export class LintjePageHeader extends LintjeElement {
             <lintje-menu-button
               class="lintje-page-header__overflow"
               label="Meer"
-              accessible-label="Meer acties"
-              @lintje-action=${(event: CustomEvent<string>) => {
+              accessible-name="Meer acties"
+              @lintje-action=${(event: CustomEvent<{ value: string }>) => {
                 event.stopPropagation()
-                this.overflow.activate(event.detail)
+                this.overflow.activate(event.detail.value)
               }}
             ></lintje-menu-button>
             <slot

@@ -4,8 +4,8 @@
  *
  * It never autoplays.
  *
- * Events: `lintje-time-change` `number` (seconds, at most four times a second), `lintje-seek`
- * `number` (seconds: the reader moved the position), `lintje-play`, `lintje-pause`, `lintje-retry`
+ * Events: `lintje-time-change` `{ time }` (seconds, at most four times a second), `lintje-seek`
+ * `{ time }` (seconds: the reader moved the position), `lintje-play`, `lintje-pause`, `lintje-retry`
  * ("Opnieuw proberen" was pressed).
  */
 import {
@@ -49,6 +49,7 @@ import {
 import { LintjePlayerElement } from '../shared/player'
 import playerCss from '../shared/player.css?inline'
 import audioPlayerCss from './audio-player.css?inline'
+import { answerEscape, isFreshEscape } from '../../../core/escape'
 
 export type { SpeakerTurn } from '../shared/playback'
 
@@ -137,8 +138,8 @@ export class LintjeAudioPlayer extends LintjePlayerElement {
    * and that Escape is its own: a window around the player stays open.
    */
   private readonly onEscape = (event: KeyboardEvent): void => {
-    if (event.key !== 'Escape' || this.hoverTime === null) return
-    event.preventDefault()
+    if (!isFreshEscape(event) || this.hoverTime === null) return
+    answerEscape(event)
     this.hoverTime = null
   }
 
@@ -223,10 +224,10 @@ export class LintjeAudioPlayer extends LintjePlayerElement {
     this.setVolume(next)
   }
 
-  private onSpeedMenu(event: CustomEvent<string>): void {
+  private onSpeedMenu(event: CustomEvent<{ value: string }>): void {
     // The menu belongs to this player; its action is not the host's.
     event.stopPropagation()
-    this.setSpeed(Number(event.detail))
+    this.setSpeed(Number(event.detail.value))
   }
 
   private renderCursor(): TemplateResult | typeof nothing {
@@ -283,7 +284,7 @@ export class LintjeAudioPlayer extends LintjePlayerElement {
         ></span>`
       })}
       <span
-        class="lintje-audio-player__head"
+        class="lintje-player__bar-handle"
         aria-hidden="true"
         ${styleProps({ left: `${playedFraction(this.position, length) * 100}%` })}
       ></span>
@@ -340,7 +341,7 @@ export class LintjeAudioPlayer extends LintjePlayerElement {
             )
       }
       <span
-        class="lintje-audio-player__head"
+        class="lintje-player__bar-handle"
         aria-hidden="true"
         ${styleProps({ left: `${played * 100}%` })}
       ></span>
@@ -456,7 +457,7 @@ export class LintjeAudioPlayer extends LintjePlayerElement {
       >
         <div class="lintje-audio-player__level-fill" ${styleProps({ width: `${percent}%` })}></div>
         <span
-          class="lintje-audio-player__head lintje-audio-player__level-head"
+          class="lintje-player__bar-handle"
           aria-hidden="true"
           ${styleProps({ left: `${percent}%` })}
         ></span>
@@ -475,11 +476,11 @@ export class LintjeAudioPlayer extends LintjePlayerElement {
     const label = speedLabel(this.speed)
     return html`<lintje-menu-button
       class="lintje-audio-player__speed"
-      variant="flat"
+      variant="tertiary"
       placement="bottom-end"
       leading-icon=${mobile ? '' : 'multimedia-player-vooruitspoelen'}
       label=${label}
-      accessible-label=${`Afspeelsnelheid ${label}`}
+      accessible-name=${`Afspeelsnelheid ${label}`}
       ?disabled=${!this.ready}
       .items=${items}
       @lintje-action=${this.onSpeedMenu}

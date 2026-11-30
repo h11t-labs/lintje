@@ -71,10 +71,12 @@ function badge(item: ShellLink, muted: boolean): TemplateResult | undefined {
 }
 
 function pageTab(shell: LintjeShell, item: ShellLink): TemplateResult {
+  const active = Boolean(item.active)
   if (isAction(item)) {
     return html`<button
       type="button"
-      class="lintje-tab-bar__tab focus-inset"
+      class=${classMap({ 'lintje-tab-bar__tab': true, 'focus-inset': true, 'is-active': active })}
+      aria-current=${active ? 'page' : nothing}
       @click=${() => {
         shell.closeTabSheets()
         shell.act(item)
@@ -89,7 +91,6 @@ function pageTab(shell: LintjeShell, item: ShellLink): TemplateResult {
       ${unavailableWord(item)}
     </span>`
   }
-  const active = Boolean(item.active)
   return html`<a
     class=${classMap({ 'lintje-tab-bar__tab': true, 'focus-inset': true, 'is-active': active })}
     href=${item.href as string}

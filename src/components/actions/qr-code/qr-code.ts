@@ -5,7 +5,8 @@
  * on a light quiet zone in every mode and theme, because many camera apps do not read an inverted
  * code.
  *
- * Events: `lintje-copy` (the image is on the clipboard), `lintje-copy-error` (the browser refused).
+ * Events: `lintje-copy` `{ text }` (the image is on the clipboard; `text` is `value`, empty for
+ * a `src` alone), `lintje-copy-error` `{ text }` (the browser refused).
  */
 import { html, nothing, type PropertyDeclarations, type TemplateResult } from 'lit'
 import { classMap } from 'lit/directives/class-map.js'
@@ -130,7 +131,7 @@ export class LintjeQrCode extends LintjeElement {
       await navigator.clipboard.write([new ClipboardItem({ 'image/png': this.image() })])
     } catch {
       this.failed = true
-      this.emit('lintje-copy-error')
+      this.emit('lintje-copy-error', { text: this.value })
       return
     }
     this.failed = false
@@ -145,7 +146,7 @@ export class LintjeQrCode extends LintjeElement {
       this.status = ''
       this.gap = setTimeout(() => (this.status = COPIED), ANNOUNCE_GAP)
     } else this.status = COPIED
-    this.emit('lintje-copy')
+    this.emit('lintje-copy', { text: this.value })
   }
 
   // A camera is no way into the code for everyone: the name holds what it holds.

@@ -285,8 +285,8 @@ function renderShell() {
 shell.addEventListener('lintje-action', (event) => {
   if (event.target !== shell && event.target.localName !== 'lintje-user-menu') return
   // The start page opens the way this one looks.
-  if (event.detail === 'start') location.href = carry('../')
-  if (event.detail === 'sneltoetsen') showShortcuts()
+  if (event.detail.value === 'start') location.href = carry('../')
+  if (event.detail.value === 'sneltoetsen') showShortcuts()
 })
 
 shell.addEventListener('lintje-view-change', (event) => {
@@ -453,7 +453,7 @@ table.addEventListener('lintje-sort-change', (event) => {
 })
 
 table.addEventListener('lintje-checked-change', (event) => {
-  view.checkedIds = event.detail
+  view.checkedIds = event.detail.ids
   renderTable()
 })
 
@@ -573,7 +573,7 @@ exportMenu.addEventListener('lintje-action', (event) => {
   const rows = ROWS.filter(tab().keep).filter(matches)
   exportRows(
     rows.map((row) => row.id),
-    event.detail === 'pdf' ? 'PDF' : 'CSV',
+    event.detail.value === 'pdf' ? 'PDF' : 'CSV',
   )
 })
 
@@ -781,7 +781,7 @@ const FORM = `
       </lintje-form-section>
       <lintje-form-section variant="tile" heading="Betrokkenen"
         description="Alleen wie je zelf hebt gesproken. De melder staat bovenaan.">
-        <lintje-repeater legend="Naam en rol" item-label="Betrokkene" min="1" max="10"></lintje-repeater>
+        <lintje-repeater heading="Naam en rol" item-label="Betrokkene" min="1" max="10"></lintje-repeater>
       </lintje-form-section>
       <lintje-form-section variant="tile" heading="Bijlagen" description="Foto's of een verklaring. Niet verplicht.">
         <lintje-file-upload name="bijlagen" label="Bijlagen" hide-label accept=".pdf,.jpg,.png" max-size="10485760"></lintje-file-upload>
@@ -890,7 +890,7 @@ async function renderForm() {
 
   const upload = form.querySelector('lintje-file-upload')
   upload.files = uploads
-  upload.addEventListener('lintje-files-add', (event) => event.detail.forEach(startUpload))
+  upload.addEventListener('lintje-files-add', (event) => event.detail.files.forEach(startUpload))
   const drop = (event) => setUploads(uploads.filter((row) => row.id !== event.detail.id))
   upload.addEventListener('lintje-file-remove', drop)
   upload.addEventListener('lintje-file-cancel', drop)
@@ -1223,7 +1223,7 @@ search.addEventListener('lintje-open', () => (search.open = true))
 let chosen = null
 search.addEventListener('lintje-close', async (event) => {
   search.open = false
-  const id = event.detail?.reason === 'choice' ? chosen : null
+  const id = event.detail.reason === 'choice' ? chosen : null
   chosen = null
   if (!id) return
   // Opened before, the drawer would take the search's field as its opener, gone once it closes.
@@ -1234,13 +1234,13 @@ search.addEventListener('lintje-search', (event) => {
   search.loading = true
   clearTimeout(search.timer)
   search.timer = setTimeout(() => {
-    search.groups = answer(event.detail)
+    search.groups = answer(event.detail.query)
     search.loading = false
   }, 300)
 })
 search.addEventListener('lintje-action', (event) => {
   event.stopPropagation()
-  chosen = event.detail
+  chosen = event.detail.value
 })
 
 /* --- Shortcuts: what this page adds, shown by "?" ----------------------------------------- */

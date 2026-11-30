@@ -1,6 +1,6 @@
 {
   "name": "lintje",
-  "version": "0.15.0",
+  "version": "0.16.0",
   "type": "module",
   "description": "Lintje: the Rijkshuisstijl design system as Lit web components",
   "license": "EUPL-1.2",
@@ -93,6 +93,7 @@
     },
     "./tokens.css": "./dist-elements/tokens.css",
     "./fonts.css": "./dist-elements/fonts.css",
+    "./prose.css": "./dist-elements/prose.css",
     "./fonts/*": "./dist-elements/fonts/*",
     "./custom-elements.json": "./dist-elements/custom-elements.json",
     "./icons/*": "./dist-icons/*",

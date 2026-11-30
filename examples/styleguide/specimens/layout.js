@@ -44,7 +44,7 @@ function tabs(stage, value, items = TABS) {
   const element = stage.querySelector('lintje-tabs')
   element.tabs = items
   if (value) element.value = value
-  element.addEventListener('lintje-tab-change', (event) => (element.value = event.detail))
+  element.addEventListener('lintje-tab-change', (event) => (element.value = event.detail.value))
   element.addEventListener('lintje-navigate', (event) => {
     event.preventDefault()
     event.stopPropagation()

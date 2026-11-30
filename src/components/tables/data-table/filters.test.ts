@@ -253,7 +253,7 @@ describe('the column chooser', () => {
 
     list.dispatchEvent(
       new CustomEvent('lintje-checked-change', {
-        detail: ['category', 'date'],
+        detail: { ids: ['category', 'date'] },
         bubbles: true,
         composed: true,
       }),

@@ -139,7 +139,7 @@ describe('lintje-audio-player', () => {
     await loaded(element, 100)
     element.currentTime = 25
     await element.updateComplete
-    const head = slider(element).querySelector<HTMLElement>('.lintje-audio-player__head')
+    const head = slider(element).querySelector<HTMLElement>('.lintje-player__bar-handle')
     expect(head?.getAttribute('aria-hidden')).toBe('true')
     expect(head?.style.left).toBe('25%')
   })
@@ -176,6 +176,7 @@ describe('lintje-audio-player', () => {
     const element = await mount({ peaks: [0.5] })
     const media = await loaded(element)
     const times = collect(element, 'lintje-time-change')
+    const seeks = collect(element, 'lintje-seek')
     slider(element).dispatchEvent(
       new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }),
     )
@@ -185,7 +186,8 @@ describe('lintje-audio-player', () => {
     expect(element.currentTime).toBe(35)
     slider(element).dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true }))
     expect(element.currentTime).toBe(2832)
-    expect(times).toEqual([5, 35, 2832])
+    expect(times).toEqual([{ time: 5 }, { time: 35 }, { time: 2832 }])
+    expect(seeks).toEqual(times)
   })
 
   it('plays and pauses on the button and on Space, and says so', async () => {
@@ -217,7 +219,7 @@ describe('lintje-audio-player', () => {
       media.currentTime = step
       media.dispatchEvent(new Event('timeupdate'))
     }
-    expect(times).toEqual([1])
+    expect(times).toEqual([{ time: 1 }])
     expect(element.currentTime).toBe(8)
   })
 
@@ -279,7 +281,7 @@ describe('lintje-audio-player', () => {
     const media = await loaded(element)
     const menu = root(element).querySelector('lintje-menu-button')!
     expect(menu.label).toBe('1×')
-    expect(menu.accessibleLabel).toBe('Afspeelsnelheid 1×')
+    expect(menu.accessibleName).toBe('Afspeelsnelheid 1×')
     const items = menu.items as { label: string; checked?: boolean; radio?: boolean }[]
     expect(items.map((item) => item.label)).toEqual(['1×', '1,25×', '1,5×', '2×'])
     expect(items.map((item) => item.checked)).toEqual([true, false, false, false])
@@ -287,7 +289,7 @@ describe('lintje-audio-player', () => {
     const host = vi.fn()
     element.addEventListener('lintje-action', host)
     menu.dispatchEvent(
-      new CustomEvent('lintje-action', { detail: '1.5', bubbles: true, composed: true }),
+      new CustomEvent('lintje-action', { detail: { value: '1.5' }, bubbles: true, composed: true }),
     )
     expect(media.playbackRate).toBe(1.5)
     expect(host).not.toHaveBeenCalled()

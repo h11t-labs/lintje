@@ -7,8 +7,8 @@
  * right on the line of the hint or the error, and drops under it, still right, where the two do
  * not fit side by side. It is `part="counter"`, so a surface can stand it on its own line.
  *
- * Events: `lintje-change` `string`, `lintje-values-change` `{ [name]: value }` (with a `name`),
- * `lintje-reset` (the reset link was pressed).
+ * Events: `lintje-change` `{ value: string }`, `lintje-values-change` `{ [name]: value }` (with a
+ * `name`), `lintje-reset` (the reset link was pressed).
  */
 import {
   html,

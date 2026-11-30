@@ -4,7 +4,14 @@ Een element haalt nooit iets op en schrijft nooit de URL; het gaat alleen naar e
 en nooit als je zijn event annuleert ([links](#links)). Het stuurt een event en wacht tot jij een
 eigenschap zet. Elk event is een `CustomEvent` met `bubbles` en `composed`, dus één luisteraar
 op `document` hoort het vanaf elke diepte: de inhoud is `event.detail`, `event.target` het element
-dat het stuurde. Welke tag wat stuurt, staat in de stijlgids, onder elk element.
+dat het stuurde. De uitzondering is het sluiten van een zwevende laag: dat hoor je op de laag zelf
+([een event uit de inhoud](#een-event-uit-de-inhoud)). Welke tag wat stuurt, staat in de stijlgids, onder elk element.
+
+**De inhoud is altijd een object met benoemde velden**, nooit een losse waarde: een keuze is
+`{ value }`, een uitklapper `{ open }`, een selectie `{ ids }`, een bestand `{ files }`. Een event
+zonder inhoud heeft geen detail (`event.detail` is `null`). Lees dus altijd het veld:
+`if (event.detail)` is ook waar bij `{ open: false }`. Eén event stuurt bewust `null`:
+`lintje-sort-change`, terug naar de standaardvolgorde.
 
 ## Links
 
@@ -79,6 +86,8 @@ form.addEventListener('lintje-submit', async (event) => {
 ```
 
 - In een `<lintje-form>` wordt de waarde van een veld gemeld in `lintje-submit`, niet gepost.
+- Staat er in een getal-, datum- of tijdveld tekst die het weigerde, dan komt er geen `lintje-submit`: het
+  formulier zet de focus op dat veld en noemt het in de foutsamenvatting, naast jouw `errors`.
 - `dirty` zegt dat de lezer niet-opgeslagen invoer heeft; vraag het in een `<lintje-dialog alert>` voordat je weggaat.
 - Met `draft-key` bewaart het formulier een concept in `localStorage`; zonder, in het geheugen.
   Het teruggezette concept lees je met `restoredDraft` en het moment waarop het geschreven is met
@@ -156,12 +165,40 @@ knop alleen de positie.
 
 ```js
 transcript.addEventListener('lintje-seek', (event) => {
-  player.currentTime = event.detail
+  player.currentTime = event.detail.time
   player.play()
 })
 ```
 
 **Events die niet van jou zijn.** Een event met `composed` dat niet in de tabel staat, hoort bij wie het
-onderdeel heeft geopend: `lintje-close` van een venster, een dialoog, een paneel opzij of een zwevend paneel, en `lintje-invalid` van het formulier (een echo van je eigen `.errors`). Een view
+onderdeel heeft geopend: `lintje-close` van een venster, een dialoog of een paneel opzij, en `lintje-invalid` van het formulier (een echo van je eigen `.errors`). Een view
 vangt de events van zijn eigen onderdelen af — het uitvouwen en downloaden van de tegel, het sluiten van het venster — zodat één
 actie voor jou één event is. Een pagina die zo'n onderdeel zelf opent, is die eigenaar, en hoort ze.
+
+### Een event uit de inhoud
+
+Een event bubbelt door elk element om zijn afzender heen. Wie op een omhullend element luistert,
+hoort dus ook hetzelfde event van iets in diens inhoud: de `lintje-toggle` van een toelichting in
+een uitklapper, de `lintje-change` van een veld in een tegel, de `lintje-action` van een menu in
+een slot. Vergelijk daarom `event.target` met het element waarop je luistert:
+
+```js
+expander.addEventListener('lintje-toggle', (event) => {
+  if (event.target !== expander) return // a toggletip or a menu in its content
+  state.open = event.detail.open
+})
+```
+
+De `lintje-close` van een popover bubbelt niet: wie de popover opende, luistert op de popover
+zelf. Een veld houdt het sluiten van zijn lijst of kalender voor zich en stuurt geen `lintje-close`.
+Een venster eromheen hoort het sluiten van een popover erin dus niet, en sluit niet mee als alleen
+de popover dichtgaat. Een venster of een toast in zijn inhoud stuurt wel een `lintje-close` die
+bubbelt, dus ook hier vergelijk je `event.target`:
+
+```js
+// A popover in a modal: each listens on its own element.
+popover.addEventListener('lintje-close', () => (popover.open = false))
+modal.addEventListener('lintje-close', (event) => {
+  if (event.target === modal) modal.open = false // not a toast or a dialog in its content
+})
+```

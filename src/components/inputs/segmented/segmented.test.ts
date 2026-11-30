@@ -45,7 +45,7 @@ describe('lintje-segmented', () => {
     const element = await mount()
     const changes: unknown[] = []
     element.addEventListener('lintje-change', (event) =>
-      changes.push((event as CustomEvent).detail),
+      changes.push((event as CustomEvent).detail.value),
     )
     const options = frame(element).querySelectorAll<HTMLButtonElement>('.lintje-segmented__option')
     expect([...options].map((option) => option.getAttribute('aria-pressed'))).toEqual([
@@ -98,6 +98,19 @@ describe('lintje-segmented', () => {
       (option) => option.querySelector('lintje-badge[variant="count"]')?.textContent,
     )
     expect(badges).toEqual(['4', '0', '', undefined])
+  })
+
+  it('marks a value off its default with the dot at its label and its words, and nothing on the default', async () => {
+    const element = await mount({ modified: true })
+    const label = () => element.renderRoot.querySelector('.lintje-label')!
+    expect(label().classList.contains('is-modified')).toBe(true)
+    expect(label().querySelector('.lintje-label__dot .visually-hidden')?.textContent).toBe(
+      'afwijkend van standaard',
+    )
+    element.modified = false
+    await element.updateComplete
+    expect(label().classList.contains('is-modified')).toBe(false)
+    expect(label().querySelector('.lintje-label__dot')).toBeNull()
   })
 
   it("says the description of the reader's own choice, and nothing for one without or for the host", async () => {

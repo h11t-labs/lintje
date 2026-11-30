@@ -139,7 +139,9 @@ describe('lintje-textarea', () => {
 
     const loose = await mount()
     const heard: unknown[] = []
-    loose.addEventListener('lintje-change', (event) => heard.push((event as CustomEvent).detail))
+    loose.addEventListener('lintje-change', (event) =>
+      heard.push((event as CustomEvent).detail.value),
+    )
     const silent = listen(loose)
     type(loose, 'iets')
     control(loose).dispatchEvent(new Event('change'))

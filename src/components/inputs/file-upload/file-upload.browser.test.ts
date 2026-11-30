@@ -71,7 +71,7 @@ describe('lintje-file-upload while files are dragged over it', () => {
     expect((await drag(element, 'dragover', data)).defaultPrevented).toBe(true)
     const added: File[][] = []
     element.addEventListener('lintje-files-add', (event) =>
-      added.push((event as CustomEvent<File[]>).detail),
+      added.push((event as CustomEvent<{ files: File[] }>).detail.files),
     )
     await drag(element, 'drop', data)
     expect(added.map((files) => files.map((file) => file.name))).toEqual([
@@ -126,7 +126,7 @@ describe('lintje-file-upload when files are dropped beside it', () => {
   function addedBy(element: LintjeFileUpload): File[][] {
     const added: File[][] = []
     element.addEventListener('lintje-files-add', (event) =>
-      added.push((event as CustomEvent<File[]>).detail),
+      added.push((event as CustomEvent<{ files: File[] }>).detail.files),
     )
     return added
   }

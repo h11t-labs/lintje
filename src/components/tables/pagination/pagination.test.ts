@@ -210,8 +210,8 @@ describe('lintje-pagination', () => {
     await element.updateComplete
     const menu = element.shadowRoot!.querySelector('lintje-menu-button')!
     expect(menu.label).toBe('10 per pagina')
-    expect(menu.accessibleLabel).toBe('Documenten: 10 per pagina')
-    expect(menu.variant).toBe('flat')
+    expect(menu.accessibleName).toBe('Documenten: 10 per pagina')
+    expect(menu.variant).toBe('tertiary')
     const items = menu.items as { value: string; checked: boolean; radio: boolean }[]
     expect(items.map((item) => item.value)).toEqual(['5', '10', '20'])
     expect(items.map((item) => item.checked)).toEqual([false, true, false])
@@ -224,7 +224,7 @@ describe('lintje-pagination', () => {
     const outside = collect(document.body, 'lintje-action')
     const menu = element.shadowRoot!.querySelector('lintje-menu-button')!
     menu.dispatchEvent(
-      new CustomEvent('lintje-action', { detail: '50', bubbles: true, composed: true }),
+      new CustomEvent('lintje-action', { detail: { value: '50' }, bubbles: true, composed: true }),
     )
     await element.updateComplete
     // Row 41 was first on page 3 of 20; of 50 it stands on page 1.

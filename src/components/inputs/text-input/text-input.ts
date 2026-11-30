@@ -8,9 +8,9 @@
  * A fixed text may stand before or after the input (`prefix`, `suffix`) and one button at the end
  * (`action`). A password ignores `action`: its end holds Tonen.
  *
- * Events: `lintje-change` `string`, `lintje-values-change` `{ [name]: value }` (with a `name`),
- * `lintje-reset` (the reset link was pressed), `lintje-action` `string` (the button was pressed,
- * after the typed text was committed).
+ * Events: `lintje-change` `{ value: string }`, `lintje-values-change` `{ [name]: value }` (with a
+ * `name`), `lintje-reset` (the reset link was pressed), `lintje-action` `{ value }` (the button was
+ * pressed, after the typed text was committed).
  */
 import {
   html,
@@ -30,6 +30,7 @@ import { LintjeFormInputElement } from '../shared/input'
 import inputCss from '../shared/input.css?inline'
 import { Debounce } from '../../shared/debounce'
 import textInputCss from './text-input.css?inline'
+import { answerEscape, isFreshEscape } from '../../../core/escape'
 
 export type TextInputType = 'text' | 'search' | 'password' | 'email'
 /** When a typed value is committed: on leaving the field, or 300 ms after the last key. */
@@ -125,9 +126,9 @@ export class LintjeTextInput extends LintjeFormInputElement {
       this.typing.flush()
     }
     this.submitOnEnter(event, () => this.change(event))
-    if (event.key === 'Escape' && this.type === 'search' && this.value !== '' && !this.readonly) {
+    if (isFreshEscape(event) && this.type === 'search' && this.value !== '' && !this.readonly) {
       // Ours, not the browser's: its own clear would race the commit.
-      event.preventDefault()
+      answerEscape(event)
       event.stopPropagation()
       this.clear()
     }
@@ -150,7 +151,7 @@ export class LintjeTextInput extends LintjeFormInputElement {
   private act(): void {
     this.typing.cancel()
     if (!this.readonly) this.send(this.value)
-    this.emit('lintje-action', this.value)
+    this.emit('lintje-action', { value: this.value })
   }
 
   // A search keeps its hint in the tree: a live region that appears with its text is not read out.
@@ -257,6 +258,7 @@ export class LintjeTextInput extends LintjeFormInputElement {
             ? html`<lintje-button
               class="lintje-text-input__reveal"
               variant="secondary"
+              attached="start"
               ?disabled=${this.isDisabled}
               @click=${this.reveal}
               >${this.revealed ? 'Verbergen' : 'Tonen'}</lintje-button
@@ -268,6 +270,7 @@ export class LintjeTextInput extends LintjeFormInputElement {
             ? html`<lintje-button
               class="lintje-text-input__action"
               variant="secondary"
+              attached="start"
               ?disabled=${this.isDisabled}
               @click=${this.act}
               >${this.action}</lintje-button

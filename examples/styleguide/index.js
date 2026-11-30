@@ -354,7 +354,7 @@ shell.addEventListener('lintje-search-open', openSearch)
 document.addEventListener('lintje-open', (event) => {
   if (event.target.localName === 'lintje-app-search') openSearch()
 })
-appSearch.addEventListener('lintje-search', (event) => (appSearch.groups = answer(event.detail)))
+appSearch.addEventListener('lintje-search', (event) => (appSearch.groups = answer(event.detail.query)))
 appSearch.addEventListener('lintje-close', () => (appSearch.open = false))
 appSearch.addEventListener('lintje-navigate', (event) => {
   event.preventDefault()

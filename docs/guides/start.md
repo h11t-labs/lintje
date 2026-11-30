@@ -22,7 +22,8 @@ Wisselt een lezer op een telefoon steeds tussen drie tot vijf pagina's, zet dan 
 `lintje-shell`: onder 768 px staan de losse pagina's van `navigation` als tabs onderaan, met Menu
 als laatste. Met `tab-parts` stuur je ook Zoeken, Meldingen of jouw menu naar de tabs (`tab-parts="notifications user menu"`); wat een tab is, staat niet ook in de balk bovenaan. Een pagina dieper krijgt `back` in de data van de shell. Een ingang die geen pagina
 opent maar een blad van jou, krijgt `action` in plaats van `href`; de shell stuurt dan
-`lintje-action` met die naam. Wat onderaan plakt, staat boven de tabs met
+`lintje-action` `{ value }` met die naam. Met `active` licht zo'n ingang op als
+huidige pagina, zoals een link; welke ingangen dat zijn, bepaal jij. Wat onderaan plakt, staat boven de tabs met
 `bottom: var(--lintje-shell-bottom, 0px)`; een blad van jou dat uit een tab komt, stopt daar ook
 en is ten hoogste `var(--h-sheet)` hoog, zoals de bladen van Lintje.
 
@@ -98,7 +99,8 @@ het JSON-filter van je sjabloontaal doet dat.
 
 **De invoer doet mee in een gewoon HTML-formulier.** Een `lintje-button` met `type="submit"` verstuurt het,
 Enter in een tekst-, getal-, datum- of tijdveld ook (Ctrl+Enter in een tekstvak) — niet als het veld
-weigert wat er getypt is; de verzendknop post dan de laatst vastgelegde waarde —, en `type="reset"`, een
+weigert wat er getypt is: zolang die tekst er staat, houdt het veld het versturen tegen, met de
+melding van het veld, ook bij de verzendknop —, en `type="reset"`, een
 `disabled` veld en een `<fieldset disabled>` gedragen zich als bij de bedieningselementen van de browser. Elke
 invoer met `required` houdt het versturen tegen met de eigen melding van de browser zolang hij leeg is:
 hij post dan niets, of een van zijn waarden is leeg. De verzendknop post zijn eigen `name` en `value`

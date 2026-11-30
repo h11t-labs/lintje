@@ -202,7 +202,7 @@ describe('lintje-combobox', () => {
     await press(element, 'ArrowDown')
     await press(element, 'Enter')
     expect(seen).toEqual([])
-    expect(heard).toEqual(['v1'])
+    expect(heard).toEqual([{ value: 'v1' }])
   })
 })
 

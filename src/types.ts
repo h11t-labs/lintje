@@ -198,7 +198,7 @@ export interface ChartData extends FrameSettings, TileData, ContentState {
 
 /**
  * Events: `lintje-mark-select` `{id, label, href?}` on a click on an area or point,
- * `{id: null, href: clearHref}` when undone; `lintje-layer-change` with the chosen layer;
+ * `{id: null, href: clearHref}` when undone; `lintje-layer-change` `{value}` with the chosen layer;
  * with `controls.lasso` or `controls.circle`, `lintje-area-select` `{area, ids}` for a drawn area and
  * `{area: null, ids: []}` when it is undone. An uncancelled `lintje-mark-select` goes to its
  * `href`.
@@ -476,7 +476,7 @@ export interface SortState {
  * Events: `lintje-row-click` with `{id, label, href?}` in a clickable table;
  * `lintje-row-open` with `{id, label, href?}` from the name of an `openable` one; uncancelled,
  * either goes to the row's `href`;
- * `lintje-checked-change` with the checked keys in a selectable one;
+ * `lintje-checked-change` `{ids}` with the checked keys in a selectable one;
  * `lintje-sort-change` with `{key, direction}` or `null`;
  * `lintje-cell-edit` `{id, column, value}` from an `editor` column;
  * `lintje-row-action` `{id, label, action}` from `rowActions`;
@@ -718,7 +718,7 @@ export interface FilterDefinition {
 
 /**
  * Events: `lintje-values-change` with `{key: value, …}` when filters commit (at once in the bar,
- * on "Toepassen" in the sheet); `lintje-filters-open-change` with a boolean.
+ * on "Toepassen" in the sheet); `lintje-filters-open-change` `{open}`.
  */
 export interface FilterBarData extends FrameSettings {
   filters: FilterDefinition[]
@@ -735,7 +735,7 @@ export interface ShellLink {
   label: string
   /** Without it the entry has no page and is drawn muted. */
   href?: string
-  /** The page the reader is on; the host decides. */
+  /** Marks the entry as the reader's page, a link or an `action` button; the host decides which. */
   active?: boolean
   /** An icon file name: the side menu's rail and a submenu draw it. */
   icon?: string
@@ -752,8 +752,8 @@ export interface ShellLink {
   noAccess?: boolean
   /**
    * An entry that opens something of the host's instead of a page, such as a sheet: a button
-   * instead of a link, never marked as the reader's page. A click sends `lintje-action` with this
-   * name. Takes the place of `href`.
+   * instead of a link. A click sends `lintje-action` with this name as `value`. Takes the place of
+   * `href`.
    */
   action?: string
 }
@@ -897,8 +897,8 @@ export interface LogFilter {
 }
 
 /**
- * Events: `lintje-log-filter-change` `LogFilter`, `lintje-log-select` `string | null` (the chosen
- * line), `lintje-log-action` `string` (one of `actions`), `lintje-log-retry`.
+ * Events: `lintje-log-filter-change` `LogFilter`, `lintje-log-select` `{ id }` (the chosen line,
+ * `null` for none), `lintje-log-action` `{ value }` (one of `actions`), `lintje-log-retry`.
  */
 export interface LogViewerData extends FrameSettings, TileData, ContentState {
   /** Oldest first. */

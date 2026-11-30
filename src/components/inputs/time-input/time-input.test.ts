@@ -3,6 +3,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import './time-input'
 import type { LintjeTimeInput } from './time-input'
 
+// A calendar left open would be an open layer under the next test's.
+afterEach(() => document.body.replaceChildren())
+
 async function mount(props: Partial<LintjeTimeInput> = {}): Promise<LintjeTimeInput> {
   const element = Object.assign(document.createElement('lintje-time-input'), {
     label: 'Tijdstip',
@@ -30,13 +33,18 @@ async function press(element: LintjeTimeInput, key: string): Promise<void> {
 function listen(element: LintjeTimeInput): { local: unknown[]; values: unknown[] } {
   const seen = { local: [] as unknown[], values: [] as unknown[] }
   element.addEventListener('lintje-change', (event) =>
-    seen.local.push((event as CustomEvent).detail),
+    seen.local.push((event as CustomEvent).detail.value),
   )
   element.addEventListener('lintje-values-change', (event) =>
     seen.values.push((event as CustomEvent).detail),
   )
   return seen
 }
+
+// A refusal is drawn after a pointer press ends: end one that another test file left down.
+beforeEach(() => {
+  window.dispatchEvent(new Event('pointerup'))
+})
 
 describe('lintje-time-input', () => {
   it('is a numeric text field named by its label, with the hint tied to it', async () => {
@@ -235,7 +243,11 @@ describe('the list', () => {
     await element.updateComplete
     let escaped = 0
     document.addEventListener('lintje-close', () => escaped++, { once: true })
-    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+    // From where the focus is, as a key comes: in the panel, or on the page.
+    const focused = element.shadowRoot!.activeElement ?? document.body
+    focused.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, composed: true }),
+    )
     await element.updateComplete
     expect(element.open).toBe(false)
     expect(escaped).toBe(0)

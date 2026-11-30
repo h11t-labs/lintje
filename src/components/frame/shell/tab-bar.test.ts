@@ -132,11 +132,26 @@ describe('the tab bar in the shell', () => {
     viewport(390)
     const shell = await mount({ 'mobile-tabs': '' })
     const heard = vi.fn()
-    shell.addEventListener('lintje-action', (event) => heard((event as CustomEvent).detail))
+    shell.addEventListener('lintje-action', (event) => heard((event as CustomEvent).detail.value))
     const lagen = tabs(shell)[2]
     expect(lagen.localName).toBe('button')
     lagen.click()
     expect(heard).toHaveBeenCalledWith('lagen')
+    expect(lagen.hasAttribute('aria-current')).toBe(false)
+  })
+
+  it('marks an entry with action the host marks active as the reader page', async () => {
+    viewport(390)
+    const shell = await mount({ 'mobile-tabs': '' })
+    shell.data = {
+      ...shell.data!,
+      navigation: [page('Zaken'), { label: 'Lagen', action: 'lagen', active: true }],
+    }
+    await shell.updateComplete
+    const lagen = tabs(shell)[1]
+    expect(lagen.localName).toBe('button')
+    expect(lagen.getAttribute('aria-current')).toBe('page')
+    expect(lagen.classList.contains('is-active')).toBe(true)
   })
 
   it('opens the panel from the tab Menu, which then reads Sluiten; the panel holds every page', async () => {
