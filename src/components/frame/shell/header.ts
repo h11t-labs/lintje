@@ -342,7 +342,7 @@ function pageList(options: NavBarOptions, items: ShellLink[], labelledBy: string
 }
 
 const isActiveIn = (items: ShellLink[]): boolean =>
-  items.some((item) => hasPage(item) && Boolean(item.active))
+  items.some((item) => (hasPage(item) || isAction(item)) && Boolean(item.active))
 
 function barGroup(options: NavBarOptions, group: NavGroup, index: number): TemplateResult {
   return barPanel(

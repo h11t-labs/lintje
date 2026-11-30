@@ -60,6 +60,8 @@ describe('renderNavBar', () => {
     const page = menu.querySelector('.lintje-navbar__page--action')!
     expect(page.getAttribute('aria-current')).toBe('page')
     expect(page.classList.contains('is-active')).toBe(true)
+    const group = menu.querySelector('.lintje-navbar__entry--group')!
+    expect(group.classList.contains('is-active')).toBe(true)
   })
 
   it('writes behind an entry of the bar why it cannot be opened: the words, or the lock', () => {
