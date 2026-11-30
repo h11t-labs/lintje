@@ -278,7 +278,7 @@ describe('the host’s selection', () => {
     const element = await mount(hostData(2, { selectable: true, checkedIds: ['r1'] }))
     const changes: string[][] = []
     element.addEventListener('lintje-checked-change', (event) =>
-      changes.push((event as CustomEvent<string[]>).detail),
+      changes.push((event as CustomEvent<{ ids: string[] }>).detail.ids),
     )
     const all = root(element).querySelector<HTMLInputElement>(
       '.lintje-data-table__full thead .lintje-choice__input',

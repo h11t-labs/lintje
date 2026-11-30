@@ -38,7 +38,7 @@ async function type(element: LintjeDateInput, text: string): Promise<void> {
 function listen(element: LintjeDateInput): { local: unknown[]; values: unknown[] } {
   const seen = { local: [] as unknown[], values: [] as unknown[] }
   element.addEventListener('lintje-change', (event) =>
-    seen.local.push((event as CustomEvent).detail),
+    seen.local.push((event as CustomEvent).detail.value),
   )
   element.addEventListener('lintje-values-change', (event) =>
     seen.values.push((event as CustomEvent).detail),

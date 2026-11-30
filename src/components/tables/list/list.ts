@@ -301,9 +301,9 @@ export class LintjeList extends LintjeElement {
     if (!this.emit('lintje-row-click', this.detail(item)) || !onLink) event.preventDefault()
   }
 
-  private onAction(event: CustomEvent<string>, item: ListItem): void {
+  private onAction(event: CustomEvent<{ value: string }>, item: ListItem): void {
     event.stopPropagation()
-    this.rowAction(item, event.detail)
+    this.rowAction(item, event.detail.value)
   }
 
   private rowAction(item: ListItem, action: string): void {
@@ -452,7 +452,7 @@ export class LintjeList extends LintjeElement {
                       placement="bottom-end"
                       label=${`Acties voor ${item.title}`}
                       .items=${item.actions ?? []}
-                      @lintje-action=${(event: CustomEvent<string>) => this.onAction(event, item)}
+                      @lintje-action=${(event: CustomEvent<{ value: string }>) => this.onAction(event, item)}
                     ></lintje-menu-button>`
                   : nothing
               }

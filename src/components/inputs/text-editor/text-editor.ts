@@ -4,8 +4,8 @@
  * The value is markdown, committed when the surface loses focus, if changed. A link is http(s),
  * mailto, tel or relative; any other scheme is dropped.
  *
- * Events: `lintje-change` `string` (the markdown), `lintje-values-change` `{ [name]: value }`
- * (with a `name`), `lintje-reset` (the reset link was pressed).
+ * Events: `lintje-change` `{ value: string }` (the markdown), `lintje-values-change`
+ * `{ [name]: value }` (with a `name`), `lintje-reset` (the reset link was pressed).
  */
 import {
   html,
@@ -236,9 +236,9 @@ export class LintjeTextEditor extends LintjeInputElement {
     )
   }
 
-  private onLinkChange(event: CustomEvent<string>): void {
+  private onLinkChange(event: CustomEvent<{ value: string }>): void {
     event.stopPropagation()
-    const href = safeHref(event.detail)
+    const href = safeHref(event.detail.value)
     if (!href) {
       this.linkError = 'Vul een webadres in, zoals https://www.rijksoverheid.nl'
       return

@@ -68,7 +68,9 @@ async function press(element: LintjeTextEditor, label: string): Promise<void> {
 
 function changes(element: LintjeTextEditor): string[] {
   const seen: string[] = []
-  element.addEventListener('lintje-change', (event) => seen.push((event as CustomEvent).detail))
+  element.addEventListener('lintje-change', (event) =>
+    seen.push((event as CustomEvent).detail.value),
+  )
   return seen
 }
 

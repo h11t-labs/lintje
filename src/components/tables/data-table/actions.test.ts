@@ -94,7 +94,11 @@ describe('row actions', () => {
     }
     const menu = root(element).querySelectorAll('.lintje-data-table__full lintje-menu-button')[0]
     menu?.dispatchEvent(
-      new CustomEvent('lintje-action', { detail: 'openen', bubbles: true, composed: true }),
+      new CustomEvent('lintje-action', {
+        detail: { value: 'openen' },
+        bubbles: true,
+        composed: true,
+      }),
     )
     menu?.parentElement?.click()
     expect(seen).toEqual([
@@ -110,7 +114,11 @@ describe('row actions', () => {
     )
     const menu = root(element).querySelectorAll('.lintje-data-table__mobile lintje-menu-button')[1]
     menu?.dispatchEvent(
-      new CustomEvent('lintje-action', { detail: 'verwijderen', bubbles: true, composed: true }),
+      new CustomEvent('lintje-action', {
+        detail: { value: 'verwijderen' },
+        bubbles: true,
+        composed: true,
+      }),
     )
     expect(seen).toEqual([{ id: 'm2', label: 'Verloren toegangspas', action: 'verwijderen' }])
   })
@@ -199,7 +207,7 @@ describe('the selection bar', () => {
 
     const checked: string[][] = []
     element.addEventListener('lintje-checked-change', (event) =>
-      checked.push((event as CustomEvent<string[]>).detail),
+      checked.push((event as CustomEvent<{ ids: string[] }>).detail.ids),
     )
     ;(buttons[2] as HTMLElement).click()
     await element.updateComplete
@@ -211,7 +219,7 @@ describe('the selection bar', () => {
     const element = await mount()
     const checked: string[][] = []
     element.addEventListener('lintje-checked-change', (event) =>
-      checked.push((event as CustomEvent<string[]>).detail),
+      checked.push((event as CustomEvent<{ ids: string[] }>).detail.ids),
     )
     rowBoxes(element)[0]?.click()
     await element.updateComplete
@@ -225,7 +233,7 @@ describe('the selection bar', () => {
     expect(rowBoxes(element)[1]?.disabled).toBe(true)
     const checked: string[][] = []
     element.addEventListener('lintje-checked-change', (event) =>
-      checked.push((event as CustomEvent<string[]>).detail),
+      checked.push((event as CustomEvent<{ ids: string[] }>).detail.ids),
     )
     root(element)
       .querySelector<HTMLInputElement>('.lintje-data-table__full thead .lintje-choice__input')

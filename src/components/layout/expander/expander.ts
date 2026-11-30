@@ -6,7 +6,7 @@
  * the content stays in the DOM, out of the tab order and the accessibility tree. What is slotted in `actions` stands
  * beside the title, outside its button: a few icon buttons about the content.
  *
- * Events: `lintje-toggle` `boolean` (open, after the reader pressed the title, or after the
+ * Events: `lintje-toggle` `{ open }` (open, after the reader pressed the title, or after the
  * `lintje-accordion` it stands in opened or closed it for the reader).
  */
 import { html, type PropertyDeclarations, type PropertyValues, type TemplateResult } from 'lit'
@@ -94,7 +94,7 @@ export class LintjeExpander extends LintjeGridItemElement {
           level: this.level,
           toggle: () => {
             this.open = !this.open
-            this.emit('lintje-toggle', this.open)
+            this.emit('lintje-toggle', { open: this.open })
           },
         })}<slot name="actions" class="lintje-expander__actions"></slot>
       </div>

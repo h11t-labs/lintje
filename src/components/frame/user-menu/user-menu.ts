@@ -8,7 +8,7 @@
  * A menu, not a dialog: it traps no focus, and an Escape in a dialog opened over it is the
  * dialog's.
  *
- * Events: `lintje-action` `string` (the row's value), `lintje-navigate` `{ href }` (a link row),
+ * Events: `lintje-action` `{ value }` (the row's value), `lintje-navigate` `{ href }` (a link row),
  * `lintje-logout` (without `logout-action`), `lintje-toggle` `{ open }` (the menu opens or closes).
  */
 import {
@@ -233,7 +233,7 @@ export class LintjeUserMenu extends LintjeElement {
     }
     if (item.href && !isPlainClick(event)) return
     this.hide(!this.inline)
-    this.emit('lintje-action', item.value)
+    this.emit('lintje-action', { value: item.value })
     if (item.href) this.followLink(item.href, event)
   }
 

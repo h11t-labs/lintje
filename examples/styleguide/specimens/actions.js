@@ -338,7 +338,7 @@ export default {
             menu(stage, FORMATS)
             const element = stage.querySelector('lintje-menu-button')
             element.addEventListener('lintje-action', (event) => {
-              element.busyLabel = BUSY[event.detail] ?? 'Het bestand wordt gemaakt'
+              element.busyLabel = BUSY[event.detail.value] ?? 'Het bestand wordt gemaakt'
               setTimeout(() => (element.busyLabel = ''), 2500)
             })
           },

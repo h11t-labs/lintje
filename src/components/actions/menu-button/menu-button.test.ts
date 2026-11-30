@@ -87,7 +87,7 @@ describe('lintje-menu-button', () => {
     const element = await mount({ open: true })
     const actions: string[] = []
     element.addEventListener('lintje-action', (event) =>
-      actions.push((event as CustomEvent<string>).detail),
+      actions.push((event as CustomEvent<{ value: string }>).detail.value),
     )
     rows(element)[0]!.click()
     await element.updateComplete
@@ -102,7 +102,7 @@ describe('lintje-menu-button', () => {
       heard.push((event as CustomEvent<{ href: string }>).detail.href),
     )
     element.addEventListener('lintje-action', (event) =>
-      heard.push((event as CustomEvent<string>).detail),
+      heard.push((event as CustomEvent<{ value: string }>).detail.value),
     )
     const click = new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 })
     rows(element)[1]!.dispatchEvent(click)
@@ -197,7 +197,7 @@ describe('lintje-menu-button', () => {
 
     const sent: string[] = []
     element.addEventListener('lintje-action', (event) =>
-      sent.push((event as CustomEvent<string>).detail),
+      sent.push((event as CustomEvent<{ value: string }>).detail.value),
     )
     ;(radios[1] as HTMLElement).click()
     expect(sent).toEqual(['2'])
@@ -212,7 +212,7 @@ describe('lintje-menu-button', () => {
     })
     const sent: string[] = []
     element.addEventListener('lintje-action', (event) =>
-      sent.push((event as CustomEvent<string>).detail),
+      sent.push((event as CustomEvent<{ value: string }>).detail.value),
     )
     const main = element.shadowRoot!.querySelector<HTMLButtonElement>('.lintje-menu-button__main')!
     main.click()
@@ -258,7 +258,7 @@ describe('lintje-menu-button', () => {
     })
     const sent: string[] = []
     element.addEventListener('lintje-action', (event) =>
-      sent.push((event as CustomEvent<string>).detail),
+      sent.push((event as CustomEvent<{ value: string }>).detail.value),
     )
     const main = element.shadowRoot!.querySelector<HTMLButtonElement>('.lintje-menu-button__main')!
     main.click()

@@ -7,8 +7,8 @@
  * else the add button. `disabled` also turns off every field in the rows, and hands back what
  * each had when it comes on again.
  *
- * Events: `lintje-row-add` `number` (the index the new row gets), `lintje-row-remove` `number`
- * (the row's index, from the row).
+ * Events: `lintje-row-add` `{ count: number }` (the rows there are, so the index the new row
+ * gets), `lintje-row-remove` `{ index: number }` (the row's index, from the row).
  */
 import {
   html,
@@ -49,7 +49,7 @@ export function firstFocusable(root: Element): HTMLElement | null {
 /**
  * `<lintje-repeater-row>` — one row of a `lintje-repeater`, which numbers and names it.
  *
- * Events: `lintje-row-remove` `number` (the row's index).
+ * Events: `lintje-row-remove` `{ index: number }` (the row's index).
  */
 export class LintjeRepeaterRow extends LintjeElement {
   static override styles = shadowCss(repeaterRowCss)
@@ -75,7 +75,7 @@ export class LintjeRepeaterRow extends LintjeElement {
 
   private requestRemove(): void {
     if (!this.removable || this.disabled) return
-    this.emit('lintje-row-remove', this.index)
+    this.emit('lintje-row-remove', { index: this.index })
   }
 
   protected override render(): TemplateResult {
@@ -124,7 +124,7 @@ export class LintjeRepeater extends LintjeElement {
   private pending: { kind: 'add' } | { kind: 'remove'; index: number } | null = null
 
   private readonly onRowRemove = (event: Event): void => {
-    const index = (event as CustomEvent<number>).detail
+    const { index } = (event as CustomEvent<{ index: number }>).detail
     this.pending = { kind: 'remove', index }
   }
 
@@ -209,7 +209,7 @@ export class LintjeRepeater extends LintjeElement {
   private add(): void {
     if (this.atMax || this.disabled) return
     this.pending = { kind: 'add' }
-    this.emit('lintje-row-add', this.count)
+    this.emit('lintje-row-add', { count: this.count })
   }
 
   protected override willUpdate(changed: PropertyValues<this>): void {

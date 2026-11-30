@@ -259,9 +259,9 @@ export class LintjePagination extends LintjeElement {
         checked: size === current,
         radio: true,
       }))}
-      @lintje-action=${(event: CustomEvent<string>) => {
+      @lintje-action=${(event: CustomEvent<{ value: string }>) => {
         event.stopPropagation()
-        this.chooseSize(Number(event.detail))
+        this.chooseSize(Number(event.detail.value))
       }}
     ></lintje-menu-button>`
   }

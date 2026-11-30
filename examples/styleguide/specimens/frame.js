@@ -190,7 +190,7 @@ function wireSearch(search) {
     search.loading = true
     clearTimeout(search._demoTimer)
     search._demoTimer = setTimeout(() => {
-      search.groups = answer(event.detail)
+      search.groups = answer(event.detail.query)
       search.loading = false
     }, 400)
   })
@@ -1069,7 +1069,7 @@ export default {
               { value: 'document', label: 'Document', icon: 'op-kantoor-document-blanco', hint: 'PDF, Word of tekst' },
               { value: 'live', label: 'Live gesprek', icon: 'beeld-en-geluid-microfoon', hint: 'Praat met elkaar', badge: 'Nieuw' },
             ]
-            element.addEventListener('lintje-tab-change', (event) => (element.value = event.detail))
+            element.addEventListener('lintje-tab-change', (event) => (element.value = event.detail.value))
           },
         },
       ],

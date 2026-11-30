@@ -45,7 +45,7 @@ describe('lintje-copy-button', () => {
 
     await press(element)
     expect(writeText).toHaveBeenCalledWith('https://intranet.example/opname/4821')
-    expect(copied).toHaveBeenCalledWith('https://intranet.example/opname/4821')
+    expect(copied).toHaveBeenCalledWith({ text: 'https://intranet.example/opname/4821' })
     expect(status(element)).toBe('Gekopieerd')
     const hidden = element.shadowRoot!.querySelector('.lintje-copy-button__label.is-hidden')!
     expect(hidden.textContent).toBe('Kopiëren')
@@ -141,10 +141,11 @@ describe('lintje-copy-button', () => {
     writeText.mockRejectedValue(new Error('denied'))
     const element = await mount({ text: 'abc' })
     const failed = vi.fn()
-    element.addEventListener('lintje-copy-error', failed)
+    element.addEventListener('lintje-copy-error', (event) => failed((event as CustomEvent).detail))
     await press(element)
     await element.updateComplete
     expect(failed).toHaveBeenCalledOnce()
+    expect(failed).toHaveBeenCalledWith({ text: 'abc' })
     const toast = element.shadowRoot!.querySelector('lintje-toast')!
     expect(toast.getAttribute('kind')).toBe('error')
     expect(toast.textContent).toContain('Kopiëren is niet gelukt')

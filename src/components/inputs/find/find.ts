@@ -8,9 +8,9 @@
  * sight unless the host sets `.hideLabel=${false}`; a hint, an error and the reset stand round
  * the box as in every field.
  *
- * Events: `lintje-change` `string` (the term, 300 ms after the last key; `''` when cleared),
- * `lintje-values-change` `{ [name]: term }` (with a `name`), `lintje-find-step` `1 | -1` (to the
- * next or the previous hit; the host answers with `current`).
+ * Events: `lintje-change` `{ value: string }` (the term, 300 ms after the last key; `''` when
+ * cleared), `lintje-values-change` `{ [name]: term }` (with a `name`), `lintje-find-step`
+ * `{ direction: 1 | -1 }` (to the next or the previous hit; the host answers with `current`).
  */
 import {
   html,
@@ -144,7 +144,7 @@ export class LintjeFind extends LintjeInputElement {
   private step(direction: 1 | -1): void {
     if (!this.navigable) return
     this.#stepped = direction
-    this.emit('lintje-find-step', direction)
+    this.emit('lintje-find-step', { direction })
   }
 
   private clear(): void {

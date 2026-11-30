@@ -127,9 +127,9 @@ function repeaterHost(stage, people) {
       role.label = `Rol van betrokkene ${index + 1}`
     })
   people.forEach((person, index) => repeater.append(personRow(index, person)))
-  repeater.addEventListener('lintje-row-add', ({ detail }) => repeater.append(personRow(detail)))
+  repeater.addEventListener('lintje-row-add', ({ detail }) => repeater.append(personRow(detail.count)))
   repeater.addEventListener('lintje-row-remove', ({ detail }) => {
-    repeater.children[detail]?.remove()
+    repeater.children[detail.index]?.remove()
     renumber()
   })
 }
@@ -311,7 +311,7 @@ export default {
             const repeater = stage.querySelector('lintje-repeater')
             repeater.append(personRow(0, { naam: 'J. de Vries', rol: 'melder' }))
             const say = log(stage)
-            repeater.addEventListener('lintje-row-add', ({ detail }) => repeater.append(personRow(detail)))
+            repeater.addEventListener('lintje-row-add', ({ detail }) => repeater.append(personRow(detail.count)))
             repeater.addEventListener('lintje-row-remove', ({ detail, target }) => {
               say(`lintje-row-remove ${JSON.stringify(detail)} van ${target.localName}`)
               target.remove()

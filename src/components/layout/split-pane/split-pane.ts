@@ -7,8 +7,8 @@
  * are never two panels side by side: a segmented control chooses which one shows. One above the
  * other fits a phone, and stays split.
  *
- * Events: `lintje-split-change` `number` (the percentage), `lintje-pane-change`
- * `'start' | 'end'`.
+ * Events: `lintje-split-change` `{ value: number }` (the percentage), `lintje-pane-change`
+ * `{ pane: 'start' | 'end' }`.
  */
 import {
   html,
@@ -144,7 +144,7 @@ export class LintjeSplitPane extends LintjeElement {
     this.value = clampSplit(value, this.min, this.max)
     if (this.value === before) return
     if (this.storageKey) writeStored(this.storageKey, this.value)
-    this.emit('lintje-split-change', this.value)
+    this.emit('lintje-split-change', { value: this.value })
   }
 
   private get block(): HTMLElement | null {
@@ -272,12 +272,12 @@ export class LintjeSplitPane extends LintjeElement {
     this.commit(next)
   }
 
-  private onPaneChange(event: CustomEvent<string>): void {
+  private onPaneChange(event: CustomEvent<{ value: string }>): void {
     event.stopPropagation()
-    const pane: SplitPaneSide = event.detail === 'end' ? 'end' : 'start'
+    const pane: SplitPaneSide = event.detail.value === 'end' ? 'end' : 'start'
     if (pane === this.pane) return
     this.pane = pane
-    this.emit('lintje-pane-change', pane)
+    this.emit('lintje-pane-change', { pane })
   }
 
   protected override render(): TemplateResult {

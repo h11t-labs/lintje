@@ -8,8 +8,8 @@
  * with a text field under it while it is checked: the focus stays on the row, and the field is
  * the next Tab stop. The host sets `other-error` for an empty one.
  *
- * Events: `lintje-change` `string[]` (the checked values), `lintje-other-change` `string` (the
- * field's text, on leaving it or Enter), `lintje-values-change`
+ * Events: `lintje-change` `{ value: string[] }` (the checked values), `lintje-other-change`
+ * `{ text }` (the field's text, on leaving it or Enter), `lintje-values-change`
  * `{ [name]: value, [name-other]: text | null }` (with a `name`; the second key with `other`),
  * `lintje-reset` (the reset link was pressed).
  */
@@ -94,9 +94,9 @@ export class LintjeCheckboxGroup extends LintjeChoiceGroupElement {
             hint=${option.description ?? nothing}
             .checked=${selected.includes(option.value)}
             ?disabled=${this.isDisabled}
-            @lintje-change=${(event: CustomEvent<boolean>) => {
+            @lintje-change=${(event: CustomEvent<{ value: boolean }>) => {
               event.stopPropagation()
-              this.toggle(option.value, event.detail)
+              this.toggle(option.value, event.detail.value)
             }}
           ></lintje-checkbox>`,
         )}
@@ -107,9 +107,9 @@ export class LintjeCheckboxGroup extends LintjeChoiceGroupElement {
               label=${this.otherLabel}
               .checked=${this.otherChosen}
               ?disabled=${this.isDisabled}
-              @lintje-change=${(event: CustomEvent<boolean>) => {
+              @lintje-change=${(event: CustomEvent<{ value: boolean }>) => {
                 event.stopPropagation()
-                this.toggle(OTHER_VALUE, event.detail)
+                this.toggle(OTHER_VALUE, event.detail.value)
               }}
             ></lintje-checkbox>`
             : nothing

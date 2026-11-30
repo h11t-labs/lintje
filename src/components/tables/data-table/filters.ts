@@ -379,14 +379,14 @@ export function renderColumnChooser(options: {
         checkable
         label="Volgorde en zichtbaarheid van de kolommen"
         .items=${options.items}
-        @lintje-change=${(event: CustomEvent<string[]>) => {
+        @lintje-change=${(event: CustomEvent<{ value: string[] }>) => {
           event.stopPropagation()
-          options.onOrder(event.detail)
+          options.onOrder(event.detail.value)
         }}
-        @lintje-checked-change=${(event: CustomEvent<string[]>) => {
+        @lintje-checked-change=${(event: CustomEvent<{ ids: string[] }>) => {
           // These boxes are column visibility; the table's own checked-change is its rows.
           event.stopPropagation()
-          options.onChecked(event.detail)
+          options.onChecked(event.detail.ids)
         }}
       ></lintje-sortable-list>
       <lintje-button

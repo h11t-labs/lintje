@@ -132,7 +132,7 @@ describe('the tab bar in the shell', () => {
     viewport(390)
     const shell = await mount({ 'mobile-tabs': '' })
     const heard = vi.fn()
-    shell.addEventListener('lintje-action', (event) => heard((event as CustomEvent).detail))
+    shell.addEventListener('lintje-action', (event) => heard((event as CustomEvent).detail.value))
     const lagen = tabs(shell)[2]
     expect(lagen.localName).toBe('button')
     lagen.click()

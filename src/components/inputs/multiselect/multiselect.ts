@@ -6,8 +6,8 @@
  * it off. Escape and Tab out of the element close only the popover; a press outside closes it
  * and still reaches what it pressed.
  *
- * Events: `lintje-change` `string[]`, `lintje-values-change` `{ [name]: value }` (with a `name`),
- * `lintje-reset` (the reset link was pressed).
+ * Events: `lintje-change` `{ value: string[] }`, `lintje-values-change` `{ [name]: value }` (with a
+ * `name`), `lintje-reset` (the reset link was pressed).
  */
 import {
   html,
@@ -230,7 +230,7 @@ export class LintjeMultiselect extends LintjeInputElement {
       hint=${description ?? nothing}
       ?checked=${checked}
       ?indeterminate=${indeterminate && !checked}
-      @lintje-change=${(event: CustomEvent<boolean>) => onChange(event.detail)}
+      @lintje-change=${(event: CustomEvent<{ value: boolean }>) => onChange(event.detail.value)}
     ></lintje-checkbox>`
   }
 

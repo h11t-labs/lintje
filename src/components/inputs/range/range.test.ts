@@ -264,7 +264,9 @@ describe('the two handles', () => {
     const element = await mountPair({ name: 'p.bereik' })
     const local: unknown[] = []
     const host: CustomEvent[] = []
-    element.addEventListener('lintje-change', (event) => local.push((event as CustomEvent).detail))
+    element.addEventListener('lintje-change', (event) =>
+      local.push((event as CustomEvent).detail.value),
+    )
     element.addEventListener('lintje-values-change', (event) => host.push(event as CustomEvent))
     drag(element, 1, 4)
     expect(local).toEqual([[1, 4]])
@@ -320,7 +322,9 @@ describe('the two handles', () => {
     const element = await mountPair()
     const local: unknown[] = []
     const host: unknown[] = []
-    element.addEventListener('lintje-change', (event) => local.push((event as CustomEvent).detail))
+    element.addEventListener('lintje-change', (event) =>
+      local.push((event as CustomEvent).detail.value),
+    )
     element.addEventListener('lintje-values-change', (event) =>
       host.push((event as CustomEvent).detail),
     )

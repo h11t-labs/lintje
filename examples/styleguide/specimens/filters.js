@@ -175,7 +175,7 @@ export default {
             zone.sentence = sentence(ALL.value)
             fillControls(stage)
             // The zone reports the reader's wish; its owner keeps `open`.
-            zone.addEventListener('lintje-zone-open-change', (event) => (zone.open = event.detail))
+            zone.addEventListener('lintje-zone-open-change', (event) => (zone.open = event.detail.open))
           },
         },
         {
@@ -188,7 +188,7 @@ export default {
             zone.sentence = sentence(REGIONS[1].value)
             fillControls(stage, REGIONS[1].value)
             stage.querySelector('lintje-field').setAttribute('modified', '')
-            zone.addEventListener('lintje-zone-open-change', (event) => (zone.open = event.detail))
+            zone.addEventListener('lintje-zone-open-change', (event) => (zone.open = event.detail.open))
           },
         },
         {
@@ -208,7 +208,7 @@ export default {
               { text: '.', emphasis: false },
             ]
             fillControls(stage)
-            zone.addEventListener('lintje-zone-open-change', (event) => (zone.open = event.detail))
+            zone.addEventListener('lintje-zone-open-change', (event) => (zone.open = event.detail.open))
           },
         },
       ],

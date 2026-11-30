@@ -115,7 +115,7 @@
         lines.unshift(
           `${new Date().toLocaleTimeString('nl-NL')}  ${name}  ${target.tagName.toLowerCase()}${
             target.id ? `#${target.id}` : ''
-          }  ${event.detail === undefined ? '' : JSON.stringify(event.detail)}`,
+          }  ${event.detail == null ? '' : JSON.stringify(event.detail)}`,
         )
         log.text = lines.slice(0, 40).join('\n')
       }

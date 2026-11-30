@@ -57,7 +57,7 @@ describe('lintje-split-pane dragged', () => {
     const width = block(element).offsetWidth
     await dragTo(element, width * 0.3)
     expect(element.value).toBe(30)
-    expect(changes).toEqual([30])
+    expect(changes).toEqual([{ value: 30 }])
     expect(part(element, '[role="separator"]').getAttribute('aria-valuenow')).toBe('30')
     expect(block(element).classList.contains('is-dragging')).toBe(false)
     // The strip is 9 px; the first panel takes its share of the rest.
@@ -174,7 +174,7 @@ describe.skipIf(server.browser !== 'chromium')('lintje-split-pane with a finger'
     await element.updateComplete
     expect(kinds).toEqual(['touch'])
     expect(element.value).toBe(30)
-    expect(changes).toEqual([30])
+    expect(changes).toEqual([{ value: 30 }])
     expect(block(element).classList.contains('is-dragging')).toBe(false)
   })
 })
@@ -187,6 +187,13 @@ describe('lintje-split-pane on a phone', () => {
     await expect.poll(() => window.innerWidth).toBe(390)
     await expect.poll(() => end(element).offsetWidth).toBe(0)
     expect(start(element).offsetWidth).toBeGreaterThan(0)
+    const changes = collect(element, 'lintje-pane-change')
+    const choice = part(element, 'lintje-segmented')
+    await expect.poll(() => choice.shadowRoot?.querySelectorAll('button').length).toBe(2)
+    choice.shadowRoot!.querySelectorAll('button')[1]!.click()
+    await element.updateComplete
+    expect(changes).toEqual([{ pane: 'end' }])
+    // The host holds `pane`, as it holds `value`.
     element.pane = 'end'
     await element.updateComplete
     expect(start(element).offsetWidth).toBe(0)

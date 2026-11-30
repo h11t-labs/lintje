@@ -83,7 +83,9 @@ describe('lintje-number-input', () => {
   it('keeps a step at a bound focusable, marks it and lets a press do nothing', async () => {
     const element = await mount({ value: 0, min: 0, max: 20, name: 'p.drempel' })
     const seen: unknown[] = []
-    element.addEventListener('lintje-change', (event) => seen.push((event as CustomEvent).detail))
+    element.addEventListener('lintje-change', (event) =>
+      seen.push((event as CustomEvent).detail.value),
+    )
     const [down, up] = steps(element)
     expect(down.disabled).toBe(false)
     expect(down.getAttribute('aria-disabled')).toBe('true')
@@ -134,7 +136,9 @@ describe('a typed number outside the bounds', () => {
   it('is refused with a message in place of the hint, as the date field does', async () => {
     const element = await mount({ value: 5, min: 2, max: 12, hint: 'Hele dagen', name: 'p.d' })
     const seen: unknown[] = []
-    element.addEventListener('lintje-change', (event) => seen.push((event as CustomEvent).detail))
+    element.addEventListener('lintje-change', (event) =>
+      seen.push((event as CustomEvent).detail.value),
+    )
     await type(element, '30')
     expect(seen).toEqual([])
     expect(element.value).toBe(5)

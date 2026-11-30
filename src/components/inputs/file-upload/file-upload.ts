@@ -6,9 +6,10 @@
  * reaches the host, nor do the events of its chip. Its value is the ids of the files that are done.
  * While it takes files, a file dropped beside the zone does nothing, instead of opening in the browser.
  *
- * Events: `lintje-files-add` `File[]`, `lintje-change` `string[]`, `lintje-values-change`
- * `{ [name]: value }` (with a `name`), `lintje-reset` (the reset link was pressed); from its chips
- * `lintje-file-remove` `{ id }`, `lintje-file-cancel` `{ id }` and `lintje-file-retry` `{ id }`.
+ * Events: `lintje-files-add` `{ files }`, `lintje-change` `{ value: string[] }`,
+ * `lintje-values-change` `{ [name]: value }` (with a `name`), `lintje-reset` (the reset link was
+ * pressed); from its chips `lintje-file-remove` `{ id }`, `lintje-file-cancel` `{ id }` and
+ * `lintje-file-retry` `{ id }`.
  */
 import {
   html,
@@ -183,7 +184,7 @@ export class LintjeFileUpload extends LintjeInputElement {
       this.refused = [...this.refused, ...refused]
       this.#news.say(rowNews([], refused, true))
     }
-    if (passed.length) this.emit('lintje-files-add', passed)
+    if (passed.length) this.emit('lintje-files-add', { files: passed })
   }
 
   /**

@@ -111,7 +111,7 @@ const BY_CHECKED: ValueAccess = {
   },
 }
 
-/** The controls whose value is not `.value`; `read` has the shape their `lintje-change` carries. */
+/** The controls whose value is not `.value`; `read` gives the `value` of their `lintje-change`. */
 const VALUE_ACCESS: Record<string, ValueAccess> = {
   'lintje-checkbox': BY_CHECKED,
   'lintje-toggle': BY_CHECKED,

@@ -9,7 +9,7 @@
  *
  * Events: `lintje-sort-change` `{ key, direction } | null`, `lintje-row-click`
  * `{ id, label, href? }`, `lintje-row-open` `{ id, label, href? }`, `lintje-checked-change`
- * `string[]`, `lintje-cell-edit` `{ id, column, value }`, `lintje-row-action`
+ * `{ ids }`, `lintje-cell-edit` `{ id, column, value }`, `lintje-row-action`
  * `{ id, label, action }`, `lintje-bulk-action` `{ ids, action }`, `lintje-filter-change`
  * `{ column, value }`, `lintje-columns-change` `{ order, hidden }`; with `paging: 'host'` also
  * `lintje-page-change` `{ page }` and `lintje-tile-download`.
@@ -878,7 +878,7 @@ export class LintjeDataTable extends LintjeContentTileElement {
 
   private setChecked(ids: string[]): void {
     this.checkedIds = ids
-    this.emit('lintje-checked-change', ids)
+    this.emit('lintje-checked-change', { ids })
     if (this.data?.bulkActions) {
       this.#live.say(ids.length > 0 ? `${ids.length} geselecteerd` : 'Selectie opgeheven')
     }
@@ -1352,9 +1352,9 @@ export class LintjeDataTable extends LintjeContentTileElement {
       class="lintje-data-table__sort-menu"
       label="Sorteren"
       .items=${items}
-      @lintje-action=${(event: CustomEvent<string>) => {
+      @lintje-action=${(event: CustomEvent<{ value: string }>) => {
         event.stopPropagation()
-        const [kind, value] = event.detail.split(/:(.*)/s) as [string, string]
+        const [kind, value] = event.detail.value.split(/:(.*)/s) as [string, string]
         const current = this.activeSort
         if (kind === 'direction') {
           this.setSort({ key: current.key, direction: value as SortState['direction'] })

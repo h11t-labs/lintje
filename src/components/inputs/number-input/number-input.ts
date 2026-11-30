@@ -7,8 +7,8 @@
  * number outside them is refused with a message in place of the hint, and holds the form back
  * until it is fixed or erased; a host's `error` wins.
  *
- * Events: `lintje-change` `number | null`, `lintje-values-change` `{ [name]: value }` (with a
- * `name`), `lintje-reset` (the reset link was pressed).
+ * Events: `lintje-change` `{ value: number | null }`, `lintje-values-change` `{ [name]: value }`
+ * (with a `name`), `lintje-reset` (the reset link was pressed).
  */
 import {
   html,

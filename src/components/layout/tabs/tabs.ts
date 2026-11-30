@@ -5,7 +5,7 @@
  * every tab is a link, the row is a `<nav>` of links with the same look, and the content under it
  * is the page's, not a tab panel.
  *
- * Events: `lintje-tab-change` `string` (the value), `lintje-navigate` `{ href }` (a tab with an
+ * Events: `lintje-tab-change` `{ value: string }`, `lintje-navigate` `{ href }` (a tab with an
  * `href`).
  */
 import {
@@ -143,7 +143,7 @@ export class LintjeTabs extends LintjeElement {
   private choose(index: number, event?: MouseEvent): void {
     const tab = this.tabs[index]
     if (!tab || tab.disabled) return
-    this.emit('lintje-tab-change', tab.value)
+    this.emit('lintje-tab-change', { value: tab.value })
     if (tab.href) this.followLink(tab.href, event)
   }
 

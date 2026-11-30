@@ -468,7 +468,7 @@ const CONTENT_ROWS: Row[] = [
         ],
       })
       element.addEventListener('lintje-segment-edit', (event) => {
-        element.editingId = (event as CustomEvent<string>).detail
+        element.editingId = (event as CustomEvent<{ id: string }>).detail.id
       })
       element.addEventListener('lintje-segment-cancel', () => (element.editingId = null))
       const segment = (): Element | null =>
