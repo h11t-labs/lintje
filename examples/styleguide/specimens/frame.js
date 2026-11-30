@@ -406,7 +406,7 @@ export default {
             <lintje-language-nav slot="end"></lintje-language-nav>
             <lintje-page-header slot="header">
               <lintje-breadcrumbs slot="breadcrumbs"></lintje-breadcrumbs>
-              <lintje-menu-button slot="actions" split variant="primary" label="Downloaden" action="docx" leading-icon="functioneel-downloaden" accessible-label="Andere manieren om te downloaden" placement="bottom-end"></lintje-menu-button>
+              <lintje-menu-button slot="actions" split variant="primary" label="Downloaden" action="docx" leading-icon="functioneel-downloaden" accessible-name="Andere manieren om te downloaden" placement="bottom-end"></lintje-menu-button>
             </lintje-page-header>
             <p>Dezelfde schil, met de balk op het oppervlak en de taalkeuze in het slot <code>end</code>.</p>
           </lintje-shell>`,

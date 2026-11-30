@@ -98,6 +98,7 @@ export class LintjeRepeater extends LintjeElement {
   static override styles = shadowCss(repeaterCss)
 
   static override properties: PropertyDeclarations = {
+    heading: { type: String },
     legend: { type: String },
     itemLabel: { type: String, attribute: 'item-label' },
     addLabel: { type: String, attribute: 'add-label' },
@@ -107,7 +108,10 @@ export class LintjeRepeater extends LintjeElement {
     count: { state: true },
   }
 
-  legend: string = ''
+  /** What the group is, "Betrokkenen": the `<legend>` over its rows. */
+  heading: string = ''
+  /** @deprecated The old name of `heading`; it works until 1.0.0. */
+  declare legend?: string
   /** What one row is, "Betrokkene": it names the rows and their remove buttons. */
   itemLabel: string = ''
   /** The add button's text. Default: "<item-label> toevoegen", or "Rij toevoegen". */
@@ -226,7 +230,7 @@ export class LintjeRepeater extends LintjeElement {
     const addLabel =
       this.addLabel ?? (this.itemLabel ? `${this.itemLabel} toevoegen` : 'Rij toevoegen')
     return html`<fieldset class="lintje-repeater" ?disabled=${this.disabled}>
-      <legend class="lintje-repeater__legend">${this.legend}</legend>
+      <legend class="lintje-repeater__legend">${this.heading || this.legend || ''}</legend>
       <div class="lintje-repeater__body">
       <div class="lintje-repeater__rows"><slot @slotchange=${this.sync}></slot></div>
       <div class="lintje-repeater__foot">

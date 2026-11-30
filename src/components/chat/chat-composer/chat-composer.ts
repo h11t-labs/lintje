@@ -942,7 +942,7 @@ export class LintjeChatComposer extends LintjeElement {
                 variant="primary"
                 label="Versturen"
                 leading-icon="functioneel-verzenden"
-                accessible-label="Opties bij versturen"
+                accessible-name="Opties bij versturen"
                 placement="top-end"
                 ?icon-only=${this.#mobile.matches}
                 ?action-disabled=${off}

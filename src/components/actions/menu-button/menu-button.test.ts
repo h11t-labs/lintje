@@ -38,17 +38,28 @@ const rows = (element: LintjeMenuButton): HTMLElement[] => [
 ]
 
 describe('lintje-menu-button', () => {
-  it('draws only its icon in a square when it has no label, named by accessible-label', async () => {
+  it('draws only its icon in a square when it has no label, named by accessible-name', async () => {
     const element = await mount({
       label: '',
       leadingIcon: 'functioneel-filters',
-      accessibleLabel: 'Weergave',
+      accessibleName: 'Weergave',
       variant: 'tertiary',
     })
     const trigger = element.shadowRoot!.querySelector('button')!
     expect(trigger.classList.contains('lintje-menu-button__trigger--square')).toBe(true)
     expect(trigger.getAttribute('aria-label')).toBe('Weergave')
     expect(trigger.querySelector('.lintje-button__label')).toBeNull()
+  })
+
+  it('still takes its name from the old `accessible-label`, and `accessible-name` wins', async () => {
+    const element = await mount({ label: '1×' })
+    element.setAttribute('accessible-label', 'Afspeelsnelheid 1×')
+    await element.updateComplete
+    const trigger = element.shadowRoot!.querySelector('button')!
+    expect(trigger.getAttribute('aria-label')).toBe('Afspeelsnelheid 1×')
+    element.accessibleName = 'Snelheid 1×'
+    await element.updateComplete
+    expect(trigger.getAttribute('aria-label')).toBe('Snelheid 1×')
   })
 
   it('names its menu on the trigger and opens it on a click', async () => {
@@ -293,7 +304,7 @@ describe('lintje-menu-button', () => {
       split: true,
       label: 'Versturen',
       action: 'send',
-      accessibleLabel: 'Opties bij versturen',
+      accessibleName: 'Opties bij versturen',
       items: [],
     })
     const panel = Object.assign(document.createElement('div'), { tabIndex: -1 })

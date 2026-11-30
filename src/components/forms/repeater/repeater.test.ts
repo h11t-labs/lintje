@@ -18,7 +18,7 @@ async function mount(
   props: Partial<LintjeRepeater> = {},
 ): Promise<LintjeRepeater> {
   const element = Object.assign(document.createElement('lintje-repeater'), {
-    legend: 'Betrokkenen',
+    heading: 'Betrokkenen',
     itemLabel: 'Betrokkene',
     ...props,
   })
@@ -43,6 +43,17 @@ const removeButton = (item: LintjeRepeaterRow) =>
 const addButton = (element: LintjeRepeater) => element.shadowRoot!.querySelector('lintje-button')!
 
 describe('lintje-repeater', () => {
+  it('still takes its heading from the old `legend`, and `heading` wins', async () => {
+    const element = await mount([], { heading: '' })
+    element.setAttribute('legend', 'Contactpersonen')
+    await element.updateComplete
+    const legend = element.shadowRoot!.querySelector('fieldset legend')!
+    expect(legend.textContent).toBe('Contactpersonen')
+    element.heading = 'Betrokkenen'
+    await element.updateComplete
+    expect(legend.textContent).toBe('Betrokkenen')
+  })
+
   it('is a fieldset with its legend, the add button and the count', async () => {
     const element = await mount(['J. de Vries', 'A. Jansen'], { max: 10 })
     const root = element.shadowRoot!

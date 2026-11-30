@@ -446,7 +446,7 @@ export class LintjeTranscript extends LintjeElement {
       class="lintje-transcript__speaker"
       variant="flat"
       label=${segment.speaker}
-      accessible-label=${`Spreker: ${segment.speaker}, wisselen`}
+      accessible-name=${`Spreker: ${segment.speaker}, wisselen`}
       .items=${speakerMenu(segment.speaker, speakers)}
       @lintje-action=${(event: CustomEvent<{ value: string }>) => this.onSpeakerAction(segment, event)}
     ></lintje-menu-button>`

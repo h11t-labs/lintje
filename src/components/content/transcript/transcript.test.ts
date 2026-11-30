@@ -128,7 +128,7 @@ describe('lintje-transcript', () => {
     const renames = collect(element, 'lintje-speaker-rename')
     const menu = items(element)[1]!.querySelector('lintje-menu-button')!
     expect(menu.label).toBe('Spreker 2')
-    expect(menu.accessibleLabel).toBe('Spreker: Spreker 2, wisselen')
+    expect(menu.accessibleName).toBe('Spreker: Spreker 2, wisselen')
     const choose = (value: string) =>
       menu.dispatchEvent(
         new CustomEvent('lintje-action', { detail: { value }, bubbles: true, composed: true }),
