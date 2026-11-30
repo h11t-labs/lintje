@@ -104,21 +104,25 @@
   cursor: pointer;
   transition: background var(--dur-hover) var(--ease-in-motion);
 }
+/* Open, the button and the list are one box on the surface: the field colour of the new style's
+   dark mode is also the current page's fill, which would vanish on it. */
+.lintje-sub-nav__toggle.is-open {
+  border-bottom-left-radius: 0; border-bottom-right-radius: 0;
+  background: var(--color-bg-surface);
+}
 .lintje-sub-nav__toggle:hover { background: var(--color-bg-subtle); }
 .lintje-sub-nav__toggle-text { display: flex; flex-direction: column; min-width: 0; }
 .lintje-sub-nav__toggle-group { font: var(--text-small); color: var(--color-text-muted); }
 .lintje-sub-nav__toggle-current { font-weight: 700; }
 .lintje-sub-nav__toggle-icon { flex: none; transition: transform var(--dur-hover) var(--ease-in-motion); }
 .lintje-sub-nav__toggle.is-open .lintje-sub-nav__toggle-icon { transform: rotate(180deg); }
-/* Open, the button and the list are one box: the corners close where the list hangs from it. */
-.lintje-sub-nav__toggle.is-open { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
 
 /* The words stand on the button's word; a row's fill reaches the box's edges, all four. */
 .lintje-sub-nav__panel {
   padding: 0 var(--space-4);
   border: 1px solid var(--color-border-field);
   border-top: 0;
-  background: var(--color-bg-field);
+  background: var(--color-bg-surface);
 }
 
 @media (prefers-reduced-motion: reduce) {
