@@ -27,7 +27,6 @@ import '../../overlays/popover/popover'
 import '../../feedback/spinner/spinner'
 import '../../overlays/tooltip/tooltip'
 import buttonCss from '../button/button.css?inline'
-import iconButtonCss from '../icon-button/icon-button.css?inline'
 import menuCss from '../../shared/menu.css?inline'
 import menuButtonCss from './menu-button.css?inline'
 import screenOnlyCss from '../../shared/screen-only.css?inline'
@@ -70,8 +69,15 @@ export type MenuEntry = MenuItem | MenuHeading | 'separator'
 const isItem = (entry: MenuEntry): entry is MenuItem =>
   entry !== 'separator' && !('heading' in entry)
 
-/** `flat` is the tertiary with less side padding, for a trigger among flat icon buttons. */
+/**
+ * How the trigger looks, in every form: `primary` filled, `secondary` outlined, `tertiary` without
+ * a line; `ellipsis` is the breadcrumbs' "…". `flat` is deprecated: it works as `tertiary` with
+ * `size="compact"` until 1.0.0.
+ */
 export type MenuButtonVariant = 'primary' | 'secondary' | 'tertiary' | 'flat' | 'ellipsis'
+
+/** The words of the button: `regular` is a button's height, `compact` for a row, list or toolbar. */
+export type MenuButtonSize = 'regular' | 'compact'
 
 /**
  * What stands before a row's label: a switch's check, one of a choice's circle, else its icon.
@@ -159,7 +165,6 @@ export class LintjeMenuButton extends LintjeElement {
   static override styles = [
     iconStyles,
     shadowCss(buttonCss),
-    shadowCss(iconButtonCss),
     shadowCss(menuCss),
     shadowCss(menuButtonCss),
     shadowCss(screenOnlyCss),
@@ -170,6 +175,7 @@ export class LintjeMenuButton extends LintjeElement {
     accessibleName: { type: String, attribute: 'accessible-name' },
     accessibleLabel: { type: String, attribute: 'accessible-label' },
     variant: { type: String, reflect: true },
+    size: { type: String, reflect: true },
     icon: { type: Boolean, reflect: true },
     leadingIcon: { type: String, attribute: 'leading-icon' },
     disabled: { type: Boolean, reflect: true },
@@ -193,13 +199,18 @@ export class LintjeMenuButton extends LintjeElement {
   declare accessibleLabel?: string
   variant: MenuButtonVariant = 'secondary'
   /**
-   * The icon-button form: `functioneel-meer`; `label` is then its accessible name. Outlined, or
-   * flat with `variant="tertiary"` where it repeats, as at the end of every table row.
+   * `compact` where the trigger stands in a table row, a list or a toolbar among icon buttons; the
+   * square of `icon-only` follows it. The trigger never guesses where it stands.
+   */
+  size: MenuButtonSize = 'regular'
+  /**
+   * @deprecated Works as `icon-only` until 1.0.0. `icon` on every other element is an icon's file
+   * name.
    */
   icon: boolean = false
   /**
    * An icon file name before the label, saying what the label is a value of (the speed's "1×").
-   * Without a `label` the trigger is this icon alone, in a square; `accessible-name` names it.
+   * With `icon-only` the trigger is this icon alone.
    */
   leadingIcon: string = ''
   disabled: boolean = false
@@ -227,8 +238,9 @@ export class LintjeMenuButton extends LintjeElement {
    */
   actionDisabled: boolean = false
   /**
-   * A split button's own half is its `leading-icon` alone, in a square, named by `label`: a
-   * phone's send button, where the label would take a line of its own.
+   * Without the text: the trigger is its `leading-icon` alone, else `functioneel-meer`, in a
+   * square named by `label`. On a split button it is the own half: a phone's send button, where
+   * the label would take a line of its own.
    */
   iconOnly: boolean = false
 
@@ -239,6 +251,21 @@ export class LintjeMenuButton extends LintjeElement {
 
   private get spokenName(): string {
     return this.accessibleName || this.accessibleLabel || ''
+  }
+
+  /** `flat` is the deprecated spelling of the compact tertiary. */
+  private get look(): 'primary' | 'secondary' | 'tertiary' {
+    if (this.variant === 'flat') return 'tertiary'
+    return this.variant === 'primary' || this.variant === 'tertiary' ? this.variant : 'secondary'
+  }
+
+  private get compact(): boolean {
+    return this.size === 'compact' || this.variant === 'flat'
+  }
+
+  /** Also the deprecated `icon`, and an icon without a `label`, named by `accessible-name`. */
+  private get square(): boolean {
+    return this.iconOnly || this.icon || (!this.label && Boolean(this.leadingIcon))
   }
 
   private get unavailable(): boolean {
@@ -410,15 +437,17 @@ export class LintjeMenuButton extends LintjeElement {
     const disabled = this.unavailable ? 'true' : nothing
     const actionOff = this.unavailable || this.actionDisabled
     const busy = Boolean(this.busyLabel)
-    const variant = this.variant === 'flat' ? 'tertiary' : this.variant
+    const variant = this.look
     const arrowVariant = this.actionDisabled && variant === 'primary' ? 'secondary' : variant
-    const square = this.iconOnly && Boolean(this.leadingIcon)
+    // Without its own icon the own half keeps its label: a square would be empty.
+    const square = this.square && Boolean(this.leadingIcon)
     return html`<span class="lintje-menu-button__split">
       <button
         type="button"
         class=${classMap({
           'lintje-button': true,
           [`lintje-button--${variant}`]: true,
+          'lintje-button--compact': this.compact,
           'lintje-menu-button__main': true,
           'lintje-menu-button__main--square': square,
           'is-disabled': this.disabled || this.actionDisabled,
@@ -453,6 +482,7 @@ export class LintjeMenuButton extends LintjeElement {
         class=${classMap({
           'lintje-button': true,
           [`lintje-button--${arrowVariant}`]: true,
+          'lintje-button--compact': this.compact,
           'lintje-menu-button__trigger': true,
           'lintje-menu-button__trigger--split': true,
           'is-open': this.open,
@@ -484,27 +514,6 @@ export class LintjeMenuButton extends LintjeElement {
       'is-disabled': this.unavailable,
     }
     const disabled = this.unavailable ? 'true' : nothing
-    if (this.icon) {
-      return html`<button
-        type="button"
-        class=${classMap({
-          ...common,
-          'lintje-icon-button': true,
-          'lintje-icon-button--outlined': this.variant !== 'tertiary',
-          'lintje-icon-button--flat': this.variant === 'tertiary',
-          'lintje-menu-button__trigger--icon': true,
-        })}
-        aria-label=${this.label}
-        aria-haspopup=${this.popup}
-        aria-expanded=${String(this.open)}
-        aria-controls=${this.menuId}
-        aria-disabled=${disabled}
-        @click=${this.onTriggerClick}
-        @keydown=${this.onTriggerKeydown}
-      >
-        ${renderIcon('functioneel-meer', { size: 16 })}
-      </button>`
-    }
     if (this.variant === 'ellipsis') {
       return html`<button
         type="button"
@@ -520,19 +529,20 @@ export class LintjeMenuButton extends LintjeElement {
         …
       </button>`
     }
-    // Only an icon: a square of the button's height, named by `accessible-name`.
-    const square = !this.label && Boolean(this.leadingIcon)
+    // Only an icon: a square of the button's height, named by its label.
+    const square = this.square
+    const name = this.spokenName || this.label
     return html`<button
       type="button"
       class=${classMap({
         ...common,
         'lintje-button': true,
-        [`lintje-button--${this.variant === 'flat' ? 'tertiary' : this.variant}`]: true,
-        'lintje-menu-button__trigger--flat': this.variant === 'flat',
+        [`lintje-button--${this.look}`]: true,
+        'lintje-button--compact': this.compact,
         'lintje-menu-button__trigger--square': square,
       })}
-      title=${square ? this.spokenName : nothing}
-      aria-label=${this.spokenName || nothing}
+      title=${square ? this.label || name : nothing}
+      aria-label=${(square ? name : this.spokenName) || nothing}
       aria-haspopup=${this.popup}
       aria-expanded=${String(this.open)}
       aria-controls=${this.menuId}
@@ -541,8 +551,8 @@ export class LintjeMenuButton extends LintjeElement {
       @keydown=${this.onTriggerKeydown}
     >
       ${
-        this.leadingIcon
-          ? renderIcon(this.leadingIcon, {
+        this.leadingIcon || square
+          ? renderIcon(this.leadingIcon || 'functioneel-meer', {
               size: BUTTON_ICON_SIZE,
               className: 'lintje-button__icon',
             })

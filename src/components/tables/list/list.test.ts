@@ -145,7 +145,8 @@ describe('lintje-list', () => {
     const plain = collect(element, 'lintje-action')
     const menu = rows(element)[2]!.querySelector('lintje-menu-button')!
     expect(menu.getAttribute('label')).toBe('Acties voor Overdracht nachtdienst')
-    expect(menu.hasAttribute('icon')).toBe(true)
+    expect(menu.hasAttribute('icon-only')).toBe(true)
+    expect(menu.getAttribute('size')).toBe('compact')
     expect(menu.items).toEqual([{ value: 'verwijderen', label: 'Verwijderen' }])
     expect(rows(element)[0]!.querySelector('lintje-menu-button')).toBeNull()
 

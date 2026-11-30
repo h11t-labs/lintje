@@ -476,7 +476,7 @@ export class LintjeAudioPlayer extends LintjePlayerElement {
     const label = speedLabel(this.speed)
     return html`<lintje-menu-button
       class="lintje-audio-player__speed"
-      variant="flat"
+      variant="tertiary"
       placement="bottom-end"
       leading-icon=${mobile ? '' : 'multimedia-player-vooruitspoelen'}
       label=${label}
