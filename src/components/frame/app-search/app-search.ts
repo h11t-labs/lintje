@@ -39,10 +39,15 @@ export interface SearchResult {
   /** What `lintje-action` carries as `value`. */
   id: string
   label: string
-  /** The language of the label when it is not the page's (`pl`), as `lang` on it. */
+  /** The language of the label and the description when it is not the page's (`pl`), as `lang` on them. */
   lang?: string
   /** A fact on the right in the muted colour: a duration, a date. */
   meta?: string
+  /**
+   * A line under the label, cut after two lines: where the term stands in the text. The host
+   * passes a fragment around the term, or the term may fall beyond the cut.
+   */
+  description?: string
   /** The result is a page: a choice sends `lintje-navigate`. */
   href?: string
 }
@@ -223,12 +228,21 @@ export class LintjeAppSearch extends LintjeElement {
   private renderOption(item: SearchResult, index: number): TemplateResult {
     const active = index === this.active
     const classes = classMap({ 'lintje-app-search__option': true, 'is-active': active })
-    const content = html`<span
-        class="lintje-app-search__label"
-        lang=${item.lang || nothing}
-        @pointerenter=${titleWhenCut}
-        >${this.renderLabel(item.label)}</span
-      >${item.meta ? html`<span class="lintje-app-search__meta">${item.meta}</span>` : nothing}`
+    const label = html`<span
+      class="lintje-app-search__label"
+      lang=${item.lang || nothing}
+      @pointerenter=${titleWhenCut}
+      >${this.renderLabel(item.label)}</span
+    >`
+    const content = html`${
+      item.description
+        ? html`<span class="lintje-app-search__text"
+          >${label}<span class="lintje-app-search__description" lang=${item.lang || nothing}
+            >${this.renderLabel(item.description)}</span
+          ></span
+        >`
+        : label
+    }${item.meta ? html`<span class="lintje-app-search__meta">${item.meta}</span>` : nothing}`
     const onClick = (event: MouseEvent): void => this.choose(item, event)
     return item.href
       ? html`<a

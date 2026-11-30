@@ -1331,6 +1331,40 @@ export default {
           },
         },
         {
+          label: 'Met een fragment',
+          note: 'Onder het label staat waar de term in de tekst staat, in ten hoogste twee regels.',
+          html: '<lintje-button variant="secondary" data-open>Zoeken met fragmenten</lintje-button><lintje-app-search label="Zoeken in Transcriptie"></lintje-app-search>',
+          setup(stage) {
+            const search = stage.querySelector('lintje-app-search')
+            search.addEventListener('lintje-close', () => (search.open = false))
+            stage.querySelector('[data-open]').addEventListener('click', () => {
+              search.query = 'bezetting'
+              search.groups = [
+                {
+                  label: 'Opnames',
+                  items: [
+                    {
+                      id: 'o-481',
+                      label: 'Teamoverleg 2 oktober',
+                      description: '… de bezetting van de balie in de ochtend blijft krap tot de nieuwe collega’s zijn ingewerkt …',
+                      meta: '47:12',
+                      href: '#el-app-search',
+                    },
+                    {
+                      id: 'o-455',
+                      label: 'Overdracht nachtdienst',
+                      description: '… bezetting volgens rooster, geen bijzonderheden …',
+                      meta: '12:40',
+                      href: '#el-app-search',
+                    },
+                  ],
+                },
+              ]
+              search.open = true
+            })
+          },
+        },
+        {
           label: 'Geen resultaat',
           html: '<lintje-button variant="secondary" data-open>Zoeken zonder resultaat</lintje-button><lintje-app-search label="Zoeken in Transcriptie"></lintje-app-search>',
           setup(stage) {
