@@ -49,6 +49,11 @@
   transition: color var(--dur-hover) var(--ease-in-motion), background var(--dur-hover) var(--ease-in-motion);
 }
 .lintje-sub-nav__link--action { width: calc(100% + var(--sub-nav-inset) * 2); }
+/* A nested row's fill starts at the line it hangs from; the word stays on the 24 px indent. */
+.lintje-sub-nav__list--nested .lintje-sub-nav__link {
+  margin-left: calc((var(--space-6) - var(--lintje-sub-nav-line)) * -1);
+  padding-left: calc(var(--space-6) - var(--lintje-sub-nav-line));
+}
 
 /* Under the pointer the word is underlined, or the row fills (`--color-sub-nav-hover-*`). Only the
    word is underlined: an icon or a count under a line reads as part of the link text. */
@@ -99,6 +104,12 @@
   cursor: pointer;
   transition: background var(--dur-hover) var(--ease-in-motion);
 }
+/* Open, the button and the list are one box on the surface: the field colour of the new style's
+   dark mode is also the current page's fill, which would vanish on it. */
+.lintje-sub-nav__toggle.is-open {
+  border-bottom-left-radius: 0; border-bottom-right-radius: 0;
+  background: var(--color-bg-surface);
+}
 .lintje-sub-nav__toggle:hover { background: var(--color-bg-subtle); }
 .lintje-sub-nav__toggle-text { display: flex; flex-direction: column; min-width: 0; }
 .lintje-sub-nav__toggle-group { font: var(--text-small); color: var(--color-text-muted); }
@@ -106,8 +117,9 @@
 .lintje-sub-nav__toggle-icon { flex: none; transition: transform var(--dur-hover) var(--ease-in-motion); }
 .lintje-sub-nav__toggle.is-open .lintje-sub-nav__toggle-icon { transform: rotate(180deg); }
 
+/* The words stand on the button's word; a row's fill reaches the box's edges, all four. */
 .lintje-sub-nav__panel {
-  padding: var(--space-1) var(--space-6) var(--space-2);
+  padding: 0 var(--space-4);
   border: 1px solid var(--color-border-field);
   border-top: 0;
   background: var(--color-bg-surface);
