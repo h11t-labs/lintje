@@ -297,9 +297,10 @@ bestanden serveert, staat in
 Tekst die een host niet zelf schreef — gerenderde markdown, een notitie — gaat door
 `lintje-prose`, dat de schaal op gewone tags legt, zodat een pagina nooit een kop opnieuw opmaakt
 in haar eigen stylesheet. Moet de tekst in de pagina zelf staan, voor ankers of zoeken, dan geeft
-`prose.css` dezelfde regels aan een blok met de klasse `lintje-prose`: één bron, geen kopie. De zes kopniveaus lopen af over de schaal, zoals de huisstijl ze tekent:
-40, 32, 24, 20, 16 en 16 px; een blok dat onder de titel van een pagina staat, begint bij `h3`,
-want de pagina heeft de `h1` en de titel de `h2`. De koppen staan in de primaire kleur, zoals de
+`prose.css` dezelfde regels aan een blok met de klasse `lintje-prose`: één bron, geen kopie. De zes
+kopniveaus lopen af over de schaal, zoals de huisstijl ze tekent: 40, 32, 24, 20, 16 en 16 px; een
+blok dat onder de titel van een pagina staat, begint bij `h3`, want de pagina heeft de `h1` en de
+titel de `h2`. De koppen staan in de primaire kleur, zoals de
 huisstijl ze zet (de teksttint, want een kop is een woord). Een citaat is het kader van de
 huisstijl: twee lijnen in de accentlijn, boven en links, met de ene afgeronde hoek waar ze elkaar
 raken, en eronder de bron achter een streepje (`<cite>` of `<footer>` in het `<blockquote>`).
