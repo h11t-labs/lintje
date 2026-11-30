@@ -287,7 +287,7 @@ describe('lintje-audio-player', () => {
     const host = vi.fn()
     element.addEventListener('lintje-action', host)
     menu.dispatchEvent(
-      new CustomEvent('lintje-action', { detail: '1.5', bubbles: true, composed: true }),
+      new CustomEvent('lintje-action', { detail: { value: '1.5' }, bubbles: true, composed: true }),
     )
     expect(media.playbackRate).toBe(1.5)
     expect(host).not.toHaveBeenCalled()

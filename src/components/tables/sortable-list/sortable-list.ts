@@ -5,8 +5,8 @@
  * its own copy of `items` until the host sends new ones, and tells an order once, when a row is
  * put down at a new place.
  *
- * Events: `lintje-change` `string[]` (the ids in order), `lintje-values-change`
- * `{ [name]: value }` (with a `name`), `lintje-checked-change` `string[]` (with `checkable`).
+ * Events: `lintje-change` `{ value: string[] }` (the ids in order), `lintje-values-change`
+ * `{ [name]: value }` (with a `name`), `lintje-checked-change` `{ ids }` (with `checkable`).
  */
 import {
   html,
@@ -142,7 +142,7 @@ export class LintjeSortableList extends LintjeElement {
   private commit(moved: boolean): void {
     if (!moved) return
     const ids = this.order.map((item) => item.id)
-    this.emitLocal('lintje-change', ids)
+    this.emitLocal('lintje-change', { value: ids })
     if (this.name) this.emit('lintje-values-change', { [this.name]: ids })
   }
 
@@ -339,16 +339,15 @@ export class LintjeSortableList extends LintjeElement {
 
   /* --- Boxes --------------------------------------------------------------- */
 
-  private onCheck(event: CustomEvent<boolean>, item: SortableItem): void {
+  private onCheck(event: CustomEvent<{ value: boolean }>, item: SortableItem): void {
     // The box has no name: its lintje-change is for this list alone.
     event.stopPropagation()
     this.order = this.order.map((entry) =>
-      entry.id === item.id ? { ...entry, checked: event.detail } : entry,
+      entry.id === item.id ? { ...entry, checked: event.detail.value } : entry,
     )
-    this.emit(
-      'lintje-checked-change',
-      this.order.filter((entry) => entry.checked).map((entry) => entry.id),
-    )
+    this.emit('lintje-checked-change', {
+      ids: this.order.filter((entry) => entry.checked).map((entry) => entry.id),
+    })
   }
 
   /* --- Motion -------------------------------------------------------------- */
@@ -449,7 +448,7 @@ export class LintjeSortableList extends LintjeElement {
               label=${item.label}
               hint=${item.hint ?? nothing}
               ?checked=${Boolean(item.checked)}
-              @lintje-change=${(event: CustomEvent<boolean>) => this.onCheck(event, item)}
+              @lintje-change=${(event: CustomEvent<{ value: boolean }>) => this.onCheck(event, item)}
             ></lintje-checkbox>`
           : item.slot
             ? nothing

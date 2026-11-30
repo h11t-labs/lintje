@@ -5,7 +5,8 @@
  * The host holds `open`: Escape, the close button and the scrim only ask. It is `position: fixed`
  * above the app frame, so no ancestor may carry a `transform`, `filter` or `contain`.
  *
- * Events: `lintje-close`, `lintje-download-csv`, `lintje-download-png`.
+ * Events: `lintje-close` `{ reason: 'escape' | 'scrim' | 'button' }`, `lintje-download-csv`,
+ * `lintje-download-png`.
  */
 import { html, nothing, type PropertyDeclarations, type TemplateResult } from 'lit'
 import { LintjeElement, define } from '../../../core/element'
@@ -16,6 +17,8 @@ import '../../actions/icon-button/icon-button'
 import { DialogHold, ScrimClick } from '../../shared/dialog'
 import modalCss from './modal.css?inline'
 import dialogCloseCss from '../../shared/dialog-close.css?inline'
+
+export type ModalCloseReason = 'escape' | 'scrim' | 'button'
 
 export class LintjeModal extends LintjeElement {
   static override styles = [iconStyles, shadowCss(dialogCloseCss), shadowCss(modalCss)]
@@ -55,7 +58,7 @@ export class LintjeModal extends LintjeElement {
     )
   }
 
-  readonly #hold = new DialogHold(() => this.close())
+  readonly #hold = new DialogHold(() => this.close('escape'))
   readonly #scrim = new ScrimClick()
   #bodySize: ResizeObserver | null = null
 
@@ -102,8 +105,8 @@ export class LintjeModal extends LintjeElement {
     }
   }
 
-  private close(): void {
-    this.emit('lintje-close')
+  private close(reason: ModalCloseReason): void {
+    this.emit('lintje-close', { reason })
   }
 
   #open(): void {
@@ -129,7 +132,7 @@ export class LintjeModal extends LintjeElement {
       @pointerdown=${this.#scrim.onPointerDown}
       @pointerup=${this.#scrim.onPointerUp}
       @click=${(event: Event) => {
-        if (this.#scrim.hits(event)) this.close()
+        if (this.#scrim.hits(event)) this.close('scrim')
       }}
     >
       <div
@@ -154,7 +157,7 @@ export class LintjeModal extends LintjeElement {
             type="button"
             class="lintje-dialog-close lintje-modal__close"
             aria-label="Sluiten"
-            @click=${() => this.close()}
+            @click=${() => this.close('button')}
           >
             ${renderIcon('functioneel-kruis', { size: 16 })}
           </button>

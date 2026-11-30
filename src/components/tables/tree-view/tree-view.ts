@@ -4,8 +4,8 @@
  * It fetches nothing: it folds its own copy of `expanded` and reports each fold, so a host that
  * loads children on demand answers with `loading` and then `children`.
  *
- * Events: `lintje-node-toggle` `{ id, open }`, `lintje-change` `string` (the chosen node's id),
- * `lintje-values-change` `{ [name]: value }` (with a `name`).
+ * Events: `lintje-node-toggle` `{ id, open }`, `lintje-change` `{ value: string }` (the chosen
+ * node's id), `lintje-values-change` `{ [name]: value }` (with a `name`).
  */
 import {
   html,
@@ -125,7 +125,7 @@ export class LintjeTreeView extends LintjeElement {
 
   private choose(node: TreeNode): void {
     this.selectedId = node.id
-    this.emitLocal('lintje-change', node.id)
+    this.emitLocal('lintje-change', { value: node.id })
     if (this.name) this.emit('lintje-values-change', { [this.name]: node.id })
   }
 

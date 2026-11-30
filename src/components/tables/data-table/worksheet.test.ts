@@ -243,7 +243,7 @@ describe('a group in a selectable table', () => {
   function heard(element: TableElement): string[][] {
     const seen: string[][] = []
     element.addEventListener('lintje-checked-change', (event) =>
-      seen.push((event as CustomEvent<string[]>).detail),
+      seen.push((event as CustomEvent<{ ids: string[] }>).detail.ids),
     )
     return seen
   }

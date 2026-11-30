@@ -5,7 +5,7 @@
  * The days are the host's: it sends the ones it offers, and pages them itself. One radio group
  * spans every day, so Tab stops once. A full time stays, disabled, with the word "Vol" beside it.
  *
- * Events: `lintje-change` `string` (the chosen time's `value`), `lintje-values-change`
+ * Events: `lintje-change` `{ value: string }` (the chosen time's `value`), `lintje-values-change`
  * `{ [name]: value }` (with a `name`), `lintje-reset` (the reset link was pressed).
  */
 import { html, nothing, type PropertyDeclarations, type TemplateResult } from 'lit'
@@ -19,7 +19,7 @@ import inputCss from '../shared/input.css?inline'
 import slotPickerCss from './slot-picker.css?inline'
 
 export interface TimeSlot {
-  /** What crosses in `lintje-change`: an id, or an ISO date-time. */
+  /** The `value` of `lintje-change`: an id, or an ISO date-time. */
   value: string
   /** The time as the reader sees it: "09:30". */
   label: string

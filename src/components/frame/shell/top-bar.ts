@@ -322,7 +322,7 @@ function renderThemes(shell: LintjeShell, view: ShellView): TemplateResult | typ
         hide-label
         .options=${themes}
         .value=${view.theme ?? themes[0].value}
-        @lintje-change=${(event: CustomEvent<string>) => shell.changeView({ theme: event.detail })}
+        @lintje-change=${(event: CustomEvent<{ value: string }>) => shell.changeView({ theme: event.detail.value })}
       ></lintje-radio-group>
     </div>`
 }

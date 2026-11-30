@@ -159,7 +159,9 @@ describe('lintje-text-editor', () => {
     const element = await mount({ name: 'p.toelichting', value: 'oud' })
     const local: unknown[] = []
     const values: unknown[] = []
-    element.addEventListener('lintje-change', (event) => local.push((event as CustomEvent).detail))
+    element.addEventListener('lintje-change', (event) =>
+      local.push((event as CustomEvent).detail.value),
+    )
     element.addEventListener('lintje-values-change', (event) =>
       values.push((event as CustomEvent).detail),
     )
@@ -182,7 +184,9 @@ describe('lintje-text-editor', () => {
     expect(surface(element).getAttribute('tabindex')).toBe('-1')
     expect(tools(element).every((tool) => tool.disabled)).toBe(true)
     const local: unknown[] = []
-    element.addEventListener('lintje-change', (event) => local.push((event as CustomEvent).detail))
+    element.addEventListener('lintje-change', (event) =>
+      local.push((event as CustomEvent).detail.value),
+    )
     surface(element).innerHTML = '<p>anders</p>'
     leave(element)
     expect(local).toEqual([])

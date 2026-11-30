@@ -8,8 +8,8 @@
  * A disabled trigger stays in the tab order and refuses to open. The keys reach disabled rows
  * too, so their `reason` tooltip shows on focus.
  *
- * Events: `lintje-action` `string` (the row's value, or `action` from a split button's own half),
- * `lintje-navigate` `{ href }` (a link row).
+ * Events: `lintje-action` `{ value }` (the row's value, or `action` from a split button's own
+ * half), `lintje-navigate` `{ href }` (a link row).
  */
 import {
   html,
@@ -39,7 +39,7 @@ import { BUTTON_ICON_SIZE } from '../shared/button-icon'
 import { uniqueId } from '../../../core/id'
 
 export interface MenuItem {
-  /** What `lintje-action` carries. */
+  /** What `lintje-action` carries as `value`. */
   value: string
   label: string
   /** An icon file name. */
@@ -215,7 +215,7 @@ export class LintjeMenuButton extends LintjeElement {
    * (`action`), the arrow beside it opens the other ways to do it, or the panel.
    */
   split: boolean = false
-  /** What a split button's own half sends as `lintje-action`. */
+  /** What a split button's own half sends as the `value` of `lintje-action`. */
   action: string = ''
   /**
    * A split button's own half is off while its arrow still opens: a message that cannot be sent
@@ -371,12 +371,12 @@ export class LintjeMenuButton extends LintjeElement {
     if (item.href) {
       if (!isPlainClick(event)) return
       this.hide(true)
-      this.emit('lintje-action', item.value)
+      this.emit('lintje-action', { value: item.value })
       this.followLink(item.href, event)
       return
     }
     this.hide(true)
-    this.emit('lintje-action', item.value)
+    this.emit('lintje-action', { value: item.value })
   }
 
   protected override willUpdate(changed: PropertyValues<this>): void {
@@ -422,7 +422,7 @@ export class LintjeMenuButton extends LintjeElement {
         aria-disabled=${actionOff ? 'true' : nothing}
         aria-busy=${busy ? 'true' : nothing}
         @click=${() => {
-          if (!actionOff) this.emit('lintje-action', this.action)
+          if (!actionOff) this.emit('lintje-action', { value: this.action })
         }}
       >
         ${

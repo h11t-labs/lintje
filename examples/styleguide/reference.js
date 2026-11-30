@@ -360,12 +360,12 @@ export function renderReference(
   }
   search.addEventListener('lintje-change', (event) => {
     event.stopPropagation()
-    search.value = event.detail
+    search.value = event.detail.value
     apply()
   })
   filter?.addEventListener('lintje-change', (event) => {
     event.stopPropagation()
-    filter.value = event.detail
+    filter.value = event.detail.value
     apply()
   })
   stack.toc = toc

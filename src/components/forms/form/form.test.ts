@@ -24,7 +24,7 @@ import type { LintjeTextInput } from '../../inputs/text-input/text-input'
 
 /** What a field does when it commits: the non-composed `lintje-change` with its value. */
 function announce(control: Element, value: unknown): void {
-  control.dispatchEvent(new CustomEvent('lintje-change', { detail: value, bubbles: true }))
+  control.dispatchEvent(new CustomEvent('lintje-change', { detail: { value }, bubbles: true }))
 }
 
 const tick = (): Promise<void> => new Promise((resolve) => setTimeout(resolve))
@@ -519,7 +519,7 @@ describe('lintje-form', () => {
     await textarea.updateComplete
     const changes: unknown[] = []
     textarea.addEventListener('lintje-change', (event) =>
-      changes.push((event as CustomEvent).detail),
+      changes.push((event as CustomEvent).detail.value),
     )
     const submits = listen<{ values: FormValues }>(form, 'lintje-submit')
     const area = textarea.shadowRoot!.querySelector('textarea')!

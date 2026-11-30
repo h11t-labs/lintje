@@ -6,6 +6,9 @@
  * a fresh page, or mocks a module, runs in `unit-window`.
  */
 import { beforeAll, vi } from 'vitest'
+import { guardEventDetails } from './event-guard'
+
+guardEventDetails()
 
 beforeAll(() => {
   // What a file stubbed, spied on or sped up is its own.

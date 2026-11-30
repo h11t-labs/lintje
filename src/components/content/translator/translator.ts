@@ -76,9 +76,9 @@ export class LintjeTranslator extends LintjeElement {
     return this.renderRoot.querySelector('lintje-textarea')
   }
 
-  private onText(event: CustomEvent<string>): void {
+  private onText(event: CustomEvent<{ value: string }>): void {
     event.stopPropagation()
-    this.value = event.detail ?? ''
+    this.value = event.detail.value ?? ''
     this.emit('lintje-text-change', this.value)
   }
 

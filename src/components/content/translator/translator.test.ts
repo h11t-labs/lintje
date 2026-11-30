@@ -77,7 +77,7 @@ describe('lintje-translator', () => {
     let leaked = false
     document.body.addEventListener('lintje-change', () => (leaked = true))
     field(element).dispatchEvent(
-      new CustomEvent('lintje-change', { detail: 'Hallo', bubbles: true }),
+      new CustomEvent('lintje-change', { detail: { value: 'Hallo' }, bubbles: true }),
     )
     expect(heard).toEqual(['Hallo'])
     expect(element.value).toBe('Hallo')

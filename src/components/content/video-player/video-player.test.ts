@@ -55,7 +55,7 @@ const menu = (element: LintjeVideoPlayer): LintjeMenuButton =>
 /** Chooses a row of the player's menu, as the menu button reports it. */
 async function choose(element: LintjeVideoPlayer, value: string): Promise<void> {
   menu(element).dispatchEvent(
-    new CustomEvent('lintje-action', { detail: value, bubbles: true, composed: true }),
+    new CustomEvent('lintje-action', { detail: { value }, bubbles: true, composed: true }),
   )
   await element.updateComplete
 }

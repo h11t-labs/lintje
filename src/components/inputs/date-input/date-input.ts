@@ -6,7 +6,7 @@
  * `error` wins. Enter then submits the form around it; refused text holds the form back until it
  * is fixed or erased. A calendar day knows no time zone. Tab out of the element closes the calendar.
  *
- * Events: `lintje-change` `string | null` (the ISO day), `lintje-values-change`
+ * Events: `lintje-change` `{ value: string | null }` (the ISO day), `lintje-values-change`
  * `{ [name]: value }` (with a `name`), `lintje-reset` (the reset link was pressed).
  */
 import {

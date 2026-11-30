@@ -151,7 +151,7 @@ describe('lintje-app-search', () => {
     expect(sent).toEqual([
       ['lintje-navigate', { href: '/opnames/481' }],
       ['lintje-close', { reason: 'choice' }],
-      ['lintje-action', 'upload'],
+      ['lintje-action', { value: 'upload' }],
       ['lintje-close', { reason: 'choice' }],
     ])
   })

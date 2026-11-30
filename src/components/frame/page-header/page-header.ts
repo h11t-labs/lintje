@@ -217,9 +217,9 @@ export class LintjePageHeader extends LintjeElement {
               class="lintje-page-header__overflow"
               label="Meer"
               accessible-label="Meer acties"
-              @lintje-action=${(event: CustomEvent<string>) => {
+              @lintje-action=${(event: CustomEvent<{ value: string }>) => {
                 event.stopPropagation()
-                this.overflow.activate(event.detail)
+                this.overflow.activate(event.detail.value)
               }}
             ></lintje-menu-button>
             <slot

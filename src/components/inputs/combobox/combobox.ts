@@ -5,8 +5,8 @@
  * no option is never a value, and emptying the field commits `null`. Escape closes and restores
  * the previous value.
  *
- * Events: `lintje-change` `string | null`, `lintje-values-change` `{ [name]: value }` (with a
- * `name`), `lintje-reset` (the reset link was pressed), `lintje-search` `{ query }` (with
+ * Events: `lintje-change` `{ value: string | null }`, `lintje-values-change` `{ [name]: value }`
+ * (with a `name`), `lintje-reset` (the reset link was pressed), `lintje-search` `{ query }` (with
  * `remote`, after typing stops).
  */
 import {

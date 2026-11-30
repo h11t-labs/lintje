@@ -6,8 +6,8 @@
  * off. Escape closes only the popover; it and "Toepassen" give the focus back to the field. Tab out
  * of the element closes the popover.
  *
- * Events: `lintje-change` `{ from, to }`, `lintje-values-change` `{ [name]: value }` (with a
- * `name`), `lintje-reset` (the reset link was pressed).
+ * Events: `lintje-change` `{ value: { from, to } }`, `lintje-values-change` `{ [name]: value }`
+ * (with a `name`), `lintje-reset` (the reset link was pressed).
  */
 import {
   html,

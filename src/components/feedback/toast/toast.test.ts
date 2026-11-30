@@ -18,16 +18,18 @@ afterEach(() => {
 async function mount(
   action?: string,
   kind: LintjeToast['kind'] = 'ok',
-): Promise<{ toast: LintjeToast; closed: () => number }> {
+): Promise<{ toast: LintjeToast; closed: () => number; reasons: unknown[] }> {
   const toast = document.createElement('lintje-toast') as LintjeToast
   toast.kind = kind
   if (action) toast.action = action
   toast.textContent = 'Melding gearchiveerd'
-  let count = 0
-  toast.addEventListener('lintje-close', () => count++)
+  const reasons: unknown[] = []
+  toast.addEventListener('lintje-close', (event) =>
+    reasons.push((event as CustomEvent<{ reason: string }>).detail.reason),
+  )
   document.body.append(toast)
   await toast.updateComplete
-  return { toast, closed: () => count }
+  return { toast, closed: () => reasons.length, reasons }
 }
 
 const statusOf = (toast: LintjeToast): HTMLElement =>
@@ -141,11 +143,11 @@ describe('lintje-toast', () => {
 
   it.each(['ok', 'info'] as const)('closes a %s toast after six seconds', async (kind) => {
     vi.useFakeTimers()
-    const { closed } = await mount(undefined, kind)
+    const { reasons } = await mount(undefined, kind)
     vi.advanceTimersByTime(5999)
-    expect(closed()).toBe(0)
+    expect(reasons).toEqual([])
     vi.advanceTimersByTime(1)
-    expect(closed()).toBe(1)
+    expect(reasons).toEqual(['timeout'])
   })
 
   it('keeps a toast with an action until it is closed', async () => {
@@ -174,7 +176,7 @@ describe('lintje-toast', () => {
     const before = document.createElement('button')
     document.body.append(before)
     before.focus()
-    const { toast, closed } = await mount()
+    const { toast, closed, reasons } = await mount()
     toast.filled = true
     await toast.updateComplete
     const close = toast.shadowRoot!.querySelector<HTMLButtonElement>('.lintje-toast__close')!
@@ -184,7 +186,7 @@ describe('lintje-toast', () => {
     let focusAtClose: Element | null = null
     toast.addEventListener('lintje-close', () => (focusAtClose = document.activeElement))
     close.click()
-    expect(closed()).toBe(1)
+    expect(reasons).toEqual(['button'])
     expect(focusAtClose).toBe(before)
   })
 
@@ -209,7 +211,7 @@ describe('lintje-toast', () => {
   it.each(['.lintje-toast__close', '.lintje-toast__action'])(
     'closes on an Escape from %s, and the Escape goes no further',
     async (selector) => {
-      const { toast, closed } = await mount('Ongedaan maken', 'error')
+      const { toast, reasons } = await mount('Ongedaan maken', 'error')
       toast.filled = true
       await toast.updateComplete
       let heard = 0
@@ -221,7 +223,7 @@ describe('lintje-toast', () => {
         new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, composed: true }),
       )
       document.removeEventListener('keydown', listen)
-      expect(closed()).toBe(1)
+      expect(reasons).toEqual(['escape'])
       expect(heard).toBe(0)
     },
   )

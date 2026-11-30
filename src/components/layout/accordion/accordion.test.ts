@@ -96,19 +96,19 @@ describe('lintje-accordion', () => {
     const element = await accordion('exclusive')
     const [first, second] = rowsOf(element)
     await press(first!)
-    const toggles: [string, boolean][] = []
+    const toggles: [string, unknown][] = []
     element.addEventListener('lintje-toggle', (event) =>
       toggles.push([
         (event.target as LintjeExpander).heading,
-        (event as CustomEvent<boolean>).detail,
+        (event as CustomEvent<{ open: boolean }>).detail,
       ]),
     )
     await press(second!)
     expect(first!.open).toBe(false)
     expect(second!.open).toBe(true)
     expect(toggles).toEqual([
-      ['Vraag 1', false],
-      ['Vraag 2', true],
+      ['Vraag 1', { open: false }],
+      ['Vraag 2', { open: true }],
     ])
   })
 
@@ -159,9 +159,9 @@ describe('lintje-accordion', () => {
     element.addEventListener('lintje-toggle', (event) =>
       toggles.push((event.target as Element).localName),
     )
-    // As a toggletip will send it once every detail is an object with the same meaning.
+    // A toggletip sends the same `{ open }` as a row.
     inside.dispatchEvent(
-      new CustomEvent('lintje-toggle', { detail: true, bubbles: true, composed: true }),
+      new CustomEvent('lintje-toggle', { detail: { open: true }, bubbles: true, composed: true }),
     )
     await settled(element)
     expect(second!.open).toBe(true)
@@ -176,16 +176,16 @@ describe('lintje-accordion', () => {
   it('with toggle-all opens every row, and then offers to close them', async () => {
     const element = await accordion('toggle-all')
     expect(link(element)!.textContent!.trim()).toBe('Alles openen')
-    const toggles: boolean[] = []
+    const toggles: unknown[] = []
     element.addEventListener('lintje-toggle', (event) =>
-      toggles.push((event as CustomEvent<boolean>).detail),
+      toggles.push((event as CustomEvent).detail),
     )
     link(element)!.click()
     for (const row of rowsOf(element)) await settled(row)
     await tick()
     await settled(element)
     expect(rowsOf(element).every((row) => row.open)).toBe(true)
-    expect(toggles).toEqual([true, true, true])
+    expect(toggles).toEqual([{ open: true }, { open: true }, { open: true }])
     expect(link(element)!.textContent!.trim()).toBe('Alles sluiten')
     link(element)!.click()
     for (const row of rowsOf(element)) await settled(row)

@@ -224,7 +224,7 @@ describe('lintje-pagination', () => {
     const outside = collect(document.body, 'lintje-action')
     const menu = element.shadowRoot!.querySelector('lintje-menu-button')!
     menu.dispatchEvent(
-      new CustomEvent('lintje-action', { detail: '50', bubbles: true, composed: true }),
+      new CustomEvent('lintje-action', { detail: { value: '50' }, bubbles: true, composed: true }),
     )
     await element.updateComplete
     // Row 41 was first on page 3 of 20; of 50 it stands on page 1.

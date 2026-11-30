@@ -348,7 +348,7 @@ function translator(stage, text) {
     element.sourceLang = from.value
     out.lang = to.value
   })
-  from.addEventListener('lintje-change', (event) => (element.sourceLang = event.detail ?? from.value))
+  from.addEventListener('lintje-change', (event) => (element.sourceLang = event.detail.value ?? from.value))
 }
 
 export default {
@@ -657,7 +657,7 @@ export default {
             await player.updateComplete
             player.shadowRoot
               .querySelector('lintje-menu-button')
-              .dispatchEvent(new CustomEvent('lintje-action', { detail: '1.25' }))
+              .dispatchEvent(new CustomEvent('lintje-action', { detail: { value: '1.25' } }))
           },
         },
         {

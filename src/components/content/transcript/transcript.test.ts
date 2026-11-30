@@ -131,7 +131,7 @@ describe('lintje-transcript', () => {
     expect(menu.accessibleLabel).toBe('Spreker: Spreker 2, wisselen')
     const choose = (value: string) =>
       menu.dispatchEvent(
-        new CustomEvent('lintje-action', { detail: value, bubbles: true, composed: true }),
+        new CustomEvent('lintje-action', { detail: { value }, bubbles: true, composed: true }),
       )
     choose('speaker:Spreker 1')
     choose('speaker:Spreker 2')

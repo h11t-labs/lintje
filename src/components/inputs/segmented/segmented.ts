@@ -4,8 +4,8 @@
  *
  * In a filter bar it is `hide-label` and nameless: the bar decides what to commit.
  *
- * Events: `lintje-change` `string`, `lintje-values-change` `{ [name]: value }` (with a `name`),
- * `lintje-reset` (the reset link was pressed).
+ * Events: `lintje-change` `{ value: string }`, `lintje-values-change` `{ [name]: value }` (with a
+ * `name`), `lintje-reset` (the reset link was pressed).
  */
 import {
   html,

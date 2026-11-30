@@ -326,7 +326,7 @@ describe('lintje-tag-input', () => {
     await type(element, 'toegang')
     await press(field(element), 'Enter')
     expect(seen).toEqual([])
-    expect(heard).toEqual([['toegang']])
+    expect(heard).toEqual([{ value: ['toegang'] }])
   })
 })
 

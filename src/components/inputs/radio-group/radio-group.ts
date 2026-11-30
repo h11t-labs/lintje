@@ -5,9 +5,9 @@
  * chosen; the focus stays on the option, and the field is the next Tab stop. The group checks
  * nothing: the host sets `error`, and `other-error` for an empty field. Cards draw no "Anders".
  *
- * Events: `lintje-change` `string`, `lintje-other-change` `string` (the field's text, on leaving
- * it or Enter), `lintje-values-change` `{ [name]: value, [name-other]: text | null }` (with a
- * `name`; the second key with `other`), `lintje-reset` (the reset link was pressed).
+ * Events: `lintje-change` `{ value: string }`, `lintje-other-change` `{ text }` (the field's text,
+ * on leaving it or Enter), `lintje-values-change` `{ [name]: value, [name-other]: text | null }`
+ * (with a `name`; the second key with `other`), `lintje-reset` (the reset link was pressed).
  */
 import { html, nothing, type PropertyDeclarations, type TemplateResult } from 'lit'
 import { classMap } from 'lit/directives/class-map.js'

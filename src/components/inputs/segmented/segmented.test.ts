@@ -45,7 +45,7 @@ describe('lintje-segmented', () => {
     const element = await mount()
     const changes: unknown[] = []
     element.addEventListener('lintje-change', (event) =>
-      changes.push((event as CustomEvent).detail),
+      changes.push((event as CustomEvent).detail.value),
     )
     const options = frame(element).querySelectorAll<HTMLButtonElement>('.lintje-segmented__option')
     expect([...options].map((option) => option.getAttribute('aria-pressed'))).toEqual([

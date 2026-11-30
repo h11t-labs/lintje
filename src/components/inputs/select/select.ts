@@ -4,8 +4,8 @@
  * In a filter bar it is `hide-label` and nameless. Its width is the host's, so the filter layout
  * can narrow it from outside.
  *
- * Events: `lintje-change` `string`, `lintje-values-change` `{ [name]: value }` (with a `name`),
- * `lintje-reset` (the reset link was pressed).
+ * Events: `lintje-change` `{ value: string }`, `lintje-values-change` `{ [name]: value }` (with a
+ * `name`), `lintje-reset` (the reset link was pressed).
  */
 import { html, nothing, type PropertyDeclarations, type TemplateResult } from 'lit'
 import { classMap } from 'lit/directives/class-map.js'

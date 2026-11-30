@@ -203,7 +203,9 @@ describe('lintje-log-viewer filter and find', () => {
     const seen = listen(element, 'lintje-log-filter-change')
     root(element)
       .querySelector('lintje-segmented')!
-      .dispatchEvent(new CustomEvent('lintje-change', { detail: 'error', bubbles: true }))
+      .dispatchEvent(
+        new CustomEvent('lintje-change', { detail: { value: 'error' }, bubbles: true }),
+      )
     expect(seen).toEqual([{ level: 'error', search: '', onlyHits: false }])
   })
 
@@ -213,7 +215,7 @@ describe('lintje-log-viewer filter and find', () => {
     expect(find(element).total).toBe(2)
     expect(find(element).current).toBe(1)
     find(element).dispatchEvent(
-      new CustomEvent('lintje-change', { detail: 'batch', bubbles: true }),
+      new CustomEvent('lintje-change', { detail: { value: 'batch' }, bubbles: true }),
     )
     expect(seen).toEqual([{ level: 'all', search: 'batch', onlyHits: false }])
   })
@@ -259,7 +261,9 @@ describe('lintje-log-viewer filter and find', () => {
     })
     root(element)
       .querySelector('lintje-segmented')!
-      .dispatchEvent(new CustomEvent('lintje-change', { detail: 'error', bubbles: true }))
+      .dispatchEvent(
+        new CustomEvent('lintje-change', { detail: { value: 'error' }, bubbles: true }),
+      )
     expect(await spoken(element)).toBe('1 regel')
   })
 })
@@ -270,7 +274,7 @@ describe('lintje-log-viewer menus', () => {
   ]
   const choose = (menu: HTMLElement, value: string): void => {
     menu.dispatchEvent(
-      new CustomEvent('lintje-action', { detail: value, bubbles: true, composed: true }),
+      new CustomEvent('lintje-action', { detail: { value }, bubbles: true, composed: true }),
     )
   }
 

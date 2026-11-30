@@ -393,7 +393,9 @@ const DATA_TABLE_ROWS: Row[] = [
       await last.updateComplete
       inside(last, '.lintje-menu-button__trigger')!.focus()
       // The menu's choice, as the menu sends it once it has closed.
-      last.dispatchEvent(new CustomEvent('lintje-action', { detail: 'weg', bubbles: true }))
+      last.dispatchEvent(
+        new CustomEvent('lintje-action', { detail: { value: 'weg' }, bubbles: true }),
+      )
       await expect.poll(() => menus().length).toBe(1)
       return () => inside(menus()[0], '.lintje-menu-button__trigger')
     },

@@ -143,7 +143,7 @@ describe('lintje-tree-view', () => {
     await press(element, 'Enter')
     await press(element, 'ArrowDown')
     await press(element, ' ')
-    expect(local).toEqual(['verdiepingen', 'v1'])
+    expect(local).toEqual([{ value: 'verdiepingen' }, { value: 'v1' }])
     expect(values).toEqual([{ eenheid: 'verdiepingen' }, { eenheid: 'v1' }])
     expect(item(element, 'v1').getAttribute('aria-selected')).toBe('true')
 

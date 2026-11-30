@@ -256,9 +256,9 @@ export class LintjeTranscript extends LintjeElement {
   }
 
   /** The menu's own `lintje-action` ends here, as the request it stands for. */
-  private onSpeakerAction(segment: TranscriptSegment, event: CustomEvent<string>): void {
+  private onSpeakerAction(segment: TranscriptSegment, event: CustomEvent<{ value: string }>): void {
     event.stopPropagation()
-    const value = String(event.detail)
+    const value = String(event.detail.value)
     if (value.startsWith('speaker:')) {
       const speaker = value.slice('speaker:'.length)
       if (speaker !== segment.speaker) {
@@ -448,7 +448,7 @@ export class LintjeTranscript extends LintjeElement {
       label=${segment.speaker}
       accessible-label=${`Spreker: ${segment.speaker}, wisselen`}
       .items=${speakerMenu(segment.speaker, speakers)}
-      @lintje-action=${(event: CustomEvent<string>) => this.onSpeakerAction(segment, event)}
+      @lintje-action=${(event: CustomEvent<{ value: string }>) => this.onSpeakerAction(segment, event)}
     ></lintje-menu-button>`
   }
 

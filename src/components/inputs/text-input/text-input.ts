@@ -8,9 +8,9 @@
  * A fixed text may stand before or after the input (`prefix`, `suffix`) and one button at the end
  * (`action`). A password ignores `action`: its end holds Tonen.
  *
- * Events: `lintje-change` `string`, `lintje-values-change` `{ [name]: value }` (with a `name`),
- * `lintje-reset` (the reset link was pressed), `lintje-action` `string` (the button was pressed,
- * after the typed text was committed).
+ * Events: `lintje-change` `{ value: string }`, `lintje-values-change` `{ [name]: value }` (with a
+ * `name`), `lintje-reset` (the reset link was pressed), `lintje-action` `{ value }` (the button was
+ * pressed, after the typed text was committed).
  */
 import {
   html,
@@ -151,7 +151,7 @@ export class LintjeTextInput extends LintjeFormInputElement {
   private act(): void {
     this.typing.cancel()
     if (!this.readonly) this.send(this.value)
-    this.emit('lintje-action', this.value)
+    this.emit('lintje-action', { value: this.value })
   }
 
   // A search keeps its hint in the tree: a live region that appears with its text is not read out.

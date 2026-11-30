@@ -97,8 +97,8 @@ describe('lintje-modal', () => {
 describe('lintje-modal clicks', () => {
   it('lets a click inside reach the host, and closes only on the scrim', async () => {
     await open()
-    const closes: string[] = []
-    modal.addEventListener('lintje-close', () => closes.push('close'))
+    const closes: unknown[] = []
+    modal.addEventListener('lintje-close', (event) => closes.push((event as CustomEvent).detail))
     const heard: EventTarget[] = []
     const listen = (event: Event): number => heard.push(event.target!)
     document.addEventListener('click', listen)
@@ -116,10 +116,18 @@ describe('lintje-modal clicks', () => {
       expect(closes).toEqual([])
       scrim.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, composed: true }))
       scrim.click()
-      expect(closes).toEqual(['close'])
+      expect(closes).toEqual([{ reason: 'scrim' }])
     } finally {
       document.removeEventListener('click', listen)
     }
+  })
+
+  it('asks to close from its close button, with the reason', async () => {
+    await open()
+    const closes: unknown[] = []
+    modal.addEventListener('lintje-close', (event) => closes.push((event as CustomEvent).detail))
+    closeButton().click()
+    expect(closes).toEqual([{ reason: 'button' }])
   })
 })
 
@@ -172,8 +180,13 @@ describe('lintje-modal focus', () => {
 
   it('closes with Escape and gives the focus back to the opener', async () => {
     await open()
+    const reasons: unknown[] = []
+    modal.addEventListener('lintje-close', (event) =>
+      reasons.push((event as CustomEvent<{ reason: string }>).detail.reason),
+    )
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
     await modal.updateComplete
+    expect(reasons).toEqual(['escape'])
     expect(modal.open).toBe(false)
     expect(deepActiveElement()).toBe(opener)
   })

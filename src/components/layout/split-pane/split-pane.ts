@@ -272,9 +272,9 @@ export class LintjeSplitPane extends LintjeElement {
     this.commit(next)
   }
 
-  private onPaneChange(event: CustomEvent<string>): void {
+  private onPaneChange(event: CustomEvent<{ value: string }>): void {
     event.stopPropagation()
-    const pane: SplitPaneSide = event.detail === 'end' ? 'end' : 'start'
+    const pane: SplitPaneSide = event.detail.value === 'end' ? 'end' : 'start'
     if (pane === this.pane) return
     this.pane = pane
     this.emit('lintje-pane-change', pane)

@@ -202,7 +202,7 @@ export class LintjeForm extends LintjeElement {
     if (control === this) return
     const name = controlName(control)
     if (!name) return
-    const value = (event as CustomEvent).detail
+    const value = (event as CustomEvent<{ value: unknown }>).detail.value
     // A field that leaves its value to its host gets it back here: the form is that host.
     if (!same(readControl(control), value)) writeControl(control, value)
     this.#keep(name, value)
@@ -218,7 +218,7 @@ export class LintjeForm extends LintjeElement {
     const name = controlName(control)
     if (control === this || !name) return
     const key = name + OTHER_SUFFIX
-    this.#keep(key, (event as CustomEvent<string>).detail)
+    this.#keep(key, (event as CustomEvent<{ text: string }>).detail.text)
     this.#clearError(key)
     this.#settle('dirty')
   }

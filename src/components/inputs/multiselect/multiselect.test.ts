@@ -173,7 +173,7 @@ describe('lintje-multiselect for a screen reader', () => {
     await element.updateComplete
     expect(status(element)).toBe('Geen waarde met “asdf”')
     const row = element.renderRoot.querySelector('lintje-checkbox')!
-    row.dispatchEvent(new CustomEvent('lintje-change', { detail: true }))
+    row.dispatchEvent(new CustomEvent('lintje-change', { detail: { value: true } }))
     await element.updateComplete
     expect(status(element)).toBe('3 geselecteerd')
   })
@@ -232,14 +232,14 @@ describe('lintje-multiselect and the focus', () => {
     element.selected = ['laag', 'elders']
     const seen: string[][] = []
     element.addEventListener('lintje-change', (event) => {
-      element.selected = (event as CustomEvent<string[]>).detail
+      element.selected = (event as CustomEvent<{ value: string[] }>).detail.value
       seen.push(element.selected)
     })
     await element.updateComplete
     const all = (): HTMLElement => element.renderRoot.querySelector('lintje-checkbox')!
-    all().dispatchEvent(new CustomEvent('lintje-change', { detail: true }))
+    all().dispatchEvent(new CustomEvent('lintje-change', { detail: { value: true } }))
     await element.updateComplete
-    all().dispatchEvent(new CustomEvent('lintje-change', { detail: false }))
+    all().dispatchEvent(new CustomEvent('lintje-change', { detail: { value: false } }))
     expect(seen).toEqual([['laag', 'elders', 'gemiddeld', 'hoog'], ['elders']])
   })
 

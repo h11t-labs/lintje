@@ -476,7 +476,7 @@ export interface SortState {
  * Events: `lintje-row-click` with `{id, label, href?}` in a clickable table;
  * `lintje-row-open` with `{id, label, href?}` from the name of an `openable` one; uncancelled,
  * either goes to the row's `href`;
- * `lintje-checked-change` with the checked keys in a selectable one;
+ * `lintje-checked-change` `{ids}` with the checked keys in a selectable one;
  * `lintje-sort-change` with `{key, direction}` or `null`;
  * `lintje-cell-edit` `{id, column, value}` from an `editor` column;
  * `lintje-row-action` `{id, label, action}` from `rowActions`;
@@ -753,7 +753,7 @@ export interface ShellLink {
   /**
    * An entry that opens something of the host's instead of a page, such as a sheet: a button
    * instead of a link, never marked as the reader's page. A click sends `lintje-action` with this
-   * name. Takes the place of `href`.
+   * name as `value`. Takes the place of `href`.
    */
   action?: string
 }

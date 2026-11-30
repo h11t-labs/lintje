@@ -219,7 +219,7 @@ function codeToggle(figure, html) {
   let box
   expander.addEventListener('lintje-toggle', (event) => {
     event.stopPropagation()
-    if (!event.detail) return
+    if (!event.detail.open) return
     // Read when opened: a framed specimen has drawn by then, and the code is what it drew.
     if (box) box.fill()
     else expander.append((box = codeBox(kindsOf(), read, 'Code van dit voorbeeld')))
@@ -703,9 +703,9 @@ function usageSection(tag, appAddress, toc, onCount) {
       filter.value = ''
       filter.addEventListener('lintje-change', (event) => {
         event.stopPropagation()
-        filter.value = event.detail
-        for (const tile of tiles)
-          tile.hidden = Boolean(event.detail) && tile.dataset.app !== event.detail
+        const { value } = event.detail
+        filter.value = value
+        for (const tile of tiles) tile.hidden = Boolean(value) && tile.dataset.app !== value
       })
       node.querySelector('.guide__section-head').prepend(filter)
     }

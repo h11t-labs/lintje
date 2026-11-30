@@ -35,9 +35,9 @@ export function renderOtherField(options: OtherFieldOptions): TemplateResult {
     placeholder=${options.placeholder ?? ''}
     .error=${options.error || undefined}
     ?disabled=${Boolean(options.disabled)}
-    @lintje-change=${(event: CustomEvent<string>) => {
+    @lintje-change=${(event: CustomEvent<{ value: string }>) => {
       event.stopPropagation()
-      options.onCommit(event.detail)
+      options.onCommit(event.detail.value)
     }}
   ></lintje-text-input>`
 }

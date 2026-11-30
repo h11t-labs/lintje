@@ -6,8 +6,8 @@
  * as a sheet.
  *
  * Events: `lintje-open`, `lintje-search` `string` (the term), `lintje-navigate` `{ href }`,
- * `lintje-action` `string` (the row's id),
- * `lintje-close` `{ reason: 'escape' | 'scrim' | 'button' | 'choice' }`.
+ * `lintje-action` `{ value }` (the row's id), `lintje-close`
+ * `{ reason: 'escape' | 'scrim' | 'button' | 'choice' }`.
  */
 import {
   html,
@@ -36,7 +36,7 @@ import { resultsText, splitMatch } from '../../shared/search-text'
 import { uniqueId } from '../../../core/id'
 
 export interface SearchResult {
-  /** What `lintje-action` carries. */
+  /** What `lintje-action` carries as `value`. */
   id: string
   label: string
   /** The language of the label when it is not the page's (`pl`), as `lang` on it. */
@@ -209,7 +209,7 @@ export class LintjeAppSearch extends LintjeElement {
       if (event && !isPlainClick(event)) return
       this.followLink(item.href, event)
     } else {
-      this.emit('lintje-action', item.id)
+      this.emit('lintje-action', { value: item.id })
     }
     this.close('choice')
   }

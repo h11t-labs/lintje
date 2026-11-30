@@ -224,10 +224,10 @@ export class LintjeAudioPlayer extends LintjePlayerElement {
     this.setVolume(next)
   }
 
-  private onSpeedMenu(event: CustomEvent<string>): void {
+  private onSpeedMenu(event: CustomEvent<{ value: string }>): void {
     // The menu belongs to this player; its action is not the host's.
     event.stopPropagation()
-    this.setSpeed(Number(event.detail))
+    this.setSpeed(Number(event.detail.value))
   }
 
   private renderCursor(): TemplateResult | typeof nothing {

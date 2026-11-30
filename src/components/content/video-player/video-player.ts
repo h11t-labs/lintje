@@ -216,12 +216,13 @@ export class LintjeVideoPlayer extends LintjePlayerElement {
     )
   }
 
-  private onMenuAction(event: CustomEvent<string>): void {
+  private onMenuAction(event: CustomEvent<{ value: string }>): void {
     // The menu belongs to this player; its action is not the host's.
     event.stopPropagation()
-    if (event.detail === CAPTIONS) this.captions = !this.captions
-    else if (event.detail === DESCRIBED) void this.switchDescribed()
-    else this.setSpeed(Number(event.detail))
+    const { value } = event.detail
+    if (value === CAPTIONS) this.captions = !this.captions
+    else if (value === DESCRIBED) void this.switchDescribed()
+    else this.setSpeed(Number(value))
   }
 
   private onKeydown(event: KeyboardEvent): void {

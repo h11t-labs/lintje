@@ -151,7 +151,11 @@ describe('lintje-list', () => {
 
     // The menu's own choice, as the menu sends it: composed, from inside the row.
     menu.dispatchEvent(
-      new CustomEvent('lintje-action', { detail: 'verwijderen', bubbles: true, composed: true }),
+      new CustomEvent('lintje-action', {
+        detail: { value: 'verwijderen' },
+        bubbles: true,
+        composed: true,
+      }),
     )
     expect(actions).toEqual([{ id: 'c', label: 'Overdracht nachtdienst', action: 'verwijderen' }])
     expect(plain).toEqual([])

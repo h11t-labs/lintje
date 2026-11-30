@@ -86,12 +86,14 @@ function heard(_element: LintjeChatQuestions): unknown[] {
 
 /** The group says the reader chose: what it does on a click. */
 function choose(element: LintjeChatQuestions, value: string | string[]): void {
-  control(element).dispatchEvent(new CustomEvent('lintje-change', { detail: value, bubbles: true }))
+  control(element).dispatchEvent(
+    new CustomEvent('lintje-change', { detail: { value }, bubbles: true }),
+  )
 }
 
 function writeOther(element: LintjeChatQuestions, text: string): void {
   control(element).dispatchEvent(
-    new CustomEvent('lintje-other-change', { detail: text, bubbles: true }),
+    new CustomEvent('lintje-other-change', { detail: { text }, bubbles: true }),
   )
 }
 
@@ -386,7 +388,10 @@ describe('lintje-chat-questions, the steps', () => {
     const note = control<LintjeTextarea>(element)
     expect(note.localName).toBe('lintje-textarea')
     note.dispatchEvent(
-      new CustomEvent('lintje-change', { detail: 'Zonder ingetrokken aanvragen', bubbles: true }),
+      new CustomEvent('lintje-change', {
+        detail: { value: 'Zonder ingetrokken aanvragen' },
+        bubbles: true,
+      }),
     )
     await settle(element)
     button(element, 'next').click()
@@ -416,7 +421,7 @@ describe('lintje-chat-questions, the steps', () => {
     const note = control<LintjeTextarea>(element)
     await note.updateComplete
     note.dispatchEvent(
-      new CustomEvent('lintje-change', { detail: 'Graag per kwartaal', bubbles: true }),
+      new CustomEvent('lintje-change', { detail: { value: 'Graag per kwartaal' }, bubbles: true }),
     )
     const textarea = note.renderRoot.querySelector('textarea')!
     await enter(textarea)
