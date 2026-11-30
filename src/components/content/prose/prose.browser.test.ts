@@ -1,0 +1,97 @@
+/**
+ * The same HTML looks the same in `lintje-prose` and in a block with `class="lintje-prose"` under
+ * `dist-elements/prose.css`, in both house styles: the page's sheet is the element's, not a copy.
+ */
+import { afterEach, describe, expect, it } from 'vitest'
+import { pageProse } from '../../../../scripts/page-prose.mjs'
+import proseCss from './prose.css?raw'
+import resetCss from './prose-page.css?raw'
+import './prose'
+import type { LintjeProse } from './prose'
+
+const HTML = `
+  <h2>Kop</h2>
+  <p>Een alinea met <a href="#">een link</a>, <strong>nadruk</strong> en <code>code</code>.</p>
+  <h3>Kleiner</h3>
+  <ul><li>Een</li><li>Twee</li></ul>
+  <ol><li>Eerst</li></ol>
+  <blockquote><p>Een citaat.</p><footer>Bron</footer></blockquote>
+  <pre><code>const a = 1</code></pre>
+  <table><thead><tr><th>Kolom</th></tr></thead><tbody><tr><td>12</td></tr></tbody></table>
+  <hr>`
+
+const PROPERTIES = [
+  'font-family',
+  'font-size',
+  'font-weight',
+  'line-height',
+  'font-variant-numeric',
+  'color',
+  'background-color',
+  'margin-top',
+  'margin-bottom',
+  'padding-top',
+  'padding-left',
+  'border-top-width',
+  'border-left-width',
+  'border-left-color',
+  'border-bottom-width',
+  'list-style-type',
+  'text-decoration-line',
+] as const
+
+const TAGS = [
+  'h2',
+  'p',
+  'a',
+  'strong',
+  'code',
+  'h3',
+  'ul',
+  'li',
+  'ol',
+  'blockquote',
+  'footer',
+  'pre',
+  'th',
+  'td',
+  'hr',
+]
+
+const look = (root: ParentNode): Record<string, Record<string, string>> =>
+  Object.fromEntries(
+    TAGS.map((tag) => {
+      const style = getComputedStyle(root.querySelector(tag)!)
+      return [
+        tag,
+        Object.fromEntries(PROPERTIES.map((name) => [name, style.getPropertyValue(name)])),
+      ]
+    }),
+  )
+
+const sheet = document.createElement('style')
+sheet.textContent = pageProse(proseCss, resetCss)
+
+afterEach(() => {
+  document.body.replaceChildren()
+  sheet.remove()
+  delete document.documentElement.dataset.styleVersion
+})
+
+describe('prose on the page', () => {
+  for (const style of ['classic', 'new']) {
+    it(`draws as lintje-prose does, in the ${style} house style`, async () => {
+      document.documentElement.dataset.styleVersion = style
+      document.head.append(sheet)
+      const element = document.createElement('lintje-prose') as LintjeProse
+      element.html = HTML
+      const block = document.createElement('div')
+      block.className = 'lintje-prose'
+      block.innerHTML = HTML
+      document.body.append(element, block)
+      await element.updateComplete
+
+      expect(look(block)).toEqual(look(element.shadowRoot!.querySelector('.lintje-prose')!))
+    })
+  }
+})

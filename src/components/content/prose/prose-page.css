@@ -1,0 +1,8 @@
+/* On a page, prose needs what a shadow root gets from `base.css`. `:where()` gives it no weight,
+   so every rule of `prose.css` wins over it. */
+:where(.lintje-prose) {
+  -webkit-font-smoothing: antialiased;
+  font-variant-numeric: tabular-nums;
+}
+:where(.lintje-prose) :where(*, *::before, *::after) { box-sizing: border-box; }
+:where(.lintje-prose) :where(h1, h2, h3, h4, h5, h6, p, figure, ul, ol) { margin: 0; }
