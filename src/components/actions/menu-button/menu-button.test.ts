@@ -38,7 +38,7 @@ const rows = (element: LintjeMenuButton): HTMLElement[] => [
 ]
 
 describe('lintje-menu-button', () => {
-  it('draws only its icon in a square when it has no label, named by accessible-name', async () => {
+  it('still draws only its icon without a label, named by accessible-name (deprecated)', async () => {
     const element = await mount({
       label: '',
       leadingIcon: 'functioneel-filters',
@@ -159,23 +159,88 @@ describe('lintje-menu-button', () => {
     expect(element.shadowRoot!.activeElement).toBe(disabled)
   })
 
-  it('draws the icon-button form with its label as the name', async () => {
-    const element = await mount({ icon: true, label: 'Meer acties' })
+  const classes = (element: LintjeMenuButton): string[] => [...trigger(element).classList]
+  // One icon and no arrow: the square holds only what names it.
+  const icons = (element: LintjeMenuButton): number =>
+    trigger(element).querySelectorAll('.lintje-button__icon').length
+
+  it.each(['primary', 'secondary', 'tertiary'] as const)(
+    'draws %s as the same look with text and as an icon',
+    async (variant) => {
+      const text = await mount({ variant })
+      const square = await mount({ variant, iconOnly: true })
+      expect(classes(text)).toContain(`lintje-button--${variant}`)
+      expect(classes(square)).toContain(`lintje-button--${variant}`)
+    },
+  )
+
+  it('draws the three dots alone with icon-only, named by its label', async () => {
+    const element = await mount({ iconOnly: true, label: 'Meer acties' })
+    expect(classes(element)).toContain('lintje-menu-button__trigger--square')
     expect(trigger(element).getAttribute('aria-label')).toBe('Meer acties')
-    expect(trigger(element).classList.contains('lintje-icon-button--outlined')).toBe(true)
-    expect(trigger(element).classList.contains('lintje-menu-button__trigger--icon')).toBe(true)
+    expect(trigger(element).getAttribute('title')).toBe('Meer acties')
+    expect(trigger(element).querySelector('.lintje-button__label')).toBeNull()
+    expect(icons(element)).toBe(1)
+  })
+
+  it('draws its leading icon alone with icon-only, named by its label', async () => {
+    const element = await mount({
+      iconOnly: true,
+      label: 'Weergave',
+      leadingIcon: 'functioneel-filters',
+    })
+    expect(trigger(element).getAttribute('aria-label')).toBe('Weergave')
+    expect(icons(element)).toBe(1)
+  })
+
+  it('takes a regular size, and compact with size', async () => {
+    const regular = await mount({ iconOnly: true })
+    const compact = await mount({ iconOnly: true, size: 'compact' })
+    expect(classes(regular)).not.toContain('lintje-button--compact')
+    expect(classes(compact)).toContain('lintje-button--compact')
+  })
+
+  it('draws both halves of a split button compact with size', async () => {
+    const element = await mount({ split: true, size: 'compact', action: 'csv' })
+    const buttons = [...element.shadowRoot!.querySelectorAll('.lintje-menu-button__split > button')]
+    expect(buttons.every((button) => button.classList.contains('lintje-button--compact'))).toBe(
+      true,
+    )
+  })
+
+  it('keeps the label of a split button with icon-only but no icon of its own', async () => {
+    const element = await mount({ split: true, iconOnly: true, action: 'csv', label: 'Exporteren' })
+    const main = element.shadowRoot!.querySelector('.lintje-menu-button__main')!
+    expect(main.classList.contains('lintje-menu-button__main--square')).toBe(false)
+    expect(main.querySelector('.lintje-button__label')?.textContent).toBe('Exporteren')
+  })
+
+  it('still draws the deprecated `icon` as icon-only', async () => {
+    const element = await mount({ icon: true, label: 'Meer acties' })
+    expect(classes(element)).toContain('lintje-menu-button__trigger--square')
+    expect(classes(element)).toContain('lintje-button--secondary')
+    expect(trigger(element).getAttribute('aria-label')).toBe('Meer acties')
+    expect(icons(element)).toBe(1)
+  })
+
+  it('still draws the deprecated `flat` as a compact tertiary', async () => {
+    const element = await mount({ variant: 'flat' })
+    expect(classes(element)).toContain('lintje-button--tertiary')
+    expect(classes(element)).toContain('lintje-button--compact')
+    expect(trigger(element).querySelector('.lintje-button__label')?.textContent).toBe('Acties')
+  })
+
+  it('draws the deprecated `icon variant="flat"` as the tertiary, no longer outlined', async () => {
+    const element = await mount({ icon: true, variant: 'flat', label: 'Meer acties' })
+    expect(classes(element)).toContain('lintje-button--tertiary')
+    expect(classes(element)).toContain('lintje-button--compact')
+    expect(classes(element)).toContain('lintje-menu-button__trigger--square')
   })
 
   it('places the menu by the trigger, not by the busy sentence beside it', async () => {
     const element = await mount()
     const popover = element.shadowRoot!.querySelector('lintje-popover')!
     expect(popover.previousElementSibling).toBe(trigger(element))
-  })
-
-  it('draws the icon-button form flat with variant tertiary', async () => {
-    const element = await mount({ icon: true, label: 'Meer acties', variant: 'tertiary' })
-    expect(trigger(element).classList.contains('lintje-icon-button--flat')).toBe(true)
-    expect(trigger(element).classList.contains('lintje-icon-button--outlined')).toBe(false)
   })
 
   it('draws switches and a choice under a heading as a named group', async () => {

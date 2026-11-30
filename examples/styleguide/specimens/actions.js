@@ -40,10 +40,11 @@ const BUSY = {
 }
 
 function menu(stage, items, open = false) {
-  const element = stage.querySelector('lintje-menu-button')
-  element.items = items
-  element.open = open
-  element.addEventListener('lintje-action', (event) => event.stopPropagation())
+  for (const element of stage.querySelectorAll('lintje-menu-button')) {
+    element.items = items
+    element.addEventListener('lintje-action', (event) => event.stopPropagation())
+  }
+  stage.querySelector('lintje-menu-button').open = open
 }
 
 const OPTIONS = [
@@ -219,17 +220,52 @@ export default {
           setup: (stage) => menu(stage, ACTIONS),
         },
         {
+          label: 'De drie gewichten',
+          note: '`variant` zegt hoe de knop eruitziet, in elke vorm: primair gevuld, secundair omlijnd, tertiair zonder lijn.',
+          html: `<div class="guide__row">
+            <lintje-menu-button variant="primary" label="Acties"></lintje-menu-button>
+            <lintje-menu-button label="Acties"></lintje-menu-button>
+            <lintje-menu-button variant="tertiary" label="Acties"></lintje-menu-button>
+          </div>`,
+          setup: (stage) => menu(stage, ACTIONS),
+        },
+        {
+          label: 'Alleen een icoon',
+          note:
+            'Met `icon-only` valt de tekst weg en is het label de naam. Het icoon is `leading-icon`, ' +
+            'anders de drie puntjes. Even hoog als de knoppen ernaast.',
+          html: `<div class="guide__row">
+            <lintje-menu-button variant="primary" icon-only label="Meer acties" placement="bottom-end"></lintje-menu-button>
+            <lintje-menu-button icon-only label="Meer acties" placement="bottom-end"></lintje-menu-button>
+            <lintje-menu-button variant="tertiary" icon-only label="Meer acties" placement="bottom-end"></lintje-menu-button>
+            <lintje-menu-button variant="tertiary" icon-only label="Weergave" leading-icon="functioneel-filters" placement="bottom-end"></lintje-menu-button>
+          </div>`,
+          setup: (stage) => menu(stage, ACTIONS),
+        },
+        {
+          label: 'Compact',
+          note:
+            'Met `size="compact"` in een tabelrij, een lijst of een werkbalk tussen icoonknoppen. ' +
+            'De knop raadt nooit zelf waar hij staat.',
+          html: `<div class="guide__row">
+            <lintje-menu-button size="compact" label="Acties"></lintje-menu-button>
+            <lintje-menu-button size="compact" icon-only label="Meer acties" placement="bottom-end"></lintje-menu-button>
+            <lintje-menu-button size="compact" variant="tertiary" icon-only label="Meer acties" placement="bottom-end"></lintje-menu-button>
+          </div>`,
+          setup: (stage) => menu(stage, ACTIONS),
+        },
+        {
           label: 'Tertiair met hints',
           note: 'Rechts bij elke keuze staat een hint, hier de extensie van het bestand.',
           html: '<lintje-menu-button label="Exporteren" variant="tertiary"></lintje-menu-button>',
           setup: (stage) => menu(stage, EXPORTS),
         },
         {
-          label: 'Vlak tussen icoonknoppen',
+          label: 'Tertiair tussen icoonknoppen',
           note:
             'De gekozen waarde is het label en het icoon zegt waarvan. ' +
             '`accessible-name` geeft de hele naam.',
-          html: '<lintje-menu-button label="1×" accessible-name="Afspeelsnelheid 1×" leading-icon="multimedia-player-vooruitspoelen" variant="flat"></lintje-menu-button>',
+          html: '<lintje-menu-button label="1×" accessible-name="Afspeelsnelheid 1×" leading-icon="multimedia-player-vooruitspoelen" variant="tertiary" size="compact"></lintje-menu-button>',
           setup: (stage) =>
             menu(stage, [
               { value: '1', label: '1×', icon: 'functioneel-vinkje' },
@@ -256,13 +292,8 @@ export default {
             ]),
         },
         {
-          label: 'Als icoonknop',
-          html: '<lintje-menu-button icon label="Meer acties" placement="bottom-end"></lintje-menu-button>',
-          setup: (stage) => menu(stage, ACTIONS),
-        },
-        {
           label: 'Schakelaars en een keuze onder een kop',
-          html: '<lintje-menu-button icon variant="tertiary" label="Meer opties" placement="bottom-end"></lintje-menu-button>',
+          html: '<lintje-menu-button icon-only size="compact" variant="tertiary" label="Meer opties" placement="bottom-end"></lintje-menu-button>',
           setup: (stage) => menu(stage, OPTIONS),
         },
         {
@@ -327,7 +358,12 @@ export default {
         },
         {
           label: 'Uitgeschakelde knop',
-          html: '<lintje-menu-button label="Acties" disabled></lintje-menu-button>',
+          note: 'Tertiair blijft zonder lijn; alleen het woord wordt grijs.',
+          html: `<div class="guide__row">
+            <lintje-menu-button label="Acties" disabled></lintje-menu-button>
+            <lintje-menu-button variant="tertiary" label="Acties" disabled></lintje-menu-button>
+            <lintje-menu-button variant="tertiary" icon-only label="Meer acties" disabled></lintje-menu-button>
+          </div>`,
           setup: (stage) => menu(stage, ACTIONS),
         },
         {

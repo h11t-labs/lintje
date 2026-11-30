@@ -340,7 +340,7 @@ export class LintjeVideoPlayer extends LintjePlayerElement {
           ${this.narrow ? nothing : this.renderCaptions()}
           <lintje-menu-button
             class="lintje-video-player__more"
-            icon
+            icon-only
             variant="tertiary"
             label="Meer opties"
             placement="top-end"

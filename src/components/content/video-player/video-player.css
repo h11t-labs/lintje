@@ -104,8 +104,6 @@
 .lintje-video-player__end { display: flex; align-items: center; gap: var(--space-1); margin-left: auto; }
 /* On: the line of an active tab under the icon, quiet beside the filled play button. */
 .lintje-video-player__captions.is-on { box-shadow: inset 0 -3px 0 var(--color-accent-line); }
-/* The menu's trigger takes the 48 px of the player's other buttons. */
-.lintje-video-player__more { --h-icon-button: var(--h-touch); }
 
 .lintje-video-player:fullscreen { display: flex; flex-direction: column; border: 0; }
 .lintje-video-player:fullscreen .lintje-video-player__stage {

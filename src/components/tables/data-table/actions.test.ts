@@ -78,7 +78,8 @@ describe('row actions', () => {
     const menus = [...root(element).querySelectorAll('.lintje-data-table__full lintje-menu-button')]
     expect(menus).toHaveLength(3)
     expect(menus[1]?.getAttribute('label')).toBe('Acties voor Verloren toegangspas')
-    expect(menus[1]?.hasAttribute('icon')).toBe(true)
+    expect(menus[1]?.hasAttribute('icon-only')).toBe(true)
+    expect(menus[1]?.getAttribute('size')).toBe('compact')
     expect(menus[1]?.getAttribute('variant')).toBe('tertiary')
     const head = root(element).querySelector('.lintje-data-table__full thead th:last-child')
     expect(head?.textContent?.trim()).toBe('Acties')

@@ -448,7 +448,8 @@ export class LintjeList extends LintjeElement {
                   ? html`<lintje-menu-button
                       class="lintje-list__action"
                       data-part="action"
-                      icon
+                      icon-only
+                      size="compact"
                       placement="bottom-end"
                       label=${`Acties voor ${item.title}`}
                       .items=${item.actions ?? []}
