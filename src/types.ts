@@ -735,7 +735,7 @@ export interface ShellLink {
   label: string
   /** Without it the entry has no page and is drawn muted. */
   href?: string
-  /** The page the reader is on; the host decides. */
+  /** Marks the entry as the reader's page, a link or an `action` button; the host decides which. */
   active?: boolean
   /** An icon file name: the side menu's rail and a submenu draw it. */
   icon?: string
@@ -752,8 +752,8 @@ export interface ShellLink {
   noAccess?: boolean
   /**
    * An entry that opens something of the host's instead of a page, such as a sheet: a button
-   * instead of a link, never marked as the reader's page. A click sends `lintje-action` with this
-   * name as `value`. Takes the place of `href`.
+   * instead of a link. A click sends `lintje-action` with this name as `value`. Takes the place of
+   * `href`.
    */
   action?: string
 }

@@ -282,7 +282,12 @@ export function navRow(shell: LintjeShell, item: ShellLink, open: boolean): Temp
   if (action) {
     return html`<button
       type="button"
-      class="lintje-nav__item lintje-nav__item--action"
+      class=${classMap({
+        'lintje-nav__item': true,
+        'lintje-nav__item--action': true,
+        'is-active': Boolean(item.active),
+      })}
+      aria-current=${item.active ? 'page' : nothing}
       title=${open ? nothing : item.label}
       @click=${() => shell.act(item)}
     >
