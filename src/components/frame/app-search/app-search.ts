@@ -39,11 +39,14 @@ export interface SearchResult {
   /** What `lintje-action` carries as `value`. */
   id: string
   label: string
-  /** The language of the label when it is not the page's (`pl`), as `lang` on it. */
+  /** The language of the label and the description when it is not the page's (`pl`), as `lang` on them. */
   lang?: string
   /** A fact on the right in the muted colour: a duration, a date. */
   meta?: string
-  /** A line under the label, at most two lines: where the term stands in the text. */
+  /**
+   * A line under the label, cut after two lines: where the term stands in the text. The host
+   * passes a fragment around the term, or the term may fall beyond the cut.
+   */
   description?: string
   /** The result is a page: a choice sends `lintje-navigate`. */
   href?: string
