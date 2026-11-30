@@ -45,7 +45,7 @@ export class LintjePopover extends LintjeElement {
   declare panelRole?: string
   matchWidth: boolean = false
   /** The room between the anchor and the panel, in px; 0 sets the panel against it. */
-  gap: number = 4
+  gap: number = 6
   /** What the panel hangs under; default the previous sibling. */
   declare anchor?: Element | null
   /**
