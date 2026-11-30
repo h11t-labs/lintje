@@ -11,6 +11,25 @@ hernoemen of verwijderen is een brekende wijziging en begint hier met **Brekend:
 
 ## [Unreleased]
 
+## [0.17.0] - 2026-11-30
+
+### Toegevoegd
+
+- `prose.css` (`lintje/prose.css`): de opmaak van `lintje-prose` voor html die de server in de pagina zelf zet, op een blok met `class="lintje-prose"`. Ankers, zoeken en eigen scripts vinden de tekst dan in `document`. Het bestand komt uit dezelfde regels als het element. (#452)
+
+### Gewijzigd
+
+- De menuknop: `variant` zegt in elke vorm hoe hij eruitziet (primair gevuld, secundair omlijnd, tertiair zonder lijn), ook bij de drie puntjes. `icon-only` laat op elke menuknop de tekst weg, met het label als naam. Nieuw is `size`, `regular` of `compact`. Een tertiaire knop heeft ook in de klassieke huisstijl geen lijn meer. (#450)
+- `lintje-tile` met `flush` en zonder kop, intro of melding laat de lijn van de eerste rij op het kader vallen, zoals die van de laatste zonder voetnoot: geen lege strook en geen losse streep boven een lijst (#443)
+
+### Verouderd
+
+- Op de menuknop: `icon` (gebruik `icon-only`), `variant="flat"` (gebruik `variant="tertiary"` met `size="compact"`) en de vorm zonder `label` met `accessible-name` als naam. Ze werken tot 1.0.0; `icon variant="flat"` tekent nu de tertiaire knop in plaats van de omlijnde. (#450)
+
+### Opgelost
+
+- Het submenu onder 768 px is opengeklapt één blok met zijn knop: de lijst springt in als de knop, zonder lege strook boven en onder, op één achtergrond met de knop, waarop de huidige pagina ook in donker te zien is, en de knop sluit zijn onderhoeken. In de nieuwe huisstijl loopt de vulling van een regel tot de randen. Op elke breedte begint de vulling van een regel in de tweede laag bij de lijn waar die laag aan hangt. (#451)
+
 ## [0.16.0] - 2026-11-30
 
 ### Toegevoegd
@@ -939,7 +958,8 @@ hernoemen of verwijderen is een brekende wijziging en begint hier met **Brekend:
   (`src/categories.json`), met zes thema's in licht en donker, de styleguide, de handleidingen in
   `docs/guides/` en de voorbeeldapplicaties met fictieve data.
 
-[unreleased]: https://github.com/h11t-labs/lintje/compare/v0.16.0...HEAD
+[unreleased]: https://github.com/h11t-labs/lintje/compare/v0.17.0...HEAD
+[0.17.0]: https://github.com/h11t-labs/lintje/compare/v0.16.0...v0.17.0
 [0.16.0]: https://github.com/h11t-labs/lintje/compare/v0.15.0...v0.16.0
 [0.15.0]: https://github.com/h11t-labs/lintje/compare/v0.14.0...v0.15.0
 [0.14.0]: https://github.com/h11t-labs/lintje/compare/v0.13.2...v0.14.0
