@@ -156,6 +156,24 @@ describe('lintje-app-search', () => {
     ])
   })
 
+  it('draws a description under the label, with the typed part bold', async () => {
+    const groups: SearchGroup[] = [
+      {
+        label: 'Opnames',
+        items: [
+          { id: 'o-481', label: 'Teamoverleg', description: '… de bezetting van de balie …' },
+          { id: 'o-470', label: 'Overdracht' },
+        ],
+      },
+    ]
+    const element = await mount({ open: true, query: 'bezetting', groups })
+    const [withText, without] = options(element)
+    const description = withText.querySelector('.lintje-app-search__description')!
+    expect(description.querySelector('strong')!.textContent).toBe('bezetting')
+    expect(withText.textContent).toContain('Teamoverleg')
+    expect(without.querySelector('.lintje-app-search__description')).toBeNull()
+  })
+
   it('bolds the typed part, and shows the busy and the empty row', async () => {
     const element = await mount({ open: true, query: 'teamoverleg', groups: GROUPS })
     expect(options(element)[0].querySelector('strong')!.textContent).toBe('Teamoverleg')

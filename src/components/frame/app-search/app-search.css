@@ -105,6 +105,15 @@
   .lintje-app-search__label { white-space: normal; overflow-wrap: anywhere; }
 }
 .lintje-app-search__match { font-weight: 700; }
+.lintje-app-search__text { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
+.lintje-app-search__description {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font: var(--text-small);
+  color: var(--color-text-muted);
+}
 .lintje-app-search__meta { flex: none; color: var(--color-text-muted); }
 
 .lintje-app-search__busy { display: flex; align-items: center; justify-content: center; padding: var(--space-4); color: var(--color-text-muted); }
