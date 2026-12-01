@@ -59,7 +59,10 @@
   background: var(--lintje-icon-button-hover, var(--color-action-tertiary-hover));
   color: var(--lintje-icon-button-hover-ink, var(--lintje-icon-button-ink, var(--color-text-primary)));
 }
-.lintje-icon-button--flat:not(.is-disabled):active { background: var(--color-action-tertiary-pressed); }
+/* In a bar a press keeps the hover fill, as the bar's tools do: the hover ink stays legible on it. */
+.lintje-icon-button--flat:not(.is-disabled):active {
+  background: var(--lintje-icon-button-hover, var(--color-action-tertiary-pressed));
+}
 
 /* Tile actions stand back in the muted text colour, never below 3:1; hover and focus darken them. */
 .lintje-icon-button--tile { background: transparent; color: var(--color-text-muted); 
