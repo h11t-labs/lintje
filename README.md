@@ -1,26 +1,41 @@
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/h11t-labs/lintje/main/assets/logo/lintje-wordmark-dark.svg" />
-  <img src="https://raw.githubusercontent.com/h11t-labs/lintje/main/assets/logo/lintje-wordmark.svg" alt="Lintje" height="80" />
-</picture>
+<p align="center">
+  <a href="https://h11t-labs.github.io/lintje/">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/h11t-labs/lintje/main/assets/logo/lintje-wordmark-dark.svg" />
+      <img src="https://raw.githubusercontent.com/h11t-labs/lintje/main/assets/logo/lintje-wordmark.svg" alt="Lintje" height="96" />
+    </picture>
+  </a>
+</p>
 
-# Lintje
+<p align="center">
+  <strong>De Rijkshuisstijl als web components.</strong><br />
+  Voor applicaties en websites: één tag in je HTML, en het element staat in de huisstijl.
+</p>
 
-[![npm](https://img.shields.io/npm/v/lintje)](https://www.npmjs.com/package/lintje)
-[![Release](https://github.com/h11t-labs/lintje/actions/workflows/release.yml/badge.svg)](https://github.com/h11t-labs/lintje/actions/workflows/release.yml)
-[![Pages](https://github.com/h11t-labs/lintje/actions/workflows/pages.yml/badge.svg)](https://h11t-labs.github.io/lintje/)
-[![Licentie: EUPL-1.2](https://img.shields.io/npm/l/lintje)](LICENSE)
+<p align="center">
+  <a href="https://www.npmjs.com/package/lintje"><img alt="npm" src="https://img.shields.io/npm/v/lintje" /></a>
+  <a href="https://github.com/h11t-labs/lintje/actions/workflows/release.yml"><img alt="Release" src="https://github.com/h11t-labs/lintje/actions/workflows/release.yml/badge.svg" /></a>
+  <a href="https://h11t-labs.github.io/lintje/"><img alt="Pages" src="https://github.com/h11t-labs/lintje/actions/workflows/pages.yml/badge.svg" /></a>
+  <a href="https://github.com/h11t-labs/lintje/blob/main/LICENSE"><img alt="Licentie: EUPL-1.2" src="https://img.shields.io/npm/l/lintje" /></a>
+</p>
 
-**Met Lintje bouw je webapplicaties en websites in de Rijkshuisstijl.** Bijvoorbeeld:
+<p align="center">
+  <a href="https://h11t-labs.github.io/lintje/examples/"><strong>Voorbeelden</strong></a> ·
+  <a href="https://h11t-labs.github.io/lintje/examples/styleguide/"><strong>Stijlgids</strong></a> ·
+  <a href="#gebruiken"><strong>Gebruiken</strong></a> ·
+  <a href="#lintje-slides-en-zensical"><strong>Slides en Zensical</strong></a>
+</p>
 
-- een dashboard met filters, kerncijfers, grafieken, een kaart en een tabel;
-- een register van meldingen: een tabel die je sorteert en filtert, en een nieuwe melding in drie
-  stappen;
-- een formulier dat een concept bewaart en zijn fouten op één plek samenvat;
-- een productcatalogus met filters en een pagina per product;
-- een chat met je gegevens, of een opname die je als tekst naast de audio leest.
+<p align="center">
+  <a href="https://h11t-labs.github.io/lintje/examples/dashboard/">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/h11t-labs/lintje/main/docs/images/dashboard-donker.png" />
+      <img src="https://raw.githubusercontent.com/h11t-labs/lintje/main/docs/images/dashboard.png" alt="Het voorbeelddashboard in de nieuwe huisstijl: het menu links, de paginakop als blauwe band, de zin die zegt welke filters gelden, een melding, vijf kerncijfers met hun trend en daaronder twee grafieken." width="880" />
+    </picture>
+  </a>
+</p>
 
-Bekijk ze, en elk element los in de stijlgids, op
-[h11t-labs.github.io/lintje](https://h11t-labs.github.io/lintje/).
+## Wat je ermee bouwt
 
 Je schrijft een tag als `<lintje-button>` in je HTML, en het element tekent zich in de huisstijl:
 in licht en donker, in zes thema's, op elk scherm tot een telefoon van 390 px breed, en met WCAG
@@ -28,6 +43,25 @@ AA als ondergrens. De elementen zijn standaard webcomponenten (custom elements),
 [Lit](https://lit.dev). Ze werken dus in elke pagina, hoe die ook gemaakt wordt: met PHP, Python,
 als statisch bestand of als JavaScript-applicatie. Ze kennen geen domein: wat ze tonen, geeft je
 pagina ze mee.
+
+Zes voorbeeldapplicaties laten zien wat dat oplevert. Ze draaien online, met fictieve gegevens:
+
+- [**een dashboard**](https://h11t-labs.github.io/lintje/examples/dashboard/) met filters,
+  kerncijfers, grafieken, een kaart en een tabel;
+- [**een register van meldingen**](https://h11t-labs.github.io/lintje/examples/meldingen/): een
+  tabel die je sorteert en filtert, een nieuwe melding in drie stappen, en een formulier dat een
+  concept bewaart en zijn fouten op één plek samenvat;
+- [**een productcatalogus**](https://h11t-labs.github.io/lintje/examples/catalogus/) met filters en
+  een pagina per product;
+- [**een chat met je gegevens**](https://h11t-labs.github.io/lintje/examples/chat/), met het
+  antwoord in cijfers en grafieken;
+- [**een transcriptie**](https://h11t-labs.github.io/lintje/examples/transcriptie/): een opname die
+  je als tekst naast de audio leest;
+- [**vertalen**](https://h11t-labs.github.io/lintje/examples/vertalen/): een tekst die vertaalt
+  terwijl je typt, en documenten in een wachtrij, elk naast zijn vertaling.
+
+Elk element los, in al zijn toestanden en met zijn code, staat in de
+[stijlgids](https://h11t-labs.github.io/lintje/examples/styleguide/).
 
 > **Over de naam**
 >
@@ -135,6 +169,37 @@ Verder lezen:
   je kunt instellen — attributen, eigenschappen, events en de plekken voor eigen inhoud.
 - [`skills/lintje/`](skills/lintje/SKILL.md): bouw je met een AI-assistent, dan helpt deze skill
   hem de elementen en de tokens op te zoeken en je eigen CSS te controleren.
+
+## Lintje, Slides en Zensical
+
+Op Lintje bouwen twee pakketten voort. Alle drie tekenen ze dezelfde huisstijl, in dezelfde
+thema's, in licht en donker:
+
+| Pakket | Wat het is | Bekijken |
+|---|---|---|
+| [Lintje](https://github.com/h11t-labs/lintje) | De Rijkshuisstijl als web components, voor applicaties en websites. | [voorbeelden en stijlgids](https://h11t-labs.github.io/lintje/) |
+| [Lintje Slides](https://github.com/h11t-labs/lintje-slides) | Presentaties in HTML, te tonen in de browser en te exporteren als pdf. | [voorbeelddeck](https://h11t-labs.github.io/lintje-slides/) |
+| [Lintje voor Zensical](https://github.com/h11t-labs/lintje-zensical) | Een thema voor [Zensical](https://zensical.org/): documentatie in Markdown, als site in de Rijkshuisstijl. | [documentatie](https://h11t-labs.github.io/lintje-zensical/) |
+
+<table>
+  <tr>
+    <td width="50%">
+      <a href="https://h11t-labs.github.io/lintje-slides/">
+        <picture>
+          <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/h11t-labs/lintje/main/docs/images/slides-donker.jpg" />
+          <img src="https://raw.githubusercontent.com/h11t-labs/lintje/main/docs/images/slides.jpg" alt="De titeldia van het voorbeelddeck van Lintje Slides: een foto van de Ridderzaal met de titel Begrijpelijke brieven in een blauw vlak." />
+        </picture>
+      </a>
+      <br /><strong>Lintje Slides</strong>: een presentatie is één HTML-bestand.
+    </td>
+    <td width="50%">
+      <a href="https://h11t-labs.github.io/lintje-zensical/">
+        <img src="https://raw.githubusercontent.com/h11t-labs/lintje-zensical/main/.github/assets/licht.png" alt="Een documentatiesite met Lintje voor Zensical: de logobalk, het menu, de kopband met kruimelpad en titel, de pagina's van de sectie links en Op deze pagina rechts." />
+      </a>
+      <br /><strong>Lintje voor Zensical</strong>: documentatie in Markdown.
+    </td>
+  </tr>
+</table>
 
 ## Bijdragen
 
