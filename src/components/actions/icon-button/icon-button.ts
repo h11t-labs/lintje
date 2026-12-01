@@ -58,7 +58,9 @@ export class LintjeIconButton extends LintjeElement {
 
   protected override render(): TemplateResult {
     // 16 px keeps filled house icons from reading too heavily.
-    const glyph = this.icon ? renderIcon(this.icon, { size: 16 }) : nothing
+    const glyph = this.icon
+      ? renderIcon(this.icon, { size: 16, className: 'lintje-icon-button__glyph' })
+      : nothing
     // No file with that name (yet): the label becomes the text; a button needs one of the two.
     const asText = Boolean(this.icon) && glyph === nothing
     return html`<button
