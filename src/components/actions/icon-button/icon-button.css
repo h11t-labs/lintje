@@ -41,10 +41,11 @@
 .lintje-icon-button--outlined:not(.is-disabled):hover { background: var(--color-action-secondary-hover); }
 .lintje-icon-button--outlined:not(.is-disabled):active { background: var(--color-action-secondary-pressed); }
 
-.lintje-icon-button--flat { background: transparent; color: var(--color-text-primary); 
+/* In a bar the shell lends the bar's ink and hover through hooks that inherit in. */
+.lintje-icon-button--flat { background: transparent; color: var(--lintje-icon-button-ink, var(--color-text-primary));
   transition: background var(--dur-hover) var(--ease-in-motion);
 }
-.lintje-icon-button--flat:not(.is-disabled):hover { background: var(--color-action-tertiary-hover); }
+.lintje-icon-button--flat:not(.is-disabled):hover { background: var(--lintje-icon-button-hover, var(--color-action-tertiary-hover)); }
 .lintje-icon-button--flat:not(.is-disabled):active { background: var(--color-action-tertiary-pressed); }
 
 /* Tile actions stand back in the muted text colour, never below 3:1; hover and focus darken them. */
