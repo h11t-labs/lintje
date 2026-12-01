@@ -44,6 +44,17 @@ const ROWS: Row[] = [
     key: '{ArrowRight}',
   },
   {
+    name: 'lintje-prose :: a wide table in its html',
+    mount: () =>
+      Object.assign(document.createElement('lintje-prose'), {
+        // A cell wraps at a slash; a name has no place to break.
+        html: `<table><thead><tr><th>Sleutel</th></tr></thead><tbody><tr><td><code>${LONG_LINE.replaceAll(/\W/g, '_')}</code></td></tr></tbody></table>`,
+      }),
+    scroller: (element) => element.shadowRoot?.querySelector('.lintje-prose__table'),
+    label: 'Tabel',
+    key: '{ArrowRight}',
+  },
+  {
     name: 'lintje-tile :: content-scroll',
     mount: () => {
       const tile = Object.assign(document.createElement('lintje-tile'), {
