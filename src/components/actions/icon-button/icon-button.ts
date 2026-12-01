@@ -29,6 +29,8 @@ export class LintjeIconButton extends LintjeElement {
     description: { type: String },
     live: { type: Boolean, reflect: true },
     href: { type: String },
+    target: { type: String },
+    rel: { type: String },
   }
 
   declare icon?: string
@@ -46,8 +48,14 @@ export class LintjeIconButton extends LintjeElement {
    * the icon. The host still sets `pressed` and the label that stops it.
    */
   live: boolean = false
-  /** Where it leads: a link instead of a button. `pressed` and `expanded` do not apply then. */
+  /**
+   * Makes it an `<a>` with the same look; `pressed`, `expanded` and `live` do not apply then.
+   * Disabled, the link has no `href` but stays focusable, with `role="link"`.
+   */
   declare href?: string
+  /** The link's browsing context; `_blank` without a `rel` gets `noopener noreferrer`. */
+  declare target?: string
+  declare rel?: string
 
   constructor() {
     super()
@@ -67,23 +75,31 @@ export class LintjeIconButton extends LintjeElement {
       : nothing
     // No file with that name (yet): the label becomes the text; a button needs one of the two.
     const asText = Boolean(this.icon) && glyph === nothing
+    const isLink = this.href !== undefined
+    // A link has no bars: live on it would be the fill alone, colour as the only sign.
+    const live = this.live && !asText && !isLink
     const classes = classMap({
       'lintje-icon-button': true,
       [`lintje-icon-button--${this.variant}`]: true,
       'lintje-icon-button--text': asText,
       'is-active': this.active,
-      'is-live': this.live && !asText,
+      'is-live': live,
       'is-disabled': this.disabled,
     })
     const content = html`${asText ? html`<span class="lintje-icon-button__label">${this.label}</span>` : glyph}`
-    // A disabled link has nowhere to go: it stays the disabled button.
-    if (this.href && !this.disabled) {
+    if (isLink) {
+      const rel = this.rel ?? (this.target === '_blank' ? 'noopener noreferrer' : undefined)
       return html`<a
         class=${classes}
-        href=${this.href}
+        href=${this.disabled ? nothing : this.href}
+        role=${this.disabled ? 'link' : nothing}
+        tabindex=${this.disabled ? '0' : nothing}
+        target=${this.target ?? nothing}
+        rel=${rel ?? nothing}
         title=${this.label}
         aria-label=${this.label}
         aria-description=${this.description || nothing}
+        aria-disabled=${this.disabled ? 'true' : nothing}
         >${content}</a
       >`
     }
@@ -99,7 +115,7 @@ export class LintjeIconButton extends LintjeElement {
     >
       ${content}
       ${
-        this.live && !asText
+        live
           ? html`<span class="lintje-icon-button__waves" aria-hidden="true"
               >${[0, 1, 2, 3].map(() => html`<span class="lintje-icon-button__wave"></span>`)}</span
             >`
