@@ -2,7 +2,8 @@
  * The same HTML looks the same in `lintje-prose` and in a block with `class="lintje-prose"` under
  * `dist-elements/prose.css`, in both house styles: the page's sheet is the element's, not a copy.
  */
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterAll, afterEach, describe, expect, it } from 'vitest'
+import { page } from 'vitest/browser'
 import { pageProse } from '../../../../scripts/page-prose.mjs'
 import proseCss from './prose.css?raw'
 import resetCss from './prose-page.css?raw'
@@ -17,7 +18,7 @@ const HTML = `
   <ol><li>Eerst</li></ol>
   <blockquote><p>Een citaat.</p><footer>Bron</footer></blockquote>
   <pre tabindex="0"><code>const a = 1</code></pre>
-  <table><thead><tr><th>Kolom</th></tr></thead><tbody><tr><td>12</td></tr></tbody></table>
+  <div class="lintje-prose__table" tabindex="0" role="region" aria-label="Tabel"><table><thead><tr><th>Kolom</th></tr></thead><tbody><tr><td>12</td></tr></tbody></table></div>
   <hr>`
 
 const PROPERTIES = [
@@ -74,7 +75,7 @@ const RING = ['outline-style', 'outline-width', 'outline-color', 'outline-offset
 /** The ring on a link and on a code block, each focused from the keyboard. */
 const rings = (root: ParentNode): Record<string, Record<string, string>> =>
   Object.fromEntries(
-    ['a', 'pre'].map((tag) => {
+    ['a', 'pre', '.lintje-prose__table'].map((tag) => {
       const node = root.querySelector<HTMLElement>(tag)!
       node.focus({ focusVisible: true } as FocusOptions)
       const style = getComputedStyle(node)
@@ -139,4 +140,59 @@ describe('the space between blocks', () => {
       expect(getComputedStyle(block.firstElementChild!).marginTop).toBe('0px')
     })
   }
+})
+
+const WIDE_TABLE = `
+  <table>
+    <thead><tr><th>Sleutel</th><th>Standaard</th><th>Betekenis</th></tr></thead>
+    <tbody><tr>
+      <td><code>organisation_name_in_the_header</code></td>
+      <td><code>"Rijksoverheid"</code></td>
+      <td>De naam naast het embleem</td>
+    </tr></tbody>
+  </table>`
+const NARROW_TABLE = `<table><tbody><tr><td>Centrum</td><td>12 min</td></tr></tbody></table>`
+
+afterAll(() => page.viewport(1280, 900))
+
+describe('a table in prose', () => {
+  /** The element and a block on the page, each with `html`; the page writes the wrapper itself. */
+  async function mount(html: string): Promise<HTMLElement[]> {
+    document.head.append(sheet)
+    const element = document.createElement('lintje-prose') as LintjeProse
+    element.html = html
+    const block = document.createElement('div')
+    block.className = 'lintje-prose'
+    block.innerHTML = `<div class="lintje-prose__table" tabindex="0" role="region" aria-label="Tabel">${html}</div>`
+    document.body.append(element, block)
+    await element.updateComplete
+    return [element.shadowRoot!.querySelector<HTMLElement>('.lintje-prose')!, block]
+  }
+
+  it('scrolls in its own area at 390 px, and the page stays as wide as the screen', async () => {
+    await page.viewport(390, 844)
+    for (const root of await mount(WIDE_TABLE)) {
+      const wrapper = root.querySelector<HTMLElement>('.lintje-prose__table')!
+      expect(wrapper.scrollWidth).toBeGreaterThan(wrapper.clientWidth)
+    }
+    expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth)
+  })
+
+  it('fills the column when it is narrower', async () => {
+    await page.viewport(1280, 900)
+    for (const root of await mount(NARROW_TABLE)) {
+      expect(root.querySelector('table')!.getBoundingClientRect().width).toBe(
+        root.getBoundingClientRect().width,
+      )
+    }
+  })
+
+  it('wraps a table once, also when the element draws again', async () => {
+    const [root] = await mount(NARROW_TABLE)
+    const element = (root!.getRootNode() as ShadowRoot).host as LintjeProse
+    element.tone = 'muted'
+    await element.updateComplete
+    expect(root!.querySelectorAll('.lintje-prose__table')).toHaveLength(1)
+    expect(root!.querySelector('.lintje-prose__table > table')).not.toBeNull()
+  })
 })

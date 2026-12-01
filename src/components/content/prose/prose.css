@@ -81,7 +81,7 @@
 }
 .lintje-prose pre code { padding: 0; background: none; border: none; }
 /* A block is a scroller with a Tab stop (prose.ts): its ring stands inside it. */
-.lintje-prose pre:focus-visible { outline-offset: var(--focus-inset); box-shadow: inset 0 0 0 var(--focus-offset) var(--lintje-focus-inner, var(--color-focus-inner)); }
+.lintje-prose :is(pre, .lintje-prose__table):focus-visible { outline-offset: var(--focus-inset); box-shadow: inset 0 0 0 var(--focus-offset) var(--lintje-focus-inner, var(--color-focus-inner)); }
 
 .lintje-prose blockquote {
   padding-left: var(--space-4);
@@ -114,7 +114,9 @@
   margin: var(--space-5) 0;
 }
 
-/* The small static table markdown writes; not `lintje-data-table`. */
+/* The small static table markdown writes; not `lintje-data-table`. A table can't scroll and
+   still fill the column, so its wrapper scrolls: a wide table stays in the column. */
+.lintje-prose .lintje-prose__table { overflow-x: auto; }
 .lintje-prose table { border-collapse: collapse; width: 100%; font: var(--text-table); }
 .lintje-prose th,
 .lintje-prose td {

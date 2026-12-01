@@ -1585,7 +1585,12 @@ kleinste correctie, en leg die hier vast.
   een rij onder de aanwijzer houdt alleen de vulling.
 - **Een scrollvak dat het toetsenbord moet bereiken, is een Tab-stop met een rol en een naam**
   (2.1.1): Safari geeft een scroller er zelf geen. Een codeblok heet "Codeblok", ook een `pre` in
-  de html van `lintje-prose`; een tegel die zelf scrolt, draagt haar titel. De ring staat erbinnen.
+  de html van `lintje-prose`; een tabel in lopende tekst heet "Tabel"; een tegel die zelf scrolt,
+  draagt haar titel. De ring staat erbinnen.
+- **Een breed blok in lopende tekst scrolt in zijn eigen vlak**, nooit de pagina: een codeblok
+  zelf, een tabel in een omhulsel (`lintje-prose__table`), omdat een tabel niet tegelijk de kolom
+  kan vullen en kan scrollen. Het element zet het omhulsel er zelf omheen; een pagina met
+  `prose.css` schrijft het zelf.
 - **De focusring is aan alle vier de kanten heel**: een scrollvak houdt de ring van wat erin staat
   vrij, en een deel dat tegen zijn buur ligt (een segment, een helft van een gesplitste knop) ligt
   met de focus boven die buur. Bij twee handvatten op één balk staat de ring om het handvat met de

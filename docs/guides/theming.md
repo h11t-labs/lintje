@@ -36,7 +36,14 @@ omdat een anker, een zoekfunctie of je eigen script hem moet vinden, link dan `p
 Het zijn dezelfde regels als die van het element, dus de tekst ziet er hetzelfde uit en volgt de
 huisstijl en de modus. Buiten een blok met de klasse doet het bestand niets. Een codeblok dat
 zijwaarts scrolt, geef je zelf een Tab-stop, zoals het element doet:
-`tabindex="0" role="region" aria-label="Codeblok"` op de `<pre>`.
+`tabindex="0" role="region" aria-label="Codeblok"` op de `<pre>`. Een tabel zet je in een omhulsel
+dat zijwaarts scrolt, zodat een brede tabel de pagina niet breder maakt dan het scherm:
+
+```html
+<div class="lintje-prose__table" tabindex="0" role="region" aria-label="Tabel">
+  <table>…</table>
+</div>
+```
 
 ## Het lettertype
 
