@@ -252,14 +252,15 @@
 }
 .lintje-navbar .lintje-shell__tool { height: var(--h-navbar); }
 
-/* What the host puts at the end of the bar (the language choice, a flat icon button) writes in the bar's ink and
-   takes its ring, by inheritance from the slot; in the side layout's top bar it stands on the
-   page's surface as it is. */
+/* What the host puts at the end of the bar (the language choice, a flat icon button) writes in
+   the bar's ink, hovers as the bar does and takes its ring, by inheritance from the slot; in the
+   side layout's top bar it stands on the page's surface as it is. */
 .lintje-navbar__end > slot[name='end'],
 .lintje-mobile-menu__tools > slot[name='end'] {
   --lintje-language-nav-ink: var(--color-nav-text);
   --lintje-icon-button-ink: var(--color-nav-text);
   --lintje-icon-button-hover: var(--color-nav-hover);
+  --lintje-icon-button-hover-ink: var(--color-nav-hover-text);
   --lintje-focus: var(--color-focus-on-theme);
   --lintje-focus-inner: var(--color-focus-on-theme-inner);
 }
