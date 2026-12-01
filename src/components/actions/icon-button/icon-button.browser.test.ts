@@ -48,3 +48,29 @@ describe.each(STYLES)('lintje-icon-button in the %s house style', (style) => {
     })
   })
 })
+
+describe('lintje-icon-button with href', () => {
+  it('is a link with the name and the look of the button', async () => {
+    document.body.innerHTML = `<lintje-icon-button icon="functioneel-bewerken" label="Bewerk deze pagina" variant="flat" href="/bewerk"></lintje-icon-button>
+      <lintje-icon-button icon="functioneel-bewerken" label="Bewerk deze pagina" variant="flat"></lintje-icon-button>`
+    const [link, plain] = [...document.body.children] as Lit[]
+    await Promise.all([link.updateComplete, plain.updateComplete])
+    const anchor = link.shadowRoot!.querySelector('a')!
+    expect(anchor.getAttribute('href')).toBe('/bewerk')
+    expect(anchor.getAttribute('aria-label')).toBe('Bewerk deze pagina')
+    expect(link.shadowRoot!.querySelector('button')).toBeNull()
+    for (const name of ['width', 'height', 'color', 'background-color', 'text-decoration-line']) {
+      expect(getComputedStyle(anchor).getPropertyValue(name), name).toBe(
+        getComputedStyle(inner(plain)).getPropertyValue(name),
+      )
+    }
+  })
+
+  it('stays the disabled button when it is disabled', async () => {
+    document.body.innerHTML = `<lintje-icon-button icon="functioneel-bewerken" label="Bewerk" href="/bewerk" disabled></lintje-icon-button>`
+    const element = document.body.firstElementChild as Lit
+    await element.updateComplete
+    expect(element.shadowRoot!.querySelector('a')).toBeNull()
+    expect(inner(element).getAttribute('aria-disabled')).toBe('true')
+  })
+})

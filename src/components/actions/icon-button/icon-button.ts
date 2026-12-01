@@ -1,6 +1,7 @@
 /**
  * `<lintje-icon-button>` — a square button with one icon, or its Dutch label as text when the
- * icon has no file.
+ * icon has no file. With `href` it is a link with the same look, for a control that goes to a
+ * page: a reader hears a link, and it opens in a new tab like any other.
  *
  * `disabled` keeps it focusable but swallows the press: no listener on the host sees it.
  */
@@ -27,6 +28,7 @@ export class LintjeIconButton extends LintjeElement {
     expanded: { type: Boolean },
     description: { type: String },
     live: { type: Boolean, reflect: true },
+    href: { type: String },
   }
 
   declare icon?: string
@@ -44,6 +46,8 @@ export class LintjeIconButton extends LintjeElement {
    * the icon. The host still sets `pressed` and the label that stops it.
    */
   live: boolean = false
+  /** Where it leads: a link instead of a button. `pressed` and `expanded` do not apply then. */
+  declare href?: string
 
   constructor() {
     super()
@@ -63,15 +67,28 @@ export class LintjeIconButton extends LintjeElement {
       : nothing
     // No file with that name (yet): the label becomes the text; a button needs one of the two.
     const asText = Boolean(this.icon) && glyph === nothing
+    const classes = classMap({
+      'lintje-icon-button': true,
+      [`lintje-icon-button--${this.variant}`]: true,
+      'lintje-icon-button--text': asText,
+      'is-active': this.active,
+      'is-live': this.live && !asText,
+      'is-disabled': this.disabled,
+    })
+    const content = html`${asText ? html`<span class="lintje-icon-button__label">${this.label}</span>` : glyph}`
+    // A disabled link has nowhere to go: it stays the disabled button.
+    if (this.href && !this.disabled) {
+      return html`<a
+        class=${classes}
+        href=${this.href}
+        title=${this.label}
+        aria-label=${this.label}
+        aria-description=${this.description || nothing}
+        >${content}</a
+      >`
+    }
     return html`<button
-      class=${classMap({
-        'lintje-icon-button': true,
-        [`lintje-icon-button--${this.variant}`]: true,
-        'lintje-icon-button--text': asText,
-        'is-active': this.active,
-        'is-live': this.live && !asText,
-        'is-disabled': this.disabled,
-      })}
+      class=${classes}
       type="button"
       title=${this.label}
       aria-label=${this.label}
@@ -80,7 +97,7 @@ export class LintjeIconButton extends LintjeElement {
       aria-description=${this.description || nothing}
       aria-disabled=${this.disabled ? 'true' : nothing}
     >
-      ${asText ? html`<span class="lintje-icon-button__label">${this.label}</span>` : glyph}
+      ${content}
       ${
         this.live && !asText
           ? html`<span class="lintje-icon-button__waves" aria-hidden="true"
