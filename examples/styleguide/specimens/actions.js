@@ -180,6 +180,13 @@ export default {
           html: '<lintje-icon-button icon="functioneel-downloaden" label="Downloaden" variant="tile"></lintje-icon-button>',
         },
         {
+          label: 'Als link',
+          note:
+            'Met `href` is de knop een link die er hetzelfde uitziet: voor een knop die naar een ' +
+            'pagina gaat, zoals bewerken. Een schermlezer meldt een link en hij opent in een nieuw tabblad.',
+          html: '<lintje-icon-button icon="functioneel-bewerken" label="Bewerk deze pagina" variant="flat" href="#"></lintje-icon-button>',
+        },
+        {
           label: 'Ingedrukt',
           html: '<lintje-icon-button icon="functioneel-filters" label="Filters" pressed></lintje-icon-button>',
         },

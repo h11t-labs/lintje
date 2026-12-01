@@ -16,6 +16,7 @@
   justify-content: center;
   flex: none;
   border-radius: var(--radius-control);
+  text-decoration: none;
   transition: opacity var(--dur-hover) var(--ease-in-motion),
               background var(--dur-hover) var(--ease-in-motion);
 }
