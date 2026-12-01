@@ -2143,6 +2143,7 @@ const REFLOWING = [
   'lintje-page-header',
   'lintje-pagination',
   'lintje-photo-wall',
+  'lintje-prose',
   'lintje-segmented',
   'lintje-shell',
   'lintje-tabs',
