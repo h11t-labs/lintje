@@ -41,9 +41,18 @@
 .lintje-icon-button--outlined:not(.is-disabled):hover { background: var(--color-action-secondary-hover); }
 .lintje-icon-button--outlined:not(.is-disabled):active { background: var(--color-action-secondary-pressed); }
 
-/* In a bar the shell lends the bar's ink and hover through hooks that inherit in. */
-.lintje-icon-button--flat { background: transparent; color: var(--lintje-icon-button-ink, var(--color-text-primary));
+/* In a bar the shell lends the bar's ink, hover and tool box through hooks that inherit in. */
+.lintje-icon-button--flat {
+  width: var(--lintje-icon-button-width, var(--h-icon-button));
+  height: var(--lintje-icon-button-height, var(--h-icon-button));
+  border-radius: var(--lintje-icon-button-radius, var(--radius-control));
+  background: transparent;
+  color: var(--lintje-icon-button-ink, var(--color-text-primary));
   transition: background var(--dur-hover) var(--ease-in-motion);
+}
+.lintje-icon-button--flat .lintje-icon {
+  width: var(--lintje-icon-button-glyph, var(--space-4));
+  height: var(--lintje-icon-button-glyph, var(--space-4));
 }
 .lintje-icon-button--flat:not(.is-disabled):hover { background: var(--lintje-icon-button-hover, var(--color-action-tertiary-hover)); }
 .lintje-icon-button--flat:not(.is-disabled):active { background: var(--color-action-tertiary-pressed); }

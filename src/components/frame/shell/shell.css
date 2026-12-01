@@ -263,6 +263,13 @@
   --lintje-focus: var(--color-focus-on-theme);
   --lintje-focus-inner: var(--color-focus-on-theme-inner);
 }
+/* A flat icon button there is a tool of the bar: its full height, its width, its glyph, no corner. */
+.lintje-navbar__end > slot[name='end'] {
+  --lintje-icon-button-width: var(--h-touch);
+  --lintje-icon-button-height: var(--h-navbar);
+  --lintje-icon-button-radius: 0;
+  --lintje-icon-button-glyph: var(--space-5);
+}
 
 /* The panels hang from the bar, not the tool. They stand on the page's surface: standard ring. */
 .lintje-navbar .lintje-view,
