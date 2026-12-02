@@ -11,6 +11,21 @@ hernoemen of verwijderen is een brekende wijziging en begint hier met **Brekend:
 
 ## [Unreleased]
 
+## [0.19.0] - 2026-12-02
+
+### Toegevoegd
+
+- `lintje-icon-button` heeft een `href`: dan is hij een link met dezelfde vorm, naam en tooltip, voor een icoonknop die naar een pagina gaat (#461)
+
+### Gewijzigd
+
+- De README zet het logo in het midden, toont het voorbeelddashboard als beeld, linkt naar elke voorbeeldapplicatie en noemt Lintje Slides en Lintje voor Zensical. (#460)
+- Een platte icoonknop aan het eind van de menubalk (slot `end`) is een tool van de balk, zoals zoeken ernaast: dezelfde inkt, hover, maat en glyph; in het mobiele menu hovert hij zoals het menu. (#457)
+
+### Opgelost
+
+- Een citaat en een codeblok in proza krijgen de ruimte tussen blokken; ze stonden tegen het blok erboven aan (#456)
+
 ## [0.18.1] - 2026-12-01
 
 ### Opgelost
@@ -970,7 +985,8 @@ hernoemen of verwijderen is een brekende wijziging en begint hier met **Brekend:
   (`src/categories.json`), met zes thema's in licht en donker, de styleguide, de handleidingen in
   `docs/guides/` en de voorbeeldapplicaties met fictieve data.
 
-[unreleased]: https://github.com/h11t-labs/lintje/compare/v0.18.1...HEAD
+[unreleased]: https://github.com/h11t-labs/lintje/compare/v0.19.0...HEAD
+[0.19.0]: https://github.com/h11t-labs/lintje/compare/v0.18.1...v0.19.0
 [0.18.1]: https://github.com/h11t-labs/lintje/compare/v0.18.0...v0.18.1
 [0.18.0]: https://github.com/h11t-labs/lintje/compare/v0.17.0...v0.18.0
 [0.17.0]: https://github.com/h11t-labs/lintje/compare/v0.16.0...v0.17.0
