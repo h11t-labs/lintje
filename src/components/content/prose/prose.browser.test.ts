@@ -116,6 +116,32 @@ describe('prose on the page', () => {
   }
 })
 
+describe('the space between blocks', () => {
+  for (const style of ['classic', 'new']) {
+    it(`reaches a quotation and a code block as it does a list, in the ${style} house style`, async () => {
+      document.documentElement.dataset.styleVersion = style
+      document.head.append(sheet)
+      const element = document.createElement('lintje-prose') as LintjeProse
+      element.html = HTML
+      const block = document.createElement('div')
+      block.className = 'lintje-prose'
+      block.innerHTML = `<pre><code>first</code></pre>${HTML}`
+      document.body.append(element, block)
+      await element.updateComplete
+
+      for (const root of [element.shadowRoot!.querySelector('.lintje-prose')!, block]) {
+        const top = (selector: string): string =>
+          getComputedStyle(root.querySelector(selector)!).marginTop
+        expect(top('ul')).not.toBe('0px')
+        expect(top('blockquote')).toBe(top('ul'))
+        expect(top('blockquote + pre')).toBe(top('ul'))
+      }
+      // The first block of a text starts at its top, without the browser's margin.
+      expect(getComputedStyle(block.firstElementChild!).marginTop).toBe('0px')
+    })
+  }
+})
+
 const WIDE_TABLE = `
   <table>
     <thead><tr><th>Sleutel</th><th>Standaard</th><th>Betekenis</th></tr></thead>
