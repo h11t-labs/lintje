@@ -404,6 +404,7 @@ export default {
             'in de primaire kleur, met de knoppen in hun omgekeerde kleuren.',
           html: `<lintje-shell nav-tone="light">
             <lintje-language-nav slot="end"></lintje-language-nav>
+            <lintje-icon-button slot="end" variant="flat" icon="functioneel-bewerken" label="Bewerk deze pagina"></lintje-icon-button>
             <lintje-page-header slot="header">
               <lintje-breadcrumbs slot="breadcrumbs"></lintje-breadcrumbs>
               <lintje-menu-button slot="actions" split variant="primary" label="Downloaden" action="docx" leading-icon="functioneel-downloaden" accessible-name="Andere manieren om te downloaden" placement="bottom-end"></lintje-menu-button>

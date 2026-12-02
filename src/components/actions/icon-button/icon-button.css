@@ -16,6 +16,7 @@
   justify-content: center;
   flex: none;
   border-radius: var(--radius-control);
+  text-decoration: none;
   transition: opacity var(--dur-hover) var(--ease-in-motion),
               background var(--dur-hover) var(--ease-in-motion);
 }
@@ -41,11 +42,28 @@
 .lintje-icon-button--outlined:not(.is-disabled):hover { background: var(--color-action-secondary-hover); }
 .lintje-icon-button--outlined:not(.is-disabled):active { background: var(--color-action-secondary-pressed); }
 
-.lintje-icon-button--flat { background: transparent; color: var(--color-text-primary); 
+/* In a bar the shell lends the bar's ink, hover and tool box through hooks that inherit in. */
+.lintje-icon-button--flat {
+  width: var(--lintje-icon-button-width, var(--h-icon-button));
+  height: var(--lintje-icon-button-height, var(--h-icon-button));
+  border-radius: var(--lintje-icon-button-radius, var(--radius-control));
+  background: transparent;
+  color: var(--lintje-icon-button-ink, var(--color-text-primary));
   transition: background var(--dur-hover) var(--ease-in-motion);
 }
-.lintje-icon-button--flat:not(.is-disabled):hover { background: var(--color-action-tertiary-hover); }
-.lintje-icon-button--flat:not(.is-disabled):active { background: var(--color-action-tertiary-pressed); }
+/* Only the element's own glyph: the players and the document viewer draw theirs larger. */
+.lintje-icon-button--flat .lintje-icon-button__glyph {
+  width: var(--lintje-icon-button-glyph, var(--space-4));
+  height: var(--lintje-icon-button-glyph, var(--space-4));
+}
+.lintje-icon-button--flat:not(.is-disabled):hover {
+  background: var(--lintje-icon-button-hover, var(--color-action-tertiary-hover));
+  color: var(--lintje-icon-button-hover-ink, var(--lintje-icon-button-ink, var(--color-text-primary)));
+}
+/* In a bar a press keeps the hover fill, as the bar's tools do: the hover ink stays legible on it. */
+.lintje-icon-button--flat:not(.is-disabled):active {
+  background: var(--lintje-icon-button-hover, var(--color-action-tertiary-pressed));
+}
 
 /* Tile actions stand back in the muted text colour, never below 3:1; hover and focus darken them. */
 .lintje-icon-button--tile { background: transparent; color: var(--color-text-muted); 
