@@ -259,6 +259,14 @@ describe('a route', () => {
     const legs = [...container.querySelectorAll('.lintje-map-chart__route-leg')]
     expect(legs).toHaveLength(2)
     expect(legs.map((leg) => leg.classList.contains('is-estimated'))).toEqual([false, true])
+    // An arrowhead halfway each stretch, turned along it and kept at its pixel size.
+    const arrows = [...container.querySelectorAll('.lintje-map-chart__route-arrow')]
+    expect(arrows).toHaveLength(2)
+    expect(arrows[0].closest('.lintje-map-chart__symbol')).not.toBeNull()
+    // The first stretch runs east and a little north: just above the horizontal.
+    const angle = Number(/rotate\((-?[\d.]+)\)/.exec(arrows[0].getAttribute('transform')!)![1])
+    expect(angle).toBeLessThan(0)
+    expect(angle).toBeGreaterThan(-90)
     // The line is no mark: the stops say what it says.
     expect(container.querySelector('.lintje-map-chart__route')?.getAttribute('aria-hidden')).toBe(
       'true',

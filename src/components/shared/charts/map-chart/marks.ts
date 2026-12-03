@@ -336,16 +336,24 @@ function routeWords(drawing: MapDrawing, value: MapValue): string {
 }
 
 /**
- * The line of a route: a stretch from each stop to the next, under the stops. An assumed
- * stretch is dotted, as an estimate is in a chart. The line is no mark: its stops carry what it
- * says, to the pointer, the keyboard and a screen reader.
+ * The line of a route: a stretch from each stop to the next, under the stops, with an arrowhead
+ * halfway that says which way it runs. An assumed stretch is dotted, as an estimate is in a
+ * chart. The line is no mark: its stops carry what it says, to the pointer, the keyboard and a
+ * screen reader.
  */
 function renderRouteLine(drawing: MapDrawing, off: boolean, project: Project) {
   const stops = routeStops(drawing)
   const legs = stops.slice(1).map((stop, n) => {
     const [ax, ay] = project(stops[n].lon!, stops[n].lat!)
     const [bx, by] = project(stop.lon!, stop.lat!)
-    return { id: stop.id, d: `M${at(ax, ay)}L${at(bx, by)}`, estimated: Boolean(stop.estimated) }
+    return {
+      id: stop.id,
+      d: `M${at(ax, ay)}L${at(bx, by)}`,
+      estimated: Boolean(stop.estimated),
+      // The arrow is a symbol: placed halfway and kept at its pixel size, turned along the leg.
+      middle: at((ax + bx) / 2, (ay + by) / 2),
+      angle: ((Math.atan2(by - ay, bx - ax) * 180) / Math.PI).toFixed(1),
+    }
   })
   return svg`
     <g class="lintje-map-chart__route ${off ? 'is-off' : ''}" aria-hidden="true">
@@ -356,7 +364,11 @@ function renderRouteLine(drawing: MapDrawing, off: boolean, project: Project) {
           const kind = leg.estimated ? 'is-estimated' : ''
           return svg`
             <path d=${leg.d} class="lintje-map-chart__route-casing ${kind}" />
-            <path d=${leg.d} class="lintje-map-chart__route-leg ${kind}" />`
+            <path d=${leg.d} class="lintje-map-chart__route-leg ${kind}" />
+            <g class="lintje-map-chart__symbol" data-at=${leg.middle}>
+              <path d="M5 0L-4 -4.5L-4 4.5Z" transform="rotate(${leg.angle})"
+                    class="lintje-map-chart__route-arrow" />
+            </g>`
         },
       )}
     </g>

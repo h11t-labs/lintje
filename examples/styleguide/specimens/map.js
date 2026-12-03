@@ -108,7 +108,7 @@ const MAPS = [
   },
   {
     id: 'map-route', label: 'Route', title: 'Kaart · route',
-    note: 'De variant `route` verbindt de punten in hun volgorde. Een punt met `estimated` is bereikt langs een aangenomen stuk: gestippeld, zoals een raming, met `estimateLabel` in de legenda. Met `fit: \'data\'` opent de kaart op de punten, tot op straatniveau.',
+    note: 'De variant `route` verbindt de punten in hun volgorde, met een pijlpunt in de richting. Een punt met `estimated` is bereikt langs een aangenomen stuk: gestippeld, zoals een raming, met `estimateLabel` in de legenda. Met `fit: \'data\'` opent de kaart op de punten, tot op straatniveau.',
     data: ROUTE,
   },
   {

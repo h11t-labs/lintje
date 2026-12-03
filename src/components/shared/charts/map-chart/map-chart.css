@@ -198,6 +198,15 @@
 .lintje-map-chart__route-casing { stroke: var(--color-bg-surface); stroke-width: 4.5; }
 .lintje-map-chart__route-leg.is-estimated,
 .lintje-map-chart__route-casing.is-estimated { stroke-dasharray: 0 5; }
+/* The arrowhead halfway a stretch: the line's colour, edged in the surface as the line is. */
+.lintje-map-chart__route-arrow {
+  fill: var(--color-chart-default);
+  stroke: var(--color-bg-surface);
+  stroke-width: 1;
+  stroke-linejoin: round;
+  paint-order: stroke fill;
+  pointer-events: none;
+}
 .lintje-map-chart__route.is-off { opacity: 0; }
 
 .lintje-map-chart__point { cursor: pointer; }
