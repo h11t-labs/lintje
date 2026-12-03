@@ -466,9 +466,17 @@ export type ChartKind = ChartSpec['kind']
 
 /**
  * What a map draws. `polygons` are areas that carry their own outline (`MapValue.polygon`);
- * `plots` stacks several drawings, from `MapSpec.plots`.
+ * `route` is points in the host's order, each joined to the next by a line; `plots` stacks
+ * several drawings, from `MapSpec.plots`.
  */
-export type MapVariant = 'flows' | 'points' | 'choropleth' | 'polygons' | 'plots' | 'scope-picker'
+export type MapVariant =
+  | 'flows'
+  | 'points'
+  | 'route'
+  | 'choropleth'
+  | 'polygons'
+  | 'plots'
+  | 'scope-picker'
 
 /** A map point's data colour, by name: one of the data colours, each with its own shape. */
 /**
@@ -491,11 +499,12 @@ export interface MapSeriesStyle {
   shape?: SeriesShape
 }
 
-/** One row of a map: an area, a point or the origin of a flow. */
+/** One row of a map: an area, a point, a stop of a route or the origin of a flow. */
 export interface MapValue {
   /** Key: ISO code for choropleth, place id for points and flows. */
   id: string
   label: string
+  /** null = no data, never 0 (rule 15). A route's stops carry no figure: not read there. */
   value: number | null
   /** Second measure for the selection panel, e.g. the number of files. */
   detail?: string
@@ -514,6 +523,12 @@ export interface MapValue {
   polygon?: [number, number][]
   /** A URL the host minted, carried into `lintje-mark-select`. */
   href?: string
+  /**
+   * For a route: the stretch from the stop before to this one is not measured but assumed, such
+   * as a way that is not known. It draws dotted, as an estimate does in a chart, and the legend,
+   * the tooltip and the CSV name it with `estimateLabel`.
+   */
+  estimated?: boolean
 }
 
 /**
@@ -592,7 +607,7 @@ export interface MapPointSize {
 }
 
 /** What one layer of a stacked map draws: a map's variant, without the scope picker. */
-export type MapPlotVariant = 'polygons' | 'points' | 'flows' | 'choropleth'
+export type MapPlotVariant = 'polygons' | 'points' | 'route' | 'flows' | 'choropleth'
 
 /**
  * One layer of a stacked map. The first layer draws at the bottom and the last on top, except a
@@ -617,6 +632,8 @@ export interface MapPlotData {
   seriesStyles?: Partial<Record<MapSeriesKey, MapSeriesStyle>>
   /** How this layer's points are sized; without it the map's own `size`. */
   size?: MapPointSize
+  /** For `route`: what an assumed stretch means; without it the map's `estimateLabel`. */
+  estimateLabel?: string
 }
 
 /** The map's data, as `MapData` in `src/types.ts` carries it, without the tile fields. */
@@ -666,4 +683,12 @@ export interface MapSpec {
   selectedArea?: MapArea | null
   /** How the points are sized, for every layer that does not say so itself. */
   size?: MapPointSize
+  /**
+   * What the map opens on and the reset returns to: the whole `geo` (default), or `data`, the
+   * marks, down to street level for marks within one town. Zooming out still reaches the whole
+   * `geo`, zooming in goes three doublings past the opening view.
+   */
+  fit?: 'geo' | 'data'
+  /** For a route: what an assumed stretch (`MapValue.estimated`) means. Default "Verloop aangenomen". */
+  estimateLabel?: string
 }

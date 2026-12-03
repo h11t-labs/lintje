@@ -10,6 +10,7 @@ const drawing = (variant: MapDrawing['variant'], values: MapDrawing['values']): 
   values,
   index: 0,
   name: variant,
+  estimateLabel: '',
   unit: '',
   max: 1,
   min: 1,

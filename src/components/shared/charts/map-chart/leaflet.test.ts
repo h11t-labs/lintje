@@ -235,6 +235,140 @@ describe('the map surface', () => {
   })
 })
 
+/** A route of three stops within one town, the last reached by an assumed stretch. */
+const ROUTE = {
+  variant: 'route' as const,
+  geo: 'netherlands' as const,
+  description: 'Een route.',
+  fit: 'data' as const,
+  seriesLabels: { violet: 'Bezocht' },
+  values: [
+    { id: 'a', label: 'Start', value: null, lon: 5.11, lat: 52.09, series: 'violet' as const },
+    { id: 'b', label: 'Halverwege', value: null, lon: 5.12, lat: 52.095 },
+    { id: 'c', label: 'Eind', value: null, lon: 5.13, lat: 52.088, estimated: true },
+  ],
+}
+
+describe('a route', () => {
+  beforeEach(() => {
+    document.body.innerHTML = ''
+  })
+
+  it('joins the stops in order, an assumed stretch dotted, under the stops', () => {
+    const { container } = surface({}, ROUTE)
+    const legs = [...container.querySelectorAll('.lintje-map-chart__route-leg')]
+    expect(legs).toHaveLength(2)
+    expect(legs.map((leg) => leg.classList.contains('is-estimated'))).toEqual([false, true])
+    // The line is no mark: the stops say what it says.
+    expect(container.querySelector('.lintje-map-chart__route')?.getAttribute('aria-hidden')).toBe(
+      'true',
+    )
+    const route = container.querySelector('.lintje-map-chart__route')!
+    expect(
+      route.compareDocumentPosition(mark(container, 'a')) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
+  })
+
+  it('draws a stop without a figure as a point, never as "geen gegevens"', () => {
+    const { container } = surface({}, ROUTE)
+    expect(mark(container, 'a').getAttribute('aria-label')).toBe('Start, Bezocht: punt 1 van 3')
+    expect(mark(container, 'c').getAttribute('aria-label')).toBe(
+      'Eind: punt 3 van 3, vanaf Halverwege: verloop aangenomen',
+    )
+    expect(container.querySelector('.lintje-map-chart__point-hatch')).toBeNull()
+    expect(container.querySelector('.lintje-map-chart__point-shape--empty')).toBeNull()
+  })
+})
+
+describe('a map that opens on its data', () => {
+  beforeEach(() => {
+    document.body.innerHTML = ''
+  })
+
+  it('opens on the marks, at street level for a town, and zooms out to the whole area', () => {
+    const whole = surface({}, { ...ROUTE, fit: undefined }).instance.map!
+    const { instance } = surface({}, ROUTE)
+    const map = instance.map!
+    expect(map.getZoom()).toBeGreaterThan(13)
+    expect(map.getZoom()).toBeLessThanOrEqual(16)
+    expect(map.getBounds().contains([52.09, 5.11])).toBe(true)
+    expect(map.getBounds().contains([52.088, 5.13])).toBe(true)
+    expect(map.getMinZoom()).toBeCloseTo(whole.getMinZoom())
+    expect(map.getMaxZoom()).toBeCloseTo(map.getZoom() + 3)
+    // The reset returns to the marks, not to the whole area.
+    map.setZoom(map.getMinZoom(), { animate: false })
+    instance.home()
+    expect(map.getZoom()).toBeGreaterThan(13)
+  })
+
+  it('opens on new marks as it would afresh, after marks across the country', () => {
+    const fresh = surface({}, ROUTE).instance.map!
+    const wide = {
+      ...ROUTE,
+      values: [
+        { ...ROUTE.values[0], lon: 3.6, lat: 51.4 },
+        { ...ROUTE.values[1], lon: 6.9, lat: 53.3 },
+      ],
+    }
+    const { instance, options } = surface({}, wide)
+    instance.sync(ROUTE as never, options)
+    expect(instance.map!.getZoom()).toBeCloseTo(fresh.getZoom())
+    expect(instance.map!.getMaxZoom()).toBeCloseTo(fresh.getMaxZoom())
+  })
+
+  it('opens other marks on their own home, not on the view kept for the last', () => {
+    const fresh = surface({}, ROUTE).instance.map!
+    const wide = { ...ROUTE, fit: undefined }
+    const { instance, options, container } = surface({}, wide)
+    instance.map!.setView([53, 6.5], instance.map!.getZoom() + 2, { animate: false })
+    // The surface goes, while the tile loads, and comes back with other data.
+    instance.attach(undefined)
+    instance.attach(container)
+    instance.sync(ROUTE as never, options)
+    expect(instance.map!.getZoom()).toBeCloseTo(fresh.getZoom())
+  })
+
+  it('opens the marks beside the column of buttons, not under it', () => {
+    const map = surface({}, ROUTE).instance.map!
+    const east = map.latLngToContainerPoint([52.088, 5.13])
+    // The buttons start at 552.
+    expect(east.x).toBeLessThan(544)
+  })
+
+  it('opens on one point no deeper than street level', () => {
+    const { instance } = surface({}, { ...ROUTE, values: [ROUTE.values[0]] })
+    expect(instance.map!.getZoom()).toBe(16)
+  })
+})
+
+describe('a mark the host chooses', () => {
+  beforeEach(() => {
+    document.body.innerHTML = ''
+  })
+
+  const frame = () => new Promise((resolve) => requestAnimationFrame(resolve))
+
+  it('is panned to the middle when it is out of view', async () => {
+    const { instance, container, options } = surface({}, { ...DATA, geo: 'world', fit: 'data' })
+    const map = instance.map!
+    // Zoomed in on Rotterdam, Eindhoven is out of view.
+    map.setView([51.96, 4.44], map.getMaxZoom(), { animate: false })
+    const spy = vi.spyOn(map, 'panBy').mockReturnValue(map)
+    instance.sync({ ...DATA, geo: 'world', fit: 'data' } as never, { ...options, reveal: 'ein' })
+    await frame()
+    expect(spy).toHaveBeenCalledTimes(1)
+    expect(document.activeElement).not.toBe(mark(container, 'ein'))
+  })
+
+  it('leaves the view alone when it is in view', async () => {
+    const { instance, options } = surface()
+    const spy = vi.spyOn(instance.map!, 'panBy')
+    instance.sync(DATA as never, { ...options, reveal: 'rtm' })
+    await frame()
+    expect(spy).not.toHaveBeenCalled()
+  })
+})
+
 describe('the edge of a map point', () => {
   beforeEach(() => {
     document.body.innerHTML = ''

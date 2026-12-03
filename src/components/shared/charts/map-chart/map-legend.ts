@@ -10,7 +10,7 @@ import { renderIcon } from '../../../../icons/render'
 import { renderLegend, type LegendItem } from '../shared/axes'
 import { seriesStyle } from './series-style'
 import { CLASSES, pointRadius, seriesKey } from './marks'
-import { withUnit, type MapDrawing } from './drawings'
+import { figureless, withUnit, type MapDrawing } from './drawings'
 import type { MapSeriesKey } from '../shared/types'
 
 /** The lines a tile shows before the rest folds under "Nog n lagen". */
@@ -127,9 +127,12 @@ function renderWidths(drawing: MapDrawing): TemplateResult {
   </span>`
 }
 
-/** A layer of points whose figure is no size has no size to explain: no key, no rule before its series. */
+/**
+ * A layer of points whose figure is no size, or a route, whose stops have none, has no size to
+ * explain: no key, no rule before its series.
+ */
 function sizeless(drawing: MapDrawing): boolean {
-  return drawing.variant === 'points' && drawing.size?.by === 'none'
+  return (drawing.variant === 'points' && drawing.size?.by === 'none') || figureless(drawing)
 }
 
 function renderKey(drawing: MapDrawing, expanded: boolean): TemplateResult {
@@ -163,7 +166,16 @@ function seriesItems(drawing: MapDrawing, hiddenSeries: string[]): LegendItem[] 
       hidden: hiddenSeries.includes(id),
     })
   }
-  if (drawing.values.some((value) => value.value == null))
+  // A route's line needs no word, its layer's name says it; an assumed stretch does.
+  if (figureless(drawing)) {
+    if (drawing.values.some((value) => value.estimated))
+      items.push({
+        label: drawing.estimateLabel,
+        shape: 'dotted',
+        color: 'var(--color-chart-default)',
+        fixed: true,
+      })
+  } else if (drawing.values.some((value) => value.value == null))
     items.push({ label: 'geen gegevens', shape: 'hatch', fixed: true })
   return items
 }

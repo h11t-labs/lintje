@@ -1333,6 +1333,20 @@ telefoon staat de naam boven de sleutel en krijgen de reeksen een eigen regel. E
 in de geometrie van de kaart staat, draagt zijn eigen omtrek en is verder een gebied: dezelfde
 klassen, gearceerd zonder cijfer, en met focus een ring om zijn vorm, zoals een punt die krijgt.
 
+**Een route is een reeks punten in de volgorde van de host, elk met een rechte lijn naar het
+volgende.** De lijn ligt onder de punten, in één kleur met een rand in het oppervlak, en is
+geen teken: wat ze zegt, zeggen haar punten, met hun plaats op de route ("punt 3 van 7") in de
+tooltip, het paneel, de CSV en voor een schermlezer. Een punt van een route draagt geen cijfer
+en is dus nooit "geen gegevens". Een stuk dat niet gemeten maar aangenomen is, zoals een weg die
+niet bekend is, is gestippeld: dat is een raming, de enige betekenis van stippels. De legenda
+noemt het met het woord van de host, en het punt aan het eind van dat stuk zegt het ook.
+
+**Een kaart opent op het hele gebied, of op haar data** (`fit`). Op de data opent ze op de
+tekens, tot op straatniveau, en zet de reset haar daar terug; uitzoomen gaat nog altijd tot het
+hele gebied. Kiest de host een teken, vanuit een lijst naast de kaart bijvoorbeeld, dan schuift
+de kaart het naar het midden als het niet vrij in beeld staat, zodat ook de omgeving te zien
+is; de focus blijft waar hij is. Een keuze op de kaart zelf ligt al in beeld.
+
 **Een host kiest welke bediening een kaart heeft** (`controls`): zoomen, wiel, slepen, reset,
 lasso, cirkel, rechthoek, schaalbalk en legenda. Standaard staat alles aan behalve de tekenvormen,
 want die zijn alleen zinvol als de host op een gebied filtert. Een vorm is gereedschap: eenmaal gekozen
@@ -1366,8 +1380,8 @@ zijn eerste punt. Onderaan staat hoe, per vorm, zolang de vorm in de hand is, in
 de lezer werkt: met de aanwijzer, of met de toetsen zolang de focus van het toetsenbord in de kaart
 staat. Escape is eerst van het kleinste: het breekt een tekening af, en anders legt het de vorm
 neer, met de focus op haar knop. Die Escape is van de kaart zolang de focus in de kaart of nergens
-staat. De resetknop zet de kaart terug: het hele gebied in beeld en niets
-gekozen.
+staat. De resetknop zet de kaart terug: het hele gebied, of de data, in beeld
+en niets gekozen.
 
 **Leaflet draagt de kaart, het design system tekent de data.** Projectie, verslepen, zoomen en
 de tegels van een ondergrond zijn van Leaflet; land, vlakken, punten en stromen tekent het design
@@ -1381,8 +1395,8 @@ webkaart, ook voor Nederland: op tegelformaat is het verschil met de landsprojec
 het wiel alleen met Ctrl of ⌘ ingedrukt.** Zonder die toets scrolt het wiel de pagina door en
 toont de kaart kort hoe het wel kan; anders zit wie door een dashboard scrolt vast op de kaart.
 Een knijpbeweging op een trackpad komt als wiel met Ctrl binnen en zoomt dus ook; een dubbelklik
-met Shift zoomt uit. Uitzoomen stopt bij het hele gebied, inzoomen een paar verdubbelingen
-verder. Op een telefoon versleept een vinger de pagina, niet de kaart: knijpen, dubbeltikken en
+met Shift zoomt uit. Uitzoomen stopt bij het hele gebied, inzoomen een paar verdubbelingen voorbij
+waar de kaart opent. Op een telefoon versleept een vinger de pagina, niet de kaart: knijpen, dubbeltikken en
 de knoppen zoomen. De knoppen en de laagkiezer op een kaart tekenen compact, zoals de knoppen van
 een balk, en halen hun aanwijsdoel via het klikgebied in de richting waar ze ruimte hebben.
 

@@ -35,6 +35,12 @@ const LEAFLET_PREFIX =
 const HOME_PADDING: L.PointTuple = [8, 8]
 /** How far in a map goes from its home: three doublings, eight times. */
 const MAX_DOUBLINGS = 3
+/** Opening on the marks: room for a point's size at the edge. */
+const DATA_PADDING: L.PointTuple = [32, 32]
+/** Opening on the marks goes no deeper than street level: one point, or two at one place. */
+const MAX_FIT_ZOOM = 16
+/** Half the box a revealed point is kept in view by, in px: its largest radius and some air. */
+const POINT_REACH = 22
 /** Below any zoom a map in a tile needs: a floor that never holds a fit back. */
 const PRINT_FLOOR = -4
 const SVG_NS = 'http://www.w3.org/2000/svg'
@@ -145,12 +151,39 @@ export interface LeafletSyncOptions {
   mobile: boolean
   /** The element's mode: in dark the map draws `basemapDark` when there is one. */
   mode: Mode
+  /** A mark the host just chose: panned to the middle when not clear in view, once drawn. */
+  reveal?: string | null
 }
 
 /** The part of Leaflet 1.9's private zoom animation that `destroy()` ends. */
 interface AnimatedZoom {
   _animatingZoom?: boolean
   _onZoomTransitionEnd(): void
+}
+
+/** The places of every mark, for a map that opens on its data; `null` without any. */
+function dataBounds(drawings: MapDrawing[]): L.LatLngBounds | null {
+  const places: L.LatLngTuple[] = []
+  for (const drawing of drawings) {
+    if (drawing.destination) places.push([drawing.destination.lat, drawing.destination.lon])
+    for (const value of drawing.values) {
+      if (value.lon != null && value.lat != null) places.push([value.lat, value.lon])
+      for (const [lon, lat] of value.polygon ?? []) places.push([lat, lon])
+    }
+  }
+  return places.length ? L.latLngBounds(places) : null
+}
+
+/** A box on the screen in the map's own px, which Leaflet pans in. */
+function localBox(container: HTMLElement): (rect: DOMRect | Box) => Box {
+  const origin = container.getBoundingClientRect()
+  const scale = screenScale(container)
+  return (rect) => ({
+    left: (rect.left - origin.left) / scale,
+    right: (rect.right - origin.left) / scale,
+    top: (rect.top - origin.top) / scale,
+    bottom: (rect.bottom - origin.top) / scale,
+  })
 }
 
 function boundsOf(collection: FeatureCollection): L.LatLngBounds {
@@ -211,8 +244,14 @@ export class LeafletSurface {
   /** The view on screen while the page is on paper, to return to afterwards. */
   #screenView: { centre: L.LatLng; zoom: number } | null = null
   #basemapKey = ''
-  #geo = ''
+  /** The geometry and the opening view it was framed for: a new one frames the map anew. */
+  #frameKey = ''
+  /** The whole geometry: the view goes out no further, and its middle stays over it. */
+  #area: L.LatLngBounds | null = null
+  /** What the map opens on and the reset returns to: the area, or the marks (`fit: 'data'`). */
   #home: L.LatLngBounds | null = null
+  /** The mark the host chose, waiting for the map to draw before it is brought into view. */
+  #pendingReveal: string | null = null
   #framed = false
   /** The zoom the drawing is projected at; the group's transform takes it to the current one. */
   #referenceZoom = 0
@@ -269,6 +308,7 @@ export class LeafletSurface {
   sync(data: MapSpec, options: LeafletSyncOptions): void {
     this.#data = data
     this.#options = options
+    if (options.reveal) this.#pendingReveal = options.reveal
     if (this.#container && this.#map) this.#apply(data)
     else this.#onResize()
   }
@@ -353,7 +393,33 @@ export class LeafletSurface {
 
   home(): void {
     this.#controller.leafletView = null
-    if (this.#map && this.#home) this.#map.fitBounds(this.#home, { padding: HOME_PADDING })
+    if (this.#map && this.#home) this.#map.fitBounds(this.#home, this.#homeFit())
+  }
+
+  /** How the home is fitted: the whole area close to the edge, marks with room and not too deep. */
+  #homeFit(): L.FitBoundsOptions {
+    if (this.#home === this.#area) return { padding: HOME_PADDING }
+    const [left, top, right, bottom] = this.#dataPadding()
+    return {
+      paddingTopLeft: [left, top],
+      paddingBottomRight: [right, bottom],
+      maxZoom: MAX_FIT_ZOOM,
+    }
+  }
+
+  /**
+   * Room around the marks, left, top, right and bottom: on the right the column of buttons
+   * stands over the map, so the marks open beside it, not under it.
+   */
+  #dataPadding(): [number, number, number, number] {
+    const [x, y] = DATA_PADDING
+    const container = this.#container
+    const buttons = container?.parentElement?.querySelector('.lintje-map-chart__zoom')
+    if (!container || !this.#map || !buttons) return [x, y, x, y]
+    const box = localBox(container)(buttons.getBoundingClientRect())
+    const width = this.#map.getSize().x
+    const covered = box.right > box.left ? width - box.left + REVEAL_MARGIN : 0
+    return [x, y, Math.max(x, covered), y]
   }
 
   destroy(): void {
@@ -374,7 +440,7 @@ export class LeafletSurface {
     this.#draftGroup = null
     this.#draft = null
     this.#basemapKey = ''
-    this.#geo = ''
+    this.#frameKey = ''
     this.#land = []
     this.#framed = false
     this.#container = null
@@ -398,11 +464,15 @@ export class LeafletSurface {
     // Drawing keeps the focus where it was, so Escape is heard on the document while a tool is on.
     if (drawing) document.addEventListener('keydown', this.#onEscape, true)
     else document.removeEventListener('keydown', this.#onEscape, true)
-    this.#ensureGeo(map, data.geo ?? 'world')
+    this.#ensureFrame(map, data)
     const basemap = this.#basemapFor(data)
     if (basemap) this.#ensureTiles(map, basemap)
     else this.#dropTiles(map)
     this.#draw(map, data)
+    const reveal = this.#pendingReveal
+    this.#pendingReveal = null
+    // A frame on: the selection panel the choice opens is drawn by then, and may cover the mark.
+    if (reveal) requestAnimationFrame(() => this.#bringIntoView(reveal))
   }
 
   #ensureMap(): L.Map {
@@ -532,13 +602,19 @@ export class LeafletSurface {
     )
   }
 
-  /** The geometry: its home, the bounds the view keeps to, and a fresh projection of its land. */
-  #ensureGeo(map: L.Map, geo: string): void {
-    if (geo === this.#geo) return
-    // Another geometry: the view kept for the old one has nowhere to go.
-    if (this.#geo) this.#controller.leafletView = null
-    this.#geo = geo
-    this.#home = boundsOf(GEOS[geo] ?? GEOS.world)
+  /**
+   * The geometry and the home: the bounds the view keeps to, what it opens on, and a fresh
+   * projection at the zoom it opens on, so a mark at street level is placed as finely as one in
+   * a country. Opening on the data, other marks frame the map anew.
+   */
+  #ensureFrame(map: L.Map, data: MapSpec): void {
+    const geo = data.geo ?? 'world'
+    const marks = data.fit === 'data' ? dataBounds(mapDrawings(data, this.#options.unit)) : null
+    const key = `${geo}|${marks?.toBBoxString() ?? ''}`
+    if (key === this.#frameKey) return
+    this.#frameKey = key
+    this.#area = boundsOf(GEOS[geo] ?? GEOS.world)
+    this.#home = marks ?? this.#area
     this.#framed = false
     this.#frame()
     this.#referenceZoom = map.getZoom()
@@ -551,19 +627,33 @@ export class LeafletSurface {
     if (this.#framed || !map || !this.#home) return
     this.#framed = true
     this.#limits()
-    const kept = this.#controller.leafletView
+    // A view kept from another frame has nowhere to go.
+    const kept =
+      this.#controller.leafletView?.frame === this.#frameKey ? this.#controller.leafletView : null
     if (kept) map.setView([kept.lat, kept.lon], kept.zoom, { animate: false })
-    else map.fitBounds(this.#home, { padding: HOME_PADDING })
+    else map.fitBounds(this.#home, this.#homeFit())
     this.#bound()
   }
 
-  /** Out no further than the whole area, in three doublings past it. */
+  /** The zoom the home opens at: room on each side, as `fitBounds` leaves it. */
+  #fitZoom(map: L.Map, home: L.LatLngBounds): number {
+    const [left, top, right, bottom] = this.#dataPadding()
+    return map.getBoundsZoom(home, false, L.point(left + right, top + bottom))
+  }
+
+  /** Out no further than the whole area, in three doublings past the home. */
   #limits(): void {
     const map = this.#map
-    if (!map || !this.#home) return
-    const min = map.getBoundsZoom(this.#home, false, L.point(HOME_PADDING))
+    if (!map || !this.#area || !this.#home) return
+    // `getBoundsZoom` keeps to the limits that stand: they go first, or a new home is measured
+    // against the ceiling of the last.
+    map.setMaxZoom(MAX_FIT_ZOOM + MAX_DOUBLINGS)
+    map.setMinZoom(PRINT_FLOOR)
+    const min = map.getBoundsZoom(this.#area, false, L.point(HOME_PADDING))
+    const home =
+      this.#home === this.#area ? min : Math.min(MAX_FIT_ZOOM, this.#fitZoom(map, this.#home))
     map.setMinZoom(min)
-    map.setMaxZoom(min + MAX_DOUBLINGS)
+    map.setMaxZoom(Math.max(min, home) + MAX_DOUBLINGS)
     this.#bound()
   }
 
@@ -573,12 +663,12 @@ export class LeafletSurface {
    */
   #bound(): void {
     const map = this.#map
-    if (!map || !this.#home) return
+    if (!map || !this.#area) return
     const zoom = map.getZoom()
     if (!Number.isFinite(zoom)) return
     const half = map.getSize().divideBy(2)
-    const northWest = map.project(this.#home.getNorthWest(), zoom).subtract(half)
-    const southEast = map.project(this.#home.getSouthEast(), zoom).add(half)
+    const northWest = map.project(this.#area.getNorthWest(), zoom).subtract(half)
+    const southEast = map.project(this.#area.getSouthEast(), zoom).add(half)
     map.setMaxBounds(L.latLngBounds(map.unproject(northWest, zoom), map.unproject(southEast, zoom)))
   }
 
@@ -586,7 +676,12 @@ export class LeafletSurface {
     const map = this.#map
     if (!map || !this.#framed) return
     const centre = map.getCenter()
-    this.#controller.leafletView = { lat: centre.lat, lon: centre.lng, zoom: map.getZoom() }
+    this.#controller.leafletView = {
+      lat: centre.lat,
+      lon: centre.lng,
+      zoom: map.getZoom(),
+      frame: this.#frameKey,
+    }
   }
 
   readonly #project: Project = (lon, lat) => {
@@ -623,6 +718,8 @@ export class LeafletSurface {
       attribution: basemap.attribution,
       // One world, not a row of them: the repeat reads as data.
       noWrap: true,
+      // A WMS draws at any scale: its tiles go as deep as the map does, past Leaflet's 18.
+      maxZoom: MAX_FIT_ZOOM + MAX_DOUBLINGS,
     })
     this.#tiles.addTo(map)
   }
@@ -1048,19 +1145,65 @@ export class LeafletSurface {
     const map = this.#map
     const container = this.#container
     if (!map || !container || !keyboardFocus(element)) return false
-    const origin = container.getBoundingClientRect()
-    // The screen's boxes in the map's own px, which Leaflet pans in.
-    const scale = screenScale(container)
-    const local = (rect: DOMRect | Box): Box => ({
-      left: (rect.left - origin.left) / scale,
-      right: (rect.right - origin.left) / scale,
-      top: (rect.top - origin.top) / scale,
-      bottom: (rect.bottom - origin.top) / scale,
+    return this.#panClear(localBox(container)(element.getBoundingClientRect()))
+  }
+
+  /**
+   * A mark the host chose, from a list beside the map, say: when it is not clear in view, it
+   * pans to the middle, where what lies around it shows too. The focus stays where it is. Its
+   * box comes from its place, not from the screen, so it is found also before it has drawn in.
+   */
+  #bringIntoView(id: string): void {
+    const map = this.#map
+    const container = this.#container
+    const data = this.#data
+    if (!map || !container || !data || !this.#framed) return
+    const value = mapDrawings(data, this.#options.unit)
+      .flatMap((drawing) => drawing.values)
+      .find((each) => each.id === id)
+    if (!value) return
+    const corners: L.LatLngTuple[] =
+      value.polygon && value.polygon.length > 2
+        ? value.polygon.map(([lon, lat]) => [lat, lon])
+        : value.lon != null && value.lat != null
+          ? [[value.lat, value.lon]]
+          : []
+    if (!corners.length) return
+    const points = corners.map((corner) => map.latLngToContainerPoint(corner))
+    const reach = corners.length === 1 ? POINT_REACH : 0
+    const box: Box = {
+      left: Math.min(...points.map((point) => point.x)) - reach,
+      right: Math.max(...points.map((point) => point.x)) + reach,
+      top: Math.min(...points.map((point) => point.y)) - reach,
+      bottom: Math.max(...points.map((point) => point.y)) + reach,
+    }
+    const { size, view, overlays } = this.#room()
+    const shift = clearance(box, view, overlays, REVEAL_MARGIN)
+    if (shift && !shift[0] && !shift[1]) return
+    map.panBy([(box.left + box.right) / 2 - size.x / 2, (box.top + box.bottom) / 2 - size.y / 2], {
+      animate: !prefersReducedMotion(),
     })
-    const box = local(element.getBoundingClientRect())
+  }
+
+  /**
+   * Pans the least that puts `box`, in the map's own px, in view and clear of the overlays; a
+   * box larger than the room between them moves only when nothing of it shows, to the middle.
+   * True while the pan glides.
+   */
+  /** The view in the map's own px, and the overlays that stand over it. */
+  #room(): { size: L.Point; view: Box; overlays: Box[] } {
+    const map = this.#map as L.Map
+    const container = this.#container as HTMLElement
     const size = map.getSize()
-    const view: Box = { left: 0, top: 0, right: size.x, bottom: size.y }
-    const overlays = container.parentElement ? overlayBoxes(container.parentElement).map(local) : []
+    const overlays = container.parentElement
+      ? overlayBoxes(container.parentElement).map(localBox(container))
+      : []
+    return { size, view: { left: 0, top: 0, right: size.x, bottom: size.y }, overlays }
+  }
+
+  #panClear(box: Box): boolean {
+    const map = this.#map as L.Map
+    const { size, view, overlays } = this.#room()
     const animate = !prefersReducedMotion()
     const shift = clearance(box, view, overlays, REVEAL_MARGIN)
     if (shift) {

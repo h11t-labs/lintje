@@ -31,15 +31,25 @@ export interface MapDrawing {
   seriesStyles?: Partial<Record<MapSeriesKey, MapSeriesStyle>>
   /** How this layer's points are sized; `pointRadius` reads it. */
   size?: MapPointSize
+  /** What an assumed stretch of a route means. */
+  estimateLabel: string
 }
+
+/** The word for an assumed stretch of a route, when the host gives none. */
+export const ESTIMATE_LABEL = 'Verloop aangenomen'
 
 const NAMES: Record<DrawingVariant, string> = {
   polygons: 'Vlakken',
   points: 'Punten',
+  route: 'Route',
   flows: 'Stromen',
   choropleth: 'Gebieden',
   'scope-picker': 'Punten',
 }
+
+/** A route's stops carry no figure: what the legend, the tooltip and the CSV read as none. */
+export const figureless = (drawing: Pick<MapDrawing, 'variant'>): boolean =>
+  drawing.variant === 'route'
 
 const maxOf = (values: MapValue[]): number =>
   Math.max(1, ...values.map((value) => value.value ?? 0))
@@ -66,6 +76,7 @@ export function mapDrawings(data: MapSpec, unit: string): MapDrawing[] {
         seriesLabels: data.seriesLabels,
         seriesStyles: data.seriesStyles,
         size: data.size,
+        estimateLabel: data.estimateLabel ?? ESTIMATE_LABEL,
       },
     ]
   }
@@ -87,8 +98,24 @@ export function mapDrawings(data: MapSpec, unit: string): MapDrawing[] {
         ? { ...data.seriesStyles, ...plot.seriesStyles }
         : data.seriesStyles,
       size: plot.size ?? data.size,
+      estimateLabel: plot.estimateLabel ?? data.estimateLabel ?? ESTIMATE_LABEL,
     }
   })
+}
+
+/** The stops of a route that have a place, in the host's order: what the line joins. */
+export function routeStops(drawing: MapDrawing): MapValue[] {
+  return drawing.values.filter((value) => value.lon != null && value.lat != null)
+}
+
+/** A stop's place on its route, and the stop before it, for its label and its tooltip. */
+export function routeStep(
+  drawing: MapDrawing,
+  value: MapValue,
+): { step: number; count: number; previous?: MapValue } {
+  const stops = routeStops(drawing)
+  const n = stops.findIndex((stop) => stop.id === value.id)
+  return { step: n + 1, count: stops.length, previous: n > 0 ? stops[n - 1] : undefined }
 }
 
 /** A figure and its unit, without a dangling space when the unit is empty. */

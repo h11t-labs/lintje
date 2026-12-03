@@ -11,6 +11,7 @@
  * arithmetic and the marks are drawn as in a browser.
  */
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import * as L from 'leaflet'
 import './map'
 import { TOOL_HINTS } from '../../shared/charts/map-chart/map-chart'
 import { downloadCsv } from '../../shared/download'
@@ -1461,5 +1462,81 @@ describe('lintje-map basemap', () => {
     await element.updateComplete
     expect(sources(element).length).toBeGreaterThan(0)
     expect(sources(element).every((src) => src.startsWith('https://wms.invalid/light?'))).toBe(true)
+  })
+})
+
+describe('lintje-map route', () => {
+  beforeEach(() => {
+    document.body.innerHTML = ''
+    vi.mocked(downloadCsv).mockClear()
+  })
+
+  const route = (extra: Partial<MapData> = {}): MapData =>
+    tileData({
+      variant: 'route',
+      fit: 'data',
+      seriesLabels: { violet: 'Bezocht' },
+      values: [
+        { id: 'a', label: 'Start', value: null, lon: 5.11, lat: 52.09, series: 'violet' },
+        { id: 'b', label: 'Halverwege', value: null, lon: 5.12, lat: 52.095, series: 'violet' },
+        { id: 'c', label: 'Eind', value: null, lon: 5.13, lat: 52.088, estimated: true },
+      ],
+      ...extra,
+    })
+
+  it("pans to a stop the host chose out of view, and not on the echo of the map's own choice", async () => {
+    // Two stops far north and far south: out of view once zoomed in on the middle.
+    const places: Record<string, [number, number]> = { b: [5.69, 50.85], c: [6.57, 53.22] }
+    const far = (extra: Partial<MapData> = {}) => {
+      const data = route({ fit: 'geo', ...extra })
+      data.values = data.values.map((value) =>
+        places[value.id] ? { ...value, lon: places[value.id][0], lat: places[value.id][1] } : value,
+      )
+      return data
+    }
+    const element = await mapTile(far())
+    const zoomIn = element.renderRoot.querySelector<HTMLElement>(
+      '.lintje-map-chart__zoom-button[aria-label="Inzoomen"]',
+    )!
+    for (let n = 0; n < 3; n++) zoomIn.click()
+    // The view stays put, so the second choice is out of view as well.
+    const pan = vi.spyOn(L.Map.prototype, 'panBy').mockReturnThis()
+    const frame = () => new Promise((resolve) => requestAnimationFrame(resolve))
+    element.data = far({ selectedId: 'c' })
+    await element.updateComplete
+    await frame()
+    expect(pan).toHaveBeenCalledTimes(1)
+    pan.mockClear()
+    // The map's own choice, even of a stop out of view (as a keyboard can make), is not moved to.
+    await click(element, point(element, 'b'))
+    element.data = far({ selectedId: 'b' })
+    await element.updateComplete
+    await frame()
+    expect(pan).not.toHaveBeenCalled()
+    pan.mockRestore()
+  })
+
+  it('names an assumed stretch in the legend, and no "geen gegevens"', async () => {
+    const element = await mapTile(route({ estimateLabel: 'Weg niet bekend' }))
+    expect(legendLines(element)).toEqual(['Bezocht', 'Weg niet bekend'])
+    expect(legendRows(element)).toEqual([{ layer: 'Route', key: '' }])
+  })
+
+  it('says a stop by its place in the panel', async () => {
+    const element = await mapTile(route())
+    await click(element, point(element, 'b'))
+    expect(text(panel(element))).toContain('Punt 2 van 3')
+    expect(text(panel(element))).not.toContain('geen gegevens')
+  })
+
+  it('writes each stop with its place and how the way to it is known in the CSV', async () => {
+    const element = await mapTile({ ...route(), download: { filename: 'route' } })
+    element.renderRoot
+      .querySelector('lintje-tile')!
+      .dispatchEvent(new CustomEvent('lintje-tile-download', { bubbles: true }))
+    const rows = vi.mocked(downloadCsv).mock.calls[0][1]
+    expect(rows[0]).toEqual(['', 'Punt', 'Verloop'])
+    expect(rows[1]).toEqual(['Start', 1, null])
+    expect(rows[3]).toEqual(['Eind', 3, 'Verloop aangenomen'])
   })
 })

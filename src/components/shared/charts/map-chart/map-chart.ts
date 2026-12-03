@@ -22,7 +22,7 @@ import { seriesStyle } from './series-style'
 import { nextRow, type MenuItem } from '../../../actions/menu-button/menu-button'
 import type { ChartController, ChartOptions } from '../shared/controller'
 import type { Mode } from '../../../../core/element'
-import { mapDrawings, withUnit, type MapDrawing } from './drawings'
+import { figureless, mapDrawings, routeStep, withUnit, type MapDrawing } from './drawings'
 import { seriesKey } from './marks'
 import { renderMapLegend } from './map-legend'
 import type { MapArea, MapControls, MapSpec, MapTool, MapValue } from '../shared/types'
@@ -132,6 +132,16 @@ export interface MapOptions extends Omit<ChartOptions, 'description' | 'onSelect
   onArea?: (area: MapArea | null, ids: string[]) => void
 }
 
+/** What the panel says of a chosen mark: its figure, or a route's stop by its place. */
+function panelFigure(value: MapValue, drawing: MapDrawing | undefined, unit: string): string {
+  if (drawing && figureless(drawing)) {
+    const { step, count } = routeStep(drawing, value)
+    return `Punt ${formatNumber(step)} van ${formatNumber(count)}`
+  }
+  if (value.value == null) return 'geen gegevens'
+  return withUnit(formatNumber(value.value), drawing?.unit ?? unit)
+}
+
 /** How many marks an area chose, as its panel says it. */
 function chosenWords(count: number): string {
   return count === 0 ? 'Niets' : `${formatNumber(count)} op de kaart`
@@ -182,7 +192,12 @@ export function renderMap(data: MapSpec, options: MapOptions): TemplateResult {
   // own unit; the ids are unique across the stack, so one selection serves all of it.
   const drawings = mapDrawings(data, unit)
 
-  // The host's `selectedId` is adopted once; after that the map owns its selection.
+  // The host's `selectedId` is adopted once; after that the map owns its selection. A mark the
+  // host chose, and not the map, is brought into view: the map's own choice is in view already.
+  const reveal =
+    controller.hostSelection !== selectedId && selectedId !== controller.mapSelection
+      ? selectedId
+      : null
   if (controller.hostSelection !== selectedId) {
     controller.hostSelection = selectedId
     controller.mapSelection = selectedId
@@ -318,6 +333,7 @@ export function renderMap(data: MapSpec, options: MapOptions): TemplateResult {
     clear,
     mobile,
     mode,
+    reveal,
   })
 
   const buttons = ZOOM_CONTROLS.filter((control) =>
@@ -508,7 +524,7 @@ export function renderMap(data: MapSpec, options: MapOptions): TemplateResult {
               : nothing
           }
           <span class="lintje-map-chart__selection-value">
-            ${selection.value == null ? 'geen gegevens' : withUnit(formatNumber(selection.value), selectionDrawing?.unit ?? unit)}${selection.detail ? ` · ${selection.detail}` : ''}
+            ${panelFigure(selection, selectionDrawing, unit)}${selection.detail ? ` · ${selection.detail}` : ''}
           </span>
           <!-- Only when the mark carries a URL the host minted: without one
                the link had nowhere to go and did nothing. -->
