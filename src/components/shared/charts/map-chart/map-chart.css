@@ -207,7 +207,7 @@
   paint-order: stroke fill;
   pointer-events: none;
 }
-.lintje-map-chart__route.is-off { opacity: 0; }
+.lintje-map-chart__route.is-off .lintje-map-chart__route-stretch { opacity: 0; }
 
 .lintje-map-chart__point { cursor: pointer; }
 .lintje-map-chart__point-shape {
@@ -254,9 +254,9 @@
 }
 
 /* A mark switched off in the legend keeps its element and goes with a motion — a point shrinks,
-   an area, a flow or a route's line fades — and comes back the same way, west to east as it first drew in; gone,
-   it is hidden to the pointer, the keyboard and the reader. Every mark is keyed (`marks.ts`), so
-   the others stay as they are. */
+   an area, a flow or a route's stretch fades — and comes back the same way, in the order it first
+   drew in; gone, it is hidden to the pointer, the keyboard and the reader. Every mark is keyed
+   (`marks.ts`), so the others stay as they are. */
 .lintje-map-chart__point-figure { transform-box: fill-box; transform-origin: 50% 50%; }
 .lintje-map-chart__data .is-off { visibility: hidden; pointer-events: none; }
 .lintje-map-chart__point.is-off .lintje-map-chart__point-figure { transform: scale(0); opacity: 0; }
@@ -264,18 +264,22 @@
 .lintje-map-chart__flow.is-off { opacity: 0; }
 
 /* The base map stands at once. Areas fade in, flows are drawn from origin to destination and
-   points grow, the last two west to east with the timing of the bars (starts spread over 40 % of
+   points grow, the last two west to east — a route's stops and stretches along the route — with the timing of the bars (starts spread over 40 % of
    the draw, each mark the other 60 %). Fill mode `backwards` throughout, so hover, muted and
    selected win once the draw is done. Paused until the map is in view; the paused declarations
    follow the shorthands, see chart.css. */
 @media (prefers-reduced-motion: no-preference) {
-  .lintje-map-chart__data [data-mark-id],
-  .lintje-map-chart__route {
+  .lintje-map-chart__data [data-mark-id] {
     transition: visibility 0s var(--dur-base), opacity var(--dur-base) var(--ease-in-motion);
   }
-  .lintje-map-chart__data [data-mark-id]:not(.is-off),
-  .lintje-map-chart__route:not(.is-off) {
+  .lintje-map-chart__data [data-mark-id]:not(.is-off) {
     transition-delay: 0s, calc(var(--dur-draw) * 0.4 * var(--lintje-stagger, 0));
+  }
+  .lintje-map-chart__route { transition: visibility 0s var(--dur-base); }
+  .lintje-map-chart__route:not(.is-off) { transition-delay: 0s; }
+  .lintje-map-chart__route-stretch { transition: opacity var(--dur-base) var(--ease-in-motion); }
+  .lintje-map-chart__route:not(.is-off) .lintje-map-chart__route-stretch {
+    transition-delay: calc(var(--dur-draw) * 0.4 * var(--lintje-stagger, 0));
   }
   .lintje-map-chart__point-figure {
     transition: transform var(--dur-base) var(--ease-in-motion), opacity var(--dur-base) var(--ease-in-motion);
@@ -285,6 +289,7 @@
   }
 
   .lintje-map-chart__polygon,
+  .lintje-map-chart__route-stretch,
   .lintje-map-chart__flow-line,
   .lintje-map-chart__point-figure {
     animation-duration: calc(var(--dur-draw) * 0.6);
@@ -292,14 +297,17 @@
     animation-delay: calc(var(--dur-draw) * 0.4 * var(--lintje-stagger, 0));
     animation-fill-mode: backwards;
   }
-  .lintje-map-chart__polygon { animation-name: lintje-map-fade; }
+  .lintje-map-chart__polygon,
+  .lintje-map-chart__route-stretch { animation-name: lintje-map-fade; }
   .lintje-map-chart__flow-line { animation-name: lintje-map-draw; }
   .lintje-map-chart__point-figure { animation-name: lintje-point-grow; }
 
   .lintje-map-chart__polygon,
+  .lintje-map-chart__route-stretch,
   .lintje-map-chart__flow-line,
   .lintje-map-chart__point-figure { animation-play-state: paused; }
   [data-in-view] .lintje-map-chart__polygon,
+  [data-in-view] .lintje-map-chart__route-stretch,
   [data-in-view] .lintje-map-chart__flow-line,
   [data-in-view] .lintje-map-chart__point-figure { animation-play-state: running; }
 }

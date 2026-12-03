@@ -353,6 +353,8 @@ function renderRouteLine(drawing: MapDrawing, off: boolean, project: Project) {
       // The arrow is a symbol: placed halfway and kept at its pixel size, turned along the leg.
       middle: at((ax + bx) / 2, (ay + by) / 2),
       angle: ((Math.atan2(by - ay, bx - ax) * 180) / Math.PI).toFixed(1),
+      // Drawn in between its two stops, which come in along the route.
+      stagger: { '--lintje-stagger': String((n + 0.5) / (stops.length - 1)) },
     }
   })
   return svg`
@@ -362,7 +364,7 @@ function renderRouteLine(drawing: MapDrawing, off: boolean, project: Project) {
         (leg) => leg.id,
         (leg) => {
           const kind = leg.estimated ? 'is-estimated' : ''
-          return svg`
+          return svg`<g ${styleProps(leg.stagger)} class="lintje-map-chart__route-stretch">
             <path d=${leg.d} class="lintje-map-chart__route-casing ${kind}" />
             <path d=${leg.d} class="lintje-map-chart__route-leg ${kind}" />
             ${
@@ -372,7 +374,8 @@ function renderRouteLine(drawing: MapDrawing, off: boolean, project: Project) {
                           class="lintje-map-chart__route-arrow" />
                   </g>`
                 : nothing
-            }`
+            }
+          </g>`
         },
       )}
     </g>
@@ -386,7 +389,10 @@ function renderPoints(drawing: MapDrawing, context: MarksContext, off: boolean) 
   // Off with its layer, or with its series.
   const gone = (value: MapValue): boolean =>
     off || Boolean(value.series && hidden.has(seriesKey(drawing, value.series)))
-  const stagger = westToEast(placed)
+  // A route comes in along its order, as its line does; other points west to east.
+  const stagger = figureless(drawing)
+    ? (value: MapValue) => staggerStyle(placed.indexOf(value), placed.length)
+    : westToEast(placed)
   return repeat(
     placed,
     (value) => value.id,
