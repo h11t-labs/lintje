@@ -233,8 +233,11 @@ export class ChartController {
   private mapSayFrame = 0
   /** The map's surface, created on the first render; `detach()` destroys it. */
   leaflet: LeafletSurface | null = null
-  /** Centre and zoom of the Leaflet map. `detach()` keeps it so a re-attach does not reset. */
-  leafletView: { lat: number; lon: number; zoom: number } | null = null
+  /**
+   * Centre and zoom of the Leaflet map. `detach()` keeps it so a re-attach does not reset; `frame`
+   * is the geometry and data it was seen on, so other data opens on its own home.
+   */
+  leafletView: { lat: number; lon: number; zoom: number; frame: string } | null = null
 
   /** What the pointer's tooltip stands for (a category, a mark); `undefined` for the keyboard's. */
   private pointerKey: unknown = undefined

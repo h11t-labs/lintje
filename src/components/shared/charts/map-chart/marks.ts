@@ -16,7 +16,7 @@ import { DEFAULT_SERIES_COLOR, lineCasing } from '../shared/colors'
 import { seriesShapePath } from '../shared/series-shapes'
 import { seriesStyle } from './series-style'
 import type { ChartController, TooltipContent } from '../shared/controller'
-import { withUnit, type MapDrawing } from './drawings'
+import { figureless, routeStep, routeStops, withUnit, type MapDrawing } from './drawings'
 import { isRect } from './area'
 import type { MapArea, MapPointSize, MapSeriesKey, MapValue } from '../shared/types'
 
@@ -154,6 +154,17 @@ export function markTip(drawing: MapDrawing, value: MapValue): TooltipContent {
   }
   const { color } = seriesStyle(drawing, value.series)
   const seriesName = (value.series && drawing.seriesLabels?.[value.series]) || undefined
+  if (figureless(drawing)) {
+    const { step, count, previous } = routeStep(drawing, value)
+    return {
+      kicker: `Punt ${formatNumber(step)} van ${formatNumber(count)}`,
+      title: seriesName ? `${value.label} · ${seriesName}` : value.label,
+      rows:
+        value.estimated && previous
+          ? [{ label: `Vanaf ${previous.label}`, value: drawing.estimateLabel, marker: 'dotted' }]
+          : [],
+    }
+  }
   return {
     title: seriesName ? `${value.label} · ${seriesName}` : value.label,
     rows: [
@@ -315,6 +326,62 @@ function renderFlows(
   `
 }
 
+/** What a stop of a route says to a screen reader: its place, and how the way to it is known. */
+function routeWords(drawing: MapDrawing, value: MapValue): string {
+  const { step, count, previous } = routeStep(drawing, value)
+  const place = `punt ${formatNumber(step)} van ${formatNumber(count)}`
+  return value.estimated && previous
+    ? `${place}, vanaf ${previous.label}: ${drawing.estimateLabel}`
+    : place
+}
+
+/**
+ * The line of a route: a stretch from each stop to the next, under the stops, with an arrowhead
+ * halfway that says which way it runs. An assumed stretch is dotted, as an estimate is in a
+ * chart. The line is no mark: its stops carry what it says, to the pointer, the keyboard and a
+ * screen reader.
+ */
+function renderRouteLine(drawing: MapDrawing, off: boolean, project: Project) {
+  const stops = routeStops(drawing)
+  const legs = stops.slice(1).map((stop, n) => {
+    const [ax, ay] = project(stops[n].lon!, stops[n].lat!)
+    const [bx, by] = project(stop.lon!, stop.lat!)
+    return {
+      id: stop.id,
+      d: `M${at(ax, ay)}L${at(bx, by)}`,
+      estimated: Boolean(stop.estimated),
+      // The arrow is a symbol: placed halfway and kept at its pixel size, turned along the leg.
+      middle: at((ax + bx) / 2, (ay + by) / 2),
+      angle: ((Math.atan2(by - ay, bx - ax) * 180) / Math.PI).toFixed(1),
+      // Drawn in between its two stops, which come in along the route.
+      stagger: { '--lintje-stagger': String((n + 0.5) / (stops.length - 1)) },
+    }
+  })
+  return svg`
+    <g class="lintje-map-chart__route ${off ? 'is-off' : ''}" aria-hidden="true">
+      ${repeat(
+        legs,
+        (leg) => leg.id,
+        (leg) => {
+          const kind = leg.estimated ? 'is-estimated' : ''
+          return svg`<g ${styleProps(leg.stagger)} class="lintje-map-chart__route-stretch">
+            <path d=${leg.d} class="lintje-map-chart__route-casing ${kind}" />
+            <path d=${leg.d} class="lintje-map-chart__route-leg ${kind}" />
+            ${
+              drawing.arrows
+                ? svg`<g class="lintje-map-chart__symbol" data-at=${leg.middle}>
+                    <path d="M9 0L-8 -8L-4 0L-8 8Z" transform="rotate(${leg.angle})"
+                          class="lintje-map-chart__route-arrow" />
+                  </g>`
+                : nothing
+            }
+          </g>`
+        },
+      )}
+    </g>
+  `
+}
+
 /** Points with size, and the scope picker (same drawing, different behavior). */
 function renderPoints(drawing: MapDrawing, context: MarksContext, off: boolean) {
   const { id, controller, select, project, hidden } = context
@@ -322,7 +389,10 @@ function renderPoints(drawing: MapDrawing, context: MarksContext, off: boolean) 
   // Off with its layer, or with its series.
   const gone = (value: MapValue): boolean =>
     off || Boolean(value.series && hidden.has(seriesKey(drawing, value.series)))
-  const stagger = westToEast(placed)
+  // A route comes in along its order, as its line does; other points west to east.
+  const stagger = figureless(drawing)
+    ? (value: MapValue) => staggerStyle(placed.indexOf(value), placed.length)
+    : westToEast(placed)
   return repeat(
     placed,
     (value) => value.id,
@@ -330,6 +400,9 @@ function renderPoints(drawing: MapDrawing, context: MarksContext, off: boolean) 
       const [x, y] = project(value.lon!, value.lat!)
       // A point without a figure takes the picker's fixed size (rule 15), unless its layer sizes
       // no point by its figure: then it is as small as the rest.
+      // A route's stop has no figure to size it or to miss: it is a point of the fixed size.
+      const none = figureless(drawing)
+      const missing = !none && value.value == null
       const sized =
         drawing.variant === 'points' && (value.value != null || drawing.size?.by === 'none')
       const radius = sized ? pointRadius(value.value ?? 0, drawing.max, drawing.size) : FIXED_RADIUS
@@ -337,8 +410,11 @@ function renderPoints(drawing: MapDrawing, context: MarksContext, off: boolean) 
       // what its style says.
       const { color: colour, shape } = seriesStyle(drawing, value.series)
       const seriesName = (value.series && drawing.seriesLabels?.[value.series]) || undefined
-      const figure =
-        value.value == null ? 'geen gegevens' : withUnit(formatNumber(value.value), drawing.unit)
+      const figure = none
+        ? routeWords(drawing, value)
+        : value.value == null
+          ? 'geen gegevens'
+          : withUnit(formatNumber(value.value), drawing.unit)
       const d = seriesShapePath(shape, radius)
       return svg`
       <g ${styleProps(stagger(value))}
@@ -349,7 +425,7 @@ function renderPoints(drawing: MapDrawing, context: MarksContext, off: boolean) 
          data-zoom=${drawing.variant === 'points' && drawing.size?.zoom ? '' : nothing}
          role="button" tabindex=${gone(value) ? -1 : 0} aria-hidden=${gone(value) ? 'true' : nothing}
          aria-pressed=${String(isChosen(context, value.id))}
-         aria-label=${`${value.label}: ${figure}${seriesName ? `, ${seriesName}` : ''}`}
+         aria-label=${none ? `${value.label}${seriesName ? `, ${seriesName}` : ''}: ${figure}` : `${value.label}: ${figure}${seriesName ? `, ${seriesName}` : ''}`}
          @click=${onPick(select, value)}
          @auxclick=${onPick(select, value)}
          @dblclick=${stop}
@@ -361,10 +437,10 @@ function renderPoints(drawing: MapDrawing, context: MarksContext, off: boolean) 
         <g class="lintje-map-chart__point-figure">
           <path d=${d} class="lintje-map-chart__point-ring" />
           <path d=${d}
-                class="lintje-map-chart__point-shape ${value.value == null ? 'lintje-map-chart__point-shape--empty' : colour ? 'lintje-map-chart__point-shape--series' : ''}"
+                class="lintje-map-chart__point-shape ${missing ? 'lintje-map-chart__point-shape--empty' : colour ? 'lintje-map-chart__point-shape--series' : ''}"
                 ${styleProps({ '--lintje-series': colour, '--lintje-series-edge': lineCasing(colour) })} />
           ${
-            value.value == null
+            missing
               ? svg`<path d=${d} class="lintje-map-chart__point-hatch" fill="url(#map-hatch-${id})" />`
               : nothing
           }
@@ -469,7 +545,9 @@ export function renderData(
           ? renderAreas(drawing, context, land, off)
           : drawing.variant === 'flows'
             ? renderFlows(drawing, context, off)
-            : renderPoints(drawing, context, off)
+            : drawing.variant === 'route'
+              ? svg`${renderRouteLine(drawing, off, context.project)}${renderPoints(drawing, context, off)}`
+              : renderPoints(drawing, context, off)
       },
     )}
     ${renderRegion(area, context.project)}

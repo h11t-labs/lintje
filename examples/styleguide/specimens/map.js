@@ -54,6 +54,27 @@ const LIGHT_SERIES = [
 const KIND_STYLED = { counter: 'balie', service: 'servicepunt' }
 
 // "Overig" has no coordinates in the demo data: it counts towards the scale and draws no flow.
+// A fictional round through a town: six stops in order, two reached by a stretch whose way is
+// not known.
+const ROUTE_STOPS = [
+  ['r-1', 'Vertrek', 5.1098, 52.0894, 'mint-green'],
+  ['r-2', 'Kruispunt Noord', 5.1182, 52.0951, 'mint-green'],
+  ['r-3', 'Plein', 5.1213, 52.0907, 'mint-green', true],
+  ['r-4', 'Brug', 5.1269, 52.0868, 'orange'],
+  ['r-5', 'Parkeerplaats', 5.1338, 52.0899, 'orange', true],
+  ['r-6', 'Aankomst', 5.1305, 52.0952, 'mint-green'],
+]
+
+const ROUTE = {
+  variant: 'route', geo: 'netherlands', fit: 'data', height: 320,
+  values: ROUTE_STOPS.map(([id, label, lon, lat, series, estimated]) => ({
+    id, label, value: null, lon, lat, series, estimated,
+  })),
+  seriesLabels: { 'mint-green': 'Gezien', orange: 'Gemeld' },
+  estimateLabel: 'Weg niet bekend',
+  description: 'Een route van zes punten door een stad, in volgorde; twee stukken zijn gestippeld omdat de weg ertussen niet bekend is.',
+}
+
 const MAPS = [
   {
     id: 'map-flows', label: 'Stromen', title: 'Aanvragen uit het buitenland',
@@ -84,6 +105,11 @@ const MAPS = [
       })),
       description: 'Loketten in Nederland; de grootte van de stip is het aantal aanvragen.',
     },
+  },
+  {
+    id: 'map-route', label: 'Route', title: 'Kaart · route',
+    note: 'De variant `route` verbindt de punten in hun volgorde, met een pijlpunt in de richting. Een punt met `estimated` is bereikt langs een aangenomen stuk: gestippeld, zoals een raming, met `estimateLabel` in de legenda. Met `fit: \'data\'` opent de kaart op de punten, tot op straatniveau.',
+    data: ROUTE,
   },
   {
     // Every point a series: the nine newer data colours, each with its own shape (rule 13).
@@ -236,7 +262,7 @@ export default {
     {
       tag: 'lintje-map',
       wide: true,
-      title: 'Tegel met een kaart: stromen, punten, reeksen, choropleet, vlakken en lagen, ook op een ondergrond (WMS)',
+      title: 'Tegel met een kaart: stromen, punten, reeksen, een route, choropleet, vlakken en lagen, ook op een ondergrond (WMS)',
       specimens: [
         ...MAPS.map((map) => ({
           label: map.label,
@@ -267,6 +293,20 @@ export default {
           // No `height`: the map takes its own, 400 px and 280 on a phone.
           setup: mapSetup(map, { basemap: DEMO_BASEMAP, basemapDark: DEMO_BASEMAP_DARK, height: undefined, title: `${map.title} · ondergrond` }),
         })),
+        {
+          label: 'Route met een punt van de host',
+          note: 'Kiest de host een punt, uit een lijst naast de kaart, dan schuift de kaart het naar het midden als het niet vrij in beeld staat. De focus blijft waar hij is.',
+          html: `${MAP_TILE}<div class="guide__row">${ROUTE_STOPS.map(([id, label]) => `<lintje-button variant="secondary" data-stop="${id}">${label}</lintje-button>`).join('')}</div>`,
+          setup(stage) {
+            const route = MAPS.find((map) => map.id === 'map-route')
+            mapSetup(route, { basemap: DEMO_BASEMAP, basemapDark: DEMO_BASEMAP_DARK, height: undefined, title: 'Kaart · route, punt van de host' })(stage)
+            const tile = stage.querySelector('lintje-map')
+            for (const button of stage.querySelectorAll('[data-stop]'))
+              button.addEventListener('click', () => {
+                tile.data = { ...tile.data, selectedId: button.dataset.stop }
+              })
+          },
+        },
         {
           label: 'Ondergrond met lange bronvermelding',
           note: 'Op een telefoon loopt een lange bronvermelding over twee regels. De schaal en de hint staan erboven, de selectie in een rij onder de kaart.',
