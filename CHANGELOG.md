@@ -11,6 +11,12 @@ hernoemen of verwijderen is een brekende wijziging en begint hier met **Brekend:
 
 ## [Unreleased]
 
+## [0.20.0] - 2026-12-03
+
+### Toegevoegd
+
+- `lintje-map` tekent een route (`variant: 'route'`): punten in de volgorde van de host met een lijn ertussen en een pijlpunt in de richting (weg te laten met `arrows: false`), een aangenomen stuk gestippeld met `estimateLabel` in de legenda. Met `fit: 'data'` opent de kaart op de punten, tot op straatniveau, en een punt dat de host met `selectedId` kiest, schuift naar het midden als het niet vrij in beeld staat (#464)
+
 ## [0.19.0] - 2026-12-02
 
 ### Toegevoegd
@@ -985,7 +991,8 @@ hernoemen of verwijderen is een brekende wijziging en begint hier met **Brekend:
   (`src/categories.json`), met zes thema's in licht en donker, de styleguide, de handleidingen in
   `docs/guides/` en de voorbeeldapplicaties met fictieve data.
 
-[unreleased]: https://github.com/h11t-labs/lintje/compare/v0.19.0...HEAD
+[unreleased]: https://github.com/h11t-labs/lintje/compare/v0.20.0...HEAD
+[0.20.0]: https://github.com/h11t-labs/lintje/compare/v0.19.0...v0.20.0
 [0.19.0]: https://github.com/h11t-labs/lintje/compare/v0.18.1...v0.19.0
 [0.18.1]: https://github.com/h11t-labs/lintje/compare/v0.18.0...v0.18.1
 [0.18.0]: https://github.com/h11t-labs/lintje/compare/v0.17.0...v0.18.0
