@@ -122,6 +122,13 @@ export function routeStep(
   return { step: n + 1, count: stops.length, previous: n > 0 ? stops[n - 1] : undefined }
 }
 
+/** A stop reached along an assumed stretch: one with a stop before it, on the map. */
+export function assumed(drawing: MapDrawing, value: MapValue): boolean {
+  return (
+    figureless(drawing) && Boolean(value.estimated) && Boolean(routeStep(drawing, value).previous)
+  )
+}
+
 /** A figure and its unit, without a dangling space when the unit is empty. */
 export function withUnit(figure: string, unit: string): string {
   return unit ? `${figure} ${unit}` : figure

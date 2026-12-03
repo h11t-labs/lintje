@@ -4,11 +4,11 @@
  * A new layer shows at once and expects the host to confirm it in the next `data`. With
  * `tile.expandable` the same map shows again in the modal, whose own events stop here. With
  * `data.controls.lasso`, `.circle` or `.rect` a drawn area chooses every mark in it; the host
- * keeps the area in its URL and sends it back as `selectedArea`. A point or area the host chooses
- * with a new `selectedId` pans to the middle when it is not clear in view. A mark with an `href` goes there
- * after its `lintje-mark-select`, and undoing goes to `data.clearHref`: the event is cancelable,
- * and a host that routes itself cancels it. A modifier or middle click on such a mark opens its
- * `href` in a new tab, without that event.
+ * keeps the area in its URL and sends it back as `selectedArea`. A point, or an area with its own
+ * `polygon`, that the host chooses with a new `selectedId` pans to the middle when it is not clear
+ * in view. A mark with an `href` goes there after its `lintje-mark-select`, and undoing goes to
+ * `data.clearHref`: the event is cancelable, and a host that routes itself cancels it. A modifier
+ * or middle click on such a mark opens its `href` in a new tab, without that event.
  *
  * Events: `lintje-mark-select` `{ id, label, href? }` (deselected, `id: null` and
  * `href: data.clearHref`), `lintje-layer-change` `{ value: string }` (the chosen layer's value),
@@ -27,6 +27,7 @@ import { spanStyles } from '../../shared/grid-item-element'
 import { ChartController } from '../../shared/charts/shared/controller'
 import { MAP_HEIGHT, renderMap, type MapOptions } from '../../shared/charts/map-chart/map-chart'
 import {
+  assumed,
   figureless,
   mapDrawings,
   routeStep,
@@ -45,6 +46,7 @@ import '../../feedback/announcement/announcement'
 import '../../layout/tile/tile'
 import '../../overlays/tooltip/tooltip'
 import type { MapData } from '../../../types'
+import type { MapValue } from '../../shared/charts/shared/types'
 
 export class LintjeMap extends LintjeContentTileElement {
   // `skeletonCss` carries `.lintje-skeleton`, the markup of `components/shared/charts/shared/chart-states.ts`.
@@ -134,16 +136,21 @@ export class LintjeMap extends LintjeContentTileElement {
     const layerName = (drawing: MapDrawing): string =>
       shared || !drawing.unit ? drawing.name : `${drawing.name} (${drawing.unit})`
     const detailed = drawings.some((drawing) => drawing.values.some((value) => value.detail))
-    // A route's stops have no figure: their place on the route stands in that column, and an
-    // assumed stretch to a stop says so in its own.
+    // A route's stops have no figure: their place on the route stands in the figure's column,
+    // or beside it when other layers have figures, and an assumed stretch to a stop says so in
+    // its own.
     const routeOnly = drawings.every(figureless)
-    const estimated = drawings.some(
-      (drawing) => figureless(drawing) && drawing.values.some((value) => value.estimated),
+    const stepped = !routeOnly && drawings.some(figureless)
+    const estimated = drawings.some((drawing) =>
+      drawing.values.some((value) => assumed(drawing, value)),
     )
+    const step = (drawing: MapDrawing, value: MapValue): number | null =>
+      figureless(drawing) ? routeStep(drawing, value).step || null : null
     downloadCsv(data.download.filename, [
       [
         '',
         routeOnly ? 'Punt' : shared ? unit : '',
+        ...(stepped ? ['Punt'] : []),
         ...(stacked ? ['Laag'] : []),
         ...(estimated ? ['Verloop'] : []),
         ...(detailed ? ['Toelichting'] : []),
@@ -151,11 +158,10 @@ export class LintjeMap extends LintjeContentTileElement {
       ...drawings.flatMap((drawing) =>
         drawing.values.map((value): CsvCell[] => [
           value.label,
-          figureless(drawing) ? routeStep(drawing, value).step || null : value.value,
+          routeOnly ? step(drawing, value) : figureless(drawing) ? null : value.value,
+          ...(stepped ? [step(drawing, value)] : []),
           ...(stacked ? [layerName(drawing)] : []),
-          ...(estimated
-            ? [figureless(drawing) && value.estimated ? drawing.estimateLabel : null]
-            : []),
+          ...(estimated ? [assumed(drawing, value) ? drawing.estimateLabel : null] : []),
           ...(detailed ? [value.detail] : []),
         ]),
       ),

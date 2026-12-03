@@ -135,8 +135,9 @@ export interface MapOptions extends Omit<ChartOptions, 'description' | 'onSelect
 /** What the panel says of a chosen mark: its figure, or a route's stop by its place. */
 function panelFigure(value: MapValue, drawing: MapDrawing | undefined, unit: string): string {
   if (drawing && figureless(drawing)) {
+    // A stop without a place has none on the route either.
     const { step, count } = routeStep(drawing, value)
-    return `Punt ${formatNumber(step)} van ${formatNumber(count)}`
+    return step ? `Punt ${formatNumber(step)} van ${formatNumber(count)}` : ''
   }
   if (value.value == null) return 'geen gegevens'
   return withUnit(formatNumber(value.value), drawing?.unit ?? unit)

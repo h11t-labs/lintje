@@ -10,7 +10,7 @@ import { renderIcon } from '../../../../icons/render'
 import { renderLegend, type LegendItem } from '../shared/axes'
 import { seriesStyle } from './series-style'
 import { CLASSES, pointRadius, seriesKey } from './marks'
-import { figureless, withUnit, type MapDrawing } from './drawings'
+import { assumed, figureless, withUnit, type MapDrawing } from './drawings'
 import type { MapSeriesKey } from '../shared/types'
 
 /** The lines a tile shows before the rest folds under "Nog n lagen". */
@@ -168,7 +168,7 @@ function seriesItems(drawing: MapDrawing, hiddenSeries: string[]): LegendItem[] 
   }
   // A route's line needs no word, its layer's name says it; an assumed stretch does.
   if (figureless(drawing)) {
-    if (drawing.values.some((value) => value.estimated))
+    if (drawing.values.some((value) => assumed(drawing, value)))
       items.push({
         label: drawing.estimateLabel,
         shape: 'dotted',

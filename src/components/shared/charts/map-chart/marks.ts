@@ -331,7 +331,7 @@ function routeWords(drawing: MapDrawing, value: MapValue): string {
   const { step, count, previous } = routeStep(drawing, value)
   const place = `punt ${formatNumber(step)} van ${formatNumber(count)}`
   return value.estimated && previous
-    ? `${place}, vanaf ${previous.label}: ${drawing.estimateLabel.toLowerCase()}`
+    ? `${place}, vanaf ${previous.label}: ${drawing.estimateLabel}`
     : place
 }
 

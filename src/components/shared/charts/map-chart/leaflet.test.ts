@@ -302,7 +302,7 @@ describe('a route', () => {
     const { container } = surface({}, ROUTE)
     expect(mark(container, 'a').getAttribute('aria-label')).toBe('Start, Bezocht: punt 1 van 3')
     expect(mark(container, 'c').getAttribute('aria-label')).toBe(
-      'Eind: punt 3 van 3, vanaf Halverwege: verloop aangenomen',
+      'Eind: punt 3 van 3, vanaf Halverwege: Verloop aangenomen',
     )
     expect(container.querySelector('.lintje-map-chart__point-hatch')).toBeNull()
     expect(container.querySelector('.lintje-map-chart__point-shape--empty')).toBeNull()
@@ -343,6 +343,28 @@ describe('a map that opens on its data', () => {
     instance.sync(ROUTE as never, options)
     expect(instance.map!.getZoom()).toBeCloseTo(fresh.getZoom())
     expect(instance.map!.getMaxZoom()).toBeCloseTo(fresh.getMaxZoom())
+  })
+
+  it('narrows its zoom without a glide, which would land after the new view on the old one', () => {
+    const wide = {
+      ...ROUTE,
+      values: [
+        { ...ROUTE.values[0], lon: 5.0, lat: 51.9 },
+        { ...ROUTE.values[1], lon: 5.6, lat: 52.3 },
+      ],
+    }
+    const fresh = surface({}, wide).instance.map!
+    const { instance, options } = surface({}, ROUTE)
+    // Leaflet glides a zoom of a few steps in the next frame, after the new view is set.
+    const leaflet = L.Map.prototype as unknown as {
+      _tryAnimatedZoom: (center: L.LatLng, zoom: number, options?: L.ZoomOptions) => boolean
+    }
+    const glides = vi.spyOn(leaflet, '_tryAnimatedZoom')
+    instance.sync(wide as never, options)
+    const glided = glides.mock.calls.filter((call) => call[2]?.animate !== false)
+    glides.mockRestore()
+    expect(glided).toHaveLength(0)
+    expect(instance.map!.getZoom()).toBeCloseTo(fresh.getZoom())
   })
 
   it('opens other marks on their own home, not on the view kept for the last', () => {

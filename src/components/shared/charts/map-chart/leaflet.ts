@@ -441,6 +441,7 @@ export class LeafletSurface {
     this.#draft = null
     this.#basemapKey = ''
     this.#frameKey = ''
+    this.#pendingReveal = null
     this.#land = []
     this.#framed = false
     this.#container = null
@@ -626,12 +627,13 @@ export class LeafletSurface {
     const map = this.#map
     if (this.#framed || !map || !this.#home) return
     this.#framed = true
-    this.#limits()
-    // A view kept from another frame has nowhere to go.
+    // A view kept from another frame has nowhere to go. Read before the limits, whose clamp of
+    // the zoom is remembered as a view of this frame.
     const kept =
       this.#controller.leafletView?.frame === this.#frameKey ? this.#controller.leafletView : null
+    this.#limits()
     if (kept) map.setView([kept.lat, kept.lon], kept.zoom, { animate: false })
-    else map.fitBounds(this.#home, this.#homeFit())
+    else map.fitBounds(this.#home, { ...this.#homeFit(), animate: false })
     this.#bound()
   }
 
@@ -652,8 +654,13 @@ export class LeafletSurface {
     const min = map.getBoundsZoom(this.#area, false, L.point(HOME_PADDING))
     const home =
       this.#home === this.#area ? min : Math.min(MAX_FIT_ZOOM, this.#fitZoom(map, this.#home))
+    const max = Math.max(min, home) + MAX_DOUBLINGS
+    // A limit that cuts the zoom sets it with a glide, a frame later: past the new view.
+    const zoom = map.getZoom()
+    if (zoom < min || zoom > max)
+      map.setZoom(Math.min(max, Math.max(min, zoom)), { animate: false })
     map.setMinZoom(min)
-    map.setMaxZoom(Math.max(min, home) + MAX_DOUBLINGS)
+    map.setMaxZoom(max)
     this.#bound()
   }
 
@@ -1185,11 +1192,6 @@ export class LeafletSurface {
     })
   }
 
-  /**
-   * Pans the least that puts `box`, in the map's own px, in view and clear of the overlays; a
-   * box larger than the room between them moves only when nothing of it shows, to the middle.
-   * True while the pan glides.
-   */
   /** The view in the map's own px, and the overlays that stand over it. */
   #room(): { size: L.Point; view: Box; overlays: Box[] } {
     const map = this.#map as L.Map
@@ -1201,6 +1203,11 @@ export class LeafletSurface {
     return { size, view: { left: 0, top: 0, right: size.x, bottom: size.y }, overlays }
   }
 
+  /**
+   * Pans the least that puts `box`, in the map's own px, in view and clear of the overlays; a
+   * box larger than the room between them moves only when nothing of it shows, to the middle.
+   * True while the pan glides.
+   */
   #panClear(box: Box): boolean {
     const map = this.#map as L.Map
     const { size, view, overlays } = this.#room()

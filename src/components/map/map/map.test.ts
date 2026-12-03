@@ -1539,4 +1539,44 @@ describe('lintje-map route', () => {
     expect(rows[1]).toEqual(['Start', 1, null])
     expect(rows[3]).toEqual(['Eind', 3, 'Verloop aangenomen'])
   })
+
+  it('writes a stop beside a layer with figures in a column of its own, never as a figure', async () => {
+    const stops = route().values
+    const element = await mapTile(
+      tileData({
+        variant: 'plots',
+        values: [],
+        unit: 'aantal',
+        download: { filename: 'kaart' },
+        plots: [
+          {
+            variant: 'points',
+            label: 'Loketten',
+            values: [{ id: 'p', label: 'Loket', value: 8, lon: 5.1, lat: 52.1 }],
+          },
+          { variant: 'route', values: stops },
+        ],
+      }),
+    )
+    element.renderRoot
+      .querySelector('lintje-tile')!
+      .dispatchEvent(new CustomEvent('lintje-tile-download', { bubbles: true }))
+    const rows = vi.mocked(downloadCsv).mock.calls[0][1]
+    expect(rows[0]).toEqual(['', 'aantal', 'Punt', 'Laag', 'Verloop'])
+    expect(rows[1]).toEqual(['Loket', 8, null, 'Loketten', null])
+    expect(rows[4]).toEqual(['Eind', null, 3, 'Route', 'Verloop aangenomen'])
+  })
+
+  it('reads an assumed first stop as no stretch: no dotted line, no word in the legend', async () => {
+    const [first, ...rest] = route().values
+    const element = await mapTile(
+      route({
+        values: [
+          { ...first, estimated: true },
+          ...rest.map((stop) => ({ ...stop, estimated: false })),
+        ],
+      }),
+    )
+    expect(legendLines(element)).toEqual(['Bezocht'])
+  })
 })

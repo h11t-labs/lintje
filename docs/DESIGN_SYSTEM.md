@@ -1335,16 +1335,18 @@ klassen, gearceerd zonder cijfer, en met focus een ring om zijn vorm, zoals een 
 
 **Een route is een reeks punten in de volgorde van de host, elk met een rechte lijn naar het
 volgende.** De lijn ligt onder de punten, in één kleur met een rand in het oppervlak, met
-halverwege elk stuk een pijlpunt in de richting van de route (de host kan die weglaten), en is geen teken: wat ze zegt, zeggen haar punten, met hun plaats op de route ("punt 3 van 7") in de
+halverwege elk stuk een pijlpunt in de richting van de route (de host kan die weglaten), en is
+geen teken: wat ze zegt, zeggen haar punten, met hun plaats op de route ("punt 3 van 7") in de
 tooltip, het paneel, de CSV en voor een schermlezer. Een punt van een route draagt geen cijfer
 en is dus nooit "geen gegevens". Een stuk dat niet gemeten maar aangenomen is, zoals een weg die
 niet bekend is, is gestippeld: dat is een raming, de enige betekenis van stippels. De legenda
-noemt het met het woord van de host, en het punt aan het eind van dat stuk zegt het ook.
+noemt het met het woord van de host, en het punt aan het eind van dat stuk zegt het ook. Zet de
+lezer een reeks uit, dan gaan haar punten en blijft de lijn: de weg is dezelfde.
 
 **Een kaart opent op het hele gebied, of op haar data** (`fit`). Op de data opent ze op de
 tekens, tot op straatniveau, en zet de reset haar daar terug; uitzoomen gaat nog altijd tot het
-hele gebied. Kiest de host een teken, vanuit een lijst naast de kaart bijvoorbeeld, dan schuift
-de kaart het naar het midden als het niet vrij in beeld staat, zodat ook de omgeving te zien
+hele gebied. Kiest de host een punt of een vlak, vanuit een lijst naast de kaart bijvoorbeeld, dan
+schuift de kaart het naar het midden als het niet vrij in beeld staat, zodat ook de omgeving te zien
 is; de focus blijft waar hij is. Een keuze op de kaart zelf ligt al in beeld.
 
 **Een host kiest welke bediening een kaart heeft** (`controls`): zoomen, wiel, slepen, reset,
