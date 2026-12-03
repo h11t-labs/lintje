@@ -277,6 +277,27 @@ describe('a route', () => {
     ).toBeTruthy()
   })
 
+  it('leaves the arrowheads out when the host says so, on the map or on a layer', () => {
+    expect(
+      surface({}, { ...ROUTE, arrows: false }).container.querySelector(
+        '.lintje-map-chart__route-arrow',
+      ),
+    ).toBeNull()
+    const { geo, description, fit, values, seriesLabels } = ROUTE
+    const plots = surface(
+      {},
+      {
+        variant: 'plots',
+        geo,
+        description,
+        fit,
+        plots: [{ variant: 'route', values, seriesLabels, arrows: false }],
+      },
+    )
+    expect(plots.container.querySelector('.lintje-map-chart__route-leg')).not.toBeNull()
+    expect(plots.container.querySelector('.lintje-map-chart__route-arrow')).toBeNull()
+  })
+
   it('draws a stop without a figure as a point, never as "geen gegevens"', () => {
     const { container } = surface({}, ROUTE)
     expect(mark(container, 'a').getAttribute('aria-label')).toBe('Start, Bezocht: punt 1 van 3')

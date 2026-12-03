@@ -33,6 +33,8 @@ export interface MapDrawing {
   size?: MapPointSize
   /** What an assumed stretch of a route means. */
   estimateLabel: string
+  /** A route draws an arrowhead halfway each stretch. */
+  arrows: boolean
 }
 
 /** The word for an assumed stretch of a route, when the host gives none. */
@@ -77,6 +79,7 @@ export function mapDrawings(data: MapSpec, unit: string): MapDrawing[] {
         seriesStyles: data.seriesStyles,
         size: data.size,
         estimateLabel: data.estimateLabel ?? ESTIMATE_LABEL,
+        arrows: data.arrows ?? true,
       },
     ]
   }
@@ -99,6 +102,7 @@ export function mapDrawings(data: MapSpec, unit: string): MapDrawing[] {
         : data.seriesStyles,
       size: plot.size ?? data.size,
       estimateLabel: plot.estimateLabel ?? data.estimateLabel ?? ESTIMATE_LABEL,
+      arrows: plot.arrows ?? data.arrows ?? true,
     }
   })
 }

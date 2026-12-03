@@ -202,7 +202,7 @@
 .lintje-map-chart__route-arrow {
   fill: var(--color-chart-default);
   stroke: var(--color-bg-surface);
-  stroke-width: 1;
+  stroke-width: 1.5;
   stroke-linejoin: round;
   paint-order: stroke fill;
   pointer-events: none;
@@ -254,7 +254,7 @@
 }
 
 /* A mark switched off in the legend keeps its element and goes with a motion — a point shrinks,
-   an area or a flow fades — and comes back the same way, west to east as it first drew in; gone,
+   an area, a flow or a route's line fades — and comes back the same way, west to east as it first drew in; gone,
    it is hidden to the pointer, the keyboard and the reader. Every mark is keyed (`marks.ts`), so
    the others stay as they are. */
 .lintje-map-chart__point-figure { transform-box: fill-box; transform-origin: 50% 50%; }
@@ -269,10 +269,12 @@
    selected win once the draw is done. Paused until the map is in view; the paused declarations
    follow the shorthands, see chart.css. */
 @media (prefers-reduced-motion: no-preference) {
-  .lintje-map-chart__data [data-mark-id] {
+  .lintje-map-chart__data [data-mark-id],
+  .lintje-map-chart__route {
     transition: visibility 0s var(--dur-base), opacity var(--dur-base) var(--ease-in-motion);
   }
-  .lintje-map-chart__data [data-mark-id]:not(.is-off) {
+  .lintje-map-chart__data [data-mark-id]:not(.is-off),
+  .lintje-map-chart__route:not(.is-off) {
     transition-delay: 0s, calc(var(--dur-draw) * 0.4 * var(--lintje-stagger, 0));
   }
   .lintje-map-chart__point-figure {

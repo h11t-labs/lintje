@@ -365,10 +365,14 @@ function renderRouteLine(drawing: MapDrawing, off: boolean, project: Project) {
           return svg`
             <path d=${leg.d} class="lintje-map-chart__route-casing ${kind}" />
             <path d=${leg.d} class="lintje-map-chart__route-leg ${kind}" />
-            <g class="lintje-map-chart__symbol" data-at=${leg.middle}>
-              <path d="M5 0L-4 -4.5L-4 4.5Z" transform="rotate(${leg.angle})"
-                    class="lintje-map-chart__route-arrow" />
-            </g>`
+            ${
+              drawing.arrows
+                ? svg`<g class="lintje-map-chart__symbol" data-at=${leg.middle}>
+                    <path d="M9 0L-8 -8L-4 0L-8 8Z" transform="rotate(${leg.angle})"
+                          class="lintje-map-chart__route-arrow" />
+                  </g>`
+                : nothing
+            }`
         },
       )}
     </g>

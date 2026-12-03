@@ -634,6 +634,8 @@ export interface MapPlotData {
   size?: MapPointSize
   /** For `route`: what an assumed stretch means; without it the map's `estimateLabel`. */
   estimateLabel?: string
+  /** For `route`: `false` leaves out the arrowheads; without it the map's `arrows`. */
+  arrows?: boolean
 }
 
 /** The map's data, as `MapData` in `src/types.ts` carries it, without the tile fields. */
@@ -691,4 +693,6 @@ export interface MapSpec {
   fit?: 'geo' | 'data'
   /** For a route: what an assumed stretch (`MapValue.estimated`) means. Default "Verloop aangenomen". */
   estimateLabel?: string
+  /** For a route: `false` leaves out the arrowhead halfway each stretch that shows its direction. Default `true`. */
+  arrows?: boolean
 }

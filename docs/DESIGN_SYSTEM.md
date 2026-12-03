@@ -1335,7 +1335,7 @@ klassen, gearceerd zonder cijfer, en met focus een ring om zijn vorm, zoals een 
 
 **Een route is een reeks punten in de volgorde van de host, elk met een rechte lijn naar het
 volgende.** De lijn ligt onder de punten, in één kleur met een rand in het oppervlak, met
-halverwege elk stuk een pijlpunt in de richting van de route, en is geen teken: wat ze zegt, zeggen haar punten, met hun plaats op de route ("punt 3 van 7") in de
+halverwege elk stuk een pijlpunt in de richting van de route (de host kan die weglaten), en is geen teken: wat ze zegt, zeggen haar punten, met hun plaats op de route ("punt 3 van 7") in de
 tooltip, het paneel, de CSV en voor een schermlezer. Een punt van een route draagt geen cijfer
 en is dus nooit "geen gegevens". Een stuk dat niet gemeten maar aangenomen is, zoals een weg die
 niet bekend is, is gestippeld: dat is een raming, de enige betekenis van stippels. De legenda
