@@ -296,7 +296,7 @@ export default {
         {
           label: 'Route met een punt van de host',
           note: 'Kiest de host een punt, uit een lijst naast de kaart, dan schuift de kaart het naar het midden als het niet vrij in beeld staat. De focus blijft waar hij is.',
-          html: `${MAP_TILE}<div class="guide__row">${ROUTE_STOPS.map(([id, label]) => `<lintje-button variant="secondary" data-stop="${id}">${label}</lintje-button>`).join('')}</div>`,
+          html: `<div class="guide__stack">${MAP_TILE}<div class="guide__row">${ROUTE_STOPS.map(([id, label]) => `<lintje-button variant="secondary" data-stop="${id}">${label}</lintje-button>`).join('')}</div></div>`,
           setup(stage) {
             const route = MAPS.find((map) => map.id === 'map-route')
             mapSetup(route, { basemap: DEMO_BASEMAP, basemapDark: DEMO_BASEMAP_DARK, height: undefined, title: 'Kaart · route, punt van de host' })(stage)
