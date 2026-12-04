@@ -4,9 +4,9 @@
  *
  * Its `<form>` is in the shadow root, so slotted fields have no form owner: Enter and a submit
  * button reach it through the element's own handlers, once. An empty required field, or one that
- * refused typed text, holds the submit back with its message under the field and in the summary. It stops `lintje-values-change`, so
- * form input never reaches the URL. A choice group's "Anders" text is a value of its own, under
- * `<name>-other`, in the draft, the submit and `errors.fields`.
+ * refused typed text, holds the submit back with its message under the field and in the summary.
+ * It stops `lintje-values-change`, so form input never reaches the URL. A choice group's "Anders"
+ * text is a value of its own, under `<name>-other`, in the draft, the submit and `errors.fields`.
  *
  * Events: `lintje-submit` `{ values }`, `lintje-invalid` `FormErrors`, `lintje-dirty-change`
  * `{ dirty: boolean }`.
