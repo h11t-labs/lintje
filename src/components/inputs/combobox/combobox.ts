@@ -23,7 +23,7 @@ import { shadowCss } from '../../../core/styles'
 import { iconStyles, renderIcon } from '../../../icons/render'
 import '../../overlays/popover/popover'
 import '../../feedback/spinner/spinner'
-import { LintjeInputElement } from '../shared/input'
+import { MISSING_CHOICE, LintjeInputElement } from '../shared/input'
 import inputCss from '../shared/input.css?inline'
 import { Debounce } from '../../shared/debounce'
 import { resultsText, splitMatch } from '../../shared/search-text'
@@ -41,6 +41,10 @@ const LIST_ID = 'lintje-combobox-list'
 const optionId = (index: number): string => `lintje-combobox-option-${index}`
 
 export class LintjeCombobox extends LintjeInputElement {
+  protected override get missingText(): string {
+    return MISSING_CHOICE
+  }
+
   static override styles = [iconStyles, shadowCss(inputCss), shadowCss(comboboxCss)]
 
   static override properties: PropertyDeclarations = {

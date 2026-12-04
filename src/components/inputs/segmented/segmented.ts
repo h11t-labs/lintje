@@ -19,7 +19,7 @@ import { define } from '../../../core/element'
 import { shadowCss } from '../../../core/styles'
 import '../../feedback/badge/badge'
 import { FrameResizeObserver } from '../../shared/frame-resize-observer'
-import { LintjeInputElement } from '../shared/input'
+import { MISSING_CHOICE, LintjeInputElement } from '../shared/input'
 import { LiveMessage } from '../../shared/live-message'
 import inputCss from '../shared/input.css?inline'
 import segmentedCss from './segmented.css?inline'
@@ -29,6 +29,10 @@ import type { FilterOption } from '../../../types'
 const DESCRIPTION_ID = 'lintje-segmented-description'
 
 export class LintjeSegmented extends LintjeInputElement {
+  protected override get missingText(): string {
+    return MISSING_CHOICE
+  }
+
   static override styles = [shadowCss(segmentedCss), shadowCss(inputCss)]
 
   static override properties: PropertyDeclarations = {

@@ -3,8 +3,8 @@
  * and one message for the group.
  *
  * Only the group tells the host: its rows carry no `name`. `required` draws nothing and sets no
- * ARIA, since a group cannot carry `aria-required`: the browser's message in a native form and
- * the host's message say what is missing. With `other` the last row is "Anders", value `other`,
+ * ARIA, since a group cannot carry `aria-required`: Lintje's message in a form says what is
+ * missing. With `other` the last row is "Anders", value `other`,
  * with a text field under it while it is checked: the focus stays on the row, and the field is
  * the next Tab stop. The host sets `other-error` for an empty one.
  *

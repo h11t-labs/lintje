@@ -583,6 +583,16 @@ De besluiten hieronder gelden voor alle elementen.
   foutsamenvatting. De tekst verbeteren of wissen geeft het formulier vrij; een `error` van de host
   houdt niets tegen. Verlaat de lezer het veld met een druk van muis of vinger, dan verschijnt of
   verdwijnt de melding pas na het loslaten, zodat wat hij indrukt niet onder hem wegschuift.
+- **Een leeg verplicht veld houdt het formulier tegen, met de woorden van Lintje.** In een gewoon
+  formulier en in `lintje-form`, met Enter, de verzendknop en `submit()`, in elke soort veld:
+  `lintje-form` stuurt dan geen `lintje-submit`, zet de melding onder het veld en in de
+  foutsamenvatting en de focus op het eerste lege veld, zoals bij geweigerde tekst. De melding is
+  nooit de tekst van de browser maar die van Lintje, per soort: "Vul dit veld in." bij tekst,
+  "Kies een optie." bij een keuze uit opties, "Vink dit aan." bij een vinkje. Een
+  host zet per veld een eigen tekst met `required-message`; een regel van de host in `errors` voor
+  dat veld gaat voor. `soft-required` en het eigen antwoord van een keuzegroep zeggen alleen
+  `aria-required` en houden niets tegen. De melding gaat weg zodra het veld gevuld is, na het
+  loslaten van een druk, net als bij geweigerde tekst.
 - **Een vaste toevoeging aan een veld staat in een eigen vak** (een valutateken, een domein, een
   eenheid, een vast voorvoegsel): het gedempte oppervlak met een lichte lijn naar de invoer, zodat
   wat vaststaat apart staat van wat de lezer typt. Ze hoort nooit bij de waarde en beschrijft het

@@ -4,7 +4,7 @@ import { log } from '../shared.js'
 const SAVED = { titel: 'Onbeheerde tas', omschrijving: 'Tas zonder eigenaar bij de balie.' }
 
 const FIELDS = `
-  <lintje-text-input name="titel" label="Titel"></lintje-text-input>
+  <lintje-text-input name="titel" label="Titel" required></lintje-text-input>
   <lintje-textarea name="omschrijving" label="Omschrijving"></lintje-textarea>`
 
 const ACTIONS = `
@@ -15,15 +15,13 @@ const ACTIONS = `
 
 const FORM = `<lintje-form>${FIELDS}${ACTIONS}</lintje-form>`
 
-/** A host for the demo: 1,2 s busy, then an error for an empty title, else saved. */
+/** A host for the demo: 1,2 s busy, then saved. An empty title never reaches it: the form holds it. */
 function answer(form) {
-  form.addEventListener('lintje-submit', ({ detail }) => {
+  form.addEventListener('lintje-submit', () => {
     form.busy = true
     setTimeout(() => {
       form.busy = false
-      if (String(detail.values.titel ?? '').trim() === '') {
-        form.errors = { fields: { titel: 'Titel is verplicht' } }
-      } else form.saved()
+      form.saved()
     }, 1200)
   })
 }
@@ -153,6 +151,29 @@ export default {
             const form = stage.querySelector('lintje-form')
             form.values = SAVED
             answer(form)
+          },
+        },
+        {
+          label: 'Leeg verplicht veld',
+          note: 'De titel is verplicht en leeg. Het formulier stuurt niets naar de host: de melding staat onder het veld en in de samenvatting.',
+          html: FORM,
+          async setup(stage) {
+            const form = stage.querySelector('lintje-form')
+            form.values = { ...SAVED, titel: '' }
+            answer(form)
+            await form.updateComplete
+            // The attempt moves the focus to the field; a reader on the page keeps theirs, and the page
+            // stays where it is.
+            const prior = document.activeElement
+            const [x, y] = [scrollX, scrollY]
+            form.submit()
+            scrollTo(x, y)
+            if (prior && prior !== document.body) prior.focus({ preventScroll: true })
+            else {
+              let active = document.activeElement
+              while (active?.shadowRoot?.activeElement) active = active.shadowRoot.activeElement
+              active?.blur()
+            }
           },
         },
         {

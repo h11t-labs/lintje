@@ -9,10 +9,14 @@ import { classMap } from 'lit/directives/class-map.js'
 import { define } from '../../../core/element'
 import { shadowCss } from '../../../core/styles'
 import { iconStyles, renderIcon } from '../../../icons/render'
-import { LintjeInputElement } from '../shared/input'
+import { MISSING_CHECK, LintjeInputElement } from '../shared/input'
 import inputCss from '../shared/input.css?inline'
 
 export class LintjeCheckbox extends LintjeInputElement {
+  protected override get missingText(): string {
+    return MISSING_CHECK
+  }
+
   static override styles = [iconStyles, shadowCss(inputCss)]
 
   static override properties: PropertyDeclarations = {
