@@ -705,8 +705,14 @@ export default {
       specimens: [
         {
           label: 'Keuzes als chips',
-          html: '<lintje-multiselect label="Bron van de aanvraag" hint="Een bron met een omschrijving krijgt een tweede regel."></lintje-multiselect>',
-          setup: setSelected(SOURCES, ['balie', 'online']),
+          html: '<lintje-multiselect label="Bron van de aanvraag" hint="Een bron met een omschrijving krijgt een tweede regel." style="width: 320px"></lintje-multiselect>',
+          setup: setSelected(SOURCES, ['balie', 'online', 'telefoon']),
+        },
+        {
+          label: 'Keuzes in een smal veld',
+          note: 'Onder 18rem staat er één chip, en telt het getal de rest.',
+          html: '<lintje-multiselect label="Bron van de aanvraag"></lintje-multiselect>',
+          setup: setSelected(SOURCES, ['balie', 'online', 'telefoon']),
         },
         {
           label: 'Keuzes als samenvatting',
