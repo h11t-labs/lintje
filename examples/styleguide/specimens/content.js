@@ -365,13 +365,20 @@ export default {
           },
         },
         {
+          label: 'HTML in de slot',
+          note:
+            'Dezelfde HTML als hierboven, tussen `<lintje-prose>` en `</lintje-prose>`: hij blijft ' +
+            'in de pagina staan en ziet er hetzelfde uit, zodra de pagina `prose.css` laadt. Een ' +
+            'codeblok en een tabel krijgen hun Tab-stop van het element.',
+          html: `<lintje-prose>${PROSE}</lintje-prose>`,
+        },
+        {
           label: 'Gedempt',
           note: 'Met `tone="muted"` staat één alinea in het grijs.',
           html: '<lintje-prose tone="muted" text="Bron: Zaaksysteem · waarde van 08:15. Dit is de tone=&quot;muted&quot;-variant: één alinea, 13 grijs."></lintje-prose>',
         },
         {
-          label: 'Uit de slot',
-          note: 'Zonder `html` of `text` toont het element gewone tekst uit de slot. Een kop, lijst of alinea krijgt daar geen opmaak; opgemaakte inhoud gaat via `html`.',
+          label: 'Platte tekst in de slot',
           html: '<lintje-prose>Het rooster van volgende week staat vanaf vrijdag in het overzicht.</lintje-prose>',
         },
         {

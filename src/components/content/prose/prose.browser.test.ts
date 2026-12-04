@@ -21,6 +21,8 @@ const HTML = `
   <div class="lintje-prose__table" tabindex="0" role="region" aria-label="Tabel"><table><thead><tr><th>Kolom</th></tr></thead><tbody><tr><td>12</td></tr></tbody></table></div>
   <hr>`
 
+const NARROW = `<table><tbody><tr><td>Centrum</td><td>12 min</td></tr></tbody></table>`
+
 const PROPERTIES = [
   'font-family',
   'font-size',
@@ -116,6 +118,68 @@ describe('prose on the page', () => {
   }
 })
 
+describe('HTML in the slot', () => {
+  for (const style of ['classic', 'new']) {
+    for (const mode of ['light', 'dark']) {
+      it(`draws as html does, in the ${style} house style, ${mode}`, async () => {
+        document.documentElement.dataset.styleVersion = style
+        document.documentElement.dataset.mode = mode
+        document.head.append(hostSheet, sheet)
+        const element = document.createElement('lintje-prose') as LintjeProse
+        element.html = HTML
+        const slotted = document.createElement('lintje-prose') as LintjeProse
+        slotted.innerHTML = HTML
+        document.body.append(element, slotted)
+        await Promise.all([element.updateComplete, slotted.updateComplete])
+
+        const inner = element.shadowRoot!.querySelector('.lintje-prose')!
+        expect(look(slotted)).toEqual(look(inner))
+        expect(rings(slotted)).toEqual(rings(inner))
+        delete document.documentElement.dataset.mode
+      })
+    }
+  }
+
+  it('is muted as html is', async () => {
+    document.head.append(sheet)
+    const element = Object.assign(document.createElement('lintje-prose'), {
+      html: HTML,
+      tone: 'muted',
+    })
+    const slotted = Object.assign(document.createElement('lintje-prose'), { tone: 'muted' })
+    slotted.innerHTML = HTML
+    document.body.append(element, slotted)
+    await Promise.all([element.updateComplete, slotted.updateComplete])
+    expect(look(slotted)).toEqual(look(element.shadowRoot!.querySelector('.lintje-prose')!))
+  })
+
+  it('gives a code block and a table a Tab stop, and wraps the table once', async () => {
+    const slotted = document.createElement('lintje-prose') as LintjeProse
+    slotted.innerHTML = `<pre><code>const a = 1</code></pre>${NARROW}`
+    document.body.append(slotted)
+    await slotted.updateComplete
+    await expect.poll(() => slotted.querySelector('.lintje-prose__table')).toBeTruthy()
+    expect(slotted.querySelector('pre')!.getAttribute('aria-label')).toBe('Codeblok')
+    const wrapper = slotted.querySelector('.lintje-prose__table')!
+    expect(wrapper.getAttribute('aria-label')).toBe('Tabel')
+    expect(wrapper.getAttribute('tabindex')).toBe('0')
+    slotted.tone = 'muted'
+    await slotted.updateComplete
+    expect(slotted.querySelectorAll('.lintje-prose__table')).toHaveLength(1)
+  })
+
+  it('shows html, not the slot, when both are there', async () => {
+    const element = Object.assign(document.createElement('lintje-prose'), {
+      html: '<p>Uit html</p>',
+    })
+    element.innerHTML = '<p>Uit de slot</p>'
+    document.body.append(element)
+    await element.updateComplete
+    expect(element.shadowRoot!.querySelector('slot')).toBeNull()
+    expect(element.shadowRoot!.textContent).toContain('Uit html')
+  })
+})
+
 describe('the space between blocks', () => {
   for (const style of ['classic', 'new']) {
     it(`reaches a quotation and a code block as it does a list, in the ${style} house style`, async () => {
@@ -151,7 +215,6 @@ const WIDE_TABLE = `
       <td>De naam naast het embleem</td>
     </tr></tbody>
   </table>`
-const NARROW_TABLE = `<table><tbody><tr><td>Centrum</td><td>12 min</td></tr></tbody></table>`
 
 afterAll(() => page.viewport(1280, 900))
 
@@ -180,7 +243,7 @@ describe('a table in prose', () => {
 
   it('fills the column when it is narrower', async () => {
     await page.viewport(1280, 900)
-    for (const root of await mount(NARROW_TABLE)) {
+    for (const root of await mount(NARROW)) {
       expect(root.querySelector('table')!.getBoundingClientRect().width).toBe(
         root.getBoundingClientRect().width,
       )
@@ -188,7 +251,7 @@ describe('a table in prose', () => {
   })
 
   it('wraps a table once, also when the element draws again', async () => {
-    const [root] = await mount(NARROW_TABLE)
+    const [root] = await mount(NARROW)
     const element = (root!.getRootNode() as ShadowRoot).host as LintjeProse
     element.tone = 'muted'
     await element.updateComplete

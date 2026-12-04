@@ -24,8 +24,9 @@ terwijl de lezer scrolt.
 </div>
 ```
 
-Staan de koppen in `lintje-prose`, zoek ze dan in zijn `shadowRoot` in plaats van in `document`. Of
-zet de tekst in de pagina zelf met `prose.css` ([thema's](theming.md#tekst-die-je-server-schreef)):
+Geef je de koppen als `html` aan `lintje-prose`, zoek ze dan in zijn `shadowRoot` in plaats van in
+`document`. Of schrijf de tekst tussen de tags en link `prose.css`
+([thema's](theming.md#tekst-die-je-server-schreef)):
 dan vindt `document` ze, en werkt een link naar een anker zonder script.
 
 ## De sectie in beeld volgen

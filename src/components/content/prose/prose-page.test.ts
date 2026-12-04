@@ -35,15 +35,24 @@ describe('prose for the page', () => {
     expect(sheet).not.toContain(':host')
   })
 
-  it('touches nothing outside a block with the class', () => {
-    const outside = selectors(sheet).filter(
-      (selector) => !/^(\[data-style-version='new'\] )?(:where\()?\.lintje-prose\b/.test(selector),
-    )
+  it('touches nothing outside a block with the class or the tag', () => {
+    const block =
+      /^(\[data-style-version='new'\] )?(:where\()?(:is\(\.lintje-prose, lintje-prose\)|\.lintje-prose--muted)( |\)|$)/
+    const outside = selectors(sheet).filter((selector) => !block.test(selector))
     expect(outside).toEqual([])
   })
 
+  it('weighs one class, on the tag as on the class', () => {
+    const rules = sheet
+      .replace(/\/\*[\s\S]*?\*\//g, '')
+      .replaceAll(':is(.lintje-prose, lintje-prose)', '')
+    expect(rules).not.toMatch(/lintje-prose(?![\w-])/)
+  })
+
   it('puts the reset first, so a rule of prose wins over it', () => {
-    expect(sheet.indexOf(':where(.lintje-prose)')).toBeLessThan(sheet.indexOf('.lintje-prose {'))
+    expect(sheet.indexOf(':where(:is(.lintje-prose, lintje-prose))')).toBeLessThan(
+      sheet.indexOf(':is(.lintje-prose, lintje-prose) {'),
+    )
   })
 
   it('needs the one line between the element and the block', () => {
