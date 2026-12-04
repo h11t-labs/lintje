@@ -181,6 +181,110 @@ describe('the map', () => {
   })
 })
 
+describe('the overview', () => {
+  const overviewOf = (element: MapElement): HTMLElement | null =>
+    root(element).querySelector<HTMLElement>('.lintje-overview')
+  const shown = (element: MapElement): boolean => {
+    const overview = overviewOf(element)
+    return overview !== null && getComputedStyle(overview).visibility === 'visible'
+  }
+  const zoomIn = (element: MapElement): void =>
+    root(element).querySelector<HTMLButtonElement>('.lintje-map-chart__zoom-button')!.click()
+
+  it('stands bottom right once zoomed in, over the scale bar, and goes on the reset', async () => {
+    const element = await mount({}, 640)
+    expect(shown(element)).toBe(false)
+    zoomIn(element)
+    await expect.poll(() => shown(element)).toBe(true)
+    const overview = overviewOf(element)!
+    expect(overview.getAttribute('aria-hidden')).toBe('true')
+    expect(overview.querySelector('button, [tabindex]')).toBeNull()
+    // The PNG is the drawing's svg in Leaflet's pane, which the overview stands outside.
+    expect(overview.closest('.leaflet-container')).toBeNull()
+    const scale = root(element)
+      .querySelector('.lintje-map-chart__scale-bar')!
+      .getBoundingClientRect()
+    const box = overview.getBoundingClientRect()
+    expect(box.height).toBe(100)
+    expect(box.bottom).toBeLessThanOrEqual(scale.top)
+    expect(overlaps(box, zoomButtons(element))).toBe(false)
+    root(element)
+      .querySelector<HTMLButtonElement>(
+        '.lintje-map-chart__zoom-button[aria-label="Kaart terugzetten"]',
+      )
+      ?.click()
+    await expect.poll(() => shown(element)).toBe(false)
+  })
+
+  it('goes where a click on it lands, and its frame follows', async () => {
+    const element = await mount({}, 640)
+    zoomIn(element)
+    zoomIn(element)
+    await expect.poll(() => shown(element)).toBe(true)
+    const frame = (): DOMRect =>
+      overviewOf(element)!.querySelector('.lintje-overview__frame')!.getBoundingClientRect()
+    await settle()
+    const box = overviewOf(element)!.getBoundingClientRect()
+    const before = frame()
+    // The corner of the overview furthest from the frame.
+    const x = before.left - box.left > box.right - before.right ? box.left + 4 : box.right - 4
+    const y = before.top - box.top > box.bottom - before.bottom ? box.top + 4 : box.bottom - 4
+    await userEvent.click(overviewOf(element)!, {
+      position: { x: x - box.left, y: y - box.top },
+    })
+    await settle()
+    const after = frame()
+    const centre = (rect: DOMRect) => ({
+      x: rect.left + rect.width / 2,
+      y: rect.top + rect.height / 2,
+    })
+    expect(Math.hypot(centre(after).x - x, centre(after).y - y)).toBeLessThan(
+      Math.hypot(centre(before).x - x, centre(before).y - y),
+    )
+  })
+
+  it('is not there when the host switches it off, nor on a phone', async () => {
+    const off = await mount({ controls: { overview: false } }, 640)
+    zoomIn(off)
+    await settle()
+    expect(overviewOf(off)).toBeNull()
+    off.parentElement!.remove()
+    await page.viewport(390, 844)
+    try {
+      await expect.poll(() => window.innerWidth).toBe(390)
+      const phone = await mount({}, 390)
+      zoomIn(phone)
+      await settle()
+      expect(overviewOf(phone)).toBeNull()
+    } finally {
+      await page.viewport(1440, 900)
+    }
+  })
+
+  it('keeps a mark the keyboard reaches clear of it, also while it is out of sight', async () => {
+    // Beside the country's south-east corner, where the overview stands on a map just wide
+    // enough for it.
+    const corner = { id: 'ven', label: 'Grens', value: 3, lon: 7.05, lat: 51.2 }
+    const element = await mount({ values: [MIDDLE, corner] }, 380)
+    const overview = overviewOf(element)!
+    expect(overview).not.toBeNull()
+    expect(shown(element)).toBe(false)
+    expect(
+      overlaps(mark(element, 'ven').getBoundingClientRect(), overview.getBoundingClientRect()),
+    ).toBe(true)
+    await keyboardFocus(mark(element, 'ven'))
+    await expect
+      .poll(() =>
+        overlaps(mark(element, 'ven').getBoundingClientRect(), overview.getBoundingClientRect()),
+      )
+      .toBe(false)
+    await settle()
+    expect(
+      overlaps(mark(element, 'ven').getBoundingClientRect(), overview.getBoundingClientRect()),
+    ).toBe(false)
+  })
+})
+
 // Chromium's own box: a focused SVG element with a tabindex gets it even without
 // `:focus-visible`. WebKit does not focus an SVG element on a click.
 describe.runIf(server.browser === 'chromium')('a mark the pointer chose', () => {

@@ -564,6 +564,12 @@ export interface MapControls {
   rect?: boolean
   /** A scale bar in km bottom right. Default on. */
   scale?: boolean
+  /**
+   * The overview bottom right once not the whole area is in view: its outline and a frame for
+   * what is, to click or drag. Only where it has room, never on a phone, and never on a map the
+   * reader can neither zoom nor pan. Default on.
+   */
+  overview?: boolean
   /** The legend above the map: a line per layer with its key and its series. Default on. */
   legend?: boolean
 }

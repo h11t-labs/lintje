@@ -26,6 +26,15 @@ import { distanceKm, flatRing, idsInArea, rectRing } from './area'
 import { GEOS, type FeatureCollection } from './geo'
 import type { MapArea, MapSpec, MapTool, MapValue, WmsBasemap } from '../shared/types'
 import { answerEscape, isFreshEscape } from '../../../../core/escape'
+import {
+  frameStyle,
+  OverviewDrag,
+  overviewMap,
+  overviewSize,
+  wholeInView,
+  type OverviewBox,
+  type OverviewPoint,
+} from '../../overview'
 
 // Leaflet's own prefix puts a flag in front of the credit; the attribution stays neutral.
 const LEAFLET_PREFIX =
@@ -145,6 +154,8 @@ export interface LeafletSyncOptions {
   zoom: boolean
   /** The scale bar shows: a move redraws the map so it follows. */
   scale: boolean
+  /** The overview may show: a move redraws the map so it follows. */
+  overview?: boolean
   select: (value: MapValue, newTab?: boolean) => void
   clear: () => void
   /** Below 768 px, where a one-finger drag belongs to the page (rule 9). */
@@ -277,6 +288,8 @@ export class LeafletSurface {
     mode: 'light',
   }
   #data: MapSpec | null = null
+  /** The overview's frame held by a pointer, across renders. */
+  readonly overviewDrag = new OverviewDrag()
 
   constructor(controller: ChartController) {
     this.#controller = controller
@@ -322,6 +335,8 @@ export class LeafletSurface {
       if (this.#framed && !this.#screenView && matchMedia('print').matches) return this.print(true)
       this.#map.invalidateSize({ animate: false })
       this.#limits()
+      // Whether the overview has room depends on the size.
+      if (this.#options.overview) this.#controller.requestUpdate()
       return
     }
     if (this.#data) this.#apply(this.#data)
@@ -361,6 +376,63 @@ export class LeafletSurface {
     const lead = metres / step
     const round = (lead >= 5 ? 5 : lead >= 2 ? 2 : 1) * step
     return { width: Math.round((room * round) / metres), metres: round }
+  }
+
+  /**
+   * The overview's world, in the reference px the land is drawn in: the whole area, what is in
+   * view and the land's paths, with the map's size and whether the whole area is in view.
+   */
+  overview(): {
+    box: OverviewBox
+    seen: OverviewBox
+    land: string[]
+    size: { width: number; height: number }
+    whole: boolean
+  } | null {
+    const map = this.#map
+    const area = this.#area
+    if (!map || !area || !this.#framed) return null
+    const size = map.getSize()
+    const world = (corner: L.LatLng): L.Point => map.project(corner, this.#referenceZoom)
+    const between = (a: L.Point, b: L.Point): OverviewBox => ({
+      x: a.x,
+      y: a.y,
+      width: b.x - a.x,
+      height: b.y - a.y,
+    })
+    const onScreen = between(
+      map.latLngToContainerPoint(area.getNorthWest()),
+      map.latLngToContainerPoint(area.getSouthEast()),
+    )
+    return {
+      box: between(world(area.getNorthWest()), world(area.getSouthEast())),
+      seen: between(
+        world(map.containerPointToLatLng([0, 0])),
+        world(map.containerPointToLatLng([size.x, size.y])),
+      ),
+      land: this.#land.map((shape) => shape.d),
+      size: { width: size.x, height: size.y },
+      whole: wholeInView({ x: 0, y: 0, width: size.x, height: size.y }, onScreen),
+    }
+  }
+
+  /** Centres the view on a point of the overview's world, at once. */
+  goTo(centre: OverviewPoint): void {
+    const map = this.#map
+    if (!map || !this.#framed) return
+    map.setView(map.unproject(L.point(centre.x, centre.y), this.#referenceZoom), map.getZoom(), {
+      animate: false,
+    })
+  }
+
+  /** The overview's frame follows a move between renders; the render at its end does the rest. */
+  #followOverview(): void {
+    const overview = this.#container?.parentElement?.querySelector<HTMLElement>('.lintje-overview')
+    const frame = overview?.querySelector<HTMLElement>('.lintje-overview__frame')
+    const world = frame ? this.overview() : null
+    if (!frame || !world) return
+    const style = frameStyle(overviewMap(world.box, overviewSize(world.box)), world.seen)
+    for (const [name, value] of Object.entries(style)) frame.style.setProperty(name, value)
   }
 
   /**
@@ -494,12 +566,13 @@ export class LeafletSurface {
     map.on('moveend zoomend viewreset', () => {
       this.#place()
       this.#remember()
-      // The scale bar is the map's own markup: it follows a move with a render.
-      if (this.#options.scale) this.#controller.requestUpdate()
+      // The scale bar and the overview are the map's own markup: they follow a move with a render.
+      if (this.#options.scale || this.#options.overview) this.#controller.requestUpdate()
     })
     map.on('zoomend', () => this.#bound())
     map.on('move', () => {
       if (this.#draft?.keyboard) this.#follow(this.#centre())
+      this.#followOverview()
     })
     map.on('zoomanim', (event) => this.#glide((event as L.ZoomAnimEvent).zoom))
     // A click on a mark stops at the mark (`marks.ts`), or one gesture would select and clear.

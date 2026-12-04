@@ -605,6 +605,82 @@ describe('lintje-graph', () => {
     })
   })
 
+  describe('the overview', () => {
+    const overviewOf = (element: LintjeGraph) =>
+      root(element).querySelector<HTMLElement>('.lintje-graph__overview')
+    /** The frame for what is in view, as its centre and size in the overview's px. */
+    function frameOf(element: LintjeGraph) {
+      const frame = overviewOf(element)!.querySelector<HTMLElement>('.lintje-overview__frame')!
+      const [left, top, width, height] = ['left', 'top', 'width', 'height'].map((side) =>
+        parseFloat(frame.style.getPropertyValue(side)),
+      ) as [number, number, number, number]
+      return { x: left + width / 2, y: top + height / 2, width, height }
+    }
+    const press = (target: Element, type: string, x: number, y: number) =>
+      target.dispatchEvent(
+        new PointerEvent(type, { clientX: x, clientY: y, button: 0, pointerId: 1, bubbles: true }),
+      )
+
+    async function zoomedIn(data: GraphData = graphData()): Promise<LintjeGraph> {
+      const element = await mount(data)
+      const zoomIn = root(element).querySelector<HTMLButtonElement>(
+        'button[aria-label="Inzoomen"]',
+      )!
+      for (let step = 0; step < 6; step++) zoomIn.click()
+      await element.updateComplete
+      return element
+    }
+
+    it('is not there while the whole drawing is in view', async () => {
+      const element = await mount(graphData())
+      expect(overviewOf(element)).toBeNull()
+    })
+
+    it('stands once the drawing no longer fits, hidden from assistive technology', async () => {
+      const element = await zoomedIn()
+      const overview = overviewOf(element)!
+      expect(overview).not.toBeNull()
+      expect(overview.getAttribute('aria-hidden')).toBe('true')
+      expect(overview.querySelector('button, [tabindex]')).toBeNull()
+      expect(overview.querySelectorAll('.lintje-graph__overview-dot')).toHaveLength(6)
+    })
+
+    it('is not there when the host switches it off', async () => {
+      const element = await zoomedIn(graphData({ overview: false }))
+      expect(overviewOf(element)).toBeNull()
+    })
+
+    it('goes where a press outside the frame lands', async () => {
+      const element = await zoomedIn()
+      const before = frameOf(element)
+      const to = { x: before.x > 90 ? 20 : 160, y: before.y > 50 ? 15 : 85 }
+      press(overviewOf(element)!, 'pointerdown', to.x, to.y)
+      press(overviewOf(element)!, 'pointerup', to.x, to.y)
+      await element.updateComplete
+      const after = frameOf(element)
+      // Each side of the frame is rounded to a pixel on its own.
+      expect(Math.abs(after.x - to.x)).toBeLessThanOrEqual(1)
+      expect(Math.abs(after.y - to.y)).toBeLessThanOrEqual(1)
+      expect(after.width).toBe(before.width)
+    })
+
+    it('drags the frame from where it was taken', async () => {
+      const element = await zoomedIn()
+      const before = frameOf(element)
+      const overview = overviewOf(element)!
+      const grab = { x: before.x + 1, y: before.y + 1 }
+      press(overview, 'pointerdown', grab.x, grab.y)
+      await element.updateComplete
+      expect(frameOf(element).x).toBeCloseTo(before.x, 0)
+      press(overview, 'pointermove', grab.x + 6, grab.y - 4)
+      await element.updateComplete
+      press(overview, 'pointerup', grab.x + 6, grab.y - 4)
+      const after = frameOf(element)
+      expect(Math.abs(after.x - (before.x + 6))).toBeLessThanOrEqual(1)
+      expect(Math.abs(after.y - (before.y - 4))).toBeLessThanOrEqual(1)
+    })
+  })
+
   it('stops the events of its tile', async () => {
     const element = await mount(graphData({ expandable: true }))
     const heard = listen(element, 'lintje-tile-expand')
