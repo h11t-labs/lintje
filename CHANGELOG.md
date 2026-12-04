@@ -11,6 +11,20 @@ hernoemen of verwijderen is een brekende wijziging en begint hier met **Brekend:
 
 ## [Unreleased]
 
+## [0.21.0] - 2026-12-04
+
+### Toegevoegd
+
+- Een optie van een keuzelijst kan een icoon voor haar label krijgen, `FilterOption.icon`: `lintje-combobox` en `lintje-multiselect` tekenen het, verborgen voor een schermlezer; `lintje-select` laat het weg. `lintje-checkbox` krijgt daarvoor een `icon` (#469)
+- `lintje/graph` en `lintje/tag/graph` exporteren de typen van `lintje-graph` (`GraphData`, `GraphNode`, `GraphEdge`, `GraphNodeType` en verwante), met een type voor de inhoud van elk van zijn vijf events, zoals `GraphNodeSelectDetail` (#468)
+
+### Opgelost
+
+- Een verborgen label maakt in een scrollende tegel of dialoog de pagina niet meer hoger: elk element houdt zijn `.visually-hidden`-labels binnen zijn eigen blok, en de stijlgids controleert dat voor elk specimen (#472)
+- `lintje-multiselect` toont in een smal veld (onder 18rem) één chip en telt de rest in het getal, in plaats van twee chips die tot één letter worden afgekapt (#471)
+- Een `lintje-list` met rijen met een slot maakt in een scrollende tegel of dialoog de pagina niet meer hoger: de rij houdt haar verborgen titel binnen het blok dat scrollt (#470)
+- In de stijlgids staan de knoppen onder de kaart in het route-voorbeeld van `lintje-map` niet meer tegen de kaart aan (#466)
+
 ## [0.20.0] - 2026-12-03
 
 ### Toegevoegd
@@ -991,7 +1005,8 @@ hernoemen of verwijderen is een brekende wijziging en begint hier met **Brekend:
   (`src/categories.json`), met zes thema's in licht en donker, de styleguide, de handleidingen in
   `docs/guides/` en de voorbeeldapplicaties met fictieve data.
 
-[unreleased]: https://github.com/h11t-labs/lintje/compare/v0.20.0...HEAD
+[unreleased]: https://github.com/h11t-labs/lintje/compare/v0.21.0...HEAD
+[0.21.0]: https://github.com/h11t-labs/lintje/compare/v0.20.0...v0.21.0
 [0.20.0]: https://github.com/h11t-labs/lintje/compare/v0.19.0...v0.20.0
 [0.19.0]: https://github.com/h11t-labs/lintje/compare/v0.18.1...v0.19.0
 [0.18.1]: https://github.com/h11t-labs/lintje/compare/v0.18.0...v0.18.1
