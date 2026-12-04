@@ -3,7 +3,8 @@
  * submit and puts the host's errors under their fields.
  *
  * Its `<form>` is in the shadow root, so slotted fields have no form owner: Enter and a submit
- * button reach it through the element's own handlers, once. It stops `lintje-values-change`, so
+ * button reach it through the element's own handlers, once. An empty required field, or one that
+ * refused typed text, holds the submit back with its message under the field and in the summary. It stops `lintje-values-change`, so
  * form input never reaches the URL. A choice group's "Anders" text is a value of its own, under
  * `<name>-other`, in the draft, the submit and `errors.fields`.
  *
@@ -20,6 +21,7 @@ import {
 import { LintjeElement, define } from '../../../core/element'
 import { deepActiveElement, holdsFocus, passFocus } from '../../../core/focus'
 import { MediaController, MOBILE } from '../../../core/media'
+import { afterPress, trackPresses } from '../../../core/press'
 import { shadowCss } from '../../../core/styles'
 import type { ErrorSummaryItem, LintjeErrorSummary } from '../error-summary/error-summary'
 import type { FormActionsState } from '../form-actions/form-actions'
@@ -98,6 +100,13 @@ function markInvalid(control: HTMLElement, message: string): void {
 }
 
 const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b)
+
+/** What holds a field's submit back: the text it refused, else its message for being empty. */
+function heldMessage(control: HTMLElement): string {
+  const { refusal, missingMessage } = control as { refusal?: unknown; missingMessage?: unknown }
+  if (typeof refusal === 'string' && refusal) return refusal
+  return typeof missingMessage === 'string' ? missingMessage : ''
+}
 
 /**
  * A repeater has no name but adds and removes rows: `busy` disables it with the fields, and it
@@ -207,7 +216,7 @@ export class LintjeForm extends LintjeElement {
     if (!same(readControl(control), value)) writeControl(control, value)
     this.#keep(name, value)
     this.#clearError(name, control)
-    this.#recheckRefused()
+    this.#recheckHeld()
     // The text of "Anders" no longer counts once it is not chosen, nor does its message.
     if (holdsOther(control) && !otherChosen(value)) this.#clearError(name + OTHER_SUFFIX)
     this.#settle('dirty')
@@ -221,6 +230,11 @@ export class LintjeForm extends LintjeElement {
     this.#keep(key, (event as CustomEvent<{ text: string }>).detail.text)
     this.#clearError(key)
     this.#settle('dirty')
+  }
+
+  constructor() {
+    super()
+    trackPresses()
   }
 
   #keep(key: string, value: unknown): void {
@@ -275,7 +289,7 @@ export class LintjeForm extends LintjeElement {
 
   // A field refuses on `change`, before the focus leaves the field; a move between its own
   // parts does not reach the form.
-  readonly #onFocusOut = (): void => this.#recheckRefused()
+  readonly #onFocusOut = (): void => this.#recheckHeld()
 
   readonly #onBeforeUnload = (event: BeforeUnloadEvent): void => {
     event.preventDefault()
@@ -361,8 +375,9 @@ export class LintjeForm extends LintjeElement {
   }
 
   /**
-   * Asks the host to save; does nothing while `busy`. A field that holds typed text it refused
-   * holds it back: the summary names it and the focus goes to the first one.
+   * Asks the host to save; does nothing while `busy`. An empty required field, or one that holds
+   * typed text it refused, holds it back: its message stands under it and in the summary, and the
+   * focus goes to the first one. No `lintje-submit` then.
    */
   submit(): void {
     if (this.busy) return
@@ -371,9 +386,10 @@ export class LintjeForm extends LintjeElement {
     const active = deepActiveElement()
     const oneLine = active instanceof HTMLInputElement && ONE_LINE.has(active.type)
     if (oneLine && this.#ownerOf(active)) this.#flush(active)
-    this.#refused = this.#readRefused()
+    this.#held = this.#readHeld()
+    this.#placeHeld()
     this.requestUpdate()
-    const first = this.#refused[0]
+    const first = this.#held[0]
     if (first) {
       const control = namedControls(this).find((field) => controlName(field) === first.field)
       if (control) focusInside(control)
@@ -403,6 +419,7 @@ export class LintjeForm extends LintjeElement {
     this.#restored = null
     this.#removeDraft()
     this.#writeFields()
+    this.#recheckHeld()
     this.#settle('')
   }
 
@@ -531,8 +548,7 @@ export class LintjeForm extends LintjeElement {
     for (const control of namedControls(this)) {
       const name = controlName(control)
       const message = fields[name]
-      if ('error' in control)
-        (control as unknown as { error?: string }).error = message || undefined
+      if ('error' in control) this.#setLine(control, message ?? '', true)
       else markInvalid(control, message ?? '')
       const label = (control as unknown as { label?: string }).label || undefined
       if (message && !placed.has(name)) {
@@ -575,8 +591,13 @@ export class LintjeForm extends LintjeElement {
   }
 
   #items: ErrorSummaryItem[] = []
-  /** The fields that refused typed text at the last attempt; apart from the host's `errors`. */
-  #refused: ErrorSummaryItem[] = []
+  /**
+   * The fields that held back the last attempt, empty or refusing typed text; apart from the
+   * host's `errors`.
+   */
+  #held: ErrorSummaryItem[] = []
+  /** The fields whose `error` the form wrote for being empty, with what it wrote. */
+  readonly #missingLines = new Map<HTMLElement, string>()
   #attempted = false
   /** The errors changed because a field lost its own, not because the host answered. */
   #clearing = false
@@ -585,36 +606,80 @@ export class LintjeForm extends LintjeElement {
     return this.#summaryItems.length > 0 || Boolean(this.errors?.form)
   }
 
-  /** The host's lines, with a refusal first where the host says nothing about that field. */
+  /** The host's lines, with a held field first where the host says nothing about that field. */
   get #summaryItems(): ErrorSummaryItem[] {
     const named = new Set(this.#items.map((item) => item.field))
-    return [...this.#refused.filter((item) => !named.has(item.field)), ...this.#items]
+    return [...this.#held.filter((item) => !named.has(item.field)), ...this.#items]
   }
 
-  #readRefused(): ErrorSummaryItem[] {
+  /** Per field in document order: the text it refused, else its message for being empty. */
+  #readHeld(): ErrorSummaryItem[] {
     const items: ErrorSummaryItem[] = []
     for (const control of namedControls(this)) {
-      const refusal = (control as { refusal?: unknown }).refusal
-      if (typeof refusal !== 'string' || !refusal || control.matches(':disabled')) continue
+      if (control.matches(':disabled')) continue
+      const message = heldMessage(control)
+      if (!message) continue
       const label = (control as unknown as { label?: string }).label || undefined
-      items.push({ field: controlName(control), label, message: refusal })
+      items.push({ field: controlName(control), label, message })
     }
     return items
   }
 
-  /** A refusal the reader fixed leaves the summary at once; a new one waits for an attempt. */
-  #recheckRefused(): void {
-    if (!this.#refused.length) return
-    const now = new Set(this.#readRefused().map((item) => item.field))
-    const kept = this.#refused.filter((item) => now.has(item.field))
-    if (kept.length === this.#refused.length) return
-    this.#refused = kept
-    this.requestUpdate()
+  /**
+   * A field the reader fixed leaves the summary, and its line goes; a new one waits for an
+   * attempt. After a pointer press, so the button pressed does not move away under it.
+   */
+  #recheckHeld(): void {
+    if (!this.#held.length && !this.#missingLines.size) return
+    afterPress(() => {
+      const now = new Map(this.#readHeld().map((item) => [item.field, item]))
+      const kept = this.#held.flatMap((item) => now.get(item.field) ?? [])
+      if (!same(kept, this.#held)) {
+        this.#held = kept
+        this.requestUpdate()
+      }
+      this.#placeHeld()
+    })
+  }
+
+  /** Puts the line of an empty held field under it, where the host has none for it. */
+  #placeHeld(): void {
+    const fields = this.errors?.fields ?? {}
+    for (const control of namedControls(this)) {
+      if ('error' in control)
+        this.#setLine(control, fields[controlName(control)] ?? '', Boolean(this.errors))
+    }
+  }
+
+  /**
+   * Writes a field's `error`: the host's line, else the form's own for an empty held field. Unless
+   * it places the host's `errors` (`owned`), it takes away only a line it wrote itself, so a host's
+   * own `error` on a field stays.
+   */
+  #setLine(control: HTMLElement, hostMessage: string, owned: boolean): void {
+    const field = control as HTMLElement & { error?: string; refusal?: string }
+    const item = this.#held.find((held) => held.field === controlName(control))
+    // A refusal the field draws itself.
+    const own = item && !field.refusal ? item.message : ''
+    const written = this.#missingLines.get(control)
+    if (hostMessage) {
+      field.error = hostMessage
+      this.#missingLines.delete(control)
+    } else if (own) {
+      field.error = own
+      this.#missingLines.set(control, own)
+    } else {
+      if (owned || (written !== undefined && field.error === written)) field.error = undefined
+      this.#missingLines.delete(control)
+    }
   }
 
   protected override updated(changed: PropertyValues<this>): void {
     super.updated(changed)
-    if (changed.has('values') && !this.#quiet) this.#writeFields()
+    if (changed.has('values') && !this.#quiet) {
+      this.#writeFields()
+      this.#recheckHeld()
+    }
     this.#quiet = false
     if (changed.has('busy')) {
       if (this.busy) {

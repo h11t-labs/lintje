@@ -12,12 +12,16 @@ import { classMap } from 'lit/directives/class-map.js'
 import { define } from '../../../core/element'
 import { shadowCss } from '../../../core/styles'
 import { iconStyles, renderIcon } from '../../../icons/render'
-import { LintjeInputElement } from '../shared/input'
+import { MISSING_CHOICE, LintjeInputElement } from '../shared/input'
 import inputCss from '../shared/input.css?inline'
 import selectCss from './select.css?inline'
 import type { FilterOption } from '../../../types'
 
 export class LintjeSelect extends LintjeInputElement {
+  protected override get missingText(): string {
+    return MISSING_CHOICE
+  }
+
   static override styles = [iconStyles, shadowCss(selectCss), shadowCss(inputCss)]
 
   static override properties: PropertyDeclarations = {

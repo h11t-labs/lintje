@@ -20,7 +20,7 @@ import { classMap } from 'lit/directives/class-map.js'
 import { define } from '../../../core/element'
 import { shadowCss } from '../../../core/styles'
 import { iconStyles, renderIcon } from '../../../icons/render'
-import { LintjeInputElement } from '../shared/input'
+import { MISSING_CHOICE, LintjeInputElement } from '../shared/input'
 import { ownsEscape } from '../../shared/focus-trap'
 import { answerEscape, isFreshEscape, isTopLayer, setLayerOpen } from '../../../core/escape'
 import { holdsFocus, standsIn } from '../../../core/focus'
@@ -42,6 +42,10 @@ function optionLabel(option: FilterOption): string {
 }
 
 export class LintjeMultiselect extends LintjeInputElement {
+  protected override get missingText(): string {
+    return MISSING_CHOICE
+  }
+
   static override styles = [iconStyles, shadowCss(inputCss), shadowCss(multiselectCss)]
 
   static override properties: PropertyDeclarations = {
