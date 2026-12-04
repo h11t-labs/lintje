@@ -10,7 +10,9 @@
   font: var(--text-ui);
 }
 
+/* The row holds what it draws out of flow, its hidden title too: a scroller round the list clips it. */
 .lintje-list__row {
+  position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto auto;
   grid-template-areas: 'main facts actions';
@@ -35,7 +37,6 @@
 /* A data colour along the row says whose it is; the title beside it names it. It stands in from
    the left, where a chosen row draws its edge, so both show. */
 .lintje-list__row.has-swatch {
-  position: relative;
   padding-left: calc(var(--lintje-inset, var(--space-3)) + var(--space-3));
 }
 .lintje-list__row.has-swatch::before {
