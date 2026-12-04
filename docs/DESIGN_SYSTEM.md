@@ -296,8 +296,12 @@ bestanden serveert, staat in
 
 Tekst die een host niet zelf schreef — gerenderde markdown, een notitie — gaat door
 `lintje-prose`, dat de schaal op gewone tags legt, zodat een pagina nooit een kop opnieuw opmaakt
-in haar eigen stylesheet. Moet de tekst in de pagina zelf staan, voor ankers of zoeken, dan geeft
-`prose.css` dezelfde regels aan een blok met de klasse `lintje-prose`: één bron, geen kopie. De zes
+in haar eigen stylesheet. Moet de tekst in de pagina zelf staan, voor ankers, zoeken of een pagina
+zonder script, dan geeft `prose.css` dezelfde regels aan de HTML tussen `<lintje-prose>` en
+`</lintje-prose>` en aan een blok met de klasse `lintje-prose`: één bron, geen kopie. Het is de enige
+stylesheet van Lintje die HTML van de pagina opmaakt, en alleen binnen dat blok; een host linkt hem
+zelf, en het element plaatst hem nooit, zodat een `lintje-prose` in de shadow root van een ander
+element zijn eigen opmaak houdt. De zes
 kopniveaus lopen af over de schaal, zoals de huisstijl ze tekent: 40, 32, 24, 20, 16 en 16 px; een
 blok dat onder de titel van een pagina staat, begint bij `h3`, want de pagina heeft de `h1` en de
 titel de `h2`. De koppen staan in de primaire kleur, zoals de

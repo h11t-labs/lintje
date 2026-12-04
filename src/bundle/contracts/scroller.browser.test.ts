@@ -10,6 +10,9 @@ import { TAB } from '../../core/test-keys'
 import '../../components/content/code/code'
 import '../../components/content/prose/prose'
 import '../../components/layout/tile/tile'
+import { pageProse } from '../../../scripts/page-prose.mjs'
+import proseCss from '../../components/content/prose/prose.css?raw'
+import resetCss from '../../components/content/prose/prose-page.css?raw'
 
 interface Row {
   name: string
@@ -24,6 +27,17 @@ interface Row {
 
 const LONG_LINE =
   'GET /api/loketten/amsterdam-centrum/wachttijd?van=2026-10-01&tot=2026-10-07&per=kwartier&mediaan=true'
+
+/** HTML in the slot of `lintje-prose`, which takes its look from the page's `prose.css`. */
+function slotted(html: string): HTMLElement {
+  const element = document.createElement('lintje-prose')
+  element.innerHTML = html
+  return element
+}
+
+const pageSheet = document.createElement('style')
+pageSheet.textContent = pageProse(proseCss, resetCss)
+document.head.append(pageSheet)
 
 const ROWS: Row[] = [
   {
@@ -51,6 +65,26 @@ const ROWS: Row[] = [
         html: `<table><thead><tr><th>Sleutel</th></tr></thead><tbody><tr><td><code>${LONG_LINE.replaceAll(/\W/g, '_')}</code></td></tr></tbody></table>`,
       }),
     scroller: (element) => element.shadowRoot?.querySelector('.lintje-prose__table'),
+    label: 'Tabel',
+    key: '{ArrowRight}',
+  },
+  {
+    name: 'lintje-prose :: a block of code in its slot',
+    mount: () =>
+      slotted(
+        `<p>Zo vraag je het op:</p><pre><code>${LONG_LINE.replaceAll('&', '&amp;')}</code></pre>`,
+      ),
+    scroller: (element) => element.querySelector('pre'),
+    label: 'Codeblok',
+    key: '{ArrowRight}',
+  },
+  {
+    name: 'lintje-prose :: a wide table in its slot',
+    mount: () =>
+      slotted(
+        `<table><thead><tr><th>Sleutel</th></tr></thead><tbody><tr><td><code>${LONG_LINE.replaceAll(/\W/g, '_')}</code></td></tr></tbody></table>`,
+      ),
+    scroller: (element) => element.querySelector('.lintje-prose__table'),
     label: 'Tabel',
     key: '{ArrowRight}',
   },

@@ -2,11 +2,11 @@
  * `<lintje-prose>` — a block of text on the type scale: `html`, else `text`, else the slot.
  *
  * `html` is for formatted content: the host renders the markdown and sanitises it, and it is
- * written into the shadow root as it stands. `text` is one paragraph. The slot is for plain text
- * only, in the block's font and colour: a heading, list or paragraph in it gets no styling.
- * HTML that must stand in the page itself, for anchors or search, takes the same look from
- * `prose.css` on a block with `class="lintje-prose"`. A table in `html` gets a wrapper,
- * `lintje-prose__table`, that scrolls it sideways; on the page the host writes that wrapper.
+ * written into the shadow root as it stands. `text` is one paragraph. HTML in the slot stays in
+ * the page, for anchors, search and a page without script, and takes the same look from the
+ * page's `prose.css`; without that sheet it has the block's font and colour only. The same sheet
+ * styles a block with `class="lintje-prose"`. A table in `html` or in the slot gets a wrapper,
+ * `lintje-prose__table`, that scrolls it sideways; in a block with the class the host writes it.
  */
 import { html, type PropertyDeclarations, type PropertyValues, type TemplateResult } from 'lit'
 import { unsafeHTML } from 'lit/directives/unsafe-html.js'
@@ -38,15 +38,11 @@ export class LintjeProse extends LintjeGridItemElement {
   // stop of its own: each takes one, a code block named as lintje-code names it (WCAG 2.1.1).
   protected override updated(changed: PropertyValues<this>): void {
     super.updated(changed)
-    for (const block of this.renderRoot.querySelectorAll('pre')) scroller(block, 'Codeblok')
-    for (const table of this.renderRoot.querySelectorAll('table')) {
-      if (table.parentElement?.classList.contains('lintje-prose__table')) continue
-      const wrapper = document.createElement('div')
-      wrapper.className = 'lintje-prose__table'
-      table.replaceWith(wrapper)
-      wrapper.append(table)
-      scroller(wrapper, 'Tabel')
-    }
+    scrollers(this.renderRoot)
+  }
+
+  #slotted(event: Event): void {
+    for (const child of (event.target as HTMLSlotElement).assignedElements()) scrollers(child)
   }
 
   protected override render(): TemplateResult {
@@ -56,7 +52,24 @@ export class LintjeProse extends LintjeGridItemElement {
     })
     if (this.html) return html`<div class=${classes}>${unsafeHTML(this.html)}</div>`
     if (this.text) return html`<div class=${classes}><p>${this.text}</p></div>`
-    return html`<div class=${classes}><slot></slot></div>`
+    return html`<div class=${classes}><slot @slotchange=${this.#slotted}></slot></div>`
+  }
+}
+
+/** Every code block and table in a root or under an element, the element itself included. */
+function scrollers(root: ParentNode): void {
+  const all = <T extends Element>(selector: string): T[] => [
+    ...(root instanceof Element && root.matches(selector) ? [root as T] : []),
+    ...root.querySelectorAll<T>(selector),
+  ]
+  for (const block of all<HTMLElement>('pre')) scroller(block, 'Codeblok')
+  for (const table of all<HTMLTableElement>('table')) {
+    if (table.parentElement?.classList.contains('lintje-prose__table')) continue
+    const wrapper = document.createElement('div')
+    wrapper.className = 'lintje-prose__table'
+    table.replaceWith(wrapper)
+    wrapper.append(table)
+    scroller(wrapper, 'Tabel')
   }
 }
 
