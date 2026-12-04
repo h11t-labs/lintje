@@ -267,6 +267,30 @@ export type GraphLayout = 'layered-right' | 'layered-down' | 'force' | 'radial'
 /** `orthogonal` draws a layered graph in right angles; elsewhere it is straight. */
 export type GraphLines = 'straight' | 'curved' | 'orthogonal'
 
+/** What `lintje-node-select` carries: the chosen node, or nulls when the choice is undone. */
+export type GraphNodeSelectDetail = { id: string; label: string } | { id: null; label: null }
+
+/** What `lintje-node-toggle` carries: a branch or a group opened (`true`) or folded. */
+export interface GraphNodeToggleDetail {
+  id: string
+  open: boolean
+}
+
+/** What `lintje-node-expand` carries: the node with `more` whose neighbours the reader asks for. */
+export interface GraphNodeExpandDetail {
+  id: string
+}
+
+/** What `lintje-edge-select` carries: the chosen line, or nulls when the choice is undone. */
+export type GraphEdgeSelectDetail =
+  | { id: string; from: string; to: string; label: string | null }
+  | { id: null; from: null; to: null; label: null }
+
+/** What `lintje-edge-open` carries: the chosen line, opened by a double click or Enter. */
+export interface GraphEdgeOpenDetail {
+  id: string
+}
+
 /**
  * Events: `lintje-node-select` `{id, label}` for a chosen node, `{id: null, label: null}` when
  * undone; `lintje-node-toggle` `{id, open}` when a branch or a group is opened or folded, one per
