@@ -28,6 +28,7 @@ lintje-filter-zone lintje-multiselect { width: 180px; }
 
 /* No box of its own: the zone's parent is the page, so the zone can stick in it. */
 :host {
+  position: relative;
   display: contents;
 }
 :host([hidden]) { display: none; }

@@ -1,5 +1,6 @@
 /* The trigger is the icon button's drawing (`icon-button.css`); what stands here is the popover. */
 :host {
+  position: relative;
   display: inline-flex;
   vertical-align: middle;
 }

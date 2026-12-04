@@ -1,5 +1,5 @@
 /* The steps of one answer: one line that unfolds into a series on a rail. */
-:host { display: block; min-width: 0; }
+:host { position: relative; display: block; min-width: 0; }
 :host([hidden]) { display: none; }
 
 /* --- */
@@ -104,6 +104,7 @@
    on to the next line wherever no pointer shows that: with the focus in the group, on a phone,
    on a screen without hover. */
 .lintje-chat-steps__text {
+  position: relative;
   flex: 1 1 auto; min-width: 0;
   white-space: nowrap;
   overflow: hidden;
