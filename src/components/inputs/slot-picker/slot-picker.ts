@@ -13,7 +13,7 @@ import { classMap } from 'lit/directives/class-map.js'
 import { define } from '../../../core/element'
 import { shadowCss } from '../../../core/styles'
 import { iconStyles } from '../../../icons/render'
-import { LintjeInputElement } from '../shared/input'
+import { MISSING_CHOICE, LintjeInputElement } from '../shared/input'
 import { dayLabel, shortDayLabel } from '../../shared/date-format'
 import inputCss from '../shared/input.css?inline'
 import slotPickerCss from './slot-picker.css?inline'
@@ -35,6 +35,10 @@ export interface SlotDay {
 }
 
 export class LintjeSlotPicker extends LintjeInputElement {
+  protected override get missingText(): string {
+    return MISSING_CHOICE
+  }
+
   static override styles = [iconStyles, shadowCss(inputCss), shadowCss(slotPickerCss)]
 
   static override properties: PropertyDeclarations = {

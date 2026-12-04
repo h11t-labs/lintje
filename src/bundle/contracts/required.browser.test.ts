@@ -115,6 +115,13 @@ function active(): Element | null {
   return element
 }
 
+/** Whether `node` lies in `element`, through the shadow roots of the parts it draws. */
+function within(node: Node | null, element: Element): boolean {
+  for (let at = node; at; at = at.parentNode ?? (at as ShadowRoot).host ?? null)
+    if (at === element) return true
+  return false
+}
+
 /** Waits until the element and the parts it draws with other elements have drawn. */
 async function settled(element: Input): Promise<void> {
   await element.updateComplete
@@ -310,6 +317,117 @@ describe('the parts of a value', () => {
       ['veld', '0'],
       ['veld', '2'],
     ])
+  })
+})
+
+/** `lintje-form` holds an empty required field back itself, with Lintje's message. */
+describe.each(ROWS)('$tag with required in lintje-form', (row) => {
+  async function inLintjeForm(): Promise<{
+    form: HTMLElement & { submit(): void }
+    element: Input
+    button: HTMLElement
+    submits: () => number
+  }> {
+    const form = document.createElement('lintje-form') as HTMLElement & { submit(): void }
+    let count = 0
+    form.addEventListener('lintje-submit', () => (count += 1))
+    const element = Object.assign(document.createElement(row.tag), {
+      name: 'veld',
+      label: 'Veld',
+      required: true,
+      ...row.props,
+    }) as unknown as Input
+    const button = Object.assign(document.createElement('lintje-button'), {
+      type: 'submit',
+      textContent: 'Versturen',
+    })
+    form.append(element, button)
+    document.body.append(form)
+    await (form as unknown as Input).updateComplete
+    await settled(element)
+    return { form, element, button, submits: () => count }
+  }
+
+  function summaryItems(form: HTMLElement): unknown[] {
+    return (form.shadowRoot!.querySelector('lintje-error-summary') as unknown as { items: [] })
+      .items
+  }
+
+  async function expectHeld(form: HTMLElement, element: Input, submits: number): Promise<void> {
+    await (form as unknown as Input).updateComplete
+    await settled(element)
+    expect(submits).toBe(0)
+    const message = element.missingMessage
+    expect(message).not.toBe('')
+    expect(summaryItems(form)).toEqual([{ field: 'veld', label: 'Veld', message }])
+    expect(element.renderRoot.textContent).toContain(message)
+    expect(within(active(), element)).toBe(true)
+  }
+
+  it('holds submit() while empty', async () => {
+    const { form, element, submits } = await inLintjeForm()
+    form.submit()
+    await expectHeld(form, element, submits())
+  })
+
+  it('holds its submit button while empty', async () => {
+    const { form, element, button, submits } = await inLintjeForm()
+    await userEvent.click(button)
+    await expectHeld(form, element, submits())
+  })
+
+  it('submits once filled', async () => {
+    const { form, element, button, submits } = await inLintjeForm()
+    Object.assign(element, row.fill)
+    await settled(element)
+    await userEvent.click(button)
+    form.submit()
+    expect(submits()).toBe(2)
+  })
+})
+
+describe('Enter in an empty required one-line field in lintje-form', () => {
+  it.each(['lintje-text-input', 'lintje-number-input', 'lintje-date-input', 'lintje-time-input'])(
+    '%s holds the submit as the button does',
+    async (tag) => {
+      const form = document.createElement('lintje-form')
+      let submits = 0
+      form.addEventListener('lintje-submit', () => (submits += 1))
+      const element = Object.assign(document.createElement(tag), {
+        name: 'veld',
+        label: 'Veld',
+        required: true,
+      }) as unknown as Input
+      form.append(element)
+      document.body.append(form)
+      await settled(element)
+      element.focus()
+      await userEvent.keyboard('{Enter}')
+      await new Promise((resolve) => setTimeout(resolve, 20))
+      await settled(element)
+      expect(submits).toBe(0)
+      const summary = form.shadowRoot!.querySelector('lintje-error-summary') as unknown as {
+        items: unknown[]
+      }
+      expect(summary.items).toEqual([
+        { field: 'veld', label: 'Veld', message: element.missingMessage },
+      ])
+      expect(active()?.getRootNode()).toBe(element.shadowRoot)
+    },
+  )
+})
+
+describe('a native form', () => {
+  it.each([
+    ['lintje-text-input', {}, 'Vul dit veld in.'],
+    ['lintje-radio-group', { options: OPTIONS }, 'Kies een optie.'],
+    ['lintje-checkbox', {}, 'Vink dit aan.'],
+    ['lintje-text-input', { requiredMessage: 'Vul je naam in.' }, 'Vul je naam in.'],
+  ])('%s reports Lintje’s message, never the browser’s', async (tag, props, message) => {
+    const { element } = await inForm({ tag, fill: {}, posts: [] }, props)
+    expect(element.missingMessage).toBe(message)
+    const internals = (element as unknown as { internals: ElementInternals }).internals
+    expect(internals.validationMessage).toBe(message)
   })
 })
 
@@ -687,6 +805,35 @@ describe('refused typed text', () => {
       const { landed, facts } = await press(button)
       expect(landed, facts).toBe(true)
       expect(submits).toBe(0)
+    })
+  })
+
+  // The line and the summary item of an empty field go after the press, as a refusal's does.
+  describe.each(['classic', 'new'])('an empty required field in the %s style', (style) => {
+    afterEach(() => document.documentElement.removeAttribute('data-style-version'))
+
+    it('submits a press on the button straight after filling it', async () => {
+      if (style === 'new') document.documentElement.setAttribute('data-style-version', 'new')
+      const form = document.createElement('lintje-form')
+      let submits = 0
+      form.addEventListener('lintje-submit', () => (submits += 1))
+      const element = Object.assign(document.createElement('lintje-text-input'), {
+        name: 'veld',
+        label: 'Veld',
+        required: true,
+      }) as unknown as Input
+      const button = submitButton()
+      form.append(element, button)
+      document.body.append(form)
+      await settled(element)
+      await userEvent.click(button)
+      await settled(element)
+      expect(submits).toBe(0)
+      expect(element.renderRoot.querySelector('.lintje-field__error')).not.toBeNull()
+      await userEvent.fill(element.renderRoot.querySelector('input')!, 'Jansen')
+      const { landed, facts } = await press(button)
+      expect(landed, facts).toBe(true)
+      expect(submits).toBe(1)
     })
   })
 

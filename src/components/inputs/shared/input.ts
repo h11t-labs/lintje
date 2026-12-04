@@ -14,6 +14,7 @@ import {
 } from 'lit'
 import { classMap } from 'lit/directives/class-map.js'
 import { holdsFocus } from '../../../core/focus'
+import { afterPress, trackPresses } from '../../../core/press'
 import { LintjeGridItemElement } from '../../shared/grid-item-element'
 import { describedWith, footDescribedBy, renderDescription, renderFieldFoot } from './field-foot'
 import {
@@ -30,44 +31,10 @@ import type { FilterOption } from '../../../types'
 
 const OPTIONAL = '(niet verplicht)'
 const MODIFIED = 'afwijkend van standaard'
-const MISSING = 'Vul dit veld in.'
-
-// Each ends a press. A press can also end without a `pointerup`: a context menu, a drag, the
-// native popup of a select; a key means the reader moved on.
-const RELEASES = ['pointerup', 'pointercancel', 'contextmenu', 'dragstart', 'dragend', 'keydown']
-/** Draws what waits anyway after this long, should a release never arrive. */
-const SAFETY_MS = 1000
-let pressed = false
-let tracking = false
-let waiting: (() => void)[] = []
-let safety: ReturnType<typeof setTimeout> | undefined
-
-function release(): void {
-  pressed = false
-  clearTimeout(safety)
-  safety = undefined
-  const runs = waiting
-  waiting = []
-  // After the click the release makes.
-  if (runs.length) setTimeout(() => runs.forEach((run) => run()))
-}
-
-/** Whether a pointer is down anywhere on the page, read when a press makes a field let go. */
-function trackPresses(): void {
-  if (tracking || typeof window === 'undefined') return
-  tracking = true
-  window.addEventListener('pointerdown', () => (pressed = true), true)
-  for (const type of RELEASES) window.addEventListener(type, release, true)
-  // The window losing focus ends the press; a field's own blur reaches it only in capture.
-  window.addEventListener('blur', (event) => event.target === window && release())
-}
-
-/** Runs `run` now, or once the pointer that is down is released: after the click it makes. */
-function afterPress(run: () => void): void {
-  if (!pressed) return run()
-  waiting.push(run)
-  safety ??= setTimeout(release, SAFETY_MS)
-}
+/** What an empty required field says, per kind; a host's `required-message` replaces it. */
+export const MISSING_TEXT = 'Vul dit veld in.'
+export const MISSING_CHOICE = 'Kies een optie.'
+export const MISSING_CHECK = 'Vink dit aan.'
 
 /** What an input may commit. A host serialises it into the URL. */
 export type InputValue = string | number | boolean | null
@@ -82,6 +49,7 @@ export abstract class LintjeInputElement extends LintjeGridItemElement {
     disabled: { type: Boolean, reflect: true },
     modified: { type: Boolean, reflect: true },
     required: { type: Boolean, reflect: true },
+    requiredMessage: { type: String, attribute: 'required-message' },
     optional: { type: Boolean },
     layout: { type: String, reflect: true },
     resetLabel: { type: String, attribute: 'reset-label' },
@@ -110,11 +78,14 @@ export abstract class LintjeInputElement extends LintjeGridItemElement {
    */
   declare resetLabel?: string
   /**
-   * The field must be filled. Draws nothing. While it is empty and enabled it holds back the
-   * native `<form>` around it, with the browser's message at the control; the control says
-   * `aria-required` where its role allows it.
+   * The field must be filled. Draws nothing by itself. While it is empty and enabled it holds back
+   * the native `<form>` around it and `lintje-form`, with Lintje's message: "Vul dit veld in.", for
+   * a choice "Kies een optie.", for a checkbox "Vink dit aan.". The control says `aria-required`
+   * where its role allows it.
    */
   required: boolean = false
+  /** The message of an empty required field in place of Lintje's own, such as "Kies een land.". */
+  declare requiredMessage?: string
   /** Marks the label "(niet verplicht)", inside the label so it is in the accessible name. */
   optional: boolean = false
 
@@ -170,6 +141,19 @@ export abstract class LintjeInputElement extends LintjeGridItemElement {
     return this.required && !this.isDisabled && postsEmpty(this.postedValue)
   }
 
+  /** Lintje's message for this kind of field while it is empty and required. */
+  protected get missingText(): string {
+    return MISSING_TEXT
+  }
+
+  /**
+   * The message of an empty required field, `''` while it is filled, optional or disabled. While
+   * it stands the field holds back a native `<form>` and `lintje-form`.
+   */
+  get missingMessage(): string {
+    return this.missing ? this.requiredMessage || this.missingText : ''
+  }
+
   /**
    * The field's own message about the text typed in it that it cannot commit, `''` when there is
    * none. It follows the typing, before the field shows it. While it stands the field holds back a
@@ -218,8 +202,7 @@ export abstract class LintjeInputElement extends LintjeGridItemElement {
     const anchor = this.focusTarget
     if (refusal) internals.setValidity({ customError: true }, refusal, anchor ?? undefined)
     else {
-      const message = (anchor as HTMLInputElement | null)?.validationMessage || MISSING
-      internals.setValidity({ valueMissing: true }, message, anchor ?? undefined)
+      internals.setValidity({ valueMissing: true }, this.missingMessage, anchor ?? undefined)
     }
     // A part a child element draws appears after the child's own update; once is enough.
     if (anchor || this.#waiting) return
@@ -270,6 +253,8 @@ export abstract class LintjeInputElement extends LintjeGridItemElement {
    */
   protected get focusTarget(): HTMLElement | null {
     const root = this.renderRoot
+    // Not drawn yet: a host's script may ask before the first update.
+    if (!root) return null
     return (
       root.querySelector<HTMLElement>(`#${this.controlId}`) ??
       root.querySelector<HTMLElement>('input[type="radio"]:checked:not(:disabled)') ??
@@ -587,6 +572,10 @@ export abstract class LintjeChoiceGroupElement extends LintjeInputElement {
         .find((node) => node instanceof HTMLElement && node.classList.contains('lintje-choice'))
       ;(row as HTMLElement | undefined)?.scrollIntoView({ block: 'nearest' })
     }
+  }
+
+  protected override get missingText(): string {
+    return MISSING_CHOICE
   }
 
   /** "Anders" is the choice, or one of them. */

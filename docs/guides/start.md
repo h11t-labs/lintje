@@ -102,8 +102,10 @@ Enter in een tekst-, getal-, datum- of tijdveld ook (Ctrl+Enter in een tekstvak)
 weigert wat er getypt is: zolang die tekst er staat, houdt het veld het versturen tegen, met de
 melding van het veld, ook bij de verzendknop —, en `type="reset"`, een
 `disabled` veld en een `<fieldset disabled>` gedragen zich als bij de bedieningselementen van de browser. Elke
-invoer met `required` houdt het versturen tegen met de eigen melding van de browser zolang hij leeg is:
-hij post dan niets, of een van zijn waarden is leeg. De verzendknop post zijn eigen `name` en `value`
+invoer met `required` houdt het versturen tegen zolang hij leeg is: hij post dan niets, of een van zijn
+waarden is leeg. De melding is die van Lintje, niet die van de browser: "Vul dit veld in.", bij een keuze
+"Kies een optie." en bij een vinkje "Vink dit aan."; met `required-message` zet je per veld een eigen
+tekst (`required-message="Kies een land."`). De verzendknop post zijn eigen `name` en `value`
 niet: wil de server weten met welke knop er verstuurd is, zet dat dan in een veld. Wat elk
 bedieningselement onder zijn `name` post:
 

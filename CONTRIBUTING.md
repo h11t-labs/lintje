@@ -401,9 +401,10 @@ mechanisme gebruikt; `bundle/` mag elke laag importeren, dus ook de schil staat 
 - `choice-foot.browser.test.ts` — de hint en de foutmelding onder een vinkje of schakelaar, ook
   die van een optie in een groep of multiselect, beginnen waar de labeltekst begint; die van een
   groep en van een rij van een instelling staan tegen de rand.
-- `required.browser.test.ts` — elke invoer met `required` in een natief `<form>`: leeg houdt hij
-  het versturen tegen, gevuld of uitgeschakeld niet, en de melding van de browser landt op het
-  bedieningselement dat ook de focus krijgt.
+- `required.browser.test.ts` — elke invoer met `required`, in een natief `<form>` en in
+  `lintje-form`: leeg houdt hij het versturen tegen, met Enter, de verzendknop en `submit()`,
+  gevuld of uitgeschakeld niet; de melding is die van Lintje en landt op het bedieningselement dat
+  ook de focus krijgt.
 - `disabled.browser.test.ts` — elk veld dat uitgeschakeld is, ook over een fout, ziet eruit als
   het tekstveld: dezelfde kleuren van tekst, vlak en rand, de cursor die weigert en volle dekking;
   de link terug naar de standaard is dan gedempte tekst zonder streep.
