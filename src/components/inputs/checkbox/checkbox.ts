@@ -8,7 +8,7 @@ import { html, nothing, type PropertyDeclarations, type TemplateResult } from 'l
 import { classMap } from 'lit/directives/class-map.js'
 import { define } from '../../../core/element'
 import { shadowCss } from '../../../core/styles'
-import { iconStyles } from '../../../icons/render'
+import { iconStyles, renderIcon } from '../../../icons/render'
 import { LintjeInputElement } from '../shared/input'
 import inputCss from '../shared/input.css?inline'
 
@@ -18,11 +18,17 @@ export class LintjeCheckbox extends LintjeInputElement {
   static override properties: PropertyDeclarations = {
     checked: { type: Boolean, reflect: true },
     indeterminate: { type: Boolean, reflect: true },
+    icon: { type: String },
   }
 
   /** The value: a boolean, not `value` (the string a native checkbox submits). */
   checked: boolean = false
   indeterminate: boolean = false
+  /**
+   * An icon before the label, named as in the icon folder; hidden from a reader, since the label
+   * already says what the box is.
+   */
+  declare icon?: string
 
   private change(event: Event): void {
     this.checked = (event.target as HTMLInputElement).checked
@@ -48,6 +54,11 @@ export class LintjeCheckbox extends LintjeInputElement {
         <span class="lintje-choice__box" aria-hidden="true"
           ><span class="lintje-choice__mark">${dash ? '–' : '✓'}</span></span
         >
+        ${
+          this.icon && !this.hideLabel
+            ? html`<span class="lintje-choice__icon">${renderIcon(this.icon, { size: 16 })}</span>`
+            : nothing
+        }
         <span
           class=${classMap({
             'lintje-choice__label': true,

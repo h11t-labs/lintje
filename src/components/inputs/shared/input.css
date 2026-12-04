@@ -245,6 +245,18 @@
 .lintje-choice ~ .lintje-field__error {
   margin: calc(var(--space-2) * -1) 0 var(--space-2) calc(var(--lintje-choice-control) + var(--lintje-choice-gap));
 }
+/* An icon before the label: one line high, so it stays level with the first line, and nearer the
+   label than the box is. A name without a file leaves it empty, and then it takes no room. */
+.lintje-choice__icon {
+  display: flex; align-items: center; flex: none;
+  height: 1lh;
+  margin-inline-end: calc(var(--space-2) - var(--lintje-choice-gap));
+}
+.lintje-choice__icon:empty { display: none; }
+/* The hint stands under the label, so past the icon too. */
+.lintje-choice:has(> .lintje-choice__icon:not(:empty)) ~ .lintje-field__hint {
+  margin-inline-start: calc(var(--lintje-choice-control) + var(--lintje-choice-gap) + 16px + var(--space-2));
+}
 .lintje-choice__input { position: absolute; opacity: 0; width: 0; height: 0; }
 /* Hidden in its row and as tall as it, at no width: the focus scrolls the whole row into view,
    also in a list that scrolls, and the row takes the clicks as before. */

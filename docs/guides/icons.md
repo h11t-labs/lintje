@@ -54,7 +54,16 @@ rijactie):
 navigation: [{ label: 'Dossiers', icon: 'meldingen-dossier', href: '/dossiers' }]
 ```
 
-Zonder `label` is het icoon versiering en slaat een schermlezer het over; met `label` is het een
+Ook een optie van een keuzelijst neemt een icoon, voor een lijst waarin de rijen in soort
+verschillen, zoals twee personen met dezelfde naam naast een organisatie. `lintje-combobox` en
+`lintje-multiselect` tekenen het voor het label; `lintje-select` laat het weg:
+
+```js
+options: [{ value: 'p:1', label: 'J. Jansen (1989)', icon: 'functioneel-user' }]
+```
+
+Het label zegt al wat de optie is, dus dat icoon is altijd versiering, en zoeken leest alleen het
+label. Zonder `label` is het icoon versiering en slaat een schermlezer het over; met `label` is het een
 afbeelding met die naam. Lintje haalt het bestand op de eerste keer dat de naam getekend wordt, één
 keer per pagina.
 
