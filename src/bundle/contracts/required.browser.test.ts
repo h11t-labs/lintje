@@ -1,6 +1,6 @@
 /** Required: an empty input with `required` holds back the native `<form>` around it. */
 import { afterEach, describe, expect, it } from 'vitest'
-import { server, userEvent } from 'vitest/browser'
+import { userEvent } from 'vitest/browser'
 import '../../components/inputs/checkbox/checkbox'
 import '../../components/inputs/checkbox-group/checkbox-group'
 import '../../components/inputs/combobox/combobox'
@@ -153,6 +153,11 @@ async function inForm(
 }
 
 afterEach(() => {
+  // Firefox draws the message of `reportValidity` outside the page, under the field, and takes
+  // every press there until the field loses the focus; taking the field away does not close it.
+  let focused = document.activeElement
+  while (focused?.shadowRoot?.activeElement) focused = focused.shadowRoot.activeElement
+  ;(focused as HTMLElement | null)?.blur()
   document.body.replaceChildren()
 })
 
@@ -309,14 +314,6 @@ describe('the parts of a value', () => {
 })
 
 /** Typed text a field refused holds the form back, as an empty required field does. */
-/**
- * In the test's Firefox a press on the button of a native form, straight after `fill`, reaches
- * no element: no `pointerdown` arrives on the window, while the button lies under the point and
- * the same press inside `lintje-form` lands. The rows that need that press run in the other
- * engines; the hand check is on issue #107.
- */
-const nativePress = server.browser === 'firefox' ? it.skip : it
-
 describe('refused typed text', () => {
   // Without a hint, so the message adds a line where there was none and moves what is below.
   const REFUSING: { tag: string; props: object; refused: string; value: unknown; old: string }[] = [
@@ -440,7 +437,7 @@ describe('refused typed text', () => {
   }
 
   describe.each(REFUSING)('$tag in a native form', (row) => {
-    nativePress('holds the submit while it shows text it refused, also by its button', async () => {
+    it('holds the submit while it shows text it refused, also by its button', async () => {
       const { form, element, button, invalid, submits } = await nativeForm(row, {
         value: row.value,
       })
@@ -455,7 +452,7 @@ describe('refused typed text', () => {
       expect(submits()).toBe(0)
     })
 
-    nativePress('submits a press on the button straight after a correction', async () => {
+    it('submits a press on the button straight after a correction', async () => {
       const { element, button, submits } = await nativeForm(row, { value: row.value })
       await typeAndLeave(element, row.refused)
       // The message is drawn: taking it away mid-press would move the button the other way.
@@ -490,7 +487,7 @@ describe('refused typed text', () => {
       }
     })
 
-    nativePress('holds a press on the button straight after typing', async () => {
+    it('holds a press on the button straight after typing', async () => {
       const { element, button, invalid, submits } = await nativeForm(row, { value: row.value })
       await userEvent.fill(element.renderRoot.querySelector('input')!, row.refused)
       const { landed, facts } = await press(button)
@@ -657,7 +654,7 @@ describe('refused typed text', () => {
   describe('a message that wraps in a narrow column', () => {
     const row = { tag: 'lintje-date-input', props: { min: '2026-10-01' } }
 
-    nativePress('holds a press on the button of a native form straight after typing', async () => {
+    it('holds a press on the button of a native form straight after typing', async () => {
       const { form, element, button, invalid, submits } = await nativeForm(row)
       form.style.width = '8rem'
       await userEvent.fill(element.renderRoot.querySelector('input')!, '01-01-2026')
