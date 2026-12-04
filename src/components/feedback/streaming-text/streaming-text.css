@@ -1,4 +1,4 @@
-:host { display: block; min-width: 0; }
+:host { position: relative; display: block; min-width: 0; }
 :host([hidden]) { display: none; }
 /* Plain takes the type of where it stands, past the UI type every element sets on itself. */
 :host([variant='plain']) { font: inherit; }

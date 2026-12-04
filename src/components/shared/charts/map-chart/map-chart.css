@@ -5,7 +5,7 @@
    (`marks.ts`), styled below as any chart. */
 
 /* The overlays draw compact, like the buttons of a bar; on a phone at the touch floor. */
-.lintje-map-chart { --map-overlay-h: var(--h-button-chrome); --map-overlay-line: 1px; }
+.lintje-map-chart { position: relative; --map-overlay-h: var(--h-button-chrome); --map-overlay-line: 1px; }
 .lintje-map-chart--mobile { --map-overlay-h: var(--h-touch); }
 
 .lintje-map-chart__area {

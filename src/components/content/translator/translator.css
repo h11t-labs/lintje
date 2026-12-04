@@ -1,4 +1,4 @@
-:host { display: block; min-width: 0; }
+:host { position: relative; display: block; min-width: 0; }
 :host([hidden]) { display: none; }
 
 /* ------------------------------------------------------------------------ */
@@ -75,11 +75,12 @@
    stands level with the source's at every width. A hidden label leaves no gap. */
 .lintje-translator__body ::slotted([slot='target-note']) { align-self: flex-start; margin-top: var(--space-4); }
 /* The counter stands on the source's foot line, right, level with its tools; the text keeps
-   the body. */
+   the body. It hangs on the text's field, inside the body's padding: it steps out past that
+   padding and the clear button's column. */
 .lintje-translator__text::part(counter) {
   position: absolute;
-  top: calc(100% + var(--space-1) + var(--h-icon-button) / 2);
-  right: var(--space-4);
+  top: calc(100% + var(--space-4) + var(--space-1) + var(--h-icon-button) / 2);
+  right: calc(-1 * var(--h-icon-button));
   transform: translateY(-50%);
 }
 

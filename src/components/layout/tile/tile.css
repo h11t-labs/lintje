@@ -3,6 +3,7 @@
  * only a floor, by `min-height: inherit`. Below it: the block's BEM CSS.
  */
 :host {
+  position: relative;
   display: block;
   min-width: 0;
 }
