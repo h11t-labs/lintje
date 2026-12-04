@@ -184,10 +184,7 @@ describe('the map', () => {
 describe('the overview', () => {
   const overviewOf = (element: MapElement): HTMLElement | null =>
     root(element).querySelector<HTMLElement>('.lintje-overview')
-  const shown = (element: MapElement): boolean => {
-    const overview = overviewOf(element)
-    return overview !== null && getComputedStyle(overview).visibility === 'visible'
-  }
+  const shown = (element: MapElement): boolean => overviewOf(element) !== null
   const zoomIn = (element: MapElement): void =>
     root(element).querySelector<HTMLButtonElement>('.lintje-map-chart__zoom-button')!.click()
 
@@ -213,6 +210,24 @@ describe('the overview', () => {
         '.lintje-map-chart__zoom-button[aria-label="Kaart terugzetten"]',
       )
       ?.click()
+    await expect.poll(() => shown(element)).toBe(false)
+  })
+
+  it('goes once zoomed all the way out, also on a map that opened on its data', async () => {
+    const element = await mount(
+      { fit: 'data', values: [MIDDLE, { ...MIDDLE, id: 'zst', lon: 5.24 }] },
+      640,
+    )
+    await expect.poll(() => shown(element)).toBe(true)
+    const out = root(element).querySelector<HTMLButtonElement>(
+      '.lintje-map-chart__zoom-button[aria-label="Uitzoomen"]',
+    )!
+    // Leaflet glides a quarter second per step and drops a click in the middle of one.
+    for (let step = 0; step < 6; step++) {
+      out.click()
+      await new Promise((resolve) => setTimeout(resolve, 350))
+    }
+
     await expect.poll(() => shown(element)).toBe(false)
   })
 
@@ -261,42 +276,20 @@ describe('the overview', () => {
     }
   })
 
-  it('keeps a mark the keyboard brings out from under the scale bar clear of it', async () => {
-    // Beside the country's southern tip, under the scale bar of a map just wide enough for the
-    // overview: the move zooms the overview into view, and the mark must not end up under it.
-    const tip = { id: 'tip', label: 'Zuidpunt', value: 3, lon: 6.2, lat: 50.8 }
-    const element = await mount({ values: [MIDDLE, tip] }, 380)
-    const scale = (): DOMRect =>
-      root(element).querySelector('.lintje-map-chart__scale-bar')!.getBoundingClientRect()
-    const overview = overviewOf(element)!
-    expect(shown(element)).toBe(false)
-    expect(overlaps(mark(element, 'tip').getBoundingClientRect(), scale())).toBe(true)
-    await keyboardFocus(mark(element, 'tip'))
-    await expect
-      .poll(() => overlaps(mark(element, 'tip').getBoundingClientRect(), scale()))
-      .toBe(false)
-    await settle()
+  it('keeps a mark the keyboard reaches clear of it', async () => {
+    // Zoomed in one step round the middle, this mark lands under the overview of a map just
+    // wide enough for it.
+    const under = { id: 'und', label: 'Onder', value: 3, lon: 5.98, lat: 51.73 }
+    const element = await mount({ values: [MIDDLE, under] }, 380)
+    zoomIn(element)
     await expect.poll(() => shown(element)).toBe(true)
-    const box = mark(element, 'tip').getBoundingClientRect()
-    expect(overlaps(box, overview.getBoundingClientRect())).toBe(false)
-    expect(overlaps(box, scale())).toBe(false)
-  })
-
-  it('moves no mark that lies only where the overview stands out of sight', async () => {
-    // Where the overview stands, far enough from the edge that its focus ring stays in view too:
-    // Firefox measures a focused mark with its ring.
-    const corner = { id: 'ven', label: 'Grens', value: 3, lon: 6.6, lat: 51.2 }
-    const element = await mount({ values: [MIDDLE, corner] }, 380)
-    const overview = overviewOf(element)!
-    const before = mark(element, 'ven').getBoundingClientRect()
-    expect(overlaps(before, overview.getBoundingClientRect())).toBe(true)
-    await keyboardFocus(mark(element, 'ven'))
-    await settle()
-    await settle()
-    const after = mark(element, 'ven').getBoundingClientRect()
-    expect(after.left + after.width / 2).toBeCloseTo(before.left + before.width / 2, 0)
-    expect(after.top + after.height / 2).toBeCloseTo(before.top + before.height / 2, 0)
-    expect(shown(element)).toBe(false)
+    await new Promise((resolve) => setTimeout(resolve, 400))
+    const overview = (): DOMRect => overviewOf(element)!.getBoundingClientRect()
+    expect(overlaps(mark(element, 'und').getBoundingClientRect(), overview())).toBe(true)
+    await keyboardFocus(mark(element, 'und'))
+    await expect
+      .poll(() => overlaps(mark(element, 'und').getBoundingClientRect(), overview()))
+      .toBe(false)
   })
 })
 

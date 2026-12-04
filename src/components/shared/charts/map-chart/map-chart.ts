@@ -165,8 +165,8 @@ function areaWords(area: MapArea): string {
 const OVERVIEW_ROOM = { inset: 8, tool: 8, scale: 20 + 8, credit: 20, panel: 8 + 200 }
 
 /**
- * The overview: the outline of the area and a frame for what is in view. It stands, out of sight
- * while the whole area is in view, wherever it fits free of the buttons and the selection panel.
+ * The overview: the outline of the area and a frame for what is in view, once not all of it is
+ * and the reader has zoomed in. It stands only where it fits free of the buttons and the panel.
  */
 function renderAreaOverview(
   leaflet: LeafletSurface,
@@ -174,7 +174,7 @@ function renderAreaOverview(
 ): TemplateResult | typeof nothing {
   const world = leaflet.overview()
   const container = leaflet.map?.getContainer()
-  if (!world || !container) return nothing
+  if (!world || world.whole || !container) return nothing
   const size = overviewSize(world.box)
   const control = lengthPx(container, '--map-overlay-h', 40)
   const over = chrome.scale ? 'lintje-map-chart__overview--over-scale' : ''
@@ -197,7 +197,6 @@ function renderAreaOverview(
     drag: leaflet.overviewDrag,
     go: (centre) => leaflet.goTo(centre),
     className: `lintje-map-chart__overview ${over}`,
-    hidden: world.whole,
     content: (
       map,
     ) => html`<svg class="lintje-map-chart__overview-land" width=${size.width} height=${size.height}

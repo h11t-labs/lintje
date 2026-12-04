@@ -160,15 +160,13 @@ export interface OverviewOptions {
   content: (map: OverviewMap) => unknown
   /** The element's own class beside the block's, for its place and its selectors. */
   className?: string
-  /** Kept in place and out of sight: the overlays a focused mark avoids still count it. */
-  hidden?: boolean
 }
 
 /** Not a Tab stop and `aria-hidden`: the keyboard already pans, zooms and resets. */
 export function renderOverview(options: OverviewOptions): TemplateResult {
   const { box, seen, size, drag, go } = options
   const map = overviewMap(box, size)
-  return html`<div class="lintje-overview ${options.className ?? ''} ${options.hidden ? 'is-hidden' : ''}"
+  return html`<div class="lintje-overview ${options.className ?? ''}"
     aria-hidden="true"
     ${styleProps({ width: `${size.width}px`, height: `${size.height}px` })}
     @pointerdown=${(event: PointerEvent) => drag.down(event, map, seen, go)}

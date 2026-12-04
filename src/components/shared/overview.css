@@ -11,8 +11,6 @@
   cursor: pointer;
   touch-action: none;
 }
-/* Out of sight, its place still kept: a mark the keyboard reaches stays clear of it. */
-.lintje-overview.is-hidden { visibility: hidden; }
 .lintje-overview__frame {
   position: absolute;
   box-sizing: border-box;
