@@ -1,5 +1,5 @@
 /* `min-width: 0`, or a grid item overflows. */
-:host { display: block; min-width: 0; }
+:host { position: relative; display: block; min-width: 0; }
 :host([hidden]) { display: none; }
 :host([stacked]) { width: 100%; --h-control: var(--h-touch); }
 

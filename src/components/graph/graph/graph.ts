@@ -89,8 +89,36 @@ import '../../feedback/announcement/announcement'
 import '../../feedback/spinner/spinner'
 import '../../layout/tile/tile'
 import '../../overlays/tooltip/tooltip'
-import type { GraphData, GraphLayout, GraphLines, GraphNodeType } from '../../../types'
+import type {
+  GraphData,
+  GraphEdgeOpenDetail,
+  GraphEdgeSelectDetail,
+  GraphLayout,
+  GraphLines,
+  GraphNodeExpandDetail,
+  GraphNodeSelectDetail,
+  GraphNodeToggleDetail,
+  GraphNodeType,
+} from '../../../types'
 import { answerEscape, isFreshEscape } from '../../../core/escape'
+
+// The shapes the element takes and the details its events carry, for a host that loads only this tag.
+export type {
+  DataColor,
+  GraphData,
+  GraphDirection,
+  GraphEdge,
+  GraphEdgeOpenDetail,
+  GraphEdgeSelectDetail,
+  GraphLayout,
+  GraphLines,
+  GraphNode,
+  GraphNodeExpandDetail,
+  GraphNodeSelectDetail,
+  GraphNodeStatus,
+  GraphNodeToggleDetail,
+  GraphNodeType,
+} from '../../../types'
 
 /** The drawing's height in px, in the tile and on a phone. */
 export const GRAPH_HEIGHT = { desktop: 480, mobile: 360 } as const
@@ -676,7 +704,9 @@ export class LintjeGraph extends LintjeContentTileElement {
     for (const surface of this.surfaces()) surface.tip = null
     this.emit(
       'lintje-node-select',
-      node ? { id: node.id, label: node.label } : { id: null, label: null },
+      (node
+        ? { id: node.id, label: node.label }
+        : { id: null, label: null }) satisfies GraphNodeSelectDetail,
     )
     this.requestUpdate()
   }
@@ -690,9 +720,9 @@ export class LintjeGraph extends LintjeContentTileElement {
     for (const surface of this.surfaces()) surface.tip = null
     this.emit(
       'lintje-edge-select',
-      edge?.id
+      (edge?.id
         ? { id: edge.id, from: edge.from, to: edge.to, label: edge.label || null }
-        : { id: null, from: null, to: null, label: null },
+        : { id: null, from: null, to: null, label: null }) satisfies GraphEdgeSelectDetail,
     )
     this.requestUpdate()
   }
@@ -771,7 +801,7 @@ export class LintjeGraph extends LintjeContentTileElement {
   }
 
   private openEdge(edge: DrawnEdge): void {
-    if (edge.id) this.emit('lintje-edge-open', { id: edge.id })
+    if (edge.id) this.emit('lintje-edge-open', { id: edge.id } satisfies GraphEdgeOpenDetail)
   }
 
   private toggle(node: DrawnNode): void {
@@ -779,17 +809,17 @@ export class LintjeGraph extends LintjeContentTileElement {
     if (!model) return
     if (node.group) {
       this.#opened.add(node.id)
-      this.emit('lintje-node-toggle', { id: node.id, open: true })
+      this.emit('lintje-node-toggle', { id: node.id, open: true } satisfies GraphNodeToggleDetail)
     } else if (node.more) {
       if (this.#loading.has(node.id)) return
       this.#loading.add(node.id)
-      this.emit('lintje-node-expand', { id: node.id })
+      this.emit('lintje-node-expand', { id: node.id } satisfies GraphNodeExpandDetail)
     } else if (this.#collapsed.has(node.id)) {
       this.#collapsed.delete(node.id)
-      this.emit('lintje-node-toggle', { id: node.id, open: true })
+      this.emit('lintje-node-toggle', { id: node.id, open: true } satisfies GraphNodeToggleDetail)
     } else if (model.behind.has(node.id)) {
       this.#collapsed.add(node.id)
-      this.emit('lintje-node-toggle', { id: node.id, open: false })
+      this.emit('lintje-node-toggle', { id: node.id, open: false } satisfies GraphNodeToggleDetail)
     } else return
     for (const surface of this.surfaces()) surface.tip = null
     this.#stale = true
@@ -802,8 +832,10 @@ export class LintjeGraph extends LintjeContentTileElement {
    */
   private reset(surface: Surface): void {
     surface.view = null
-    for (const id of this.#collapsed) this.emit('lintje-node-toggle', { id, open: true })
-    for (const id of this.#opened) this.emit('lintje-node-toggle', { id, open: false })
+    for (const id of this.#collapsed)
+      this.emit('lintje-node-toggle', { id, open: true } satisfies GraphNodeToggleDetail)
+    for (const id of this.#opened)
+      this.emit('lintje-node-toggle', { id, open: false } satisfies GraphNodeToggleDetail)
     if (this.#collapsed.size || this.#opened.size) this.#stale = true
     this.#collapsed = new Set()
     this.#opened = new Set()

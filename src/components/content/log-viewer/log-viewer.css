@@ -1,5 +1,6 @@
 /* A log scrolls in its own box: the page never moves under the reader's pointer. */
 :host {
+  position: relative;
   display: block;
   min-width: 0;
 }

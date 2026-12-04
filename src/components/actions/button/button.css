@@ -3,6 +3,7 @@
  * out). Below it: the block's own BEM CSS, in the shadow root.
  */
 :host {
+  position: relative;
   display: inline-flex;
   max-width: 100%;
   vertical-align: middle;
@@ -44,6 +45,7 @@
 /* The side against the field it belongs to is square: field and button read as one frame. */
 .lintje-button--attached-start { border-start-start-radius: 0; border-end-start-radius: 0; }
 .lintje-button__label {
+  position: relative;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;

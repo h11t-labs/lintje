@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 import { deepActiveElement } from '../../../core/focus'
+import '../../layout/tile/tile'
 import './list'
 import type { LintjeList, ListItem } from './list'
 import { TAB } from '../../../core/test-keys'
@@ -74,5 +75,34 @@ describe('lintje-list rings the row whose title has the keyboard’s focus', () 
     const row = rows(element)[0]!
     await userEvent.click(title(row))
     expect(getComputedStyle(row).outlineStyle).toBe('none')
+  })
+})
+
+describe('a list in a scrolling tile', () => {
+  // A row's hidden title is out of flow: only a row that is its containing block keeps it inside
+  // the tile's clip, instead of under the page as extra height.
+  it('adds nothing to the height of the page', async () => {
+    const shell = Object.assign(document.createElement('div'), { style: 'position: relative' })
+    const tile = Object.assign(document.createElement('lintje-tile'), {
+      heading: 'Lopende zaken',
+      contentScroll: true,
+    })
+    tile.style.height = '200px'
+    const items: ListItem[] = Array.from({ length: 40 }, (_, index) => ({
+      id: String(index),
+      title: `Zaak ${index + 1}`,
+      slot: `row-${index}`,
+    }))
+    const element = Object.assign(document.createElement('lintje-list'), { items })
+    for (const item of items)
+      element.append(
+        Object.assign(document.createElement('span'), { slot: item.slot, textContent: item.title }),
+      )
+    tile.append(element)
+    shell.append(tile)
+    document.body.append(shell)
+    await settle(element)
+    const page = document.documentElement
+    expect(page.scrollHeight).toBe(page.clientHeight)
   })
 })

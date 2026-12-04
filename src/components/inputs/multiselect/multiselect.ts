@@ -222,12 +222,13 @@ export class LintjeMultiselect extends LintjeInputElement {
     checked: boolean,
     indeterminate: boolean,
     onChange: (checked: boolean) => void,
-    description?: string,
+    option?: FilterOption,
   ): TemplateResult {
     return html`<lintje-checkbox
       class="lintje-multiselect__option"
       label=${label}
-      hint=${description ?? nothing}
+      hint=${option?.description ?? nothing}
+      icon=${option?.icon ?? nothing}
       ?checked=${checked}
       ?indeterminate=${indeterminate && !checked}
       @lintje-change=${(event: CustomEvent<{ value: boolean }>) => onChange(event.detail.value)}
@@ -289,7 +290,9 @@ export class LintjeMultiselect extends LintjeInputElement {
             : nothing
         }
         ${(this.summary ? [] : chips).map(
-          (value, index) => html`<span class="lintje-multiselect__chip">
+          (value, index) => html`<span
+            class=${classMap({ 'lintje-multiselect__chip': true, 'lintje-multiselect__chip--second': index === 1 })}
+          >
             <span class="lintje-multiselect__chip-label">${labels[index]}</span>
             <!-- Mouse shortcut. No button and no role: chips sit inside the trigger button, and
                  a button inside a button is invalid HTML and not focusable. For keyboard and
@@ -307,7 +310,15 @@ export class LintjeMultiselect extends LintjeInputElement {
         )}
         ${
           rest > 0 && !this.summary
-            ? html`<span class="lintje-multiselect__overflow">+${rest}</span>`
+            ? html`<span class="lintje-multiselect__overflow lintje-multiselect__overflow--wide"
+                >+${rest}</span
+              >`
+            : nothing
+        }${
+          chips.length === 2 && !this.summary
+            ? html`<span class="lintje-multiselect__overflow lintje-multiselect__overflow--narrow"
+                >+${rest + 1}</span
+              >`
             : nothing
         }</span
         >
@@ -346,7 +357,7 @@ export class LintjeMultiselect extends LintjeInputElement {
                     selected.includes(option.value),
                     false,
                     () => this.toggleOption(option.value),
-                    option.description,
+                    option,
                   ),
                 )}
                 ${

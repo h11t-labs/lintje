@@ -3,6 +3,7 @@
 /* --- Multi-select --------------------------------------------------------- */
 .lintje-multiselect { position: relative; }
 .lintje-multiselect__field {
+  position: relative;
   display: flex; align-items: center; gap: var(--space-2); flex-wrap: nowrap;
   width: 100%; min-height: var(--h-control);
   padding: var(--space-1) var(--space-2);
@@ -11,6 +12,7 @@
   background: var(--color-bg-field);
   text-align: left;
   overflow: hidden;
+  container-type: inline-size;
 }
 .lintje-multiselect__shown { display: contents; }
 .lintje-multiselect__field.is-error { border: var(--field-error-border) solid var(--color-error-line); background: var(--color-bg-field-error); }
@@ -68,6 +70,14 @@
   inset: min(0px, calc((var(--h-chip-field) - var(--h-target)) / 2)) 0;
 }
 .lintje-multiselect__overflow { font-size: 0.875rem; color: var(--color-text-muted); flex: none; }
+/* Two chips cut to a letter each read worse than one chip and a count: a narrow field counts the
+   second chip in. */
+.lintje-multiselect__overflow--narrow { display: none; }
+@container (max-width: 18rem) {
+  .lintje-multiselect__chip--second,
+  .lintje-multiselect__overflow--wide { display: none; }
+  .lintje-multiselect__overflow--narrow { display: inline; }
+}
 /* Fixed to the viewport: an absolute popover is cut off by a scrolling box around it. A column,
    so the list shrinks when the room is short. */
 .lintje-multiselect__popover {

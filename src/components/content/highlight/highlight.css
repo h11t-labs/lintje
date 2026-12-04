@@ -1,4 +1,4 @@
-:host { display: inline; }
+:host { position: relative; display: inline; }
 :host([hidden]) { display: none; }
 
 /* ------------------------------------------------------------------------ */

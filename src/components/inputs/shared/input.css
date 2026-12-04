@@ -72,7 +72,7 @@
 /* Order matters in every field sheet: disabled wins over read-only, read-only over error, at
    equal specificity. A disabled control cannot be in error, so its rule sets the whole border. */
 
-.lintje-field { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
+.lintje-field { position: relative; display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
 /* A field in error carries the house style's bar at its left, from the label down to the
    control; 0 wide in the earlier style. */
 .lintje-field:has(> .lintje-field__error) {
@@ -87,6 +87,7 @@
 }
 .lintje-label.is-modified { color: var(--color-accent-text); }
 .lintje-label__dot {
+  position: relative;
   width: 6px; height: 6px; border-radius: var(--radius-round);
   background: var(--color-attention-line);
   flex: none; align-self: center;
@@ -209,6 +210,7 @@
 
 /* Back to the default: a link, so it stays quieter than the field it belongs to. */
 .lintje-field__reset {
+  position: relative;
   align-self: flex-start;
   justify-self: start;
   min-height: var(--h-target);
@@ -244,6 +246,18 @@
 .lintje-choice ~ .lintje-field__hint,
 .lintje-choice ~ .lintje-field__error {
   margin: calc(var(--space-2) * -1) 0 var(--space-2) calc(var(--lintje-choice-control) + var(--lintje-choice-gap));
+}
+/* An icon before the label: one line high, so it stays level with the first line, and nearer the
+   label than the box is. A name without a file leaves it empty, and then it takes no room. */
+.lintje-choice__icon {
+  display: flex; align-items: center; flex: none;
+  height: 1lh;
+  margin-inline-end: calc(var(--space-2) - var(--lintje-choice-gap));
+}
+.lintje-choice__icon:empty { display: none; }
+/* The hint stands under the label, so past the icon too. */
+.lintje-choice:has(> .lintje-choice__icon:not(:empty)) ~ .lintje-field__hint {
+  margin-inline-start: calc(var(--lintje-choice-control) + var(--lintje-choice-gap) + 16px + var(--space-2));
 }
 .lintje-choice__input { position: absolute; opacity: 0; width: 0; height: 0; }
 /* Hidden in its row and as tall as it, at no width: the focus scrolls the whole row into view,

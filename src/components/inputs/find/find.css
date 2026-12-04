@@ -1,5 +1,6 @@
 /* One box: the count and the buttons appear inside it, so typing moves nothing around it. */
 :host {
+  position: relative;
   display: block;
   min-width: 0;
   width: calc(10 * var(--space-10));

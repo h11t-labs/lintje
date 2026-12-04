@@ -2,6 +2,7 @@
 /* In a flush tile the pages keep the heading's indent, as the rows above them do, and the tile's
    padding below them when no footnote follows. */
 :host {
+  position: relative;
   display: block; min-width: 0;
   padding-inline: var(--lintje-inset, 0px);
   padding-block-end: var(--lintje-inset-end, 0px);
