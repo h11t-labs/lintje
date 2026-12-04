@@ -85,73 +85,40 @@ describe('DIAG 441', () => {
     LINES.push(`DIAG441 ${server.browser} frame ${describeFrame()}`)
   })
 
-  class Shell extends HTMLElement {
-    constructor() {
-      super()
-      this.attachShadow({ mode: 'open' }).innerHTML = '<input>'
+  async function bubble(wait: number): Promise<HTMLInputElement> {
+    const form = document.createElement('form')
+    const input = Object.assign(document.createElement('input'), { required: true })
+    form.append(input)
+    document.body.append(form)
+    await frame()
+    form.reportValidity()
+    if (wait) await new Promise((resolve) => setTimeout(resolve, wait))
+    else await frame()
+    const box = input.getBoundingClientRect()
+    LINES.push(`DIAG441 ${server.browser} input box ${Math.round(box.y)}..${Math.round(box.bottom)}`)
+    return input
+  }
+
+  for (const wait of [0, 300])
+    for (const spacer of [0, 10, 25, 50, 100]) {
+      it(`bubble kept, wait ${wait}, press at ${spacer} under the input`, async () => {
+        await bubble(wait)
+        await pressAt(spacer, `bubble wait ${wait}`, (b) => userEvent.click(b))
+      })
     }
-  }
-  if (!customElements.get('diag-shell')) customElements.define('diag-shell', Shell)
 
-  async function focusAndRemove(kind: string): Promise<void> {
-    if (kind === 'light') {
-      const input = document.createElement('input')
-      document.body.append(input)
-      await frame()
-      await userEvent.fill(input, '5')
-    } else if (kind === 'shadow') {
-      const shell = document.createElement('diag-shell')
-      document.body.append(shell)
-      await frame()
-      await userEvent.fill(shell.shadowRoot!.querySelector('input')!, '5')
-    } else {
-      const element = Object.assign(document.createElement(kind), { label: 'Veld', name: 'v' })
-      document.body.append(element)
-      await (element as unknown as { updateComplete: Promise<unknown> }).updateComplete
-      await frame()
-      const input = (element as unknown as { renderRoot: ShadowRoot }).renderRoot.querySelector('input')!
-      await userEvent.fill(input, kind === 'lintje-text-input' ? 'a' : '5')
-    }
-    document.body.replaceChildren()
-    await frame()
-  }
-
-  for (const kind of ['light', 'shadow', 'lintje-text-input', 'lintje-number-input']) {
-    it(`focus in ${kind}, removed without blur, two presses`, async () => {
-      await focusAndRemove(kind)
-      await pressAt(100, `${kind} removed, press 1`, (b) => userEvent.click(b))
-      await pressAt(10, `${kind} removed, press 2`, (b) => userEvent.click(b))
-    })
-  }
-
-  it('focus in shadow, removed by the next afterEach: part 1', async () => {
-    const shell = document.createElement('diag-shell')
-    document.body.append(shell)
-    await frame()
-    await userEvent.fill(shell.shadowRoot!.querySelector('input')!, '5')
-  })
-
-  it('part 2: a press', async () => {
-    await pressAt(100, 'shadow removed by afterEach, press 1', (b) => userEvent.click(b))
-  })
-
-  it('focus in shadow, blur, removed: press', async () => {
-    const shell = document.createElement('diag-shell')
-    document.body.append(shell)
-    await frame()
-    const input = shell.shadowRoot!.querySelector('input')!
-    await userEvent.fill(input, '5')
+  it('bubble kept, blur, press at 0 under the input', async () => {
+    const input = await bubble(0)
     input.blur()
-    document.body.replaceChildren()
-    await pressAt(100, 'shadow blurred then removed, press 1', (b) => userEvent.click(b))
+    await pressAt(0, 'bubble blurred', (b) => userEvent.click(b))
   })
 
-  it('focus in shadow, removed, then a fresh focus: press', async () => {
-    await focusAndRemove('shadow')
-    const other = document.createElement('input')
-    document.body.append(other)
-    other.focus()
-    await pressAt(100, 'shadow removed, other focused, press 1', (b) => userEvent.click(b))
+  it('bubble, input removed without blur, press at the same spot', async () => {
+    await bubble(0)
+    const spacer = document.createElement('div')
+    spacer.style.height = '21px'
+    document.body.replaceChildren(spacer)
+    await pressAt(0, 'bubble anchor removed', (b) => userEvent.click(b))
   })
 
   it('the frame at the end', () => {
