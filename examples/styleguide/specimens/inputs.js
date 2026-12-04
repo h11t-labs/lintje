@@ -154,6 +154,21 @@ const LOCATIES = [
   { value: 'stalling', label: 'Fietsenstalling' },
 ]
 
+/** Rows that differ in kind: two people with the same name, an organisation and a place. */
+const JANSEN = [
+  { value: 'p:1', label: 'J. Jansen (1989)', icon: 'functioneel-user', description: 'Beleidsmedewerker' },
+  { value: 'p:2', label: 'J. Jansen (1975)', icon: 'functioneel-user', count: 3 },
+  {
+    value: 'o:1',
+    label: 'Jansen Advies, gevestigd aan het Lange Voorhout in Den Haag',
+    icon: 'functioneel-home',
+    description: 'Organisatie',
+    count: 12,
+  },
+  { value: 'l:1', label: 'Jansenplein', icon: 'functioneel-locatiemarker' },
+  { value: 't:1', label: 'Jansen (trefwoord)' },
+]
+
 const MB = 1024 * 1024
 
 const VIEW = [
@@ -665,6 +680,17 @@ export default {
           },
         },
         {
+          label: 'Met iconen',
+          note:
+            'Een `icon` op een optie zet de soort voor het label, verborgen voor een schermlezer. ' +
+            'Een lang label loopt door, het icoon blijft bovenaan; een optie zonder icoon heeft ' +
+            'geen lege ruimte. Zoeken leest alleen het label.',
+          html: '<lintje-combobox label="Persoon of plek" value="p:2" open></lintje-combobox>',
+          setup(stage) {
+            stage.querySelector('lintje-combobox').options = JANSEN
+          },
+        },
+        {
           label: 'Afwijkend van standaard',
           html: '<lintje-combobox label="Locatie" value="tr" modified></lintje-combobox>',
           setup(stage) {
@@ -702,6 +728,14 @@ export default {
             ],
             ['oost'],
           ),
+        },
+        {
+          label: 'Met iconen',
+          note:
+            'Open de lijst: een `icon` op een optie staat tussen het vakje en het label, de ' +
+            'omschrijving eronder, ingesprongen tot het label.',
+          html: '<lintje-multiselect label="Persoon of plek"></lintje-multiselect>',
+          setup: setSelected(JANSEN, ['p:1']),
         },
         {
           label: 'Afwijkend van standaard',
@@ -791,6 +825,11 @@ export default {
         {
           label: 'Uitgeschakeld',
           html: '<lintje-checkbox name="p.uit" label="Uitgeschakeld" checked disabled></lintje-checkbox>',
+        },
+        {
+          label: 'Met icoon',
+          note: 'Met `icon` staat een icoon voor het label, verborgen voor een schermlezer; de hint springt mee in. Een lang label loopt door, het icoon blijft op de eerste regel.',
+          html: '<div style="max-width: 320px"><lintje-checkbox name="p.persoon" label="J. Jansen, Directie Uitvoering en Ondersteuning (1989)" icon="functioneel-user" hint="Beleidsmedewerker" checked></lintje-checkbox></div>',
         },
         {
           label: 'Label verborgen',

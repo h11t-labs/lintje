@@ -701,6 +701,12 @@ export interface FilterOption {
    * shifts and no zero shows; left out, there is no badge.
    */
   count?: number | null
+  /**
+   * An icon before the label, named as in the icon folder (`lintje-icon`); drawn hidden from a
+   * reader, since the label already says what the option is. Left out where a control cannot draw
+   * one, e.g. `{ value: 'p:1', label: 'J. Jansen (1989)', icon: 'functioneel-user' }`.
+   */
+  icon?: string
 }
 
 /** The control a declaration draws in. `range` has two handles, `slider` one. */

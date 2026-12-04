@@ -188,10 +188,14 @@ export class LintjeCombobox extends LintjeInputElement {
   private renderOption(option: FilterOption, index: number): TemplateResult {
     const parts = splitMatch(option.label, this.text ?? '')
     const chosen = option.value === this.value
+    const label = parts
+      ? html`${parts[0]}<strong class="lintje-combobox__match">${parts[1]}</strong>${parts[2]}`
+      : option.label
     return html`<li
       id=${optionId(index)}
       class=${classMap({
         'lintje-combobox__option': true,
+        'lintje-combobox__option--icon': Boolean(option.icon),
         'is-active': index === this.active,
         'is-selected': chosen,
       })}
@@ -199,7 +203,12 @@ export class LintjeCombobox extends LintjeInputElement {
       aria-selected=${chosen ? 'true' : 'false'}
       @click=${() => this.choose(option)}
     >
-      ${parts ? html`${parts[0]}<strong class="lintje-combobox__match">${parts[1]}</strong>${parts[2]}` : option.label}
+      ${
+        option.icon
+          ? html`<span class="lintje-combobox__icon">${renderIcon(option.icon, { size: 16 })}</span
+              ><span class="lintje-combobox__label">${label}</span>`
+          : label
+      }
     </li>`
   }
 
