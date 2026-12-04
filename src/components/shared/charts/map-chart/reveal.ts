@@ -13,19 +13,41 @@ export interface Box {
 /** How far a revealed mark stands off the overlay or edge it passed, in px. */
 export const REVEAL_MARGIN = 8
 
-/**
- * What stands over the drawing: the tile's own overlays, the drawing hint and Leaflet's credit.
- * The overview counts also while out of sight: a mark brought out from under the scale bar would
- * zoom it into view, over the mark.
- */
+/** What stands over the drawing: the tile's own overlays, the drawing hint and Leaflet's credit. */
 export const OVERLAYS =
   '.lintje-map-chart__layers, .lintje-map-chart__zoom, .lintje-map-chart__selection, .lintje-map-chart__scale-bar, .lintje-map-chart__hint, .lintje-overview, .leaflet-control'
 
-/** The overlays in `area`, as boxes in client pixels; one that is not drawn has no size. */
-export function overlayBoxes(area: Element): Box[] {
+/**
+ * The place of the overview while it is out of sight: a mark that has to move anyway stays clear
+ * of it, or the move itself would bring it into view over the mark.
+ */
+const KEPT = '.lintje-overview.is-hidden'
+
+/**
+ * The overlays in `area`, as boxes in client pixels; one that is not drawn has no size. `kept`
+ * gives the places kept for an overlay out of sight instead.
+ */
+export function overlayBoxes(area: Element, kept = false): Box[] {
   return [...area.querySelectorAll(OVERLAYS)]
+    .filter((overlay) => overlay.matches(KEPT) === kept)
     .map((overlay) => overlay.getBoundingClientRect())
     .filter((rect) => rect.width > 0 && rect.height > 0)
+}
+
+/**
+ * Where a mark moves, as `clearance` has it: not at all when it is clear of what shows, else
+ * clear of the kept places too, or of what shows alone when both cannot be.
+ */
+export function clearanceKept(
+  mark: Box,
+  view: Box,
+  overlays: Box[],
+  kept: Box[],
+  margin: number,
+): [number, number] | null {
+  const shown = clearance(mark, view, overlays, margin)
+  if (!shown || (!shown[0] && !shown[1]) || !kept.length) return shown
+  return clearance(mark, view, [...overlays, ...kept], margin) ?? shown
 }
 
 const overlaps = (a: Box, b: Box): boolean =>

@@ -320,6 +320,7 @@ export default {
               unit: 'aanvragen',
               title: 'Kaart · ingezoomd, met het overzicht',
               footnote: 'Bron: fictieve demogegevens',
+              expandable: true,
               description: 'Vier loketten rond Utrecht; de grootte van de stip is het aantal aanvragen.',
               values: [
                 { id: 'utrecht', label: 'Utrecht', value: 120, lon: 5.12, lat: 52.09 },

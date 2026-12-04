@@ -158,8 +158,11 @@ function areaWords(area: MapArea): string {
   return isRect(area.ring) ? 'binnen de rechthoek' : 'binnen de getekende lijn'
 }
 
-/** The overview's distances in px: the scale bar's height and its gap, the credit's, the panel's. */
-const OVERVIEW_ROOM = { inset: 8, scale: 20 + 8, credit: 20, panel: 8 + 200 }
+/**
+ * The overview's distances in px: the gap over the tool button, the scale bar's height and its
+ * gap, the credit's and the panel's.
+ */
+const OVERVIEW_ROOM = { inset: 8, tool: 8, scale: 20 + 8, credit: 20, panel: 8 + 200 }
 
 /**
  * The overview: the outline of the area and a frame for what is in view. It stands, out of sight
@@ -167,7 +170,7 @@ const OVERVIEW_ROOM = { inset: 8, scale: 20 + 8, credit: 20, panel: 8 + 200 }
  */
 function renderAreaOverview(
   leaflet: LeafletSurface,
-  chrome: { rows: number; scale: boolean; basemap: boolean },
+  chrome: { rows: number; tools: boolean; scale: boolean; basemap: boolean },
 ): TemplateResult | typeof nothing {
   const world = leaflet.overview()
   const container = leaflet.map?.getContainer()
@@ -177,7 +180,9 @@ function renderAreaOverview(
   const over = chrome.scale ? 'lintje-map-chart__overview--over-scale' : ''
   const fits = overviewFits(size, {
     area: world.size,
-    buttons: chrome.rows ? OVERVIEW_ROOM.inset + chrome.rows * control : 0,
+    buttons: chrome.rows
+      ? OVERVIEW_ROOM.inset + chrome.rows * control + (chrome.tools ? OVERVIEW_ROOM.tool : 0)
+      : 0,
     below:
       OVERVIEW_ROOM.inset +
       (chrome.scale ? OVERVIEW_ROOM.scale : 0) +
@@ -395,6 +400,7 @@ export function renderMap(data: MapSpec, options: MapOptions): TemplateResult {
   const overview = overviewOn
     ? renderAreaOverview(leaflet, {
         rows: buttons.length + (tools.length ? 1 : 0),
+        tools: tools.length > 0,
         scale: scale !== null,
         basemap: Boolean(basemap),
       })

@@ -11,7 +11,14 @@ import { screenScale, type ChartController } from '../shared/controller'
 import type { Mode } from '../../../../core/element'
 import { prefersReducedMotion } from '../../../../core/motion'
 import { ownsEscape, standsIn } from '../../../../core/focus'
-import { clearance, hidden, keyboardFocus, overlayBoxes, REVEAL_MARGIN, type Box } from './reveal'
+import {
+  clearanceKept,
+  hidden,
+  keyboardFocus,
+  overlayBoxes,
+  REVEAL_MARGIN,
+  type Box,
+} from './reveal'
 import { mapDrawings, type MapDrawing } from './drawings'
 import {
   FIXED_RADIUS,
@@ -1257,23 +1264,27 @@ export class LeafletSurface {
       top: Math.min(...points.map((point) => point.y)) - reach,
       bottom: Math.max(...points.map((point) => point.y)) + reach,
     }
-    const { size, view, overlays } = this.#room()
-    const shift = clearance(box, view, overlays, REVEAL_MARGIN)
+    const { size, view, overlays, kept } = this.#room()
+    const shift = clearanceKept(box, view, overlays, kept, REVEAL_MARGIN)
     if (shift && !shift[0] && !shift[1]) return
     map.panBy([(box.left + box.right) / 2 - size.x / 2, (box.top + box.bottom) / 2 - size.y / 2], {
       animate: !prefersReducedMotion(),
     })
   }
 
-  /** The view in the map's own px, and the overlays that stand over it. */
-  #room(): { size: L.Point; view: Box; overlays: Box[] } {
+  /** The view in the map's own px, the overlays that stand over it and the places kept. */
+  #room(): { size: L.Point; view: Box; overlays: Box[]; kept: Box[] } {
     const map = this.#map as L.Map
     const container = this.#container as HTMLElement
     const size = map.getSize()
-    const overlays = container.parentElement
-      ? overlayBoxes(container.parentElement).map(localBox(container))
-      : []
-    return { size, view: { left: 0, top: 0, right: size.x, bottom: size.y }, overlays }
+    const area = container.parentElement
+    const local = localBox(container)
+    return {
+      size,
+      view: { left: 0, top: 0, right: size.x, bottom: size.y },
+      overlays: area ? overlayBoxes(area).map(local) : [],
+      kept: area ? overlayBoxes(area, true).map(local) : [],
+    }
   }
 
   /**
@@ -1283,9 +1294,9 @@ export class LeafletSurface {
    */
   #panClear(box: Box): boolean {
     const map = this.#map as L.Map
-    const { size, view, overlays } = this.#room()
+    const { size, view, overlays, kept } = this.#room()
     const animate = !prefersReducedMotion()
-    const shift = clearance(box, view, overlays, REVEAL_MARGIN)
+    const shift = clearanceKept(box, view, overlays, kept, REVEAL_MARGIN)
     if (shift) {
       if (!shift[0] && !shift[1]) return false
       map.panBy([-shift[0], -shift[1]], { animate })

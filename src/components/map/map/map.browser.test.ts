@@ -261,27 +261,39 @@ describe('the overview', () => {
     }
   })
 
-  it('keeps a mark the keyboard reaches clear of it, also while it is out of sight', async () => {
-    // Beside the country's south-east corner, where the overview stands on a map just wide
-    // enough for it.
+  it('keeps a mark the keyboard brings out from under the scale bar clear of it', async () => {
+    // Beside the country's southern tip, under the scale bar of a map just wide enough for the
+    // overview: the move zooms the overview into view, and the mark must not end up under it.
+    const tip = { id: 'tip', label: 'Zuidpunt', value: 3, lon: 6.2, lat: 50.8 }
+    const element = await mount({ values: [MIDDLE, tip] }, 380)
+    const scale = (): DOMRect =>
+      root(element).querySelector('.lintje-map-chart__scale-bar')!.getBoundingClientRect()
+    const overview = overviewOf(element)!
+    expect(shown(element)).toBe(false)
+    expect(overlaps(mark(element, 'tip').getBoundingClientRect(), scale())).toBe(true)
+    await keyboardFocus(mark(element, 'tip'))
+    await expect
+      .poll(() => overlaps(mark(element, 'tip').getBoundingClientRect(), scale()))
+      .toBe(false)
+    await settle()
+    await expect.poll(() => shown(element)).toBe(true)
+    const box = mark(element, 'tip').getBoundingClientRect()
+    expect(overlaps(box, overview.getBoundingClientRect())).toBe(false)
+    expect(overlaps(box, scale())).toBe(false)
+  })
+
+  it('moves no mark that lies only where the overview stands out of sight', async () => {
+    // Beside the country's south-east corner, where the overview stands.
     const corner = { id: 'ven', label: 'Grens', value: 3, lon: 7.05, lat: 51.2 }
     const element = await mount({ values: [MIDDLE, corner] }, 380)
     const overview = overviewOf(element)!
-    expect(overview).not.toBeNull()
-    expect(shown(element)).toBe(false)
-    expect(
-      overlaps(mark(element, 'ven').getBoundingClientRect(), overview.getBoundingClientRect()),
-    ).toBe(true)
+    const before = mark(element, 'ven').getBoundingClientRect()
+    expect(overlaps(before, overview.getBoundingClientRect())).toBe(true)
     await keyboardFocus(mark(element, 'ven'))
-    await expect
-      .poll(() =>
-        overlaps(mark(element, 'ven').getBoundingClientRect(), overview.getBoundingClientRect()),
-      )
-      .toBe(false)
     await settle()
-    expect(
-      overlaps(mark(element, 'ven').getBoundingClientRect(), overview.getBoundingClientRect()),
-    ).toBe(false)
+    await settle()
+    expect(mark(element, 'ven').getBoundingClientRect().toJSON()).toEqual(before.toJSON())
+    expect(shown(element)).toBe(false)
   })
 })
 
