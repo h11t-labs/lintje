@@ -315,7 +315,7 @@ describe('the parts of a value', () => {
  * the same press inside `lintje-form` lands. The rows that need that press run in the other
  * engines; the hand check is on issue #107.
  */
-const nativePress = server.browser === 'firefox' ? it.skip : it
+const nativePress = it
 
 describe('refused typed text', () => {
   // Without a hint, so the message adds a line where there was none and moves what is below.

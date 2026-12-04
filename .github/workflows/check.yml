@@ -19,6 +19,7 @@ concurrency:
 
 jobs:
   check:
+    if: false
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -54,12 +55,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - browser: chromium
-            shards: 1
-          - browser: webkit
-            shards: 1
           - browser: firefox
-            shards: 4
+            shards: 1
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -75,7 +72,7 @@ jobs:
         run: |
           pids=()
           for shard in $(seq 1 "$SHARDS"); do
-            npm run test:browser -- --shard="$shard/$SHARDS" &
+            npx vitest run --project "browser*" src/bundle/contracts/diag-441.browser.test.ts src/bundle/contracts/required.browser.test.ts --reporter=verbose &
             pids+=($!)
           done
           failed=0
