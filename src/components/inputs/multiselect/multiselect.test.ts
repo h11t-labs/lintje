@@ -7,10 +7,11 @@
  */
 import { readFileSync } from 'node:fs'
 import { resolve as resolvePath } from 'node:path'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import './multiselect'
 import type { LintjeMultiselect } from './multiselect'
 import type { FilterOption } from '../../../types'
+import { loadIcon, putIcons } from '../../../icons/loader'
 
 const options: FilterOption[] = [
   { value: 'laag', label: 'laag' },
@@ -269,5 +270,63 @@ describe('lintje-multiselect and the focus', () => {
     await element.updateComplete
     expect(element.open).toBe(false)
     expect(element.query).toBe('')
+  })
+})
+
+describe('an icon before the label', () => {
+  const PEOPLE: FilterOption[] = [
+    { value: 'p:1', label: 'J. Jansen (1989)', icon: 'test-persoon' },
+    {
+      value: 'p:2',
+      label: 'J. Jansen (1975)',
+      icon: 'test-persoon',
+      description: 'Beleidsmedewerker',
+      count: 3,
+    },
+    { value: 'o:1', label: 'Jansen & Zn.', icon: 'test-bestaat-niet' },
+    { value: 'x', label: 'Jansen zonder icoon' },
+  ]
+
+  beforeEach(async () => {
+    putIcons([
+      ['test-persoon', { viewBox: '0 0 24 24', attributes: {}, body: '<path d="M0 0h24v24H0z"/>' }],
+    ])
+    vi.stubGlobal('fetch', async () => ({ ok: false, status: 404, text: async () => '' }))
+    await loadIcon('test-bestaat-niet')
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  const boxes = async (element: LintjeMultiselect) => {
+    const all = [...element.renderRoot.querySelectorAll('lintje-checkbox')].slice(1)
+    await Promise.all(all.map((box) => box.updateComplete))
+    return all
+  }
+
+  it('hands the icon and the description to the row, hidden from a reader', async () => {
+    const element = await mount(PEOPLE)
+    const [short, described, unknown, plain] = await boxes(element)
+    for (const row of [short!, described!]) {
+      const svg = row.shadowRoot!.querySelector('.lintje-choice__icon svg')!
+      expect(svg.getAttribute('aria-hidden')).toBe('true')
+      expect(svg.getAttribute('width')).toBe('16')
+    }
+    expect(described!.getAttribute('hint')).toBe('Beleidsmedewerker')
+    expect(unknown!.shadowRoot!.querySelector('.lintje-choice__icon')!.children).toHaveLength(0)
+    expect(plain!.hasAttribute('icon')).toBe(false)
+    expect(plain!.shadowRoot!.querySelector('.lintje-choice__icon')).toBeNull()
+  })
+
+  it('searches the label only: an icon name finds nothing', async () => {
+    const element = await mount(PEOPLE)
+    element.renderRoot.querySelector<HTMLInputElement>('.lintje-multiselect__search-input')!.value =
+      'persoon'
+    element.renderRoot
+      .querySelector('.lintje-multiselect__search-input')!
+      .dispatchEvent(new Event('input'))
+    await element.updateComplete
+    expect(rows(element)).toEqual(['Alles selecteren (4)'])
   })
 })

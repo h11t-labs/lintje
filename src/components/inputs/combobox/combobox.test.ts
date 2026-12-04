@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import './combobox'
 import { filterOptions, type LintjeCombobox } from './combobox'
 import type { FilterOption } from '../../../types'
+import { loadIcon, putIcons } from '../../../icons/loader'
 
 const LOCATIES: FilterOption[] = [
   { value: 'v1', label: 'Vergaderzaal 1' },
@@ -213,5 +214,103 @@ describe('the option the keys stand on', () => {
     expect(css).toMatch(
       /__option\.is-active \{\s*outline: var\(--focus-width\) solid var\(--color-focus\);\s*outline-offset: var\(--focus-inset\);/,
     )
+  })
+})
+
+describe('an icon before the label', () => {
+  const PEOPLE: FilterOption[] = [
+    { value: 'p:1', label: 'J. Jansen (1989)', icon: 'test-persoon' },
+    {
+      value: 'p:2',
+      label: 'J. Jansen, Directie Uitvoering en Ondersteuning, standplaats Den Haag (1975)',
+      icon: 'test-persoon',
+      description: 'Beleidsmedewerker',
+      count: 3,
+    },
+    { value: 'o:1', label: 'Jansen & Zn.', icon: 'test-bestaat-niet' },
+    { value: 'x', label: 'Jansen zonder icoon' },
+  ]
+
+  beforeEach(async () => {
+    putIcons([
+      ['test-persoon', { viewBox: '0 0 24 24', attributes: {}, body: '<path d="M0 0h24v24H0z"/>' }],
+    ])
+    vi.stubGlobal('fetch', async () => ({ ok: false, status: 404, text: async () => '' }))
+    await loadIcon('test-bestaat-niet')
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  const options = (element: LintjeCombobox): HTMLElement[] => [
+    ...element.renderRoot.querySelectorAll<HTMLElement>('[role="option"]'),
+  ]
+
+  it('draws it hidden from a reader, before a short and a long label', async () => {
+    const element = await mount({ options: PEOPLE })
+    await press(element, 'ArrowDown')
+    const [short, long] = options(element)
+    for (const row of [short!, long!]) {
+      const svg = row.querySelector('.lintje-combobox__icon svg')!
+      expect(svg.getAttribute('aria-hidden')).toBe('true')
+      expect(svg.getAttribute('width')).toBe('16')
+      expect(svg.getAttribute('fill')).toBe('currentColor')
+      expect(row.querySelector('.lintje-combobox__label')).not.toBeNull()
+    }
+    expect(rows(element)).toEqual(PEOPLE.map((option) => option.label))
+  })
+
+  it('draws nothing for a name without a file, and no box without an icon', async () => {
+    const element = await mount({ options: PEOPLE })
+    await press(element, 'ArrowDown')
+    const [, , unknown, plain] = options(element)
+    expect(unknown!.querySelector('.lintje-combobox__icon')!.children).toHaveLength(0)
+    expect(plain!.querySelector('.lintje-combobox__icon')).toBeNull()
+    expect(plain!.classList.contains('lintje-combobox__option--icon')).toBe(false)
+    expect(plain!.textContent?.trim()).toBe('Jansen zonder icoon')
+  })
+
+  it('searches the label only: an icon name finds nothing', async () => {
+    const element = await mount({ options: PEOPLE })
+    await type(element, 'persoon')
+    expect(rows(element)).toEqual([])
+    await type(element, 'jansen (')
+    expect(rows(element)).toEqual(['J. Jansen (1989)'])
+    expect(options(element)[0]!.querySelector('.lintje-combobox__match')?.textContent).toBe(
+      'Jansen (',
+    )
+  })
+
+  it('still moves the highlight with the keys and chooses with a click', async () => {
+    const element = await mount({ options: PEOPLE, value: 'p:2', name: 'persoon' })
+    const seen = listen(element)
+    await press(element, 'ArrowDown')
+    expect(options(element)[1]!.classList.contains('is-selected')).toBe(true)
+    expect(options(element)[1]!.classList.contains('is-active')).toBe(true)
+    await press(element, 'ArrowUp')
+    expect(options(element)[0]!.classList.contains('is-active')).toBe(true)
+    options(element)[3]!.click()
+    await element.updateComplete
+    expect(seen).toEqual([{ persoon: 'x' }])
+    expect(field(element).value).toBe('Jansen zonder icoon')
+  })
+
+  it('leaves the busy row and the empty row of a remote search as they are', async () => {
+    vi.useFakeTimers()
+    const element = await mount({ remote: true, options: [], emptyLabel: 'Niemand gevonden voor' })
+    await type(element, 'jan')
+    expect(
+      element.renderRoot.querySelector('.lintje-combobox__status lintje-spinner'),
+    ).not.toBeNull()
+    vi.advanceTimersByTime(300)
+    element.options = []
+    await element.updateComplete
+    expect(element.renderRoot.querySelector('.lintje-combobox__empty')?.textContent).toBe(
+      'Niemand gevonden voor “jan”',
+    )
+    element.options = PEOPLE
+    await element.updateComplete
+    expect(element.renderRoot.querySelectorAll('.lintje-combobox__icon svg')).toHaveLength(2)
   })
 })
