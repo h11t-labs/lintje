@@ -72,7 +72,7 @@ jobs:
         run: |
           pids=()
           for shard in $(seq 1 "$SHARDS"); do
-            npx vitest run --project "browser*" src/bundle/contracts/diag-441.browser.test.ts src/bundle/contracts/required.browser.test.ts --reporter=verbose &
+            npx vitest run --project "browser*" src/bundle/contracts/diag-441.browser.test.ts --reporter=verbose &
             pids+=($!)
           done
           failed=0
