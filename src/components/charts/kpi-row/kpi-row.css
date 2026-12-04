@@ -1,5 +1,5 @@
 /* The KPIs render in this root, so these rules reach the items directly (no `::slotted()`). */
-:host { display: block; }
+:host { position: relative; display: block; }
 :host([hidden]) { display: none; }
 
 /* ------------------------------------------------------------------------ */

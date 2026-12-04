@@ -1607,6 +1607,14 @@ kleinste correctie, en leg die hier vast.
   zelf, een tabel in een omhulsel (`lintje-prose__table`), omdat een tabel niet tegelijk de kolom
   kan vullen en kan scrollen. Het element zet het omhulsel er zelf omheen; een pagina met
   `prose.css` schrijft het zelf.
+- **Een verborgen label blijft binnen zijn element.** Een `.visually-hidden` staat buiten de flow
+  en hangt aan het dichtstbijzijnde gepositioneerde blok. Dat blok ligt in het element dat hem
+  tekent (zijn `:host` of het blok eromheen), en binnen elk blok van dat element dat afsnijdt of
+  scrollt. Anders ontsnapt het label aan een tegel of venster dat scrollt, en wordt de pagina
+  hoger. Geen algemene regel op `.visually-hidden` of op elke `:host`: een vaste plek of een hoek
+  bovenaan zet het label ver van zijn tekst, waar een schermlezer op een aanraakscherm heen
+  springt. En wat bewust aan een ouder hangt, zoals de teller van het tekstvak in de vertaler,
+  zou verschuiven. De stijlgids controleert het voor elk specimen.
 - **De focusring is aan alle vier de kanten heel**: een scrollvak houdt de ring van wat erin staat
   vrij, en een deel dat tegen zijn buur ligt (een segment, een helft van een gesplitste knop) ligt
   met de focus boven die buur. Bij twee handvatten op één balk staat de ring om het handvat met de

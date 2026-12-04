@@ -2,8 +2,8 @@
  * The style guide in a real browser: every element's specimens, drawn as the style guide draws
  * them, in light and dark, at 1440 and 390 px — those of every group too, and each state an
  * element switches on the first specimen of every group. An element passes when its tags are defined,
- * nothing reaches `console.error`, every icon it names has a file and axe finds no WCAG A or AA
- * violation. It does not look at the page and it does not listen to a screen reader.
+ * nothing reaches `console.error`, every icon it names has a file, every hidden
+ * label it draws stays inside it and axe finds no WCAG A or AA violation. It does not look at the page and it does not listen to a screen reader.
  *
  * One file would be the whole browser run, so `part-<n>.browser.test.ts` each draw every
  * `PARTS`th element, beside each other: an element keeps all its modes and widths in one part.
@@ -233,6 +233,58 @@ async function audit(name: string): Promise<string[]> {
     })
 }
 
+/** A box that an absolutely positioned descendant takes as its containing block. */
+function holds(style: CSSStyleDeclaration): boolean {
+  return (
+    style.position !== 'static' ||
+    style.transform !== 'none' ||
+    style.perspective !== 'none' ||
+    style.filter !== 'none' ||
+    /layout|paint|strict|content/.test(style.contain)
+  )
+}
+
+/**
+ * Every `.visually-hidden` an element draws whose containing block lies outside it, or outside a
+ * box of its own that clips or scrolls: out of flow, the label escapes that clip and every
+ * scroller round the element, and makes the page taller.
+ */
+function escapingLabels(name: string): string[] {
+  const escaping: string[] = []
+  for (const label of deep(document.body)) {
+    const root = label.getRootNode()
+    if (!label.classList.contains('visually-hidden') || !(root instanceof ShadowRoot)) continue
+    if (!label.checkVisibility()) continue
+    let node: Element | null = label
+    let reason = 'no containing block in the element'
+    while (node && node !== root.host) {
+      const parent: Element | null =
+        node.assignedSlot ??
+        node.parentElement ??
+        (node.parentNode instanceof ShadowRoot ? node.parentNode.host : null)
+      if (!parent) break
+      const style = getComputedStyle(parent)
+      if (holds(style)) {
+        reason = ''
+        break
+      }
+      if (parent === root.host) break
+      if (style.overflowX !== 'visible' || style.overflowY !== 'visible') {
+        reason = `outside the clip of .${parent.classList[0] ?? parent.localName}`
+        break
+      }
+      node = parent
+    }
+    if (reason) {
+      const parent = label.parentElement
+      const where = parent ? `.${parent.classList[0] ?? parent.localName}` : ':host'
+      const text = label.textContent?.trim().slice(0, 24)
+      escaping.push(`${name} >> ${root.host.localName} ${where} "${text}" :: ${reason}`)
+    }
+  }
+  return [...new Set(escaping)]
+}
+
 /** Draws part `part` (1 … `PARTS`) of the style guide; the first also reads every label. */
 export function styleguide(part: number): void {
   const own = ELEMENTS.filter((_, index) => index % PARTS === part - 1)
@@ -286,6 +338,10 @@ export function styleguide(part: number): void {
             (icon) => icon !== NO_FILE_ON_PURPOSE && iconIsMissing(icon),
           )
           expect.soft(missing, `icons without a file: ${missing}`).toHaveLength(0)
+          const escaping = escapingLabels(name)
+          expect
+            .soft(escaping, `hidden labels out of the element:\n${escaping.join('\n')}`)
+            .toHaveLength(0)
           let found = await audit(name)
           // Halfway a transition is no state of the element: look again once it has landed.
           if (found.length) {

@@ -1,5 +1,6 @@
 /* A grid, so the chat fills a host box that is taller than the conversation. */
 :host {
+  position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   min-width: 0;
