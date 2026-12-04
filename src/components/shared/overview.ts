@@ -93,10 +93,6 @@ export function overviewFits(size: { width: number; height: number }, room: Over
 export class OverviewDrag {
   #held: { offset: OverviewPoint; id: number } | null = null
 
-  get held(): boolean {
-    return this.#held !== null
-  }
-
   /** A press outside the frame goes there at once; inside, the frame is taken where it is. */
   down(
     event: PointerEvent,

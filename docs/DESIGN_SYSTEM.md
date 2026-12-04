@@ -1379,9 +1379,9 @@ te slepen en volgt het zicht; zoomen doet het niet. Het is één stuk dat beide 
 één regel voor de ruimte: het staat er alleen als het vrij van de knoppen en het selectiepaneel
 past, en hangt af van de maat en de knoppen, nooit van wat gekozen is. Past het niet, dan is het
 er niet; het schuift nergens heen. Op een telefoon past het op de kaart niet. Het is bediening: geen
-Tab-stop, verborgen voor een schermlezer, niet op papier en niet in de PNG. Een teken dat de focus
-van het toetsenbord krijgt, komt er niet onder te liggen, ook niet als het overzicht pas door dat
-schuiven verschijnt. Standaard staat het aan; een host zet het uit met `overview` in `controls` op
+Tab-stop, verborgen voor een schermlezer, niet op papier en niet in de PNG. Helemaal uitgezoomd is het er
+niet, ook waar het gebied dan niet in het midden staat. Een teken dat de focus van het toetsenbord
+krijgt, komt er niet onder te liggen. Standaard staat het aan; een host zet het uit met `overview` in `controls` op
 de kaart en in de `data` van het diagram, en een kaart die niet zoomt of schuift, heeft het niet.
 
 **Een gebied kiezen is een filter van de host.** Een lasso, cirkel of rechthoek kiest wat er
