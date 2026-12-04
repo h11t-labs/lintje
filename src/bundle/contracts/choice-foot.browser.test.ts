@@ -1,6 +1,6 @@
 /**
  * The hint and error under a lone choice start where its label text does, and its control stands
- * on the first line of a label that wraps, as the menu's icons do.
+ * on the first line of a label that wraps, as the menu's icons do; so does the icon of an option.
  */
 import { afterEach, describe, expect, it } from 'vitest'
 import '../../components/inputs/checkbox/checkbox'
@@ -8,7 +8,13 @@ import '../../components/inputs/checkbox-group/checkbox-group'
 import '../../components/inputs/multiselect/multiselect'
 import '../../components/inputs/radio-group/radio-group'
 import '../../components/inputs/toggle/toggle'
+import '../../components/inputs/combobox/combobox'
 import type { LintjeInputElement } from '../../components/inputs/shared/input'
+import { putIcons } from '../../icons/loader'
+
+putIcons([
+  ['test-persoon', { viewBox: '0 0 24 24', attributes: {}, body: '<path d="M0 0h24v24H0z"/>' }],
+])
 
 type Input = LintjeInputElement & Record<string, unknown>
 
@@ -16,6 +22,7 @@ const OPTIONS = [
   { value: 'a', label: 'Alfa' },
   { value: 'b', label: 'Bravo', description: 'Elke ochtend één bericht.' },
 ]
+const ICON_OPTIONS = OPTIONS.map((option) => ({ ...option, icon: 'test-persoon', count: 2 }))
 
 /** One element, and the choice under it whose foot is measured. */
 interface Row {
@@ -68,6 +75,19 @@ const ROWS: Row[] = [
     name: 'multiselect option',
     tag: 'lintje-multiselect',
     props: { options: OPTIONS, open: true },
+    foot: '.lintje-field__hint',
+    choice: described,
+  },
+  {
+    name: 'checkbox hint after an icon',
+    tag: 'lintje-checkbox',
+    props: { hint: 'Toelichting', icon: 'test-persoon' },
+    foot: '.lintje-field__hint',
+  },
+  {
+    name: 'multiselect option with an icon',
+    tag: 'lintje-multiselect',
+    props: { options: ICON_OPTIONS, open: true },
     foot: '.lintje-field__hint',
     choice: described,
   },
@@ -185,5 +205,70 @@ describe('the control of a choice', () => {
     const label = root.querySelector('.lintje-choice__label')!.getBoundingClientRect()
     expect(middle(box)).toBeCloseTo(middle(choice), 0)
     expect(middle(label)).toBeCloseTo(middle(choice), 0)
+  })
+})
+
+describe('the icon before a label', () => {
+  const ICON = '.lintje-icon'
+
+  it('stands on the first line of a wrapping label, above the description beside both', async () => {
+    const narrow = Object.assign(document.createElement('div'), { style: 'width: 300px' })
+    const element = await draw(
+      'lintje-multiselect',
+      {
+        options: [
+          {
+            value: 'a',
+            label: WRAPS,
+            description: 'Beleidsmedewerker',
+            icon: 'test-persoon',
+            count: 4,
+          },
+        ],
+        open: true,
+      },
+      narrow,
+    )
+    const box = element.renderRoot.querySelectorAll<HTMLElement>(
+      'lintje-checkbox',
+    )[1] as unknown as Input
+    const root = box.renderRoot
+    const label = root.querySelector('.lintje-choice__label')!
+    const line = firstLine(label)
+    const icon = root.querySelector(ICON)!.getBoundingClientRect()
+    const hint = root.querySelector('.lintje-field__hint')!.getBoundingClientRect()
+    expect(Math.round(label.getBoundingClientRect().height / line.height)).toBeGreaterThanOrEqual(2)
+    expect(Math.abs(middle(icon) - middle(line))).toBeLessThan(2)
+    expect(icon.width).toBe(16)
+    expect(icon.right).toBeLessThan(label.getBoundingClientRect().left)
+    expect(hint.left).toBeCloseTo(label.getBoundingClientRect().left, 0)
+    expect(hint.top).toBeGreaterThan(icon.bottom)
+  })
+
+  it('stands on the first line of a wrapping combobox option; one line stays in the middle', async () => {
+    const narrow = Object.assign(document.createElement('div'), { style: 'width: 240px' })
+    const element = await draw(
+      'lintje-combobox',
+      {
+        options: [
+          { value: 'a', label: WRAPS, icon: 'test-persoon' },
+          { value: 'b', label: 'Kort', icon: 'test-persoon' },
+          { value: 'c', label: 'Zonder icoon' },
+        ],
+        open: true,
+      },
+      narrow,
+    )
+    const [long, short, plain] = element.renderRoot.querySelectorAll<HTMLElement>('[role="option"]')
+    const text = long!.querySelector<HTMLElement>('.lintje-combobox__label')!
+    // The list grows with its longest option; narrowed here, the label wraps.
+    text.style.width = '160px'
+    const line = firstLine(text)
+    const icon = long!.querySelector(ICON)!.getBoundingClientRect()
+    expect(Math.round(text.getBoundingClientRect().height / line.height)).toBeGreaterThanOrEqual(2)
+    expect(Math.abs(middle(icon) - middle(line))).toBeLessThan(2)
+    const row = short!.getBoundingClientRect()
+    expect(row.height).toBeCloseTo(plain!.getBoundingClientRect().height, 0)
+    expect(middle(short!.querySelector(ICON)!.getBoundingClientRect())).toBeCloseTo(middle(row), 0)
   })
 })

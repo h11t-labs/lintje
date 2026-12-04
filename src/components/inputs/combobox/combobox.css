@@ -50,6 +50,17 @@
   outline-offset: var(--focus-inset); box-shadow: inset 0 0 0 var(--focus-offset) var(--lintje-focus-inner, var(--color-focus-inner));
 }
 .lintje-combobox__option.is-selected { background: var(--color-bg-selected); font-weight: 700; }
+/* With an icon the row stands on its first line, so a wrapping label keeps the icon at the top;
+   one line stays in the middle of the row. */
+.lintje-combobox__option--icon {
+  align-items: flex-start; gap: var(--space-2);
+  padding-block: calc((var(--h-option) - 1lh) / 2);
+}
+/* One line high, so the icon stays level with the first line. A name without a file leaves the
+   box empty, and then there is no gap either. */
+.lintje-combobox__icon { display: flex; align-items: center; flex: none; height: 1lh; }
+.lintje-combobox__icon:empty { display: none; }
+.lintje-combobox__label { min-width: 0; }
 .lintje-combobox__match { font-weight: 700; }
 
 .lintje-combobox__status,
