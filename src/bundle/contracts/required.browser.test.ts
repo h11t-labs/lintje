@@ -153,6 +153,9 @@ async function inForm(
 }
 
 afterEach(() => {
+  let focused = document.activeElement
+  while (focused?.shadowRoot?.activeElement) focused = focused.shadowRoot.activeElement
+  ;(focused as HTMLElement | null)?.blur()
   document.body.replaceChildren()
 })
 

@@ -83,42 +83,41 @@ describe('DIAG 441', () => {
     LINES.push(`DIAG441 ${server.browser} frame ${describeFrame()}`)
   })
 
-  for (const spacer of [0, 10, 25, 50, 100, 200, 400]) {
-    it(`userEvent.click at ${spacer}`, async () => {
-      await pressAt(spacer, 'userEvent.click', (button) => userEvent.click(button))
-    })
+  async function popup(): Promise<HTMLInputElement> {
+    const form = document.createElement('form')
+    const input = Object.assign(document.createElement('input'), { required: true })
+    form.append(input)
+    document.body.append(form)
+    await frame()
+    form.reportValidity()
+    await new Promise((resolve) => setTimeout(resolve, 300))
+    return input
   }
 
-  it('locator click at 100', async () => {
-    await pressAt(100, 'locator.click', (button) => page.elementLocator(button).click())
+  it('kept popup: two presses', async () => {
+    await popup()
+    await pressAt(100, 'kept popup press 1', (b) => userEvent.click(b))
+    await pressAt(10, 'kept popup press 2', (b) => userEvent.click(b))
   })
 
-  it('userEvent.click with position at 100', async () => {
-    await pressAt(100, 'click position 2,2', (button) =>
-      userEvent.click(button, { position: { x: 2, y: 2 } }),
-    )
+  it('kept popup: blur, then press', async () => {
+    const input = await popup()
+    input.blur()
+    await pressAt(100, 'kept popup blur press 1', (b) => userEvent.click(b))
   })
 
-  it('a second click at 100', async () => {
-    await pressAt(100, 'click twice', async (button) => {
-      await userEvent.click(button)
-      await userEvent.click(button)
-    })
+  it('kept popup: Escape, then press', async () => {
+    await popup()
+    await userEvent.keyboard('{Escape}')
+    await pressAt(100, 'kept popup Escape press 1', (b) => userEvent.click(b))
   })
 
-  it('a click at 100 after a click at the top', async () => {
-    const top0 = Object.assign(document.createElement('button'), { textContent: 'boven' })
-    document.body.append(top0)
-    await frame()
-    await userEvent.click(top0)
-    await pressAt(100, 'after top click', (button) => userEvent.click(button))
+  it('popup left by the test before: part 1', async () => {
+    await popup()
   })
 
-  it('a click at 100 after a hover', async () => {
-    await pressAt(100, 'hover then click', async (button) => {
-      await userEvent.hover(button)
-      await userEvent.click(button)
-    })
+  it('popup left by the test before: part 2, a press', async () => {
+    await pressAt(100, 'popup from previous test press 1', (b) => userEvent.click(b))
   })
 
   it('the frame at the end', () => {
