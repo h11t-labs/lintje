@@ -283,8 +283,9 @@ describe('the overview', () => {
   })
 
   it('moves no mark that lies only where the overview stands out of sight', async () => {
-    // Beside the country's south-east corner, where the overview stands.
-    const corner = { id: 'ven', label: 'Grens', value: 3, lon: 7.05, lat: 51.2 }
+    // Where the overview stands, far enough from the edge that its focus ring stays in view too:
+    // Firefox measures a focused mark with its ring.
+    const corner = { id: 'ven', label: 'Grens', value: 3, lon: 6.6, lat: 51.2 }
     const element = await mount({ values: [MIDDLE, corner] }, 380)
     const overview = overviewOf(element)!
     const before = mark(element, 'ven').getBoundingClientRect()
@@ -292,7 +293,9 @@ describe('the overview', () => {
     await keyboardFocus(mark(element, 'ven'))
     await settle()
     await settle()
-    expect(mark(element, 'ven').getBoundingClientRect().toJSON()).toEqual(before.toJSON())
+    const after = mark(element, 'ven').getBoundingClientRect()
+    expect(after.left + after.width / 2).toBeCloseTo(before.left + before.width / 2, 0)
+    expect(after.top + after.height / 2).toBeCloseTo(before.top + before.height / 2, 0)
     expect(shown(element)).toBe(false)
   })
 })
