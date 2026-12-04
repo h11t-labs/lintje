@@ -588,7 +588,7 @@ De besluiten hieronder gelden voor alle elementen.
   `lintje-form` stuurt dan geen `lintje-submit`, zet de melding onder het veld en in de
   foutsamenvatting en de focus op het eerste lege veld, zoals bij geweigerde tekst. De melding is
   nooit de tekst van de browser maar die van Lintje, per soort: "Vul dit veld in." bij tekst,
-  "Kies een optie." bij een keuze uit opties, "Vink dit aan." bij een vinkje of schakelaar. Een
+  "Kies een optie." bij een keuze uit opties, "Vink dit aan." bij een vinkje. Een
   host zet per veld een eigen tekst met `required-message`; een regel van de host in `errors` voor
   dat veld gaat voor. `soft-required` en het eigen antwoord van een keuzegroep zeggen alleen
   `aria-required` en houden niets tegen. De melding gaat weg zodra het veld gevuld is, na het

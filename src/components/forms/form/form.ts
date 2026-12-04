@@ -666,6 +666,8 @@ export class LintjeForm extends LintjeElement {
       field.error = hostMessage
       this.#missingLines.delete(control)
     } else if (own) {
+      // A host's own `error` on the field, set outside `errors`, stays.
+      if (!owned && field.error && field.error !== written) return
       field.error = own
       this.#missingLines.set(control, own)
     } else {

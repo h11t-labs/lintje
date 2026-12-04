@@ -210,10 +210,14 @@ describe('an empty required field in lintje-form', () => {
     expect(element.error).toBe(TEXT)
   })
 
-  it('leaves a host’s own error on a field alone', async () => {
-    const { form, element } = await mount('lintje-text-input', { required: false })
+  it('leaves a host’s own error on a field alone, also on an empty held one', async () => {
+    const { form, element, submits } = await mount('lintje-text-input')
     element.error = 'Eigen melding.'
     form.submit()
+    expect(submits).toEqual([])
+    expect(element.error).toBe('Eigen melding.')
+    element.value = 'Jansen'
+    announce(element, 'Jansen')
     expect(element.error).toBe('Eigen melding.')
   })
 
