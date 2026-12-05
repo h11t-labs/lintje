@@ -55,13 +55,14 @@
 }
 /* A name without a file draws nothing; the row is then the row without an icon. */
 .lintje-tree__icon:empty { display: none; }
-/* The dot of `lintje-filter-bar` and `lintje-form-actions`, at the end of the row's first line:
-   a box one line high centres it, and holds its hidden words. */
+/* The dot of `lintje-filter-bar` and `lintje-form-actions`, at the end of the row's first line.
+   Its box is as wide as a row is high and reaches the row's edge, so the dot stands as far from
+   the right as from the top and bottom; the box also holds its hidden words. */
 .lintje-tree__attention {
   flex: none; position: relative;
-  display: flex; align-items: center;
-  height: 1lh;
-  margin-left: auto;
+  display: flex; align-items: center; justify-content: center;
+  width: var(--h-option); height: 1lh;
+  margin-left: auto; margin-right: calc(var(--space-2) * -1);
 }
 .lintje-tree__attention::before {
   content: '';
