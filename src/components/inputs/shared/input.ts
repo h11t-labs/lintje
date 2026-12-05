@@ -107,7 +107,20 @@ export abstract class LintjeInputElement extends LintjeGridItemElement {
   constructor() {
     super()
     trackPresses()
-    this.addController({ hostUpdated: () => this.syncForm() })
+    this.addController({
+      hostUpdated: () => {
+        this.syncForm()
+        this.syncErrorState()
+      },
+    })
+  }
+
+  /** `:state(error)` while a message shows, so a field with its own width can make room for the bar. */
+  private syncErrorState(): void {
+    const states = this.internals?.states
+    if (!states) return
+    if (this.footMessage) states.add('error')
+    else states.delete('error')
   }
 
   /** The value as the form posts it; a control whose wire shape differs overrides this. */
