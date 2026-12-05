@@ -7,6 +7,7 @@
 import { afterEach, beforeAll, describe, expect, it } from 'vitest'
 import { page } from 'vitest/browser'
 import '../../components/charts/chart/chart'
+import '../../components/charts/kpi-row/kpi-row'
 import '../../components/content/log-viewer/log-viewer'
 import '../../components/forms/stepper/stepper'
 import '../../components/frame/shell/shell'
@@ -465,5 +466,33 @@ describe('text at a larger default font', () => {
     context.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`
     const sizes = [box(input).width, box(control).width, ...edges.map((edge) => style[edge])]
     expect(context.measureText(control.value).width, sizes.join(' ')).toBeLessThanOrEqual(available)
+  })
+
+  it('lintje-kpi-row wraps its tiles at 32 px instead of cutting a word off', async () => {
+    document.documentElement.style.fontSize = '32px'
+    const block = room(900)
+    const row = Object.assign(document.createElement('lintje-kpi-row'), {
+      data: {
+        kpis: [
+          { label: 'Afgehandelde aanvragen', value: '148.230' },
+          { label: 'Gemiddelde wachttijd', value: '11 min' },
+          { label: 'Afwijzingen', value: 37 },
+          { label: 'Bezetting loketten', value: '92%' },
+          { label: 'Loketten met complete gegevens', value: 13, suffix: 'van 15' },
+        ],
+      },
+    })
+    document.body.append(block)
+    block.append(row)
+    await row.updateComplete
+    await frame()
+    const faults = (): string[] =>
+      all(row.shadowRoot!, 'lintje-kpi').flatMap((kpi) => {
+        const tile = box(kpi)
+        return all(kpi.shadowRoot!, '.lintje-kpi__label, .lintje-kpi__value')
+          .filter((text) => box(text).right > tile.right + 0.5 || cut(text))
+          .map((text) => text.textContent!.trim())
+      })
+    await expect.poll(faults, { timeout: 2000 }).toEqual([])
   })
 })

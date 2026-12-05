@@ -24,12 +24,28 @@
   .lintje-grid > * { grid-column: span 1 !important; }
 }
 
-/* After the fallback rules above, so at equal specificity this wins on source order. */
+/* At most `--kpi-row-columns` (set inline) side by side, never narrower than a width in rem: when
+   the reader enlarges the text, the row wraps instead of cutting a label or figure off. The pixel
+   under the share keeps rounding from dropping a column at normal text. After the fallback rules
+   above, so at equal specificity this wins on source order. */
+.lintje-grid--kpi-row {
+  --kpi-row-template: repeat(
+    auto-fill,
+    minmax(
+      max(
+        min(100%, 8.5rem),
+        (100% - (var(--kpi-row-columns, 5) - 1) * var(--grid-gutter)) / var(--kpi-row-columns, 5) - 1px
+      ),
+      1fr
+    )
+  );
+  grid-template-columns: var(--kpi-row-template);
+}
 @media (min-width: 768px) and (max-width: 1023px), print and (max-width: 1023px) {
-  .lintje-grid--kpi-row { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+  .lintje-grid--kpi-row { --kpi-row-columns: 3 !important; }
   .lintje-grid--kpi-row > * { grid-column: span 1 !important; }
 }
 @media screen and (max-width: 767px) {
-  .lintje-grid--kpi-row { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  .lintje-grid--kpi-row { --kpi-row-columns: 2 !important; grid-template-columns: var(--kpi-row-template) !important; }
   .lintje-grid--kpi-row > * { grid-column: span 1 !important; }
 }
