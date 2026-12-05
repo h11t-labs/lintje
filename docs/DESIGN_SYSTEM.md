@@ -954,7 +954,10 @@ De besluiten hieronder gelden voor alle elementen.
   label onder een rij, en in "Kolommen kiezen" staat de uitleg als toelichting onder de naam.
 - **Onder 768 px wisselt een tabel van vorm**: de identiteit van de rij en één meetwaarde, met de
   andere kolommen op verzoek onder de rij (zie [Toegankelijkheid](#toegankelijkheid)). Geen
-  rijkaarten, geen zijwaarts scrollen.
+  rijkaarten, geen zijwaarts scrollen. Is die meetwaarde eigen inhoud van de host (een slot), dan
+  staat ze op een eigen regel onder de naam, over de volle breedte van de rij: naast de naam
+  heeft een veld geen plaats. Een tekst-, getal- of tagveld brengt de standaardbreedte van zijn
+  invoer niet mee in een smalle cel; het krimpt met de ruimte die het krijgt.
 - **De feiten van één ding staan naast elkaar in vakken** (`lintje-cells`): een gedempt label
   boven zijn vette waarde, in een vlak dat één stap van zijn grond afwijkt, met een smalle voeg
   in de kleur van de grond ertussen. Geen lijn en geen kader, zodat de rij nooit leest als een

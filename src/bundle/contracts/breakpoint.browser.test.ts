@@ -2308,6 +2308,63 @@ describe('little height: 320 × 256', () => {
 })
 
 describe('the narrow screen', () => {
+  // A table cell never shrinks below its content's min-content width: a field's `<input>` must
+  // not bring its own default width into it.
+  it.each([
+    'lintje-combobox',
+    'lintje-date-input',
+    'lintje-number-input',
+    'lintje-tag-input',
+    'lintje-text-input',
+    'lintje-textarea',
+  ] as const)('keeps %s inside a table cell of 150 px', async (tag) => {
+    await viewport(320, 640)
+    const table = document.createElement('table')
+    Object.assign(table.style, { width: '150px', tableLayout: 'auto', borderSpacing: '0' })
+    const cell = table.insertRow().insertCell()
+    cell.style.padding = '0'
+    cell.append(create(tag, { label: 'Aantal' }))
+    await append(table)
+    await settled()
+    expect(box(table).width).toBeLessThanOrEqual(150)
+  })
+
+  it('gives a field in the phone table’s measure a line of its own, inside its tile at 320 × 256', async () => {
+    await viewport(320, 256)
+    const tile = document.createElement('div')
+    tile.style.padding = '0 16px'
+    const table = create('lintje-data-table', {
+      data: {
+        title: 'Bestelling',
+        caption: 'Bestelling',
+        rowKey: 'id',
+        columns: [
+          { key: 'name', header: 'Artikel' },
+          { key: 'count', header: 'Aantal', slot: true },
+        ],
+        rows: [
+          { id: 'pennen', name: 'Pennen', count: 12 },
+          { id: 'nietjes', name: 'Nietjes', count: 2 },
+        ],
+      } satisfies DataTableData,
+    })
+    const field = create('lintje-number-input', {
+      label: 'Aantal pennen',
+      hideLabel: true,
+      value: 12,
+    })
+    field.slot = 'count-pennen'
+    table.append(field)
+    tile.append(table)
+    await append(tile)
+    await settled()
+    const scroller = find(table, '.lintje-data-table__scroller')!
+    expect(scroller.scrollWidth).toBeLessThanOrEqual(scroller.clientWidth)
+    expect(below(find(table, '.lintje-data-table__mobile-name'), field)).toBe(true)
+    // The value keeps its room: more than the field's padding.
+    expect(box(find(field, '.lintje-number-input__control')).width).toBeGreaterThan(64)
+  })
+
   it('opens the own sheet of a standalone filter bar from its sentence on a phone', async () => {
     const bar = await append(
       create('lintje-filter-bar', { data: { ...FILTERS, standalone: true } }),

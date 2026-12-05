@@ -2122,6 +2122,7 @@ export class LintjeDataTable extends LintjeContentTileElement {
     const actionColumn = Boolean(rowActions) || others.length > 0
     const span = actionColumn ? 3 : 2
     const active = sort.key === measureColumn.key
+    const slotLine = Boolean(measureColumn.slot) && this.drawsSlots(copy, true)
     // In a row's detail the labels carry no "i": the heads above already do.
     const nameHintId = this.hintId(nameColumn, copy, true)
     const measureHintId = this.hintId(measureColumn, copy, true)
@@ -2253,7 +2254,19 @@ export class LintjeDataTable extends LintjeContentTileElement {
                               : nothing
                           }
                         </td>
-                      </tr>`,
+                      </tr>
+                      ${
+                        slotLine
+                          ? html`<tr
+                              class="lintje-data-table__mobile-slot-line lintje-data-table__mobile-slot-line--filler"
+                              aria-hidden="true"
+                            >
+                              <td class="lintje-data-table__mobile-cell" colspan=${span}>
+                                <span class="lintje-data-table__mobile-slot-filler"></span>
+                              </td>
+                            </tr>`
+                          : nothing
+                      }`,
                     )
                   : nothing
               }
@@ -2305,9 +2318,19 @@ export class LintjeDataTable extends LintjeContentTileElement {
         >${this.opener(row, this.cell(nameColumn, row[nameColumn.key]), selected)}</span
       >${this.subline(row)}`
     const isChecked = this.checkedIds.includes(id)
+    // A host's element in the measure gets a line of its own: beside the name a field has no room.
+    const slotLine = Boolean(measureColumn.slot) && this.drawsSlots(copy, true)
+    const measure = this.slotted(
+      measureColumn,
+      row,
+      this.cell(measureDrawn, row[measureColumn.key]),
+      copy,
+      true,
+    )
     return html`<tr
         class=${classMap({
           'lintje-data-table__mobile-row': true,
+          'has-slot-line': slotLine,
           'is-clickable': clickable,
           'is-selected': selected,
           'is-checked': isChecked,
@@ -2327,9 +2350,7 @@ export class LintjeDataTable extends LintjeContentTileElement {
           }
         </th>
         <td class="lintje-data-table__mobile-cell lintje-data-table__mobile-cell--align-right">
-          <span class="lintje-data-table__mobile-measure"
-            >${this.slotted(measureColumn, row, this.cell(measureDrawn, row[measureColumn.key]), copy, true)}</span
-          >
+          ${slotLine ? nothing : html`<span class="lintje-data-table__mobile-measure">${measure}</span>`}
           ${
             status
               ? html`<span
@@ -2364,6 +2385,20 @@ export class LintjeDataTable extends LintjeContentTileElement {
             : nothing
         }
       </tr>
+      ${
+        slotLine
+          ? html`<tr
+              class=${classMap({
+                'lintje-data-table__mobile-slot-line': true,
+                'is-selected': selected,
+                'is-checked': isChecked,
+                'is-open': isOpen,
+              })}
+            >
+              <td class="lintje-data-table__mobile-cell" colspan=${span}>${measure}</td>
+            </tr>`
+          : nothing
+      }
       ${
         others.length > 0
           ? html`<tr class="lintje-data-table__mobile-detail" id=${detailId} ?hidden=${!isOpen}>
