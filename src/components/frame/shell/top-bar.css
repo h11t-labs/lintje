@@ -179,10 +179,16 @@
 /* On paper the chrome is not part of the page. */
 @media print { .lintje-top-bar { display: none; } }
 
-/* Forced colours: the chosen half is carried by its fill and an inset
-   ring, both of which the browser drops. Every half takes a 1 px border inside
-   its own box — Canvas at rest, Highlight when chosen — so nothing moves. */
+/* Forced colours drop the fill that carries the chosen half. Every half is bold, so an edge alone
+   is not enough: the fill comes back in Highlight. A 1 px border on every half keeps it in place. */
 @media (forced-colors: active) {
   .lintje-toggle-group__option { border: 1px solid Canvas; }
-  .lintje-toggle-group__option.is-active { border-color: Highlight; }
+  .lintje-toggle-group__option.is-active {
+    forced-color-adjust: none;
+    border-color: Highlight;
+    background: Highlight;
+    color: HighlightText;
+    box-shadow: none;
+  }
+  .lintje-toggle-group__option.is-active:focus-visible { box-shadow: none; }
 }
