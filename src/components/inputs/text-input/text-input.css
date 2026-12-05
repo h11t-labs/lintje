@@ -14,7 +14,7 @@
   display: flex; align-items: center;
 }
 .lintje-text-input__control {
-  flex: 1; min-width: 0; align-self: stretch;
+  flex: 1; min-width: 0; width: 100%; align-self: stretch;
   border: 0;
   background: none;
 }
