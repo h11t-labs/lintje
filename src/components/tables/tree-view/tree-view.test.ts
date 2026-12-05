@@ -222,7 +222,7 @@ describe('lintje-tree-view', () => {
       expect(icon.previousElementSibling!.classList.contains('lintje-tree__arrow')).toBe(true)
       expect(icon.nextElementSibling!.classList.contains('lintje-tree__label')).toBe(true)
     }
-    // The leaf keeps its empty arrow, so its icon stands under its parent's label.
+    // The leaf keeps its empty arrow, so its icon stands one level in, like a branch's.
     expect(item(element, 'afdeling').querySelector('.lintje-tree__arrow')!.children).toHaveLength(0)
   })
 
@@ -266,6 +266,17 @@ describe('lintje-tree-view', () => {
     expect(glyph.querySelector('.lintje-icon')!.getAttribute('aria-hidden')).toBe('true')
     expect(glyph.querySelector('.visually-hidden')!.textContent).toBe('Gecontroleerd')
     expect(status('c')).toBeNull()
+  })
+
+  it('draws a tone without a glyph of its own as the dot', async () => {
+    const element = await mount({
+      nodes: [
+        { id: 'a', label: 'Afdeling Pers', status: { label: 'Nieuw', tone: 'neutral' as 'info' } },
+      ],
+    })
+    const status = item(element, 'a').querySelector('.lintje-tree__status')!
+    expect(status.classList.contains('lintje-tree__status--attention')).toBe(true)
+    expect(status.querySelector('.lintje-icon')).toBeNull()
   })
 
   it('draws a row without an icon as arrow, label and count alone', async () => {

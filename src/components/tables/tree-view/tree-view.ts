@@ -230,8 +230,11 @@ export class LintjeTreeView extends LintjeElement {
   }
 
   private status({ label, tone = 'attention' }: TreeNodeStatus): TemplateResult {
-    return html`<span class="lintje-tree__status lintje-tree__status--${tone}" title=${label}
-      >${tone === 'attention' ? nothing : renderIcon(TONE_ICON[tone], { size: 16 })}<span
+    // A tone without a glyph of its own, from a host without types, falls back to the dot.
+    const glyph = tone === 'attention' ? undefined : TONE_ICON[tone]
+    const kind = glyph ? tone : 'attention'
+    return html`<span class="lintje-tree__status lintje-tree__status--${kind}" title=${label}
+      >${glyph ? renderIcon(glyph, { size: 16 }) : nothing}<span
         class="visually-hidden"
         >${label}</span
       ></span
