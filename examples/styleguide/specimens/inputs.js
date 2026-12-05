@@ -705,7 +705,7 @@ export default {
       specimens: [
         {
           label: 'Keuzes als chips',
-          html: '<lintje-multiselect label="Bron van de aanvraag" hint="Een bron met een omschrijving krijgt een tweede regel." style="width: 320px"></lintje-multiselect>',
+          html: '<lintje-multiselect label="Bron van de aanvraag" hint="Een bron met een omschrijving krijgt een tweede regel." style="width: 320px; max-width: 100%"></lintje-multiselect>',
           setup: setSelected(SOURCES, ['balie', 'online', 'telefoon']),
         },
         {
