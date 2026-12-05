@@ -47,6 +47,36 @@
   position: absolute;
   inset: calc(var(--space-1) * -1);
 }
+/* Centred on the first line of a wrapped label; at 20 px a pictogram stays legible, and the line
+   (1lh) holds it, so the row keeps its height. */
+.lintje-tree__icon {
+  flex: none; display: inline-flex;
+  margin-top: calc((1lh - 20px) / 2);
+  color: var(--lintje-tree-icon-color, var(--color-text-muted));
+}
+/* A name without a file draws nothing; the row is then the row without an icon. */
+.lintje-tree__icon:empty { display: none; }
+/* At the end of the row's first line, in a box as wide as a row is high that reaches the row's
+   edge: the mark stands as far from the right as from the top and bottom. The box also holds its
+   hidden words. */
+.lintje-tree__status {
+  flex: none; position: relative;
+  display: flex; align-items: center; justify-content: center;
+  width: var(--h-option); height: 1lh;
+  margin-left: auto; margin-right: calc(var(--space-2) * -1);
+}
+/* The dot of `lintje-filter-bar` and `lintje-form-actions`. */
+.lintje-tree__status--attention::before {
+  content: '';
+  width: 6px; height: 6px;
+  border-radius: var(--radius-round);
+  background: var(--color-attention-line);
+}
+/* The glyph colours of `lintje-card`'s status. */
+.lintje-tree__status--success { color: var(--color-success-line); }
+.lintje-tree__status--warning { color: var(--color-attention-line); }
+.lintje-tree__status--error { color: var(--color-error-line); }
+.lintje-tree__status--info { color: var(--color-info-line); }
 .lintje-tree__label {
   min-width: 0; align-self: baseline;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
@@ -70,5 +100,6 @@
    rest, Highlight when selected), so selecting moves nothing. */
 @media (forced-colors: active) {
   .lintje-tree__row { border-left: 4px solid Canvas; }
+  .lintje-tree__status--attention::before { forced-color-adjust: none; background: CanvasText; }
   .lintje-tree__row.is-selected { border-left-color: Highlight; }
 }
