@@ -25,7 +25,8 @@
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  height: var(--h-contextbar);
+  /* A minimum: with larger text the hint wraps, and the row grows with it instead of clipping. */
+  min-height: var(--h-contextbar);
   padding: 0 calc(var(--page-pad-x) + var(--page-gutter));
   /* An inset shadow, not a border: a border would shift the toggle half a pixel off the
      summary bar's. */
