@@ -6,6 +6,7 @@ import { unsafeCSS, type CSSResult } from 'lit'
 import { iconStyles } from '../../../../icons/render'
 import menu from '../../menu.css?inline'
 import map from './map-chart.css?inline'
+import overview from '../../overview.css?inline'
 import leafletVendor from 'leaflet/dist/leaflet.css?raw'
 
 /**
@@ -17,7 +18,7 @@ function withoutImages(css: string): string {
   return css.replace(/[^{}]*\{[^{}]*url\(images\/[^{}]*\}/g, '')
 }
 
-export const mapChartStyles: CSSResult = unsafeCSS(map)
+export const mapChartStyles: CSSResult = unsafeCSS(`${overview}\n${map}`)
 
 /** `iconStyles` closes the list: Lit keeps the last place of a sheet named twice. */
 export const mapStyles: CSSResult[] = [

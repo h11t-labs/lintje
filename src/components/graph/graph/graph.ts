@@ -79,12 +79,13 @@ import {
   fit,
   fits,
   levelAt,
-  overview,
   zoomAt,
   ZOOM,
   type Level,
   type View,
 } from './view'
+import { OverviewDrag, overviewFits, renderOverview } from '../../shared/overview'
+import overviewCss from '../../shared/overview.css?inline'
 import '../../feedback/announcement/announcement'
 import '../../feedback/spinner/spinner'
 import '../../layout/tile/tile'
@@ -150,8 +151,10 @@ const CHOSEN = { more: 1.5, min: 3 }
 const LINE_REACH = 12
 /** A pointer that moves less than this is a click, not a drag. */
 const DRAG_FROM = 4
-/** The overview map's frame. */
+/** The overview's box, as wide as the shared one allows. */
 const OVERVIEW = { width: 180, height: 100 }
+/** The zoom buttons' inset, and how many stand at most: with a chosen node, four. */
+const ZOOM_STACK = { inset: 8, most: 4 }
 
 type Hover = { node: string } | { edge: string; at: Point } | null
 
@@ -187,8 +190,7 @@ class Surface {
   drag: { x: number; y: number; view: View; moved: boolean; id: number } | null = null
   /** The last press dragged or pinched the drawing: its click chooses nothing. */
   dragged = false
-  /** The frame of the overview held by a pointer, and where in it the pointer took it. */
-  overviewDrag: { offset: Point; id: number } | null = null
+  overview = new OverviewDrag()
   /** Two fingers on a touch screen, for the pinch. */
   touches = new Map<number, Point>()
   pinch: { distance: number; view: View } | null = null
@@ -297,6 +299,7 @@ export class LintjeGraph extends LintjeContentTileElement {
     avatarStyles,
     statusDotStyles,
     shadowCss(bubbleCss),
+    shadowCss(overviewCss),
     shadowCss(graphCss),
   ]
 
@@ -1101,54 +1104,6 @@ export class LintjeGraph extends LintjeContentTileElement {
     else if (hover && 'edge' in hover && surface.focusedEdge !== hover.edge) this.leave(surface)
   }
 
-  /** A point of the overview as a point of the graph. */
-  private overviewPoint(event: PointerEvent, map: { scale: number; x: number; y: number }): Point {
-    const box = (event.currentTarget as HTMLElement).getBoundingClientRect()
-    return {
-      x: (event.clientX - box.left - map.x) / map.scale,
-      y: (event.clientY - box.top - map.y) / map.scale,
-    }
-  }
-
-  /**
-   * The overview: a press outside its frame goes there, and the frame follows the pointer while
-   * it is held, from where it was taken.
-   */
-  private onOverviewDown(
-    surface: Surface,
-    event: PointerEvent,
-    map: { scale: number; x: number; y: number },
-  ): void {
-    const view = this.viewOf(surface)
-    if (!view || event.button !== 0) return
-    const at = this.overviewPoint(event, map)
-    const centre = {
-      x: (surface.width / 2 - view.x) / view.k,
-      y: (surface.height / 2 - view.y) / view.k,
-    }
-    const inside =
-      Math.abs(at.x - centre.x) <= surface.width / 2 / view.k &&
-      Math.abs(at.y - centre.y) <= surface.height / 2 / view.k
-    const offset = inside ? { x: at.x - centre.x, y: at.y - centre.y } : { x: 0, y: 0 }
-    if (!inside) surface.view = centreOn(view, at, surface)
-    surface.overviewDrag = { offset, id: event.pointerId }
-    ;(event.currentTarget as HTMLElement).setPointerCapture?.(event.pointerId)
-    this.requestUpdate()
-  }
-
-  private onOverviewMove(
-    surface: Surface,
-    event: PointerEvent,
-    map: { scale: number; x: number; y: number },
-  ): void {
-    const drag = surface.overviewDrag
-    const view = this.viewOf(surface)
-    if (!drag || drag.id !== event.pointerId || !view) return
-    const at = this.overviewPoint(event, map)
-    surface.view = centreOn(view, { x: at.x - drag.offset.x, y: at.y - drag.offset.y }, surface)
-    this.requestUpdate()
-  }
-
   /* --- The image ----------------------------------------------------------------- */
 
   /**
@@ -1550,8 +1505,15 @@ export class LintjeGraph extends LintjeContentTileElement {
     ]
 
     const box = boundsOf(layout.positions, this.#sizes)
-    const showOverview = !fits(box, view, surface)
-    const map = overview(box, OVERVIEW)
+    const showOverview =
+      data.overview !== false &&
+      !fits(box, view, surface) &&
+      overviewFits(OVERVIEW, {
+        area: surface,
+        buttons: ZOOM_STACK.inset + ZOOM_STACK.most * (surface.controls - ZOOM_STACK.inset),
+        below: ZOOM_STACK.inset,
+        panel: 0,
+      })
 
     return html`<p id=${descId} class="visually-hidden">${data.description}</p>
       ${lines}
@@ -1593,24 +1555,30 @@ export class LintjeGraph extends LintjeContentTileElement {
       ${this.controls(surface)}
       ${
         showOverview
-          ? html`<div class="lintje-graph__overview" aria-hidden="true"
-                    ${styleProps({ width: `${OVERVIEW.width}px`, height: `${OVERVIEW.height}px` })}
-                    @pointerdown=${(event: PointerEvent) => this.onOverviewDown(surface, event, map)}
-                    @pointermove=${(event: PointerEvent) => this.onOverviewMove(surface, event, map)}
-                    @pointerup=${() => (surface.overviewDrag = null)}
-                    @pointercancel=${() => (surface.overviewDrag = null)}>
-              ${shown.map((node) => {
-                const at = now[node.id]!
-                return html`<span class="lintje-graph__overview-dot"
-                  ${styleProps({ left: `${round(map.x + at.x * map.scale)}px`, top: `${round(map.y + at.y * map.scale)}px` })}></span>`
-              })}
-              <span class="lintje-graph__overview-view" ${styleProps({
-                left: `${round(map.x + (-view.x / k) * map.scale)}px`,
-                top: `${round(map.y + (-view.y / k) * map.scale)}px`,
-                width: `${round((surface.width / k) * map.scale)}px`,
-                height: `${round((surface.height / k) * map.scale)}px`,
-              })}></span>
-            </div>`
+          ? renderOverview({
+              box,
+              seen: {
+                x: -view.x / k,
+                y: -view.y / k,
+                width: surface.width / k,
+                height: surface.height / k,
+              },
+              size: OVERVIEW,
+              drag: surface.overview,
+              go: (centre) => {
+                const current = this.viewOf(surface)
+                if (!current) return
+                surface.view = centreOn(current, centre, surface)
+                this.requestUpdate()
+              },
+              className: 'lintje-graph__overview',
+              content: (map) =>
+                shown.map((node) => {
+                  const at = now[node.id]!
+                  return html`<span class="lintje-graph__overview-dot"
+                    ${styleProps({ left: `${round(map.x + at.x * map.scale)}px`, top: `${round(map.y + at.y * map.scale)}px` })}></span>`
+                }),
+            })
           : nothing
       }`
   }

@@ -3,7 +3,7 @@
  * button with its menu of tools, the scale and the selection panel — around the surface that
  * draws it (`leaflet.ts`).
  */
-import { html, nothing, type TemplateResult } from 'lit'
+import { html, nothing, svg, type TemplateResult } from 'lit'
 import { ref } from 'lit/directives/ref.js'
 import { keyed } from 'lit/directives/keyed.js'
 import { passFocus } from '../../../../core/focus'
@@ -16,6 +16,8 @@ import { renderTooltip } from '../shared/tooltip'
 import { drawingRole } from '../shared/axes'
 import { HINT_MS, hintText, wheelDoublings, zoomsWith } from '../shared/wheel'
 import { LeafletSurface } from './leaflet'
+import { overviewFits, overviewSize, renderOverview } from '../../overview'
+import { lengthPx } from '../../../../core/length'
 import { seriesShapePath } from '../shared/series-shapes'
 import { DEFAULT_SERIES_COLOR, lineCasing } from '../shared/colors'
 import { seriesStyle } from './series-style'
@@ -45,6 +47,7 @@ const DEFAULT_CONTROLS: Required<MapControls> = {
   circle: false,
   rect: false,
   scale: true,
+  overview: true,
   legend: true,
 }
 
@@ -153,6 +156,54 @@ function areaWords(area: MapArea): string {
   if (area.kind === 'circle')
     return `binnen ${formatNumber(Math.round(area.radiusKm * 10) / 10)} km`
   return isRect(area.ring) ? 'binnen de rechthoek' : 'binnen de getekende lijn'
+}
+
+/**
+ * The overview's distances in px: the gap over the tool button, the scale bar's height and its
+ * gap, the credit's and the panel's.
+ */
+const OVERVIEW_ROOM = { inset: 8, tool: 8, scale: 20 + 8, credit: 20, panel: 8 + 200 }
+
+/**
+ * The overview: the outline of the area and a frame for what is in view, once not all of it is
+ * and the reader has zoomed in. It stands only where it fits free of the buttons and the panel.
+ */
+function renderAreaOverview(
+  leaflet: LeafletSurface,
+  chrome: { rows: number; tools: boolean; scale: boolean; basemap: boolean },
+): TemplateResult | typeof nothing {
+  const world = leaflet.overview()
+  const container = leaflet.map?.getContainer()
+  if (!world || world.whole || !container) return nothing
+  const size = overviewSize(world.box)
+  const control = lengthPx(container, '--map-overlay-h', 40)
+  const over = chrome.scale ? 'lintje-map-chart__overview--over-scale' : ''
+  const fits = overviewFits(size, {
+    area: world.size,
+    buttons: chrome.rows
+      ? OVERVIEW_ROOM.inset + chrome.rows * control + (chrome.tools ? OVERVIEW_ROOM.tool : 0)
+      : 0,
+    below:
+      OVERVIEW_ROOM.inset +
+      (chrome.scale ? OVERVIEW_ROOM.scale : 0) +
+      (chrome.basemap ? OVERVIEW_ROOM.credit : 0),
+    panel: OVERVIEW_ROOM.panel,
+  })
+  if (!fits) return nothing
+  return renderOverview({
+    box: world.box,
+    seen: world.seen,
+    size,
+    drag: leaflet.overviewDrag,
+    go: (centre) => leaflet.goTo(centre),
+    className: `lintje-map-chart__overview ${over}`,
+    content: (
+      map,
+    ) => html`<svg class="lintje-map-chart__overview-land" width=${size.width} height=${size.height}
+        focusable="false"><g transform="translate(${map.x} ${map.y}) scale(${map.scale})">
+        ${world.land.map((d) => svg`<path class="lintje-map-chart__overview-shape" d=${d}></path>`)}
+      </g></svg>`,
+  })
 }
 
 export function renderMap(data: MapSpec, options: MapOptions): TemplateResult {
@@ -309,6 +360,9 @@ export function renderMap(data: MapSpec, options: MapOptions): TemplateResult {
     return renderMap(data, options)
   }
 
+  // The overview needs a view that moves, and has no room on a phone.
+  const overviewOn =
+    controls.overview && !mobile && (controls.zoom || controls.wheel || controls.drag)
   // The surface lives on the controller so it survives a render.
   const leaflet = (controller.leaflet ??= new LeafletSurface(controller))
   leaflet.sync(data, {
@@ -322,6 +376,7 @@ export function renderMap(data: MapSpec, options: MapOptions): TemplateResult {
     drag: controls.drag,
     zoom: controls.zoom,
     scale: controls.scale,
+    overview: overviewOn,
     drawn,
     drawStart,
     drawCancel,
@@ -341,6 +396,14 @@ export function renderMap(data: MapSpec, options: MapOptions): TemplateResult {
     control.action === 'home' ? controls.reset : controls.zoom,
   )
   const scale = controls.scale ? leaflet.scaleBar() : null
+  const overview = overviewOn
+    ? renderAreaOverview(leaflet, {
+        rows: buttons.length + (tools.length ? 1 : 0),
+        tools: tools.length > 0,
+        scale: scale !== null,
+        basemap: Boolean(basemap),
+      })
+    : nothing
   const onZoom = (action: (typeof ZOOM_CONTROLS)[number]['action']) => {
     if (action === 'in') leaflet.zoomIn()
     else if (action === 'out') leaflet.zoomOut()
@@ -705,6 +768,9 @@ export function renderMap(data: MapSpec, options: MapOptions): TemplateResult {
         </div>`
             : nothing
         }
+
+        <!-- The overview over the scale, once the whole area is no longer in view. -->
+        ${overview}
 
         <!-- What was chosen, bottom left; on a phone under the map. -->
         ${mobile ? nothing : renderPanel()}

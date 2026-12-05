@@ -1,6 +1,6 @@
 /**
  * The zoom: where the graph's own units land on the screen (`screen = world · k + t`), fitting,
- * zooming round a point, and the overview map's scale. Pure arithmetic.
+ * zooming round a point. Pure arithmetic.
  */
 import type { Point } from './layout'
 
@@ -91,18 +91,4 @@ export function fits(box: Bounds, view: View, area: { width: number; height: num
     left + box.width * view.k <= area.width + 1 &&
     top + box.height * view.k <= area.height + 1
   )
-}
-
-/** The overview map: the scale and offset that put the whole box in a frame of `size`. */
-export function overview(
-  box: Bounds,
-  size: { width: number; height: number },
-): { scale: number; x: number; y: number } {
-  const pad = 8
-  const scale = Math.min((size.width - 2 * pad) / box.width, (size.height - 2 * pad) / box.height)
-  return {
-    scale,
-    x: (size.width - box.width * scale) / 2 - box.x * scale,
-    y: (size.height - box.height * scale) / 2 - box.y * scale,
-  }
 }

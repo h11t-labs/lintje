@@ -1,6 +1,6 @@
-/** The zoom: fitting, zooming round a point, the form of a node at each zoom, the overview. */
+/** The zoom: fitting, zooming round a point, the form of a node at each zoom. */
 import { describe, expect, it } from 'vitest'
-import { boundsOf, centreOn, fit, fits, levelAt, overview, zoomAt, ZOOM } from './view'
+import { boundsOf, centreOn, fit, fits, levelAt, zoomAt, ZOOM } from './view'
 
 const area = { width: 800, height: 400 }
 
@@ -47,10 +47,5 @@ describe('the zoom', () => {
     const view = centreOn({ k: 2, x: 0, y: 0 }, { x: 10, y: 10 }, area)
     expect(10 * view.k + view.x).toBe(400)
     expect(10 * view.k + view.y).toBe(200)
-  })
-
-  it('scales the whole drawing into the overview', () => {
-    const map = overview({ x: 0, y: 0, width: 1000, height: 500 }, { width: 180, height: 100 })
-    expect(map.scale).toBeCloseTo(164 / 1000)
   })
 })

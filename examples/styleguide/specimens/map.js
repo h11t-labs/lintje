@@ -308,6 +308,30 @@ export default {
           },
         },
         {
+          label: 'Ingezoomd met het overzicht',
+          note: 'Staat niet het hele gebied in beeld, dan staat rechtsonder, boven de schaal, het overzicht: de omtrek van het gebied en een kader voor wat in beeld is. Een klik gaat erheen, het kader is te slepen. Het staat er alleen als het vrij van de knoppen en het selectiepaneel past, en niet op een telefoon; `controls.overview: false` zet het uit. Deze kaart opent met `fit: \'data\'` op de punten rond Utrecht.',
+          html: MAP_TILE,
+          setup(stage) {
+            const tile = stage.querySelector('lintje-map')
+            tile.data = {
+              variant: 'points',
+              geo: 'netherlands',
+              fit: 'data',
+              unit: 'aanvragen',
+              title: 'Kaart · ingezoomd, met het overzicht',
+              footnote: 'Bron: fictieve demogegevens',
+              expandable: true,
+              description: 'Vier loketten rond Utrecht; de grootte van de stip is het aantal aanvragen.',
+              values: [
+                { id: 'utrecht', label: 'Utrecht', value: 120, lon: 5.12, lat: 52.09 },
+                { id: 'amersfoort', label: 'Amersfoort', value: 70, lon: 5.39, lat: 52.16 },
+                { id: 'nieuwegein', label: 'Nieuwegein', value: 40, lon: 5.08, lat: 52.03 },
+                { id: 'zeist', label: 'Zeist', value: 30, lon: 5.24, lat: 52.09 },
+              ],
+            }
+          },
+        },
+        {
           label: 'Ondergrond met lange bronvermelding',
           note: 'Op een telefoon loopt een lange bronvermelding over twee regels. De schaal en de hint staan erboven, de selectie in een rij onder de kaart.',
           // In a page of its own, 390 px wide: the map takes its phone layout only below 768 px.

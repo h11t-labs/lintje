@@ -46,5 +46,6 @@ describe('hidden', () => {
 describe('what stands over the drawing', () => {
   it('holds the drawing hint too, so a mark is not left under it', () => {
     expect(OVERLAYS.split(', ')).toContain('.lintje-map-chart__hint')
+    expect(OVERLAYS.split(', ')).toContain('.lintje-overview')
   })
 })

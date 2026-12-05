@@ -463,6 +463,9 @@
 .lintje-map-chart__scale-bar {
   position: absolute; z-index: 1;
   right: var(--space-2); bottom: var(--space-2);
+  /* A fixed height, so the overview over it stands on the 4 px scale. */
+  box-sizing: border-box;
+  height: var(--space-5);
   display: flex; align-items: flex-end; gap: var(--space-2);
   font: var(--text-axis);
   font-variant-numeric: tabular-nums;
@@ -478,7 +481,7 @@
   border-top: 0;
 }
 .lintje-map-chart--basemap .lintje-map-chart__scale-bar {
-  padding: var(--space-1) var(--space-2);
+  padding: 0 var(--space-2) var(--space-1);
   background: var(--color-bg-surface);
   border: 1px solid var(--color-border-default);
 }
@@ -495,6 +498,21 @@
   max-width: calc(100% - 2 * (var(--map-overlay-h) + 2 * var(--space-2)));
 }
 .lintje-map-chart--basemap .lintje-map-chart__selection--below { bottom: auto; }
+
+/* The overview (`overview.css`) stands over the scale bar, and on a basemap over the credit. */
+.lintje-map-chart__overview--over-scale { bottom: calc(2 * var(--space-2) + var(--space-5)); }
+.lintje-map-chart--basemap .lintje-map-chart__overview { bottom: calc(var(--space-2) + var(--space-5)); }
+.lintje-map-chart--basemap .lintje-map-chart__overview--over-scale {
+  bottom: calc(2 * var(--space-2) + 2 * var(--space-5));
+}
+.lintje-map-chart__overview-land { position: absolute; inset: 0; }
+/* The outline only: the frame on the land's fill would not reach 3:1 in every theme. */
+.lintje-map-chart__overview-shape {
+  fill: none;
+  stroke: var(--color-map-border);
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+}
 
 /* --- The legend ----------------------------------------------------------- */
 
@@ -646,6 +664,7 @@
    keep them (`forced-color-adjust: none`). The chosen area or point is outlined in CanvasText,
    the focused one in Highlight. The chosen layer's fill is dropped, so its border turns Highlight. */
 @media (forced-colors: active) {
+  .lintje-map-chart__overview-shape { stroke: CanvasText; }
   .lintje-map-chart__data,
   .lintje-map-legend__ramp i,
   .lintje-map-legend__wedge,

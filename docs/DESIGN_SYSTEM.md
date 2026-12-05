@@ -1046,8 +1046,8 @@ De besluiten hieronder gelden voor alle elementen.
   achtergrond, knijpen met twee vingers, en de knoppen rechtsboven: in- en uitzoomen,
   terugzetten en inzoomen op de gekozen knoop. Terugzetten is dat van de kaart: de hele tekening
   in beeld, niets gekozen, elke tak weer open en elke groep weer dicht. Past de tekening niet
-  meer, dan staat rechtsonder het overzicht; een klik erop gaat daarheen, en het kader erin is te
-  slepen. Een gepaste tekening houdt de strook van de knoppen vrij.
+  meer, dan staat rechtsonder het overzicht, dat van de kaart. Een gepaste tekening houdt de strook
+  van de knoppen vrij.
 - **Bij openen blijft wat er stond staan**: wat verschuift, beweegt naar zijn nieuwe plek, een
   nieuwe knoop komt uit de knoop waar hij aan hangt en vervaagt in. **Wat wegvalt, gaat eerst**:
   het vervaagt waar het stond, met zijn lijnen, en pas daarna schuift de rest en volgt de zoom.
@@ -1364,7 +1364,7 @@ schuift de kaart het naar het midden als het niet vrij in beeld staat, zodat ook
 is; de focus blijft waar hij is. Een keuze op de kaart zelf ligt al in beeld.
 
 **Een host kiest welke bediening een kaart heeft** (`controls`): zoomen, wiel, slepen, reset,
-lasso, cirkel, rechthoek, schaalbalk en legenda. Standaard staat alles aan behalve de tekenvormen,
+lasso, cirkel, rechthoek, schaalbalk, overzicht en legenda. Standaard staat alles aan behalve de tekenvormen,
 want die zijn alleen zinvol als de host op een gebied filtert. Een vorm is gereedschap: eenmaal gekozen
 blijft hij in de hand, een nieuw gebied vervangt het vorige, en hij gaat pas neer met een klik op
 de knop, Escape of de reset. Eén vorm is een knop die hem opneemt en neerlegt; bij twee of meer
@@ -1380,6 +1380,19 @@ zo lang als die afstand op de kaart, zoals op een wegenkaart. Hij meet over het 
 zicht. De bronvermelding van een ondergrond staat op het oppervlak in de eigen tekstkleuren, ook
 in donker, één regel hoog. Het selectiepaneel staat linksonder, weg van de knoppen en
 de schaal; onder 768 px is het een regel onder de kaart, niet op wat net gekozen is.
+
+**Het overzicht zegt waar je bent, op de kaart en in het entiteitendiagram.** Staat niet alles
+in beeld, dan staat rechtsonder, boven de schaalbalk, een klein vak met het hele gebied en een
+kader voor wat in beeld is. De kaart tekent daarin alleen de omtrek van het land, als lijn, en geen
+data, tegels of namen; het diagram een stip per knoop. Een klik gaat er meteen heen, het kader is
+te slepen en volgt het zicht; zoomen doet het niet. Het is één stuk dat beide elementen delen, met
+één regel voor de ruimte: het staat er alleen als het vrij van de knoppen en het selectiepaneel
+past, en hangt af van de maat en de knoppen, nooit van wat gekozen is. Past het niet, dan is het
+er niet; het schuift nergens heen. Op een telefoon past het op de kaart niet. Het is bediening: geen
+Tab-stop, verborgen voor een schermlezer, niet op papier en niet in de PNG. Helemaal uitgezoomd is het er
+niet, ook waar het gebied dan niet in het midden staat. Een teken dat de focus van het toetsenbord
+krijgt, komt er niet onder te liggen. Standaard staat het aan; een host zet het uit met `overview` in `controls` op
+de kaart en in de `data` van het diagram, en een kaart die niet zoomt of schuift, heeft het niet.
 
 **Een gebied kiezen is een filter van de host.** Een lasso, cirkel of rechthoek kiest wat er
 helemaal in ligt: een plaats met haar punt, een vlak of land met zijn hele omtrek, een stroom met

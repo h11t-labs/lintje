@@ -327,6 +327,11 @@ export interface GraphData extends FrameSettings, TileData, ContentState {
   opened?: string[]
   /** Draws each kind's icon and mark in its data colour; default true. */
   typeColors?: boolean
+  /**
+   * The overview bottom right once the drawing no longer fits in view, where it has room; default
+   * true.
+   */
+  overview?: boolean
   /** The drawing's height in px; without it 480, and 360 on a phone. */
   height?: number
 }

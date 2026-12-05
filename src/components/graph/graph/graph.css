@@ -300,17 +300,7 @@
   text-align: center;
 }
 
-/* The whole drawing small, bottom right, once it no longer fits; a click goes there. */
-.lintje-graph__overview {
-  position: absolute; z-index: 2;
-  right: var(--space-2); bottom: var(--space-2);
-  box-sizing: border-box;
-  overflow: hidden;
-  background: var(--color-bg-surface);
-  border: 1px solid var(--color-border-default);
-  border-radius: var(--radius);
-  cursor: pointer;
-}
+/* The overview is the shared one (`overview.css`); the graph fills it with a dot per node. */
 .lintje-graph__overview-dot {
   position: absolute;
   width: 4px; height: 4px;
@@ -318,7 +308,6 @@
   border-radius: var(--radius-round);
   background: var(--color-chart-zero);
 }
-.lintje-graph__overview-view { position: absolute; box-sizing: border-box; border: 1px solid var(--color-accent-line); }
 
 .lintje-graph__busy {
   position: absolute; inset: 0; z-index: 2;
@@ -327,7 +316,6 @@
 
 @media print {
   .lintje-graph__zoom,
-  .lintje-graph__overview,
   .lintje-graph__hint { display: none; }
 }
 
