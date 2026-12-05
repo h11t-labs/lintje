@@ -540,5 +540,13 @@ describe('text at a larger default font', () => {
       await (element as HTMLElement & { updateComplete: Promise<unknown> }).updateComplete
       await expect.poll(() => gaugeFaults(element), { timeout: 2000 }).toEqual([])
     }
+    // Back at the default font the short figure returns to the mouth.
+    document.documentElement.style.fontSize = ''
+    const short = all(document.body, 'lintje-kpi')[1]!
+    await expect
+      .poll(() =>
+        all(short.shadowRoot!, '.lintje-gauge__frame')[0]!.classList.contains('is-figure-above'),
+      )
+      .toBe(false)
   })
 })
