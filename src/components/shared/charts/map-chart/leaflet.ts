@@ -1127,7 +1127,6 @@ export class LeafletSurface {
     this.#renderDraft()
   }
 
-  /** With a tool on, the click that ends a press is the drawing's, not a mark's or the map's. */
   /** Leaflet's double-click zoom, for the input that pressed last; a finger has its own. */
   #syncDoubleClick(map: L.Map): void {
     if (this.#zoomsOnDoubleTap() && !this.#touch) map.doubleClickZoom.enable()
@@ -1153,6 +1152,7 @@ export class LeafletSurface {
     )
   }
 
+  /** With a tool on, the click that ends a press is the drawing's, not a mark's or the map's. */
   #swallow(event: MouseEvent): void {
     if (this.#options.tool) event.stopPropagation()
   }

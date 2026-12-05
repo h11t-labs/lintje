@@ -146,6 +146,7 @@ describe('the map surface', () => {
     tap(container, 2150, 'mouse')
     expect(zoom).toHaveBeenCalledTimes(1)
     expect(map.doubleClickZoom.enabled()).toBe(true)
+    instance.destroy()
   })
 
   it('does not zoom on a double tap while a tool draws or the zoom is off', () => {
@@ -160,6 +161,8 @@ describe('the map surface', () => {
         }
       }
       expect(zoom).not.toHaveBeenCalled()
+      // A tool listens for Escape on the document; the next test shares that document.
+      instance.destroy()
       document.body.innerHTML = ''
     }
   })
