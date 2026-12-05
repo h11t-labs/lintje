@@ -470,6 +470,25 @@ describe('text with the reader’s spacing', () => {
   }
 })
 
+describe('the count of a person group without the spacing', () => {
+  // "+n" grows only where its number does not fit: "+12" stays a circle, "+123" is a pill.
+  for (const [more, size, circle] of [
+    [12, 'small', true],
+    [123, 'small', false],
+    [999, 'medium', false],
+  ] as const) {
+    it(`"+${more}" at ${size} is ${circle ? 'a circle' : 'a pill'}`, async () => {
+      const { element } = personGroup(more, size).create()
+      document.body.append(element)
+      await (element as HTMLElement & { updateComplete: Promise<unknown> }).updateComplete
+      await frame()
+      const { width, height } = box(all(element.shadowRoot!, '.lintje-person-group__more')[0]!)
+      if (circle) expect(width).toBeCloseTo(height, 1)
+      else expect(width).toBeGreaterThan(height)
+    })
+  }
+})
+
 describe('text at a larger default font', () => {
   it('lintje-time-input holds a time at 20 px', async () => {
     document.documentElement.style.fontSize = '20px'

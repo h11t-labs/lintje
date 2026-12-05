@@ -2132,7 +2132,7 @@ export default {
           },
         },
         {
-          label: 'Duizend, medium',
+          label: 'Duizend in medium',
           html: '<lintje-person-group label="Meelezers" size="medium"></lintje-person-group>',
           setup(stage) {
             stage.querySelector('lintje-person-group').people = crowd(1002)

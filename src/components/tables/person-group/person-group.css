@@ -39,13 +39,14 @@
   transition: margin var(--dur-hover) var(--ease-in-motion);
 }
 /* "+n" grows into a pill where its number is wider than the circle, so it is never cut off; its
-   ends stay half circles, where 50 % would make an ellipse. */
+   ends stay half circles, where 50 % would make an ellipse. Half a step on each side keeps "+12"
+   a circle and the number of a pill off its curved ends. */
 .lintje-person-group__more {
   --lintje-person-group-more: 1.5rem;
   box-sizing: border-box;
   width: auto;
   min-width: var(--lintje-person-group-more);
-  padding: 0 var(--space-1);
+  padding: 0 calc(var(--space-1) / 2);
   border-radius: calc(var(--lintje-person-group-more) / 2);
 }
 .lintje-person-group__button--medium .lintje-person-group__more { --lintje-person-group-more: 2rem; }
