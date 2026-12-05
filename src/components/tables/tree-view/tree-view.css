@@ -47,10 +47,11 @@
   position: absolute;
   inset: calc(var(--space-1) * -1);
 }
-/* Level with the arrow, on the first line of a wrapped label. */
+/* Centred on the first line of a wrapped label; at 20 px a pictogram stays legible, and the line
+   (1lh) holds it, so the row keeps its height. */
 .lintje-tree__icon {
   flex: none; display: inline-flex;
-  margin-top: calc((1lh - 16px) / 2);
+  margin-top: calc((1lh - 20px) / 2);
   color: var(--lintje-tree-icon-color, var(--color-text-muted));
 }
 /* A name without a file draws nothing; the row is then the row without an icon. */

@@ -271,7 +271,7 @@ export class LintjeTreeView extends LintjeElement {
                 class="lintje-tree__icon"
                 aria-hidden="true"
                 ${styleProps({ '--lintje-tree-icon-color': node.iconColor || null })}
-                >${renderIcon(node.icon, { size: 16 })}</span
+                >${renderIcon(node.icon, { size: 20 })}</span
               >`
             : nothing
         }
