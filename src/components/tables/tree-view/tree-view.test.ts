@@ -207,15 +207,15 @@ describe('lintje-tree-view', () => {
     const element = await mount({
       nodes: [
         {
-          id: 'brigade',
-          label: 'Brigade Schiphol',
+          id: 'directie',
+          label: 'Directie Communicatie',
           icon: 'functioneel-locatiemarker',
-          children: [{ id: 'team', label: 'Team Noord', icon: 'functioneel-user' }],
+          children: [{ id: 'afdeling', label: 'Afdeling Web', icon: 'functioneel-user' }],
         },
       ],
-      expanded: ['brigade'],
+      expanded: ['directie'],
     })
-    for (const id of ['brigade', 'team']) {
+    for (const id of ['directie', 'afdeling']) {
       const row = item(element, id).querySelector('.lintje-tree__row')!
       const icon = row.querySelector('.lintje-tree__icon')!
       expect(icon.getAttribute('aria-hidden')).toBe('true')
@@ -223,7 +223,40 @@ describe('lintje-tree-view', () => {
       expect(icon.nextElementSibling!.classList.contains('lintje-tree__label')).toBe(true)
     }
     // The leaf keeps its empty arrow, so its icon stands under its parent's label.
-    expect(item(element, 'team').querySelector('.lintje-tree__arrow')!.children).toHaveLength(0)
+    expect(item(element, 'afdeling').querySelector('.lintje-tree__arrow')!.children).toHaveLength(0)
+  })
+
+  it('colours an icon with its iconColor, and leaves it muted without', async () => {
+    const element = await mount({
+      nodes: [
+        {
+          id: 'a',
+          label: 'Ministerie',
+          icon: 'functioneel-locatiemarker',
+          iconColor: 'var(--color-chart-violet)',
+        },
+        { id: 'b', label: 'Directie', icon: 'functioneel-locatiemarker' },
+      ],
+    })
+    const icon = (id: string): HTMLElement => item(element, id).querySelector('.lintje-tree__icon')!
+    expect(icon('a').style.getPropertyValue('--lintje-tree-icon-color')).toBe(
+      'var(--color-chart-violet)',
+    )
+    expect(icon('b').style.getPropertyValue('--lintje-tree-icon-color')).toBe('')
+  })
+
+  it('ends a row that needs attention with a dot, named for a reader', async () => {
+    const element = await mount({
+      nodes: [
+        { id: 'a', label: 'Directie Communicatie', attention: 'Geen leidinggevende', count: 2 },
+        { id: 'b', label: 'Directie Financiën' },
+      ],
+    })
+    const dot = item(element, 'a').querySelector('.lintje-tree__attention')!
+    expect(dot.previousElementSibling!.classList.contains('lintje-tree__count')).toBe(true)
+    expect(dot.getAttribute('title')).toBe('Geen leidinggevende')
+    expect(dot.querySelector('.visually-hidden')!.textContent).toBe('Geen leidinggevende')
+    expect(item(element, 'b').querySelector('.lintje-tree__attention')).toBeNull()
   })
 
   it('draws a row without an icon as arrow, label and count alone', async () => {

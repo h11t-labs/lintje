@@ -1730,30 +1730,45 @@ export default {
         {
           label: 'Met iconen',
           note:
-            'Een knoop met `icon` toont dat icoon tussen de pijl en het label, als versiering; een ' +
-            'knoop zonder blijft zoals hij was.',
-          html: '<lintje-tree-view label="Eenheden" selected-id="schiphol"></lintje-tree-view>',
+            'Een knoop met `icon` toont dat icoon tussen de pijl en het label, als versiering, in ' +
+            'de kleur van `iconColor`; een knoop zonder blijft zoals hij was. Met `attention` ' +
+            'eindigt de rij op een stip, met die woorden voor een schermlezer en in de tooltip.',
+          html: '<lintje-tree-view label="Organisatie" selected-id="communicatie"></lintje-tree-view>',
           setup(stage) {
             const tree = stage.querySelector('lintje-tree-view')
             tree.nodes = [
               {
-                id: 'landelijk',
-                label: 'Landelijk',
+                id: 'ministerie',
+                label: 'Ministerie',
+                icon: 'gebouwen-basis-kantoorgebouw',
+                iconColor: 'var(--color-chart-violet)',
                 children: [
                   {
-                    id: 'schiphol',
-                    label: 'Brigade Schiphol',
+                    id: 'communicatie',
+                    label: 'Directie Communicatie',
                     icon: 'gebouwen-basis-kantoorgebouw',
+                    iconColor: 'var(--color-accent-text)',
                     children: [
-                      { id: 'noord', label: 'Team Noord', icon: 'personen-groep-3-personen' },
-                      { id: 'zuid', label: 'Team Zuid', icon: 'personen-groep-3-personen' },
+                      { id: 'web', label: 'Afdeling Web', icon: 'personen-groep-3-personen' },
+                      {
+                        id: 'pers',
+                        label: 'Afdeling Pers',
+                        icon: 'personen-groep-3-personen',
+                        attention: 'Geen leidinggevende',
+                      },
                     ],
                   },
-                  { id: 'rotterdam', label: 'Brigade Rotterdam', icon: 'gebouwen-basis-kantoorgebouw', count: 3 },
+                  {
+                    id: 'financien',
+                    label: 'Directie Financiën',
+                    icon: 'gebouwen-basis-kantoorgebouw',
+                    iconColor: 'var(--color-accent-text)',
+                    attention: 'Nog geen afdelingen',
+                  },
                 ],
               },
             ]
-            tree.expanded = ['landelijk', 'schiphol']
+            tree.expanded = ['ministerie', 'communicatie']
           },
         },
         {

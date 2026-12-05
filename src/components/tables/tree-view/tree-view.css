@@ -49,8 +49,25 @@
 }
 /* Level with the arrow, on the first line of a wrapped label. */
 .lintje-tree__icon {
+  flex: none; display: inline-flex;
   margin-top: calc((1lh - 16px) / 2);
-  color: var(--color-text-muted);
+  color: var(--lintje-tree-icon-color, var(--color-text-muted));
+}
+/* A name without a file draws nothing; the row is then the row without an icon. */
+.lintje-tree__icon:empty { display: none; }
+/* The dot of `lintje-filter-bar` and `lintje-form-actions`, at the end of the row's first line:
+   a box one line high centres it, and holds its hidden words. */
+.lintje-tree__attention {
+  flex: none; position: relative;
+  display: flex; align-items: center;
+  height: 1lh;
+  margin-left: auto;
+}
+.lintje-tree__attention::before {
+  content: '';
+  width: 6px; height: 6px;
+  border-radius: var(--radius-round);
+  background: var(--color-attention-line);
 }
 .lintje-tree__label {
   min-width: 0; align-self: baseline;
@@ -75,5 +92,6 @@
    rest, Highlight when selected), so selecting moves nothing. */
 @media (forced-colors: active) {
   .lintje-tree__row { border-left: 4px solid Canvas; }
+  .lintje-tree__attention::before { forced-color-adjust: none; background: CanvasText; }
   .lintje-tree__row.is-selected { border-left-color: Highlight; }
 }

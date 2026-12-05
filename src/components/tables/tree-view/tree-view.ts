@@ -3,7 +3,7 @@
  *
  * It fetches nothing: it folds its own copy of `expanded` and reports each fold, so a host that
  * loads children on demand answers with `loading` and then `children`. A node may carry an icon,
- * drawn before its label.
+ * drawn before its label, and an attention dot at the end of its row, named for a reader.
  *
  * Events: `lintje-node-toggle` `{ id, open }`, `lintje-change` `{ value: string }` (the chosen
  * node's id), `lintje-values-change` `{ [name]: value }` (with a `name`).
@@ -30,6 +30,13 @@ export interface TreeNode {
   label: string
   /** An icon file name (`dist-icons/`), drawn between the arrow and the label. Decorative. */
   icon?: string
+  /** The icon's colour, as a token (`var(--color-chart-violet)`); without it muted. */
+  iconColor?: string
+  /**
+   * What needs attention ("Geen leidinggevende"): a dot at the end of the row, with these words
+   * for a reader and in its tooltip.
+   */
+  attention?: string
   /** The children, when the host has them. Present (even empty) makes the node a branch. */
   children?: TreeNode[]
   /** How many children there are, for a shut branch; without `children` a count makes it one. */
@@ -238,13 +245,29 @@ export class LintjeTreeView extends LintjeElement {
         }}
       >
         ${this.arrow(node)}
-        ${node.icon ? renderIcon(node.icon, { size: 16, className: 'lintje-tree__icon' }) : nothing}
+        ${
+          node.icon
+            ? html`<span
+                class="lintje-tree__icon"
+                aria-hidden="true"
+                ${styleProps({ '--lintje-tree-icon-color': node.iconColor || null })}
+                >${renderIcon(node.icon, { size: 16 })}</span
+              >`
+            : nothing
+        }
         <span class="lintje-tree__label bold-room" data-text=${node.label} @pointerenter=${titleWhenCut}
           >${node.label}</span
         >
         ${
           branch && !open && count
             ? html`<span class="lintje-tree__count">· ${count}</span>`
+            : nothing
+        }
+        ${
+          node.attention
+            ? html`<span class="lintje-tree__attention" title=${node.attention}
+                ><span class="visually-hidden">${node.attention}</span></span
+              >`
             : nothing
         }
       </div>
