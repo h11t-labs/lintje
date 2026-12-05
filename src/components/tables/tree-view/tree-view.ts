@@ -3,7 +3,7 @@
  *
  * It fetches nothing: it folds its own copy of `expanded` and reports each fold, so a host that
  * loads children on demand answers with `loading` and then `children`. A node may carry an icon,
- * drawn before its label, and an attention dot at the end of its row, named for a reader.
+ * drawn before its label, and a status at the end of its row, named for a reader.
  *
  * Events: `lintje-node-toggle` `{ id, open }`, `lintje-change` `{ value: string }` (the chosen
  * node's id), `lintje-values-change` `{ [name]: value }` (with a `name`).
@@ -20,6 +20,7 @@ import { LintjeElement, define } from '../../../core/element'
 import { styleProps } from '../../../core/style-props'
 import { shadowCss } from '../../../core/styles'
 import { iconStyles, renderIcon } from '../../../icons/render'
+import { TONE_ICON } from '../../shared/tone'
 import '../../feedback/empty-state/empty-state'
 import '../../feedback/spinner/spinner'
 import treeViewCss from './tree-view.css?inline'
@@ -32,16 +33,26 @@ export interface TreeNode {
   icon?: string
   /** The icon's colour, as a token (`var(--color-chart-violet)`); without it muted. */
   iconColor?: string
-  /**
-   * What needs attention ("Geen leidinggevende"): a dot at the end of the row, with these words
-   * for a reader and in its tooltip.
-   */
-  attention?: string
+  /** A status at the end of the row, its words for a reader and in its tooltip. */
+  status?: TreeNodeStatus
   /** The children, when the host has them. Present (even empty) makes the node a branch. */
   children?: TreeNode[]
   /** How many children there are, for a shut branch; without `children` a count makes it one. */
   count?: number
   loading?: boolean
+}
+
+/**
+ * The tones a row's status takes. Each has a shape of its own, so colour never tells two apart:
+ * `attention` is a dot, the others the tone's glyph.
+ */
+export type TreeNodeStatusTone = 'attention' | 'success' | 'warning' | 'error' | 'info'
+
+export interface TreeNodeStatus {
+  /** The words of the status: "Geen leidinggevende". */
+  label: string
+  /** Default `attention`. */
+  tone?: TreeNodeStatusTone
 }
 
 export interface VisibleRow {
@@ -218,6 +229,15 @@ export class LintjeTreeView extends LintjeElement {
     >`
   }
 
+  private status({ label, tone = 'attention' }: TreeNodeStatus): TemplateResult {
+    return html`<span class="lintje-tree__status lintje-tree__status--${tone}" title=${label}
+      >${tone === 'attention' ? nothing : renderIcon(TONE_ICON[tone], { size: 16 })}<span
+        class="visually-hidden"
+        >${label}</span
+      ></span
+    >`
+  }
+
   private item(node: TreeNode, level: number, tabStop: string | null): TemplateResult {
     const branch = isBranch(node)
     const open = branch && this.open.has(node.id)
@@ -263,13 +283,7 @@ export class LintjeTreeView extends LintjeElement {
             ? html`<span class="lintje-tree__count">· ${count}</span>`
             : nothing
         }
-        ${
-          node.attention
-            ? html`<span class="lintje-tree__attention" title=${node.attention}
-                ><span class="visually-hidden">${node.attention}</span></span
-              >`
-            : nothing
-        }
+        ${node.status ? this.status(node.status) : nothing}
       </div>
       ${
         open && node.children?.length

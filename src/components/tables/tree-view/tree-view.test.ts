@@ -245,18 +245,27 @@ describe('lintje-tree-view', () => {
     expect(icon('b').style.getPropertyValue('--lintje-tree-icon-color')).toBe('')
   })
 
-  it('ends a row that needs attention with a dot, named for a reader', async () => {
+  it('ends a row with its status, a dot for attention and a glyph for another tone', async () => {
     const element = await mount({
       nodes: [
-        { id: 'a', label: 'Directie Communicatie', attention: 'Geen leidinggevende', count: 2 },
-        { id: 'b', label: 'Directie Financiën' },
+        { id: 'a', label: 'Afdeling Pers', status: { label: 'Geen leidinggevende' }, count: 2 },
+        { id: 'b', label: 'Afdeling Web', status: { label: 'Gecontroleerd', tone: 'success' } },
+        { id: 'c', label: 'Afdeling Juridisch' },
       ],
     })
-    const dot = item(element, 'a').querySelector('.lintje-tree__attention')!
+    const status = (id: string): HTMLElement | null =>
+      item(element, id).querySelector('.lintje-tree__status')
+    const dot = status('a')!
+    expect(dot.classList.contains('lintje-tree__status--attention')).toBe(true)
     expect(dot.previousElementSibling!.classList.contains('lintje-tree__count')).toBe(true)
     expect(dot.getAttribute('title')).toBe('Geen leidinggevende')
     expect(dot.querySelector('.visually-hidden')!.textContent).toBe('Geen leidinggevende')
-    expect(item(element, 'b').querySelector('.lintje-tree__attention')).toBeNull()
+    expect(dot.querySelector('.lintje-icon')).toBeNull()
+    const glyph = status('b')!
+    expect(glyph.classList.contains('lintje-tree__status--success')).toBe(true)
+    expect(glyph.querySelector('.lintje-icon')!.getAttribute('aria-hidden')).toBe('true')
+    expect(glyph.querySelector('.visually-hidden')!.textContent).toBe('Gecontroleerd')
+    expect(status('c')).toBeNull()
   })
 
   it('draws a row without an icon as arrow, label and count alone', async () => {

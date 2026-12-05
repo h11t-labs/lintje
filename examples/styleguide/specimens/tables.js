@@ -1731,8 +1731,9 @@ export default {
           label: 'Met iconen',
           note:
             'Een knoop met `icon` toont dat icoon tussen de pijl en het label, als versiering, in ' +
-            'de kleur van `iconColor`; een knoop zonder blijft zoals hij was. Met `attention` ' +
-            'eindigt de rij op een stip, met die woorden voor een schermlezer en in de tooltip.',
+            'de kleur van `iconColor`; een knoop zonder blijft zoals hij was. Met `status` ' +
+            'eindigt de rij op een stip voor aandacht of het teken van een andere toon, met de ' +
+            'woorden voor een schermlezer en in de tooltip.',
           html: '<lintje-tree-view label="Organisatie" selected-id="communicatie"></lintje-tree-view>',
           setup(stage) {
             const tree = stage.querySelector('lintje-tree-view')
@@ -1749,12 +1750,17 @@ export default {
                     icon: 'gebouwen-basis-kantoorgebouw',
                     iconColor: 'var(--color-accent-text)',
                     children: [
-                      { id: 'web', label: 'Afdeling Web', icon: 'personen-groep-3-personen' },
+                      {
+                        id: 'web',
+                        label: 'Afdeling Web',
+                        icon: 'personen-groep-3-personen',
+                        status: { label: 'Gecontroleerd', tone: 'success' },
+                      },
                       {
                         id: 'pers',
                         label: 'Afdeling Pers',
                         icon: 'personen-groep-3-personen',
-                        attention: 'Geen leidinggevende',
+                        status: { label: 'Geen leidinggevende' },
                       },
                     ],
                   },
@@ -1763,7 +1769,7 @@ export default {
                     label: 'Directie Financiën',
                     icon: 'gebouwen-basis-kantoorgebouw',
                     iconColor: 'var(--color-accent-text)',
-                    attention: 'Nog geen afdelingen',
+                    status: { label: 'Nog geen afdelingen' },
                   },
                 ],
               },
