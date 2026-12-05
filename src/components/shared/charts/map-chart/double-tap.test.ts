@@ -6,7 +6,13 @@ function pointer(
   time: number,
   { x = 100, y = 100, id = 1, kind = 'touch' } = {},
 ): PointerEvent {
-  const event = new PointerEvent(type, { pointerId: id, pointerType: kind, clientX: x, clientY: y })
+  const event = new PointerEvent(type, {
+    pointerId: id,
+    pointerType: kind,
+    clientX: x,
+    clientY: y,
+    isPrimary: id === 1,
+  })
   Object.defineProperty(event, 'timeStamp', { value: time })
   return event
 }
@@ -59,5 +65,12 @@ describe('a double tap', () => {
     pinch.down(pointer('pointerdown', 160, { id: 3, x: 140 }))
     expect(pinch.up(pointer('pointerup', 200, { id: 2 }))).toBe(false)
     expect(pinch.up(pointer('pointerup', 210, { id: 3, x: 140 }))).toBe(false)
+  })
+
+  it('forgets a finger whose release never reached the map', () => {
+    const taps = new DoubleTap()
+    taps.down(pointer('pointerdown', 0, { id: 7 }))
+    expect(tap(taps, 1000)).toBe(false)
+    expect(tap(taps, 1150)).toBe(true)
   })
 })

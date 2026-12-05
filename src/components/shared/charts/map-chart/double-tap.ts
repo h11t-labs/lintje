@@ -27,6 +27,11 @@ export class DoubleTap {
 
   down(event: PointerEvent): void {
     if (event.pointerType !== 'touch') return
+    // The first finger of a new touch: a finger whose release never reached the map is gone.
+    if (event.isPrimary) {
+      this.#down.clear()
+      this.#pinch = false
+    }
     this.#down.set(event.pointerId, { x: event.clientX, y: event.clientY, time: event.timeStamp })
     if (this.#down.size > 1) this.#pinch = true
   }
