@@ -1728,6 +1728,56 @@ export default {
           },
         },
         {
+          label: 'Met iconen',
+          note:
+            'Een knoop met `icon` toont dat icoon tussen de pijl en het label, als versiering, in ' +
+            'de kleur van `iconColor`; een knoop zonder blijft zoals hij was. Met `status` ' +
+            'eindigt de rij op een stip voor aandacht of het teken van een andere toon, met de ' +
+            'woorden voor een schermlezer en in de tooltip.',
+          html: '<lintje-tree-view label="Organisatie" selected-id="communicatie"></lintje-tree-view>',
+          setup(stage) {
+            const tree = stage.querySelector('lintje-tree-view')
+            tree.nodes = [
+              {
+                id: 'ministerie',
+                label: 'Ministerie',
+                icon: 'gebouwen-basis-kantoorgebouw',
+                iconColor: 'var(--color-chart-violet)',
+                children: [
+                  {
+                    id: 'communicatie',
+                    label: 'Directie Communicatie',
+                    icon: 'gebouwen-basis-kantoorgebouw',
+                    iconColor: 'var(--color-accent-text)',
+                    children: [
+                      {
+                        id: 'web',
+                        label: 'Afdeling Web',
+                        icon: 'personen-groep-3-personen',
+                        status: { label: 'Gecontroleerd', tone: 'success' },
+                      },
+                      {
+                        id: 'pers',
+                        label: 'Afdeling Pers',
+                        icon: 'personen-groep-3-personen',
+                        status: { label: 'Geen leidinggevende' },
+                      },
+                    ],
+                  },
+                  {
+                    id: 'financien',
+                    label: 'Directie Financiën',
+                    icon: 'gebouwen-basis-kantoorgebouw',
+                    iconColor: 'var(--color-accent-text)',
+                    status: { label: 'Nog geen afdelingen' },
+                  },
+                ],
+              },
+            ]
+            tree.expanded = ['ministerie', 'communicatie']
+          },
+        },
+        {
           label: 'Een lange naam',
           note:
             'Met een aanwijzer staat de naam op één regel, met de hele naam in de tooltip. Onder ' +

@@ -203,6 +203,97 @@ describe('lintje-tree-view', () => {
     )
   })
 
+  it('draws the icon of a node, hidden from a reader, between the arrow and the label', async () => {
+    const element = await mount({
+      nodes: [
+        {
+          id: 'directie',
+          label: 'Directie Communicatie',
+          icon: 'functioneel-locatiemarker',
+          children: [{ id: 'afdeling', label: 'Afdeling Web', icon: 'functioneel-user' }],
+        },
+      ],
+      expanded: ['directie'],
+    })
+    for (const id of ['directie', 'afdeling']) {
+      const row = item(element, id).querySelector('.lintje-tree__row')!
+      const icon = row.querySelector('.lintje-tree__icon')!
+      expect(icon.getAttribute('aria-hidden')).toBe('true')
+      expect(icon.previousElementSibling!.classList.contains('lintje-tree__arrow')).toBe(true)
+      expect(icon.nextElementSibling!.classList.contains('lintje-tree__label')).toBe(true)
+    }
+    // The leaf keeps its empty arrow, so its icon stands one level in, like a branch's.
+    expect(item(element, 'afdeling').querySelector('.lintje-tree__arrow')!.children).toHaveLength(0)
+  })
+
+  it('colours an icon with its iconColor, and leaves it muted without', async () => {
+    const element = await mount({
+      nodes: [
+        {
+          id: 'a',
+          label: 'Ministerie',
+          icon: 'functioneel-locatiemarker',
+          iconColor: 'var(--color-chart-violet)',
+        },
+        { id: 'b', label: 'Directie', icon: 'functioneel-locatiemarker' },
+      ],
+    })
+    const icon = (id: string): HTMLElement => item(element, id).querySelector('.lintje-tree__icon')!
+    expect(icon('a').style.getPropertyValue('--lintje-tree-icon-color')).toBe(
+      'var(--color-chart-violet)',
+    )
+    expect(icon('b').style.getPropertyValue('--lintje-tree-icon-color')).toBe('')
+  })
+
+  it('ends a row with its status, a dot for attention and a glyph for another tone', async () => {
+    const element = await mount({
+      nodes: [
+        { id: 'a', label: 'Afdeling Pers', status: { label: 'Geen leidinggevende' }, count: 2 },
+        { id: 'b', label: 'Afdeling Web', status: { label: 'Gecontroleerd', tone: 'success' } },
+        { id: 'c', label: 'Afdeling Juridisch' },
+      ],
+    })
+    const status = (id: string): HTMLElement | null =>
+      item(element, id).querySelector('.lintje-tree__status')
+    const dot = status('a')!
+    expect(dot.classList.contains('lintje-tree__status--attention')).toBe(true)
+    expect(dot.previousElementSibling!.classList.contains('lintje-tree__count')).toBe(true)
+    expect(dot.getAttribute('title')).toBe('Geen leidinggevende')
+    expect(dot.querySelector('.visually-hidden')!.textContent).toBe('Geen leidinggevende')
+    expect(dot.querySelector('.lintje-icon')).toBeNull()
+    const glyph = status('b')!
+    expect(glyph.classList.contains('lintje-tree__status--success')).toBe(true)
+    expect(glyph.querySelector('.lintje-icon')!.getAttribute('aria-hidden')).toBe('true')
+    expect(glyph.querySelector('.visually-hidden')!.textContent).toBe('Gecontroleerd')
+    expect(status('c')).toBeNull()
+  })
+
+  it('draws a tone without a glyph of its own as the dot', async () => {
+    const element = await mount({
+      nodes: [
+        { id: 'a', label: 'Afdeling Pers', status: { label: 'Nieuw', tone: 'neutral' as 'info' } },
+      ],
+    })
+    const status = item(element, 'a').querySelector('.lintje-tree__status')!
+    expect(status.classList.contains('lintje-tree__status--attention')).toBe(true)
+    expect(status.querySelector('.lintje-icon')).toBeNull()
+  })
+
+  it('draws a row without an icon as arrow, label and count alone', async () => {
+    const element = await mount({ expanded: ['dh'] })
+    expect(element.shadowRoot!.querySelector('.lintje-tree__icon')).toBeNull()
+    const classes = (id: string): string[] =>
+      [...item(element, id).querySelector('.lintje-tree__row')!.children].map(
+        (child) => child.classList[0]!,
+      )
+    expect(classes('zalen')).toEqual([
+      'lintje-tree__arrow',
+      'lintje-tree__label',
+      'lintje-tree__count',
+    ])
+    expect(classes('dh')).toEqual(['lintje-tree__arrow', 'lintje-tree__label'])
+  })
+
   it('takes a new expanded list from the host', async () => {
     const element = await mount()
     element.expanded = []
