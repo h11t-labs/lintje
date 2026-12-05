@@ -11,6 +11,28 @@ hernoemen of verwijderen is een brekende wijziging en begint hier met **Brekend:
 
 ## [Unreleased]
 
+## [0.22.0] - 2026-12-05
+
+### Toegevoegd
+
+- Een knoop van `lintje-tree-view` krijgt met `icon` een icoon tussen de pijl en het label, als bestandsnaam uit `dist-icons/` zoals bij `lintje-list` en `lintje-tile`, in de kleur van `iconColor` (een token) of anders gedempt. Met `status` (`{ label, tone }`, zoals bij `lintje-list` en `lintje-card`) eindigt de rij op de aandachtsstip of, bij `success`, `warning`, `error` en `info`, op het teken van die toon, met de woorden voor een schermlezer en in de tooltip. Een knoop zonder deze velden blijft zoals hij was (#486)
+- Een ingezoomde kaart toont rechtsonder, boven de schaalbalk, een overzicht: de omtrek van het gebied en een kader voor wat in beeld is, om erheen te klikken of het kader te slepen. Het is één gedeeld stuk met het overzicht van het entiteitendiagram, staat er alleen als het vrij van de knoppen en het selectiepaneel past, en gaat uit met `controls.overview: false` op de kaart en `overview: false` op het diagram (#477)
+- `required-message` op elk invoerelement: een eigen tekst voor een leeg verplicht veld, in plaats van die van Lintje; en `missingMessage`, die melding zolang het veld leeg en verplicht is (#475)
+- Opgemaakte HTML tussen `<lintje-prose>` en `</lintje-prose>` krijgt dezelfde opmaak als via `html`, zodra de pagina `prose.css` laadt; een codeblok en een tabel erin krijgen een Tab-stop (#467)
+
+### Gewijzigd
+
+- De browsertests van `required` halen de focus weg vóór ze de pagina opruimen, zodat de validatiemelding van Firefox de druk van de volgende test niet opvangt; de rijen die in Firefox oversloegen, draaien weer (#476)
+- Een leeg veld met `required` houdt `lintje-form` tegen, met Enter, de verzendknop en `submit()`, in elke soort veld: geen `lintje-submit`, de melding onder het veld en in de foutsamenvatting, de focus op het eerste lege veld. **Brekend:** een host die zelf op leeg controleert bij een veld met `required`, krijgt `lintje-submit` niet meer; een regel in `errors.fields` voor dat veld gaat nog steeds voor. (#475)
+- De melding van een leeg verplicht veld is die van Lintje, ook in een gewoon `<form>`: "Vul dit veld in.", "Kies een optie." bij een keuze en "Vink dit aan." bij een vinkje, in plaats van de tekst van de browser. (#475)
+
+### Opgelost
+
+- Datatabel: op een telefoon hoort de cel op een eigen regel bij de naam van de rij. Dat zijn het eigen element als maat en de opengeklapte gegevens. Een schermlezer noemt nu de rij en de kolom erbij. (#485)
+- Datatabel: op een telefoon staat een veld van de host als meetwaarde op een eigen regel onder de naam, en een tekst-, getal- of tagveld krimpt in een smalle cel; de tabel past op 320 px in haar tegel (#483)
+- De stijlgids scrolt op 320 px alleen nog verticaal: het voorbeeld "Keuzes als chips" van de multiselect, de lijst met velden van een grafieksoort en het bronpad op de tab Referentie blijven binnen het scherm (#482)
+- Een `lintje-multiselect` zonder eigen breedte is weer zo breed als zijn inhoud: de bronnenkeuze in de chat toont "Bronnen: 2 van 4" in plaats van een leeg vakje van 18 px. (#481)
+
 ## [0.21.0] - 2026-12-04
 
 ### Toegevoegd
@@ -1005,7 +1027,8 @@ hernoemen of verwijderen is een brekende wijziging en begint hier met **Brekend:
   (`src/categories.json`), met zes thema's in licht en donker, de styleguide, de handleidingen in
   `docs/guides/` en de voorbeeldapplicaties met fictieve data.
 
-[unreleased]: https://github.com/h11t-labs/lintje/compare/v0.21.0...HEAD
+[unreleased]: https://github.com/h11t-labs/lintje/compare/v0.22.0...HEAD
+[0.22.0]: https://github.com/h11t-labs/lintje/compare/v0.21.0...v0.22.0
 [0.21.0]: https://github.com/h11t-labs/lintje/compare/v0.20.0...v0.21.0
 [0.20.0]: https://github.com/h11t-labs/lintje/compare/v0.19.0...v0.20.0
 [0.19.0]: https://github.com/h11t-labs/lintje/compare/v0.18.1...v0.19.0
