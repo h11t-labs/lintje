@@ -106,6 +106,22 @@ describe('landFocus()', () => {
     expect(deepActiveElement()).toBe(twin)
   })
 
+  it('takes no twin by a name that more than one control bears', () => {
+    const within = document.createElement('div')
+    const lost = button('Weg')
+    lost.setAttribute('aria-label', 'Verwijderen')
+    const first = button('Eerste')
+    const repeated = [button('Rij 1'), button('Rij 2')]
+    for (const row of repeated) row.setAttribute('aria-label', 'Verwijderen')
+    within.append(lost)
+    document.body.append(within)
+    lost.focus()
+    lost.remove()
+    within.append(first, ...repeated)
+    expect(landFocus(lost, within)).toBe(true)
+    expect(deepActiveElement()).toBe(first)
+  })
+
   it('without a twin, lands on the first stop in the element', () => {
     const within = document.createElement('div')
     const lost = button('Greep')

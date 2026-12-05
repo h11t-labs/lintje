@@ -13,6 +13,24 @@ export const WIDE = '(min-width: 1440px)'
 
 const lists = new Map<string, MediaQueryList>()
 
+/** The elements that held the focus when a query changed, landed together. */
+let landing: { active: HTMLElement; host: HTMLElement }[] = []
+
+/**
+ * Lands the focus a frame after a change, when the elements' redraws (microtasks) are done. The
+ * innermost element goes first: a shell around a split pane would land it on its skip link.
+ */
+function landLater(active: HTMLElement, host: HTMLElement): void {
+  landing.push({ active, host })
+  if (landing.length > 1) return
+  requestAnimationFrame(() => {
+    const entries = landing
+    landing = []
+    entries.sort((a, b) => (standsIn(a.host, b.host) ? -1 : standsIn(b.host, a.host) ? 1 : 0))
+    entries.some(({ active, host }) => host.isConnected && landFocus(active, host))
+  })
+}
+
 function listFor(query: string): MediaQueryList | null {
   if (typeof matchMedia === 'undefined') return null
   let list = lists.get(query)
@@ -33,12 +51,11 @@ export class MediaController implements ReactiveController {
     if (this.matches === event.matches) return
     this.matches = event.matches
     // The other view may take away the control with the focus: it lands in the element, not on
-    // `body`. Read now, before any element redraws; landed once this one and its parts are drawn.
+    // `body`. Read now, before any element redraws; landed once every element is drawn.
     const host = this.#host
     const active = deepActiveElement()
     this.#host.requestUpdate()
-    if (!(host instanceof HTMLElement) || !active || !standsIn(active, host)) return
-    void host.updateComplete.then(() => requestAnimationFrame(() => landFocus(active, host)))
+    if (host instanceof HTMLElement && active && standsIn(active, host)) landLater(active, host)
   }
 
   constructor(host: ReactiveControllerHost, query: string = MOBILE) {
