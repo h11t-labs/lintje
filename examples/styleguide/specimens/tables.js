@@ -650,6 +650,12 @@ const PEOPLE = {
 }
 const READERS = ['ab', 'sy', 'mj', 'rv', 'ld', 'jv'].map((id) => PEOPLE[id])
 
+/** A long row of readers: the six, then numbered ones, so "+n" runs to three digits. */
+const crowd = (n) =>
+  Array.from({ length: n }, (_, index) =>
+    index < READERS.length ? READERS[index] : { name: `Lezer ${index + 1}`, initials: 'L' },
+  )
+
 const REQUESTS = [
   { id: 'a1', name: 'Omgevingsvergunning Dorpsstraat 4', kind: 'Bouwen', handler: 'jv', days: 12 },
   { id: 'a2', name: 'Kapvergunning Parklaan', kind: 'Kappen', handler: null, days: 3 },
@@ -2115,6 +2121,21 @@ export default {
           html: '<lintje-person-group label="Behandelaars" size="medium"></lintje-person-group>',
           setup(stage) {
             stage.querySelector('lintje-person-group').people = [PEOPLE.jv, PEOPLE.ab]
+          },
+        },
+        {
+          label: 'Honderd meer',
+          note: 'Waar het getal breder is dan het rondje, groeit "+n" uit tot een pil.',
+          html: '<lintje-person-group label="Meelezers"></lintje-person-group>',
+          setup(stage) {
+            stage.querySelector('lintje-person-group').people = crowd(126)
+          },
+        },
+        {
+          label: 'Duizend, medium',
+          html: '<lintje-person-group label="Meelezers" size="medium"></lintje-person-group>',
+          setup(stage) {
+            stage.querySelector('lintje-person-group').people = crowd(1002)
           },
         },
         {

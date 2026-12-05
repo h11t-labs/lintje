@@ -981,6 +981,9 @@ De besluiten hieronder gelden voor alle elementen.
   staat er altijd naast. Wat geen persoon is, zoals "Systeem", krijgt een rondje met een icoon in
   plaats van initialen, zodat de namen in een tijdlijn op één lijn blijven. Een persoon in een
   tabel, rij of kaart die zelf opent, is geen link.
+- **Een aantal wordt breder, nooit afgekapt of afgerond.** Past "+n" niet in het rondje, ook niet
+  met de tekstafstand van 1.4.12, dan groeit het uit tot een pil; een teller toont zijn hele getal,
+  nooit "99+".
 
 ### Afbeeldingen en kaarten
 

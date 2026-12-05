@@ -11,8 +11,9 @@ import '../../components/content/log-viewer/log-viewer'
 import '../../components/forms/stepper/stepper'
 import '../../components/frame/shell/shell'
 import '../../components/inputs/time-input/time-input'
+import '../../components/tables/person-group/person-group'
 import '../../components/tables/sortable-list/sortable-list'
-import type { ChartData, ChartSpec } from '../../types'
+import type { ChartData, ChartSpec, Person } from '../../types'
 
 const SPACING = new CSSStyleSheet()
 SPACING.replaceSync(`
@@ -177,9 +178,33 @@ async function fitStepper(element: HTMLElement, block: HTMLElement): Promise<voi
   expect(within(list.lastElementChild!, list, 'x'), 'whole without the spacing').toBe(true)
 }
 
+/** A person group whose "+n" holds `more`, at `size`. */
+function personGroup(more: number, size: 'small' | 'medium'): Row {
+  return {
+    name: `lintje-person-group :: "+${more}" at ${size}`,
+    create: () => {
+      const people: Person[] = Array.from({ length: more + 3 }, (_, i) => ({
+        name: `Persoon ${i + 1}`,
+        initials: 'P',
+      }))
+      return {
+        element: Object.assign(document.createElement('lintje-person-group'), { people, size }),
+      }
+    },
+    faults: (element) =>
+      all(element.shadowRoot!, '.lintje-person-group__more').flatMap((circle) => {
+        const initials = all(circle, '.lintje-avatar__initials')[0]!
+        return within(initials, circle, 'x') ? [] : [`${initials.textContent} cut off`]
+      }),
+  }
+}
+
 /* Rows -------------------------------------------------------------------- */
 
 const ROWS: Row[] = [
+  personGroup(12, 'small'),
+  personGroup(123, 'small'),
+  personGroup(999, 'medium'),
   {
     name: 'lintje-sortable-list :: a row with a checkbox',
     create: () => ({
