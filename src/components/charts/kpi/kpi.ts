@@ -27,7 +27,7 @@ import '../../feedback/status-dot/status-dot'
 import '../../feedback/skeleton/skeleton'
 import skeletonCss from '../../feedback/skeleton/skeleton.css?inline'
 import kpiCss from './kpi.css?inline'
-import { renderGauge } from './gauge'
+import { fitsArc, renderGauge } from './gauge'
 import { renderHeading, type HeadingLevel } from '../../shared/heading'
 import { DATA_COLORS, chartToken, type DataColor } from '../../../tokens/colors'
 import type {
@@ -154,6 +154,7 @@ export class LintjeKpi extends LintjeGridItemElement {
     counting: { state: true },
     drawn: { state: true },
     sparklineBox: { state: true },
+    figureAbove: { state: true },
   }
 
   label: string = ''
@@ -199,10 +200,14 @@ export class LintjeKpi extends LintjeGridItemElement {
   drawn = false
   /** The measured box of the sparkline, so the drawing is never stretched. */
   sparklineBox = SPARKLINE_FALLBACK
+  /** The figure does not fit in the arc's mouth, so it stands above the arc. */
+  figureAbove = false
 
   readonly #live = new LiveMessage(this)
   #counts: (Counted | null)[] = []
   #resize: ResizeObserver | null = null
+  #figureResize: ResizeObserver | null = null
+  #figureParts: Element[] = []
   #signature = ''
   #observer: IntersectionObserver | null = null
   #frame = 0
@@ -249,6 +254,9 @@ export class LintjeKpi extends LintjeGridItemElement {
     this.#offPrint?.()
     this.#resize?.disconnect()
     this.#resize = null
+    this.#figureResize?.disconnect()
+    this.#figureResize = null
+    this.#figureParts = []
     cancelAnimationFrame(this.#frame)
     super.disconnectedCallback()
   }
@@ -278,6 +286,44 @@ export class LintjeKpi extends LintjeGridItemElement {
       }
     })
     this.#resize.observe(element)
+  }
+
+  protected override updated(changed: PropertyValues<this>): void {
+    super.updated(changed)
+    this.observeFigure()
+  }
+
+  /**
+   * Measures the arc and the figure in its mouth: the reader's text size and spacing can make a
+   * figure too wide or tall for the mouth, and then it stands above the arc.
+   */
+  private observeFigure(): void {
+    const frame = this.renderRoot.querySelector('.lintje-gauge__frame')
+    const value = frame?.querySelector(':scope > .lintje-kpi__value')
+    const arc = frame?.querySelector(':scope > .lintje-gauge--arc')
+    const parts = frame && value && arc ? [arc, value] : []
+    const same = parts.length === this.#figureParts.length
+    if (same && parts.every((part, i) => part === this.#figureParts[i])) return
+    this.#figureResize?.disconnect()
+    this.#figureParts = parts
+    if (!parts.length || typeof ResizeObserver === 'undefined') return
+    this.#figureResize ??= new ResizeObserver(() => this.placeFigure())
+    for (const part of parts) this.#figureResize.observe(part)
+  }
+
+  private placeFigure(): void {
+    const [arc, value] = this.#figureParts
+    if (!arc || !value) return
+    const arcWidth = arc.getBoundingClientRect().width
+    const { width, height } = value.getBoundingClientRect()
+    if (!arcWidth || !width) return
+    // A reader's paragraph spacing lifts the figure off the arc's base line.
+    const margin = (element: Element) => parseFloat(getComputedStyle(element).marginBottom) || 0
+    const lift = Math.max(0, margin(value) - margin(arc))
+    // Above, the figure keeps the size it has in the mouth unless it breaks over a line, which
+    // only a figure that does not fit does: it never jumps back and forth.
+    const above = !fitsArc(arcWidth, width, height + lift)
+    if (above !== this.figureAbove) this.figureAbove = above
   }
 
   protected override willUpdate(changed: PropertyValues<this>): void {
@@ -486,6 +532,7 @@ export class LintjeKpi extends LintjeGridItemElement {
           loading,
           drawn: this.drawn || this.reduced,
           color: ACCENT[this.variable],
+          figureAbove: this.figureAbove,
         },
         figure,
       )}

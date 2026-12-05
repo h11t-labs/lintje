@@ -1266,7 +1266,9 @@ onderverdelingen, en hun naam en getal zeggen wat ze zijn.
   verdeeld over haar doelen in de tintladder, en een rij per doel eronder als legenda.
 
 **Een kerncijfer op zijn schaal is een KPI, geen grafiek.** De meter is een instelling van
-`lintje-kpi`: een halve boog met het getal in de mond, of een balk onder het getal. De vulling is
+`lintje-kpi`: een halve boog met het getal in de mond, of een balk onder het getal. Een getal dat
+niet in de mond past, ook met de tekstgrootte of tekstafstand van de lezer, staat boven de boog,
+zoals boven de balk; nooit kleiner en nooit over de boog. De vulling is
 de kleur van de variabele, de rest van de schaal het lichtgrijs van een rest, het doel gestreept in
 de nadrukkleur. De vulling oordeelt niet: of het cijfer goed staat, zegt de trendregel met pijl en
 woord, zoals bij elke KPI. Een cijfer zonder meting tekent de schaal en het doel, nooit een lege

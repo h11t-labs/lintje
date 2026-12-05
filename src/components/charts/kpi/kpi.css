@@ -141,20 +141,40 @@
 
 /* --- The gauge ------------------------------------------------------------ */
 /* Room above for a target near the top and below for the ends' numbers; the arc never grows past
-   its drawn size, so the band keeps its weight beside the text. */
+   its drawn size, so the band keeps its weight beside the text. The figure shares the arc's cell
+   and stands in its mouth; one that does not fit there stands above the arc, as over a bar. */
+.lintje-gauge__frame {
+  display: grid;
+  grid-template-columns: min(100%, 168px) minmax(0, 1fr);
+}
 .lintje-gauge--arc {
   position: relative;
-  width: min(100%, 168px);
+  grid-row: 2;
+  grid-column: 1;
   aspect-ratio: 2;
   margin-block: var(--space-4);
 }
 .lintje-gauge__svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.lintje-gauge--arc .lintje-kpi__value,
+.lintje-gauge__frame > .lintje-kpi__value,
 .lintje-gauge__skeleton {
-  position: absolute;
-  left: 0; right: 0; bottom: 0;
-  margin-inline: auto;
+  position: relative;
+  z-index: 1;
+  grid-row: 2;
+  grid-column: 1;
+  align-self: end;
+  justify-self: center;
+  margin-bottom: var(--space-4);
   text-align: center;
+  white-space: nowrap;
+}
+.lintje-gauge__frame.is-figure-above > .lintje-kpi__value {
+  grid-row: 1;
+  grid-column: 1 / -1;
+  align-self: auto;
+  justify-self: start;
+  margin-bottom: 0;
+  text-align: left;
+  white-space: normal;
 }
 .lintje-gauge__track { fill: none; stroke: var(--color-chart-remainder); }
 .lintje-gauge__arc-fill {
@@ -178,7 +198,9 @@
    smaller figure, so the value stays inside the band. */
 .lintje-gauge__frame { container-type: inline-size; }
 @container (width < 232px) {
-  .lintje-gauge--arc { margin-bottom: var(--space-8); }
+  .lintje-gauge--arc,
+  .lintje-gauge__frame:not(.is-figure-above) > .lintje-kpi__value,
+  .lintje-gauge__skeleton { margin-bottom: var(--space-8); }
   .lintje-gauge__label--target {
     left: 50% !important;
     top: calc(100% + var(--space-4)) !important;
@@ -186,8 +208,8 @@
   }
 }
 @container (width < 160px) {
-  .lintje-gauge--arc .lintje-kpi__value { font: var(--text-kpi-secondary); font-variant-numeric: tabular-nums; }
-  .lintje-gauge--arc .lintje-kpi__suffix { font-size: 1rem; margin-left: var(--space-1); }
+  .lintje-gauge__frame > .lintje-kpi__value { font: var(--text-kpi-secondary); font-variant-numeric: tabular-nums; }
+  .lintje-gauge__frame .lintje-kpi__suffix { font-size: 1rem; margin-left: var(--space-1); }
 }
 
 

@@ -7,12 +7,13 @@
 import { afterEach, beforeAll, describe, expect, it } from 'vitest'
 import { page } from 'vitest/browser'
 import '../../components/charts/chart/chart'
+import '../../components/charts/kpi/kpi'
 import '../../components/content/log-viewer/log-viewer'
 import '../../components/forms/stepper/stepper'
 import '../../components/frame/shell/shell'
 import '../../components/inputs/time-input/time-input'
 import '../../components/tables/sortable-list/sortable-list'
-import type { ChartData, ChartSpec } from '../../types'
+import type { ChartData, ChartSpec, KpiGauge } from '../../types'
 
 const SPACING = new CSSStyleSheet()
 SPACING.replaceSync(`
@@ -175,6 +176,57 @@ async function fitStepper(element: HTMLElement, block: HTMLElement): Promise<voi
     true,
   )
   expect(within(list.lastElementChild!, list, 'x'), 'whole without the spacing').toBe(true)
+}
+
+/** Rects that cross, past `slack` px. */
+const crossing = (a: DOMRect, b: DOMRect, slack = 0.5): boolean =>
+  a.left < b.right - slack &&
+  b.left < a.right - slack &&
+  a.top < b.bottom - slack &&
+  b.top < a.bottom - slack
+
+/** A KPI with its figure on a half arc, in a tile `width` px wide. */
+function gauged(
+  value: string,
+  gauge: KpiGauge,
+  width: number,
+  suffix?: string,
+): () => { element: HTMLElement; room: HTMLElement } {
+  return () => ({
+    element: Object.assign(document.createElement('lintje-kpi'), {
+      label: 'Behandeld',
+      value,
+      suffix,
+      gauge,
+    }),
+    room: room(width),
+  })
+}
+
+/**
+ * The figure of a gauge stands whole in the arc's mouth or clear of the arc, and touches neither
+ * the label nor the scale's numbers.
+ */
+function gaugeFaults(element: HTMLElement): string[] {
+  const root = element.shadowRoot!
+  const value = box(all(root, '.lintje-gauge__frame > .lintje-kpi__value')[0]!)
+  const svg = box(all(root, '.lintje-gauge__svg')[0]!)
+  // The mouth: the band's inner edge, 52 of the drawing's 168 units, around its base line.
+  const mouth = (52 / 168) * svg.width + DRAWN
+  const centre = svg.left + svg.width / 2
+  const inMouth =
+    value.bottom <= svg.bottom + DRAWN &&
+    [value.left, value.right].every((x) => Math.hypot(x - centre, value.top - svg.bottom) <= mouth)
+  const clear = value.bottom <= svg.top + DRAWN || value.top >= svg.bottom - DRAWN
+  return [
+    ...(inMouth || clear ? [] : ['the figure crosses the arc']),
+    ...(crossing(value, box(all(root, '.lintje-kpi__label')[0]!))
+      ? ['the figure over the label']
+      : []),
+    ...all(root, '.lintje-gauge__label')
+      .filter((label) => crossing(value, box(label)))
+      .map((label) => `the figure over "${label.textContent!.trim()}"`),
+  ]
 }
 
 /* Rows -------------------------------------------------------------------- */
@@ -405,6 +457,16 @@ const ROWS: Row[] = [
         : []
     },
   },
+  {
+    name: 'lintje-kpi :: a long figure on a half arc',
+    create: gauged('1.180', { max: 1240, target: 1240, targetLabel: 'norm' }, 320, 'van 1.240'),
+    faults: gaugeFaults,
+  },
+  {
+    name: 'lintje-kpi :: a short figure in the mouth of a half arc',
+    create: gauged('118%', { max: 120, target: 100 }, 240),
+    faults: gaugeFaults,
+  },
 ]
 
 /* The contract ------------------------------------------------------------ */
@@ -465,5 +527,18 @@ describe('text at a larger default font', () => {
     context.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`
     const sizes = [box(input).width, box(control).width, ...edges.map((edge) => style[edge])]
     expect(context.measureText(control.value).width, sizes.join(' ')).toBeLessThanOrEqual(available)
+  })
+  it('lintje-kpi keeps the figure of a half arc clear of the arc and its label at 32 px', async () => {
+    document.documentElement.style.fontSize = '32px'
+    for (const make of [
+      gauged('1.180', { max: 1240, target: 1240, targetLabel: 'norm' }, 480, 'van 1.240'),
+      gauged('118%', { max: 120, target: 100 }, 240),
+    ]) {
+      const { element, room: block } = make()
+      document.body.append(block)
+      block.append(element)
+      await (element as HTMLElement & { updateComplete: Promise<unknown> }).updateComplete
+      await expect.poll(() => gaugeFaults(element), { timeout: 2000 }).toEqual([])
+    }
   })
 })
