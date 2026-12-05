@@ -26,6 +26,7 @@ import { answerEscape, isFreshEscape, isTopLayer, setLayerOpen } from '../../../
 import { holdsFocus, standsIn } from '../../../core/focus'
 import { place, samePlace, stand, viewport, type Place } from '../../shared/place'
 import { resultsText } from '../../shared/search-text'
+import { FrameResizeObserver } from '../../shared/frame-resize-observer'
 import '../checkbox/checkbox'
 import inputCss from '../shared/input.css?inline'
 import multiselectCss from './multiselect.css?inline'
@@ -36,6 +37,8 @@ const GAP = 4
 const MIN_WIDTH = 260
 const VALUE_ID = 'lintje-multiselect-value'
 const SHOWN_ID = 'lintje-multiselect-shown'
+/** Below this width, in rem, two chips would be cut to a letter each. */
+const NARROW_REM = 18
 
 function optionLabel(option: FilterOption): string {
   return option.label ?? String(option.value)
@@ -73,6 +76,7 @@ export class LintjeMultiselect extends LintjeInputElement {
   private reflowFrame: number = 0
   #spot: Place | null = null
   #width: number | null = null
+  #resize = new FrameResizeObserver(() => this.fit())
 
   // On mousedown, with nothing over the page: the press closes the popover and its click still
   // lands on what the reader pointed at, which keeps the focus.
@@ -129,6 +133,7 @@ export class LintjeMultiselect extends LintjeInputElement {
     document.addEventListener('keydown', this.onEscape, true)
     window.addEventListener('scroll', this.onReflow, { capture: true, passive: true })
     window.addEventListener('resize', this.onReflow)
+    this.#resize.observe(this)
   }
 
   override disconnectedCallback(): void {
@@ -138,6 +143,7 @@ export class LintjeMultiselect extends LintjeInputElement {
     window.removeEventListener('resize', this.onReflow)
     if (this.reflowFrame) cancelAnimationFrame(this.reflowFrame)
     this.reflowFrame = 0
+    this.#resize.disconnect()
     super.disconnectedCallback()
   }
 
@@ -171,6 +177,7 @@ export class LintjeMultiselect extends LintjeInputElement {
   // Placed after the render, before the paint: the popover exists only while open, so a new
   // one is unplaced. Focus moves to the search field only when the popover opens.
   protected override updated(changed: PropertyValues<this>): void {
+    this.fit()
     if (!changed.has('open')) return
     setLayerOpen(this, this.open)
     this.#spot = null
@@ -180,6 +187,22 @@ export class LintjeMultiselect extends LintjeInputElement {
       '.lintje-multiselect__search-input',
     )
     if (input && this.shadowRoot?.activeElement !== input) input.focus({ preventScroll: true })
+  }
+
+  /**
+   * Counts the second chip in when the field is narrow. Measured in script, not with a container
+   * query: size containment would stop a field without a width of its own from taking its
+   * content's. It measures the field with both chips, so the choice never flips back and forth.
+   */
+  private fit(): void {
+    const field = this.trigger
+    if (!field) return
+    field.classList.remove('is-narrow')
+    const style = getComputedStyle(field)
+    const content =
+      field.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
+    field.classList.toggle('is-narrow', content <= NARROW_REM * rem)
   }
 
   private choose(next: string[]): void {
