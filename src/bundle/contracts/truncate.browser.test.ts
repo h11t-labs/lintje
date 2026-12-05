@@ -888,3 +888,90 @@ describe('text cut with an ellipsis', () => {
     expect(stale, `matches no row, so take out of KNOWN:\n${stale.join('\n')}`).toHaveLength(0)
   })
 })
+
+/**
+ * A multi-select that is narrower than 18rem shows one chip and counts the second in, so two
+ * chips are never cut to a letter each. Without a width of its own it is as wide as what it shows.
+ */
+describe('a multi-select fits what it shows', () => {
+  const OPTIONS = [
+    { value: 'a', label: 'Utrecht' },
+    { value: 'b', label: 'Gelderland' },
+    { value: 'c', label: 'Zeeland' },
+  ]
+  const multiselect = (props: Record<string, unknown>): HTMLElement =>
+    Object.assign(document.createElement('lintje-multiselect'), {
+      label: 'Provincies',
+      options: OPTIONS,
+      selected: ['a', 'b', 'c'],
+      ...props,
+    })
+  const chips = (element: HTMLElement): number =>
+    all(element.shadowRoot!, '.lintje-multiselect__chip').filter(drawn).length
+  const count = (element: HTMLElement): string =>
+    all(element.shadowRoot!, '.lintje-multiselect__overflow').find(drawn)?.textContent?.trim() ?? ''
+
+  /** A flex row that gives the element its content's width, as the chat composer does. */
+  function row(): HTMLElement {
+    const block = document.createElement('div')
+    block.style.cssText = 'display: flex; align-items: center; gap: 8px; width: 100%'
+    document.body.append(block)
+    return block
+  }
+
+  afterEach(() => document.body.replaceChildren())
+  beforeAll(() => page.viewport(1440, 900))
+
+  it('a field of 180 px shows one chip and counts the second in', async () => {
+    const element = await append(multiselect({}))
+    await expect.poll(() => chips(element)).toBe(1)
+    expect(count(element)).toBe('+2')
+  })
+
+  it('a wide field shows two chips', async () => {
+    const element = await append(multiselect({}), room(480))
+    element.style.width = '100%'
+    await expect.poll(() => chips(element)).toBe(2)
+    expect(count(element)).toBe('+1')
+  })
+
+  it('with a summary and no width of its own, the field holds its words whole', async () => {
+    for (const width of [1440, 320]) {
+      await viewport(width, 900)
+      document.body.replaceChildren()
+      const element = await append(
+        multiselect({ summary: 'Bronnen: 2 van 4', hideLabel: true }),
+        row(),
+      )
+      element.style.cssText = 'flex: 0 1 auto; width: auto; min-width: 0'
+      await frame()
+      const summary = inShadow(element, '.lintje-multiselect__summary')
+      expect(cut(summary), `the summary is cut at ${width} px`).toBe(false)
+      expect(summary.getBoundingClientRect().width).toBeGreaterThan(40)
+    }
+    await viewport(1440, 900)
+  })
+
+  it('with chips and no width of its own, the field is as wide as its chips', async () => {
+    const element = await append(multiselect({ selected: ['a'] }), row())
+    element.style.cssText = 'flex: 0 1 auto; width: auto; min-width: 0'
+    await frame()
+    const label = inShadow(element, '.lintje-multiselect__chip-label')
+    expect(cut(label), 'the chip is cut').toBe(false)
+    expect(
+      inShadow(element, '.lintje-multiselect__field').getBoundingClientRect().width,
+    ).toBeGreaterThan(60)
+  })
+
+  it('with chips and no width of its own, the count settles', async () => {
+    const element = await append(multiselect({}), row())
+    element.style.cssText = 'flex: 0 1 auto; width: auto; min-width: 0'
+    await frame()
+    await frame()
+    const first = chips(element)
+    await frame()
+    await frame()
+    expect(chips(element)).toBe(first)
+    expect(first).toBeGreaterThan(0)
+  })
+})

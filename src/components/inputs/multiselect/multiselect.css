@@ -12,7 +12,6 @@
   background: var(--color-bg-field);
   text-align: left;
   overflow: hidden;
-  container-type: inline-size;
 }
 .lintje-multiselect__shown { display: contents; }
 .lintje-multiselect__field.is-error { border: var(--field-error-border) solid var(--color-error-line); background: var(--color-bg-field-error); }
@@ -71,13 +70,11 @@
 }
 .lintje-multiselect__overflow { font-size: 0.875rem; color: var(--color-text-muted); flex: none; }
 /* Two chips cut to a letter each read worse than one chip and a count: a narrow field counts the
-   second chip in. */
+   second chip in. The script measures the field: a container query would stop a field without a
+   width of its own from taking its content's. */
 .lintje-multiselect__overflow--narrow { display: none; }
-@container (max-width: 18rem) {
-  .lintje-multiselect__chip--second,
-  .lintje-multiselect__overflow--wide { display: none; }
-  .lintje-multiselect__overflow--narrow { display: inline; }
-}
+.lintje-multiselect__field.is-narrow :is(.lintje-multiselect__chip--second, .lintje-multiselect__overflow--wide) { display: none; }
+.lintje-multiselect__field.is-narrow .lintje-multiselect__overflow--narrow { display: inline; }
 /* Fixed to the viewport: an absolute popover is cut off by a scrolling box around it. A column,
    so the list shrinks when the room is short. */
 .lintje-multiselect__popover {
