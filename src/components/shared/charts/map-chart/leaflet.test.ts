@@ -114,6 +114,56 @@ describe('the map surface', () => {
     expect(clear).toHaveBeenCalled()
   })
 
+  it("zooms on a finger's double tap itself, and leaves a mouse's double click to Leaflet", () => {
+    const tap = (target: Element, time: number, kind = 'touch'): void => {
+      for (const [type, at] of [
+        ['pointerdown', time],
+        ['pointerup', time + 50],
+      ] as const) {
+        const event = new PointerEvent(type, {
+          bubbles: true,
+          pointerId: 1,
+          pointerType: kind,
+          clientX: 300,
+          clientY: 200,
+        })
+        Object.defineProperty(event, 'timeStamp', { value: at })
+        target.dispatchEvent(event)
+      }
+    }
+    const { instance, container } = surface()
+    const map = instance.map!
+    const zoom = vi.spyOn(map, 'setZoomAround')
+    const before = map.getZoom()
+    // On a mark too: a click there stops at the mark, but the count is taken before it.
+    tap(container, 1000)
+    tap(mark(container, 'ein'), 1150)
+    expect(zoom).toHaveBeenCalledTimes(1)
+    expect(zoom.mock.calls[0]![1]).toBe(before + 1)
+    // A finger leaves Leaflet's double-click zoom off, so one double tap never zooms twice.
+    expect(map.doubleClickZoom.enabled()).toBe(false)
+    tap(container, 2000, 'mouse')
+    tap(container, 2150, 'mouse')
+    expect(zoom).toHaveBeenCalledTimes(1)
+    expect(map.doubleClickZoom.enabled()).toBe(true)
+  })
+
+  it('does not zoom on a double tap while a tool draws or the zoom is off', () => {
+    for (const options of [{ tool: 'lasso' as const }, { zoom: false }]) {
+      const { instance, container } = surface(options)
+      const zoom = vi.spyOn(instance.map!, 'setZoomAround')
+      for (const time of [0, 150]) {
+        for (const type of ['pointerdown', 'pointerup']) {
+          const event = new PointerEvent(type, { pointerId: 1, pointerType: 'touch' })
+          Object.defineProperty(event, 'timeStamp', { value: time })
+          container.dispatchEvent(event)
+        }
+      }
+      expect(zoom).not.toHaveBeenCalled()
+      document.body.innerHTML = ''
+    }
+  })
+
   it('draws every mark once, as a symbol with the shape of its series, placed by the surface', () => {
     const { container } = surface()
     const points = container.querySelectorAll('.lintje-map-chart__point')

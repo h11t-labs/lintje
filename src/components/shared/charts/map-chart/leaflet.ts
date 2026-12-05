@@ -22,6 +22,7 @@ import {
   type Project,
   ZOOM_RADIUS,
 } from './marks'
+import { DoubleTap } from './double-tap'
 import { distanceKm, flatRing, idsInArea, rectRing } from './area'
 import { GEOS, type FeatureCollection } from './geo'
 import type { MapArea, MapSpec, MapTool, MapValue, WmsBasemap } from '../shared/types'
@@ -249,6 +250,9 @@ export class LeafletSurface {
     /** Begun with Enter: the area runs on to the middle of the view as the map moves. */
     keyboard: boolean
   } | null = null
+  readonly #doubleTap = new DoubleTap()
+  /** The last press on the map was a finger's. */
+  #touch = false
   /** The tooltip stands for the keyboard's focus on a mark, and goes when the focus does. */
   #focusTip = false
   #resize: ResizeObserver | null = null
@@ -531,8 +535,7 @@ export class LeafletSurface {
     const { drag, zoom } = this.#options
     if (this.#options.mobile || drawing || !drag) map.dragging.disable()
     else map.dragging.enable()
-    if (drawing || !zoom) map.doubleClickZoom.disable()
-    else map.doubleClickZoom.enable()
+    this.#syncDoubleClick(map)
     if (zoom) map.touchZoom.enable()
     else map.touchZoom.disable()
     this.#container?.classList.toggle('is-drawing', drawing)
@@ -587,6 +590,10 @@ export class LeafletSurface {
     container.addEventListener('click', (event) => this.#swallow(event), true)
     container.addEventListener('dblclick', (event) => this.#closeLasso(event), true)
     container.addEventListener('keydown', (event) => this.#key(event))
+    // A finger's double tap is counted here; Leaflet's double click is left to a mouse or pen.
+    container.addEventListener('pointerdown', (event) => this.#tapDown(event), true)
+    container.addEventListener('pointerup', (event) => this.#tapUp(event), true)
+    container.addEventListener('pointercancel', (event) => this.#doubleTap.cancel(event), true)
     // A press the browser takes back (a scroll, a second finger) undoes what it began (2.5.2).
     container.addEventListener(
       'pointercancel',
@@ -1121,6 +1128,31 @@ export class LeafletSurface {
   }
 
   /** With a tool on, the click that ends a press is the drawing's, not a mark's or the map's. */
+  /** Leaflet's double-click zoom, for the input that pressed last; a finger has its own. */
+  #syncDoubleClick(map: L.Map): void {
+    if (this.#zoomsOnDoubleTap() && !this.#touch) map.doubleClickZoom.enable()
+    else map.doubleClickZoom.disable()
+  }
+
+  #zoomsOnDoubleTap(): boolean {
+    return this.#options.tool == null && this.#options.zoom
+  }
+
+  #tapDown(event: PointerEvent): void {
+    this.#touch = event.pointerType === 'touch'
+    if (this.#map) this.#syncDoubleClick(this.#map)
+    this.#doubleTap.down(event)
+  }
+
+  #tapUp(event: PointerEvent): void {
+    const map = this.#map
+    if (!this.#doubleTap.up(event) || !map || !this.#zoomsOnDoubleTap()) return
+    map.setZoomAround(
+      map.mouseEventToContainerPoint(event),
+      map.getZoom() + (map.options.zoomDelta ?? 1),
+    )
+  }
+
   #swallow(event: MouseEvent): void {
     if (this.#options.tool) event.stopPropagation()
   }
