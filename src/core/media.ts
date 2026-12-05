@@ -3,6 +3,7 @@
  * per query string is shared by every controller.
  */
 import type { ReactiveController, ReactiveControllerHost } from 'lit'
+import { deepActiveElement, landFocus, standsIn } from './focus'
 
 /** Below this the views take their phone representation (rule 9); on screen only, so paper keeps the desktop form. */
 export const MOBILE = 'screen and (max-width: 767px)'
@@ -31,7 +32,13 @@ export class MediaController implements ReactiveController {
   readonly #onChange = (event: MediaQueryListEvent): void => {
     if (this.matches === event.matches) return
     this.matches = event.matches
+    // The other view may take away the control with the focus: it lands in the element, not on
+    // `body`. Read now, before any element redraws; landed once this one and its parts are drawn.
+    const host = this.#host
+    const active = deepActiveElement()
     this.#host.requestUpdate()
+    if (!(host instanceof HTMLElement) || !active || !standsIn(active, host)) return
+    void host.updateComplete.then(() => requestAnimationFrame(() => landFocus(active, host)))
   }
 
   constructor(host: ReactiveControllerHost, query: string = MOBILE) {

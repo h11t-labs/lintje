@@ -5,7 +5,7 @@
 import { afterEach, beforeAll, describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 import '../index'
-import { deepActiveElement } from '../../core/focus'
+import { deepActiveElement, standsIn } from '../../core/focus'
 import '../../components/frame/app-search/app-search'
 import '../../components/content/attachment/attachment'
 import '../../components/content/audio-player/audio-player'
@@ -2104,6 +2104,54 @@ describe('a phone’s sheet at 768 px', () => {
       .poll(() => shown(element, '[role="dialog"] .lintje-notifications__panel'))
       .toBe(true)
     expect(element.open).toBe(true)
+  })
+})
+
+/** A control the narrow view takes away: the focus lands on a control that is seen, in the element. */
+describe('the focus across 768 px', () => {
+  const landed = (element: HTMLElement): boolean => {
+    const active = deepActiveElement()
+    return active !== null && active !== document.body && seen(active) && standsIn(active, element)
+  }
+
+  it.each([
+    {
+      name: 'lintje-data-table :: a row’s detail button',
+      mount: () =>
+        append(
+          create('lintje-data-table', {
+            data: { ...TABLE, detailFields: [{ key: 'region', label: 'Regio' }] },
+          }),
+        ),
+      control: (element: HTMLElement) => find(element, '.lintje-data-table__detail-toggle'),
+    },
+    {
+      name: 'lintje-split-pane :: the separator',
+      mount: () => {
+        const element = create('lintje-split-pane', { startLabel: 'Lijst', endLabel: 'Details' })
+        element.innerHTML = '<p slot="start">Aanvragen</p><p slot="end">Aanvraag 12</p>'
+        return append(element)
+      },
+      control: (element: HTMLElement) => find(element, '[role="separator"]'),
+    },
+    {
+      name: 'lintje-filter-bar :: "Filters"',
+      mount: () => append(create('lintje-filter-bar', { data: FILTERS })),
+      control: (element: HTMLElement) =>
+        find(find(element, 'lintje-filter-zone')!, '.lintje-filter-toggle'),
+    },
+  ])('$name', async ({ mount, control }) => {
+    await viewport(1280, 900)
+    const element = await mount()
+    await expect.poll(() => seen(control(element))).toBe(true)
+    control(element)!.focus()
+    expect(deepActiveElement()).toBe(control(element))
+    await viewport(600, 900)
+    await expect.poll(() => landed(element), { message: 'the focus on a seen control' }).toBe(true)
+    // Held, not a frame's worth: the browser's own fix-up of a hidden focus comes later.
+    await new Promise(requestAnimationFrame)
+    await new Promise(requestAnimationFrame)
+    expect(landed(element), `the focus on ${deepActiveElement()?.outerHTML}`).toBe(true)
   })
 })
 

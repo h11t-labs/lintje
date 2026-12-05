@@ -1,6 +1,6 @@
 /** Handing the focus on: before a control goes, the focus goes to a place that stays. */
 import { afterEach, describe, expect, it } from 'vitest'
-import { deepActiveElement, passFocus } from './focus'
+import { deepActiveElement, landFocus, passFocus } from './focus'
 
 function button(label: string): HTMLButtonElement {
   const element = document.createElement('button')
@@ -86,5 +86,50 @@ describe('passFocus()', () => {
     inside.focus()
     expect(passFocus(going, [alsoInside])).toBe(true)
     expect(deepActiveElement()).toBe(after)
+  })
+})
+
+describe('landFocus()', () => {
+  it('lands on the control with the same name in the view drawn in place of the old one', () => {
+    const within = document.createElement('div')
+    const lost = button('Oud')
+    lost.setAttribute('aria-label', 'Alle gegevens van Utrecht')
+    within.append(lost)
+    document.body.append(within)
+    lost.focus()
+    lost.remove()
+    const first = button('Eerste')
+    const twin = button('Nieuw')
+    twin.setAttribute('aria-label', 'Alle gegevens van Utrecht')
+    within.append(first, twin)
+    expect(landFocus(lost, within)).toBe(true)
+    expect(deepActiveElement()).toBe(twin)
+  })
+
+  it('without a twin, lands on the first stop in the element', () => {
+    const within = document.createElement('div')
+    const lost = button('Greep')
+    within.append(lost, button('Daarna'))
+    document.body.append(within)
+    lost.focus()
+    lost.remove()
+    expect(landFocus(lost, within)).toBe(true)
+    expect(deepActiveElement()?.textContent).toBe('Daarna')
+  })
+
+  it('leaves a focus that another hand placed, and a control that is still there', () => {
+    const within = document.createElement('div')
+    const lost = button('Weg')
+    const stays = button('Blijft')
+    const elsewhere = button('Elders')
+    within.append(lost, stays)
+    document.body.append(within, elsewhere)
+    stays.focus()
+    expect(landFocus(stays, within)).toBe(false)
+    expect(deepActiveElement()).toBe(stays)
+    lost.remove()
+    elsewhere.focus()
+    expect(landFocus(lost, within)).toBe(false)
+    expect(deepActiveElement()).toBe(elsewhere)
   })
 })

@@ -176,3 +176,35 @@ export function passFocus(
   next.focus({ preventScroll: true })
   return true
 }
+
+/**
+ * Lands the focus after a re-render took away or hid `lost`, which had it, inside `within`: on
+ * the stop in `within` that bears the same `aria-label` (the same control in the other view),
+ * else on the first of `places`, else on the first stop in `within`, else beside `within`. Only
+ * when the focus is still on `lost` or on nothing; a focus another hand already placed stays.
+ * Whether it moved.
+ */
+export function landFocus(
+  lost: HTMLElement,
+  within: HTMLElement,
+  places: readonly (HTMLElement | null | undefined)[] = [],
+): boolean {
+  const kept = holdsFocus(lost)
+  if (kept && lost.isConnected && shown(lost)) return false
+  const active = deepActiveElement()
+  if (!kept && active !== null && active !== document.body) return false
+  // A hidden control the browser has not let go of yet would count as a focus in `within`.
+  if (kept) lost.blur()
+  const name = lost.getAttribute('aria-label')
+  const twin = name
+    ? tabbables(within.shadowRoot ?? within).find(
+        (stop) => stop !== lost && stop.getAttribute('aria-label') === name,
+      )
+    : undefined
+  for (const place of [twin, ...places, within]) if (place && focusOn(place)) return true
+  const { before, after } = stopsAround(within)
+  const next = after ?? before
+  if (!next) return false
+  next.focus({ preventScroll: true })
+  return true
+}
