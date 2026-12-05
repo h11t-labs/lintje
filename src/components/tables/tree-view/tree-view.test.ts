@@ -203,6 +203,44 @@ describe('lintje-tree-view', () => {
     )
   })
 
+  it('draws the icon of a node, hidden from a reader, between the arrow and the label', async () => {
+    const element = await mount({
+      nodes: [
+        {
+          id: 'brigade',
+          label: 'Brigade Schiphol',
+          icon: 'functioneel-locatiemarker',
+          children: [{ id: 'team', label: 'Team Noord', icon: 'functioneel-user' }],
+        },
+      ],
+      expanded: ['brigade'],
+    })
+    for (const id of ['brigade', 'team']) {
+      const row = item(element, id).querySelector('.lintje-tree__row')!
+      const icon = row.querySelector('.lintje-tree__icon')!
+      expect(icon.getAttribute('aria-hidden')).toBe('true')
+      expect(icon.previousElementSibling!.classList.contains('lintje-tree__arrow')).toBe(true)
+      expect(icon.nextElementSibling!.classList.contains('lintje-tree__label')).toBe(true)
+    }
+    // The leaf keeps its empty arrow, so its icon stands under its parent's label.
+    expect(item(element, 'team').querySelector('.lintje-tree__arrow')!.children).toHaveLength(0)
+  })
+
+  it('draws a row without an icon as arrow, label and count alone', async () => {
+    const element = await mount({ expanded: ['dh'] })
+    expect(element.shadowRoot!.querySelector('.lintje-tree__icon')).toBeNull()
+    const classes = (id: string): string[] =>
+      [...item(element, id).querySelector('.lintje-tree__row')!.children].map(
+        (child) => child.classList[0]!,
+      )
+    expect(classes('zalen')).toEqual([
+      'lintje-tree__arrow',
+      'lintje-tree__label',
+      'lintje-tree__count',
+    ])
+    expect(classes('dh')).toEqual(['lintje-tree__arrow', 'lintje-tree__label'])
+  })
+
   it('takes a new expanded list from the host', async () => {
     const element = await mount()
     element.expanded = []

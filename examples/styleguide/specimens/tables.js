@@ -1728,6 +1728,35 @@ export default {
           },
         },
         {
+          label: 'Met iconen',
+          note:
+            'Een knoop met `icon` toont dat icoon tussen de pijl en het label, als versiering; een ' +
+            'knoop zonder blijft zoals hij was.',
+          html: '<lintje-tree-view label="Eenheden" selected-id="schiphol"></lintje-tree-view>',
+          setup(stage) {
+            const tree = stage.querySelector('lintje-tree-view')
+            tree.nodes = [
+              {
+                id: 'landelijk',
+                label: 'Landelijk',
+                children: [
+                  {
+                    id: 'schiphol',
+                    label: 'Brigade Schiphol',
+                    icon: 'gebouwen-basis-kantoorgebouw',
+                    children: [
+                      { id: 'noord', label: 'Team Noord', icon: 'personen-groep-3-personen' },
+                      { id: 'zuid', label: 'Team Zuid', icon: 'personen-groep-3-personen' },
+                    ],
+                  },
+                  { id: 'rotterdam', label: 'Brigade Rotterdam', icon: 'gebouwen-basis-kantoorgebouw', count: 3 },
+                ],
+              },
+            ]
+            tree.expanded = ['landelijk', 'schiphol']
+          },
+        },
+        {
           label: 'Een lange naam',
           note:
             'Met een aanwijzer staat de naam op één regel, met de hele naam in de tooltip. Onder ' +
