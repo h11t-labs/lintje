@@ -2166,6 +2166,7 @@ export class LintjeDataTable extends LintjeContentTileElement {
               'lintje-data-table__header-cell--hinted': Boolean(measureHintId),
               'is-active': active,
             })}
+            id=${this.measureHeadId(copy)}
             aria-sort=${
               measureColumn.sortable === false
                 ? nothing
@@ -2313,6 +2314,8 @@ export class LintjeDataTable extends LintjeContentTileElement {
     const status = this.mobileStatus(measureColumn, row)
     const isOpen = others.length > 0 && this.openRows.includes(id)
     const detailId = `lintje-data-table-${copy}-detail-${id}`
+    // The cells on a line of their own name their row, as a <th scope="row"> only reaches its own line.
+    const nameId = `lintje-data-table-${copy}-name-${encodeURIComponent(id)}`
     const selected = id === data.selectedId
     const identity = html`<span class="lintje-data-table__mobile-name"
         >${this.opener(row, this.cell(nameColumn, row[nameColumn.key]), selected)}</span
@@ -2339,7 +2342,11 @@ export class LintjeDataTable extends LintjeContentTileElement {
         @click=${clickable ? (event: MouseEvent) => this.activate('lintje-row-click', row, event) : nothing}
         @auxclick=${clickable ? (event: MouseEvent) => this.activate('lintje-row-click', row, event) : nothing}
       >
-        <th scope="row" class="lintje-data-table__mobile-cell lintje-data-table__mobile-cell--name">
+        <th
+          scope="row"
+          id=${nameId}
+          class="lintje-data-table__mobile-cell lintje-data-table__mobile-cell--name"
+        >
           ${
             selectable
               ? html`<span class="lintje-data-table__mobile-check">
@@ -2395,19 +2402,29 @@ export class LintjeDataTable extends LintjeContentTileElement {
                 'is-open': isOpen,
               })}
             >
-              <td class="lintje-data-table__mobile-cell" colspan=${span}>${measure}</td>
+              <td
+                class="lintje-data-table__mobile-cell"
+                colspan=${span}
+                headers="${nameId} ${this.measureHeadId(copy)}"
+              >
+                ${measure}
+              </td>
             </tr>`
           : nothing
       }
       ${
         others.length > 0
           ? html`<tr class="lintje-data-table__mobile-detail" id=${detailId} ?hidden=${!isOpen}>
-              <td class="lintje-data-table__mobile-cell" colspan=${span}>
+              <td class="lintje-data-table__mobile-cell" colspan=${span} headers=${nameId}>
                 ${isOpen ? this.detailList(row, others, 'row', copy, true) : nothing}
               </td>
             </tr>`
           : nothing
       }`
+  }
+
+  private measureHeadId(copy: string): string {
+    return `lintje-data-table-${copy}-measure-head`
   }
 
   private mobileGroupRow(

@@ -633,6 +633,32 @@ describe('a slot column', () => {
     await userEvent.click(mappen)
     expect(clicks).toHaveLength(1)
   })
+
+  it('ties the cells on a phone line of their own to the row’s name and the measure’s head', async () => {
+    await page.viewport(390, 844)
+    await expect.poll(() => window.innerWidth).toBe(390)
+    try {
+      const element = await mount({
+        ...structuredClone(ordered),
+        columns: [...ordered.columns, { key: 'note', header: 'Toelichting' }],
+        rows: [{ name: 'Pennen', count: 12, note: 'Blauw' }],
+      })
+      const table = inShadow<HTMLTableElement>(element, '.lintje-data-table__mobile')
+      await expect
+        .poll(() => table.querySelector('.lintje-data-table__mobile-slot-line td'))
+        .not.toBeNull()
+      const named = (cell: Element): string[] =>
+        (cell.getAttribute('headers') ?? '')
+          .split(' ')
+          .map((id) => table.querySelector(`[id="${id}"]`)?.textContent?.trim() ?? `(${id})`)
+      const slotCell = table.querySelector('.lintje-data-table__mobile-slot-line td')!
+      expect(named(slotCell)).toEqual(['Pennen', expect.stringContaining('Aantal')])
+      const detailCell = table.querySelector('.lintje-data-table__mobile-detail td')!
+      expect(named(detailCell)).toEqual(['Pennen'])
+    } finally {
+      await page.viewport(1440, 844)
+    }
+  })
 })
 
 describe('a clickable row under the pointer', () => {
