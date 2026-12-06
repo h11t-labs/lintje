@@ -453,6 +453,16 @@ export default {
           },
         },
         {
+          label: 'Lange eerste regel',
+          note: 'Het taallabel staat op een eigen rij: het bedekt nooit een teken van de eerste regel.',
+          html: '<lintje-code language="python" wrap></lintje-code>',
+          setup(stage) {
+            stage.querySelector('lintje-code').text =
+              'wachttijden = {loket: mediaan(metingen) for loket, metingen in groepeer(per_loket, inclusief_gesloten=True).items()}\n' +
+              'print(wachttijden)'
+          },
+        },
+        {
           label: 'Zonder taal',
           html: '<lintje-code></lintje-code>',
           setup(stage) {
