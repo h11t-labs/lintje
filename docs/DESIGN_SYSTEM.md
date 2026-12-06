@@ -1577,7 +1577,8 @@ kleinste correctie, en leg die hier vast.
   die van een tegel en het label van een kerncijfer een `h3` ([Een eerste pagina](guides/start.md)).
 - **Geforceerde kleuren zijn het palet van de lezer, geen thema**: een component tekent alleen
   opnieuw wat een vulling of een schaduw droeg, in systeemkleuren: een knop die aan staat een
-  rand in `Highlight`, een icoon uit een bestand de tekstkleur van zijn ouder.
+  rand in `Highlight`, of een vlak in `Highlight` met `HighlightText` als alleen de vulling hem van
+  zijn buren onderscheidt; een icoon uit een bestand de tekstkleur van zijn ouder.
 - **De foutrand van een veld neemt `--color-error-line`**, net als een ander foutteken: in de
   foutstaat is die rand de enige omtrek van het veld, en `--color-error` haalt in donker geen 3:1.
   Die rode vulling blijft voor wat er witte inhoud op zet, zoals een badge.
