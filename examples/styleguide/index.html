@@ -49,6 +49,16 @@
       .guide__main { flex: 999 1 560px; display: flex; flex-direction: column; gap: var(--space-10); min-width: 0; }
       .guide__toc { flex: 1 1 240px; max-width: var(--w-nav); }
       .guide__summary a { color: var(--color-link); }
+      /* The guide's own links sit in the document, outside a shadow root and outside prose: they
+         take the house ring as base.css draws it. */
+      :is(.guide__summary, .guide__fact, .guide__seen) a:focus-visible {
+        outline: var(--focus-width) solid var(--lintje-focus, var(--color-focus));
+        outline-offset: var(--focus-offset);
+        box-shadow: 0 0 0 var(--focus-offset) var(--lintje-focus-inner, var(--color-focus-inner));
+      }
+      @media (forced-colors: active) {
+        :is(.guide__summary, .guide__fact, .guide__seen) a:focus-visible { outline-color: Highlight; }
+      }
       /* The reference: a row per entry — its name and how HTML writes it, its type or values,
          its default, its source comment quoted as a comment, where a specimen shows it. */
       .guide__reference { display: flex; flex-direction: column; gap: var(--space-10); }
@@ -441,8 +451,15 @@
         gap: var(--space-4);
         align-items: start;
       }
-      /* What the host heard, under a specimen: a code block that scrolls when it grows. */
-      .guide__log { margin: 0 var(--space-4) var(--space-4); max-height: 260px; overflow: auto; }
+      /* What the host heard, under a specimen: a code block that scrolls when it grows. The
+         scrollbox keeps room for the focus ring inside it, so its edges never cut the ring. */
+      .guide__log {
+        --guide-log-ring: calc(var(--focus-width) + var(--focus-offset));
+        margin: calc(-1 * var(--guide-log-ring)) calc(var(--space-4) - var(--guide-log-ring)) calc(var(--space-4) - var(--guide-log-ring));
+        padding: var(--guide-log-ring);
+        max-height: 260px;
+        overflow: auto;
+      }
       /* What a screen reader hears of the log: a region beside it, out of sight. */
       .guide__heard {
         position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0;

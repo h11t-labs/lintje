@@ -981,6 +981,9 @@ De besluiten hieronder gelden voor alle elementen.
   staat er altijd naast. Wat geen persoon is, zoals "Systeem", krijgt een rondje met een icoon in
   plaats van initialen, zodat de namen in een tijdlijn op één lijn blijven. Een persoon in een
   tabel, rij of kaart die zelf opent, is geen link.
+- **Een aantal wordt breder, nooit afgekapt of afgerond.** Past "+n" niet in het rondje, ook niet
+  met de tekstafstand van 1.4.12, dan groeit het uit tot een pil; een teller toont zijn hele getal,
+  nooit "99+".
 
 ### Afbeeldingen en kaarten
 
@@ -1577,7 +1580,8 @@ kleinste correctie, en leg die hier vast.
   die van een tegel en het label van een kerncijfer een `h3` ([Een eerste pagina](guides/start.md)).
 - **Geforceerde kleuren zijn het palet van de lezer, geen thema**: een component tekent alleen
   opnieuw wat een vulling of een schaduw droeg, in systeemkleuren: een knop die aan staat een
-  rand in `Highlight`, een icoon uit een bestand de tekstkleur van zijn ouder.
+  rand in `Highlight`, of een vlak in `Highlight` met `HighlightText` als alleen de vulling hem van
+  zijn buren onderscheidt; een icoon uit een bestand de tekstkleur van zijn ouder.
 - **De foutrand van een veld neemt `--color-error-line`**, net als een ander foutteken: in de
   foutstaat is die rand de enige omtrek van het veld, en `--color-error` haalt in donker geen 3:1.
   Die rode vulling blijft voor wat er witte inhoud op zet, zoals een badge.
@@ -1612,7 +1616,9 @@ kleinste correctie, en leg die hier vast.
   eigen doel te zetten; anders gaat de focus naar de statusregel die zegt dat het leeg is. Een
   venster waarvan de opener weg is, geeft de focus bij het sluiten aan `<main>` van de shell,
   zoals de skiplink (`focusContent()`). Zonder genoemde buur gaat de focus naar de volgende stop na
-  wat verdwijnt, nooit naar `body` (`passFocus()`).
+  wat verdwijnt, nooit naar `body` (`passFocus()`). Neemt de andere weergave bij 768 px de
+  knop met de focus weg, dan landt de focus in hetzelfde element: op dezelfde knop in de nieuwe
+  weergave, anders op zijn eerste stop (`landFocus()`, via `MediaController`).
 - **Een sessie die verloopt, waarschuwt minstens 20 seconden vooraf** en wordt met één knop
   verlengd (WCAG 2.2.1): in een `lintje-dialog alert persistent`, waarin Escape en de achtergrond
   niets doen omdat de sessie hoe dan ook afloopt.
