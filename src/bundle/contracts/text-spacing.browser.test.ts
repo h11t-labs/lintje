@@ -8,12 +8,15 @@ import { afterEach, beforeAll, describe, expect, it } from 'vitest'
 import { page } from 'vitest/browser'
 import '../../components/charts/chart/chart'
 import '../../components/charts/kpi/kpi'
+import '../../components/charts/kpi-row/kpi-row'
+import '../../components/content/code/code'
 import '../../components/content/log-viewer/log-viewer'
 import '../../components/forms/stepper/stepper'
 import '../../components/frame/shell/shell'
 import '../../components/inputs/time-input/time-input'
+import '../../components/tables/person-group/person-group'
 import '../../components/tables/sortable-list/sortable-list'
-import type { ChartData, ChartSpec, KpiGauge } from '../../types'
+import type { ChartData, ChartSpec, KpiGauge, Person } from '../../types'
 
 const SPACING = new CSSStyleSheet()
 SPACING.replaceSync(`
@@ -124,6 +127,39 @@ function overlapping(texts: Element[]): string[] {
   })
 }
 
+/**
+ * The characters of a code block that its language label covers, at the start and at the end
+ * of the block's sideways scroll.
+ */
+function underLabel(element: HTMLElement): string[] {
+  const label = box(all(element.shadowRoot!, '.lintje-code__language')[0]!)
+  const pre = all(element.shadowRoot!, 'pre')[0] as HTMLElement
+  const covered: string[] = []
+  for (const scroll of [0, pre.scrollWidth]) {
+    pre.scrollLeft = scroll
+    const view = box(pre)
+    const walker = document.createTreeWalker(pre, NodeFilter.SHOW_TEXT)
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      const text = node as Text
+      for (let i = 0; i < text.data.length; i++) {
+        const range = document.createRange()
+        range.setStart(text, i)
+        range.setEnd(text, i + 1)
+        for (const c of range.getClientRects()) {
+          const seen = c.right > view.left && c.left < view.right
+          const under =
+            c.right > label.left &&
+            c.left < label.right &&
+            c.bottom > label.top &&
+            c.top < label.bottom
+          if (seen && under && text.data[i]!.trim()) covered.push(text.data[i]!)
+        }
+      }
+    }
+  }
+  return covered.length ? [`${covered.length} characters: ${covered.join('')}`] : []
+}
+
 /** Waits for a chart to draw inside its room: its first drawing is at a default width. */
 async function drawn(element: HTMLElement, block: HTMLElement): Promise<void> {
   await expect
@@ -229,9 +265,33 @@ function gaugeFaults(element: HTMLElement): string[] {
   ]
 }
 
+/** A person group whose "+n" holds `more`, at `size`. */
+function personGroup(more: number, size: 'small' | 'medium'): Row {
+  return {
+    name: `lintje-person-group :: "+${more}" at ${size}`,
+    create: () => {
+      const people: Person[] = Array.from({ length: more + 3 }, (_, i) => ({
+        name: `Persoon ${i + 1}`,
+        initials: 'P',
+      }))
+      return {
+        element: Object.assign(document.createElement('lintje-person-group'), { people, size }),
+      }
+    },
+    faults: (element) =>
+      all(element.shadowRoot!, '.lintje-person-group__more').flatMap((circle) => {
+        const initials = all(circle, '.lintje-avatar__initials')[0]!
+        return within(initials, circle, 'x') ? [] : [`${initials.textContent} cut off`]
+      }),
+  }
+}
+
 /* Rows -------------------------------------------------------------------- */
 
 const ROWS: Row[] = [
+  personGroup(12, 'small'),
+  personGroup(123, 'small'),
+  personGroup(999, 'medium'),
   {
     name: 'lintje-sortable-list :: a row with a checkbox',
     create: () => ({
@@ -313,6 +373,29 @@ const ROWS: Row[] = [
       all(element.shadowRoot!, '.lintje-log-viewer__source').flatMap((source) =>
         cut(source) ? [source.textContent!.trim()] : [],
       ),
+  },
+  {
+    name: 'lintje-code :: a long first line beside the language',
+    create: () => ({
+      element: Object.assign(document.createElement('lintje-code'), {
+        language: 'json',
+        text: '{"omschrijving": "inclusief alle gesloten loketten en de wachttijden", "n": 1}',
+      }),
+      room: room(320),
+    }),
+    faults: underLabel,
+  },
+  {
+    name: 'lintje-code :: a long first line beside the language, wrapped',
+    create: () => ({
+      element: Object.assign(document.createElement('lintje-code'), {
+        language: 'python',
+        wrap: true,
+        text: 'wachttijden = {loket: mediaan(metingen) for loket, metingen in groepeer(per_loket).items()}',
+      }),
+      room: room(480),
+    }),
+    faults: underLabel,
   },
   {
     name: 'lintje-chart :: axes of a line chart',
@@ -507,6 +590,25 @@ describe('text with the reader’s spacing', () => {
   }
 })
 
+describe('the count of a person group without the spacing', () => {
+  // "+n" grows only where its number does not fit: "+12" stays a circle, "+123" is a pill.
+  for (const [more, size, circle] of [
+    [12, 'small', true],
+    [123, 'small', false],
+    [999, 'medium', false],
+  ] as const) {
+    it(`"+${more}" at ${size} is ${circle ? 'a circle' : 'a pill'}`, async () => {
+      const { element } = personGroup(more, size).create()
+      document.body.append(element)
+      await (element as HTMLElement & { updateComplete: Promise<unknown> }).updateComplete
+      await frame()
+      const { width, height } = box(all(element.shadowRoot!, '.lintje-person-group__more')[0]!)
+      if (circle) expect(width).toBeCloseTo(height, 1)
+      else expect(width).toBeGreaterThan(height)
+    })
+  }
+})
+
 describe('text at a larger default font', () => {
   it('lintje-time-input holds a time at 20 px', async () => {
     document.documentElement.style.fontSize = '20px'
@@ -548,5 +650,38 @@ describe('text at a larger default font', () => {
         all(short.shadowRoot!, '.lintje-gauge__frame')[0]!.classList.contains('is-figure-above'),
       )
       .toBe(false)
+  })
+
+  it('lintje-kpi-row wraps its tiles at 32 px instead of cutting a word off', async () => {
+    document.documentElement.style.fontSize = '32px'
+    const block = room(900)
+    const row = Object.assign(document.createElement('lintje-kpi-row'), {
+      data: {
+        kpis: [
+          { label: 'Afgehandelde aanvragen', value: '148.230' },
+          { label: 'Gemiddelde wachttijd', value: '11 min' },
+          { label: 'Afwijzingen', value: 37 },
+          { label: 'Bezetting loketten', value: '92%' },
+          { label: 'Loketten met complete gegevens', value: 13, suffix: 'van 15' },
+        ],
+      },
+    })
+    document.body.append(block)
+    block.append(row)
+    await row.updateComplete
+    await frame()
+    const kpis = all(row.shadowRoot!, 'lintje-kpi')
+    const texts = kpis.map((kpi) => all(kpi.shadowRoot!, '.lintje-kpi__label, .lintje-kpi__value'))
+    expect(texts.flat()).toHaveLength(10)
+    // The row wraps: the last tile stands under the first.
+    expect(box(kpis.at(-1)!).top).toBeGreaterThan(box(kpis[0]!).bottom)
+    const faults = (): string[] =>
+      kpis.flatMap((kpi, i) => {
+        const tile = box(kpi)
+        return texts[i]!.filter((text) => box(text).right > tile.right + 0.5 || cut(text)).map(
+          (text) => text.textContent!.trim(),
+        )
+      })
+    await expect.poll(faults, { timeout: 2000 }).toEqual([])
   })
 })

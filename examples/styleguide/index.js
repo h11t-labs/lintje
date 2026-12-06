@@ -11,6 +11,9 @@
  * `/` or the shell's search icon searches every element.
  */
 import * as bundle from '../../dist-elements/lintje.js'
+// Settles the data's top-level await before the specimens load at once: Safari 18.4 otherwise
+// runs a module that imports it before its exports exist.
+import '../_data/load.js'
 import {
   answerLogout,
   applyStyle,
