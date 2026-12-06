@@ -1344,6 +1344,15 @@ export default {
           }),
         },
         {
+          label: 'Boog met een lang getal',
+          note: 'Een getal dat niet in de boog past, ook door de tekstgrootte of tekstafstand van de lezer, staat erboven, zoals bij de balk.',
+          html: '<lintje-kpi></lintje-kpi>',
+          setup: single({
+            label: 'Behandeld', variable: 'sky-blue', value: '1.180', suffix: 'van 1.240',
+            gauge: { max: 1240, target: 1240, targetLabel: 'norm' },
+          }),
+        },
+        {
           label: 'Op een schaal tijdens laden',
           html: '<lintje-kpi state="loading"></lintje-kpi>',
           setup: single({ label: GAUGE_ARC.label, gauge: GAUGE_ARC.gauge }),
