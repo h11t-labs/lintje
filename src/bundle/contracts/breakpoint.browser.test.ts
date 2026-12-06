@@ -2124,7 +2124,11 @@ describe('the focus across 768 px', () => {
         create('lintje-data-table', {
           data: { ...TABLE, detailFields: [{ key: 'region', label: 'Regio' }] },
         }),
-      control: (element: HTMLElement) => find(element, '.lintje-data-table__detail-toggle'),
+      // A row below the first: the focus keeps its row, not the table's first stop.
+      control: (element: HTMLElement) =>
+        (all(element.shadowRoot ?? element, '.lintje-data-table__detail-toggle')[2] ??
+          null) as HTMLElement | null,
+      twin: true,
     },
     {
       name: 'lintje-split-pane :: the separator',
@@ -2147,7 +2151,7 @@ describe('the focus across 768 px', () => {
     { where: 'alone', shell: false },
     { where: 'in a shell', shell: true },
   ])('$where', ({ shell }) => {
-    it.each(CASES)('$name', async ({ make, control }) => {
+    it.each(CASES)('$name, and back', async ({ make, control, twin }) => {
       await viewport(1280, 900)
       const element: HTMLElement = make()
       if (shell) {
@@ -2160,14 +2164,18 @@ describe('the focus across 768 px', () => {
       await expect.poll(() => seen(control(element))).toBe(true)
       control(element)!.focus()
       expect(deepActiveElement()).toBe(control(element))
-      await viewport(600, 900)
-      await expect
-        .poll(() => landed(element), { message: 'the focus on a seen control' })
-        .toBe(true)
-      // Held, not a frame's worth: the browser's own fix-up of a hidden focus comes later.
-      await new Promise(requestAnimationFrame)
-      await new Promise(requestAnimationFrame)
-      expect(landed(element), `the focus on ${deepActiveElement()?.outerHTML}`).toBe(true)
+      const name = control(element)!.getAttribute('aria-label')
+      for (const width of [600, 1280]) {
+        await viewport(width, 900)
+        await expect
+          .poll(() => landed(element), { message: `the focus on a seen control at ${width} px` })
+          .toBe(true)
+        // Held, not a frame's worth: the browser's own fix-up of a hidden focus comes later.
+        await new Promise(requestAnimationFrame)
+        await new Promise(requestAnimationFrame)
+        expect(landed(element), `the focus on ${deepActiveElement()?.outerHTML}`).toBe(true)
+        if (twin) expect(deepActiveElement()?.getAttribute('aria-label')).toBe(name)
+      }
     })
   })
 })

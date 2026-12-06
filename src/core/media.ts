@@ -26,9 +26,17 @@ function landLater(active: HTMLElement, host: HTMLElement): void {
   requestAnimationFrame(() => {
     const entries = landing
     landing = []
-    entries.sort((a, b) => (standsIn(a.host, b.host) ? -1 : standsIn(b.host, a.host) ? 1 : 0))
+    entries.sort((a, b) => depth(b.host) - depth(a.host))
     entries.some(({ active, host }) => host.isConnected && landFocus(active, host))
   })
+}
+
+/** How many elements and shadow roots stand above `node`. */
+function depth(node: Node): number {
+  let count = 0
+  for (let at: Node | null = node; at; at = at.parentNode ?? (at as ShadowRoot).host ?? null)
+    count++
+  return count
 }
 
 function listFor(query: string): MediaQueryList | null {
@@ -51,7 +59,8 @@ export class MediaController implements ReactiveController {
     if (this.matches === event.matches) return
     this.matches = event.matches
     // The other view may take away the control with the focus: it lands in the element, not on
-    // `body`. Read now, before any element redraws; landed once every element is drawn.
+    // `body`. Read before this element redraws (an element whose listener ran earlier may have
+    // redrawn already: an outer one lands it then); landed once every element is drawn.
     const host = this.#host
     const active = deepActiveElement()
     this.#host.requestUpdate()

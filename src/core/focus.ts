@@ -180,15 +180,11 @@ export function passFocus(
 /**
  * Lands the focus after a re-render took away or hid `lost`, which had it, inside `within`: on
  * the one stop in `within` that bears the same `aria-label` (the same control in the other view),
- * else on the first of `places`, else on the first stop in `within`, else beside `within`. Only
+ * else on the first stop in `within`, else beside `within`. Only
  * when the focus is still on `lost` or on nothing; a focus another hand already placed stays.
  * Whether it moved.
  */
-export function landFocus(
-  lost: HTMLElement,
-  within: HTMLElement,
-  places: readonly (HTMLElement | null | undefined)[] = [],
-): boolean {
+export function landFocus(lost: HTMLElement, within: HTMLElement): boolean {
   const kept = holdsFocus(lost)
   if (kept && lost.isConnected && shown(lost)) return false
   const active = deepActiveElement()
@@ -203,7 +199,7 @@ export function landFocus(
       )
     : []
   const twin = named.length === 1 ? named[0] : undefined
-  for (const place of [twin, ...places, within]) if (place && focusOn(place)) return true
+  for (const place of [twin, within]) if (place && focusOn(place)) return true
   const { before, after } = stopsAround(within)
   const next = after ?? before
   if (!next) return false
