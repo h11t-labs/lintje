@@ -179,8 +179,9 @@
 /* On paper the chrome is not part of the page. */
 @media print { .lintje-top-bar { display: none; } }
 
-/* Forced colours drop the fill that carries the chosen half. Every half is bold, so an edge alone
-   is not enough: the fill comes back in Highlight. A 1 px border on every half keeps it in place. */
+/* Forced colours drop the fill that carries the chosen option. Every option is bold, so an edge
+   alone is not enough: the fill comes back in Highlight. A 1 px border on every option keeps it
+   in place. */
 @media (forced-colors: active) {
   .lintje-toggle-group__option { border: 1px solid Canvas; }
   .lintje-toggle-group__option.is-active {
