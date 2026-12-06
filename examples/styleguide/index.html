@@ -49,6 +49,16 @@
       .guide__main { flex: 999 1 560px; display: flex; flex-direction: column; gap: var(--space-10); min-width: 0; }
       .guide__toc { flex: 1 1 240px; max-width: var(--w-nav); }
       .guide__summary a { color: var(--color-link); }
+      /* The guide's own links sit in the document, outside a shadow root and outside prose: they
+         take the house ring as base.css draws it. */
+      :is(.guide__summary, .guide__fact, .guide__seen) a:focus-visible {
+        outline: var(--focus-width) solid var(--lintje-focus, var(--color-focus));
+        outline-offset: var(--focus-offset);
+        box-shadow: 0 0 0 var(--focus-offset) var(--lintje-focus-inner, var(--color-focus-inner));
+      }
+      @media (forced-colors: active) {
+        :is(.guide__summary, .guide__fact, .guide__seen) a:focus-visible { outline-color: Highlight; }
+      }
       /* The reference: a row per entry — its name and how HTML writes it, its type or values,
          its default, its source comment quoted as a comment, where a specimen shows it. */
       .guide__reference { display: flex; flex-direction: column; gap: var(--space-10); }
