@@ -22,15 +22,24 @@
 }
 
 .lintje-filter-bar__header {
+  /* The row's narrow form asks how wide the header is. Not the host: its containment would hold
+     the pinned bar (`position: fixed`). */
+  container-type: inline-size;
   display: flex;
   align-items: center;
-  gap: var(--space-3);
-  /* A minimum: with larger text the hint wraps, and the row grows with it instead of clipping. */
+  /* A minimum: with larger text the row grows instead of clipping. */
   min-height: var(--h-contextbar);
   padding: 0 calc(var(--page-pad-x) + var(--page-gutter));
   /* An inset shadow, not a border: a border would shift the toggle half a pixel off the
      summary bar's. */
   box-shadow: inset 0 -1px 0 var(--color-border-filter);
+}
+.lintje-filter-bar__row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex: 1;
+  min-width: 0;
 }
 .lintje-filter-bar__title { font-size: 1rem; font-weight: 700; }
 .lintje-filter-bar__hint  { font: var(--text-small); color: var(--color-text-muted); }
@@ -52,6 +61,28 @@
   margin: 0 var(--space-2);
 }
 .lintje-filter-bar__reset:hover { color: var(--color-link-hover); }
+
+/* Too narrow for one line (larger text, or a narrow host): the hint takes its own line under the
+   row instead of a column of single words. In em, so the switch scales with the text. Paper keeps
+   the one row. */
+@media screen {
+  @container (max-width: 42em) {
+    .lintje-filter-bar__row {
+      display: grid;
+      grid-template-columns: auto auto 1fr auto auto auto;
+      gap: var(--space-1) var(--space-3);
+      padding-block: var(--space-2);
+    }
+    .lintje-filter-bar__row > * { grid-row: 1; }
+    .lintje-filter-bar__row > :first-child { grid-column: 1; }
+    .lintje-filter-bar__title { grid-column: 2; }
+    .lintje-filter-bar__spacer { grid-column: 3; }
+    .lintje-filter-bar__counter { grid-column: 4; }
+    .lintje-filter-bar__reset { grid-column: 5; text-align: start; }
+    .lintje-filter-bar__row > .lintje-filter-toggle { grid-column: 6; }
+    .lintje-filter-bar__row > .lintje-filter-bar__hint { grid-column: 1 / -1; grid-row: 2; }
+  }
+}
 
 /* --- Opening and closing -------------------------------------------------- */
 /* `0fr -> 1fr` transitions to the content height without measuring it in JS. The body stays

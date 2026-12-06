@@ -395,26 +395,28 @@ export class LintjeFilterZone extends LintjeElement {
   private renderHeader(): TemplateResult {
     return html`
       <div class="lintje-filter-bar__header">
-        ${renderIcon('functioneel-filters', { size: 16 })}
-        <span class="lintje-filter-bar__title">Filters</span>
-        <span class="lintje-filter-bar__hint">gelden voor alle cijfers op deze pagina</span>
-        <span class="lintje-filter-bar__spacer"></span>
-        ${
-          this.modified > 0
-            ? html`<span class="lintje-filter-bar__counter">
-                <span class="lintje-filter-bar__dot"></span>
-                ${this.modified} van ${this.total} afwijkend
-              </span>
-              <button
-                type="button"
-                class="lintje-filter-bar__reset"
-                @click=${() => this.emitLocal('lintje-filters-reset')}
-              >
-                Herstel standaard
-              </button>`
-            : nothing
-        }
-        ${this.renderToggle(true)}
+        <div class="lintje-filter-bar__row">
+          ${renderIcon('functioneel-filters', { size: 16 })}
+          <span class="lintje-filter-bar__title">Filters</span>
+          <span class="lintje-filter-bar__hint">gelden voor alle cijfers op deze pagina</span>
+          <span class="lintje-filter-bar__spacer"></span>
+          ${
+            this.modified > 0
+              ? html`<span class="lintje-filter-bar__counter">
+                  <span class="lintje-filter-bar__dot"></span>
+                  ${this.modified} van ${this.total} afwijkend
+                </span>
+                <button
+                  type="button"
+                  class="lintje-filter-bar__reset"
+                  @click=${() => this.emitLocal('lintje-filters-reset')}
+                >
+                  Herstel standaard
+                </button>`
+              : nothing
+          }
+          ${this.renderToggle(true)}
+        </div>
       </div>
     `
   }
