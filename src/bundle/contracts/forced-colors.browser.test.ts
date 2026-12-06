@@ -1,16 +1,17 @@
 /**
  * Forced colours, as a contrast theme of Windows draws them: the reader's palette replaces every
  * colour and drops fills. What a fill said is drawn again in system colours: an edge in Highlight
- * for a button that is on, a left edge in Highlight for a chosen log line, and the forced text
- * colour for an icon from a file.
+ * for a button that is on, a fill in Highlight where every option is bold, a left edge in Highlight
+ * for a chosen log line, and the forced text colour for an icon from a file.
  */
 import { afterEach, describe, expect, it } from 'vitest'
 import { commands } from 'vitest/browser'
 import '../../components/actions/icon/icon'
 import '../../components/actions/icon-button/icon-button'
 import '../../components/content/log-viewer/log-viewer'
+import '../../components/frame/shell/shell'
 import '../../components/map/map/map'
-import type { LogViewerData, MapData } from '../../types'
+import type { LogViewerData, MapData, ShellData } from '../../types'
 
 declare module 'vitest/browser' {
   interface BrowserCommands {
@@ -118,6 +119,26 @@ const ROWS: Row[] = [
       return tool
     },
     check: (part) => expect(getComputedStyle(part).borderTopColor).toBe(system('Highlight')),
+  },
+  {
+    name: 'lintje-shell, gekozen weergave',
+    part: async () => {
+      const element = await mount<Lit & { data: ShellData; viewOpen: boolean }>(
+        'lintje-shell',
+        (shell) => {
+          shell.data = { name: 'Dashboard', navigation: [], view: { mode: 'light' } }
+        },
+      )
+      element.viewOpen = true
+      await element.updateComplete
+      return shadow(element, '.lintje-toggle-group__option.is-active')
+    },
+    // Every option is bold, so an edge alone does not single out the chosen one: it is filled.
+    check: (part) => {
+      const style = getComputedStyle(part)
+      expect(style.backgroundColor).toBe(system('Highlight'))
+      expect(style.color).toBe(system('HighlightText'))
+    },
   },
   {
     name: 'lintje-log-viewer, gekozen foutregel',
