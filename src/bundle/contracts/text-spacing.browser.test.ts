@@ -7,6 +7,7 @@
 import { afterEach, beforeAll, describe, expect, it } from 'vitest'
 import { page } from 'vitest/browser'
 import '../../components/charts/chart/chart'
+import '../../components/content/code/code'
 import '../../components/content/log-viewer/log-viewer'
 import '../../components/forms/stepper/stepper'
 import '../../components/frame/shell/shell'
@@ -121,6 +122,39 @@ function overlapping(texts: Element[]): string[] {
       ? [`${text.textContent!.trim()} by ${Math.round(box(text).right - box(next).left)} px`]
       : []
   })
+}
+
+/**
+ * The characters of a code block that its language label covers, at the start and at the end
+ * of the block's sideways scroll.
+ */
+function underLabel(element: HTMLElement): string[] {
+  const label = box(all(element.shadowRoot!, '.lintje-code__language')[0]!)
+  const pre = all(element.shadowRoot!, 'pre')[0] as HTMLElement
+  const covered: string[] = []
+  for (const scroll of [0, pre.scrollWidth]) {
+    pre.scrollLeft = scroll
+    const view = box(pre)
+    const walker = document.createTreeWalker(pre, NodeFilter.SHOW_TEXT)
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      const text = node as Text
+      for (let i = 0; i < text.data.length; i++) {
+        const range = document.createRange()
+        range.setStart(text, i)
+        range.setEnd(text, i + 1)
+        for (const c of range.getClientRects()) {
+          const seen = c.right > view.left && c.left < view.right
+          const under =
+            c.right > label.left &&
+            c.left < label.right &&
+            c.bottom > label.top &&
+            c.top < label.bottom
+          if (seen && under && text.data[i]!.trim()) covered.push(text.data[i]!)
+        }
+      }
+    }
+  }
+  return covered.length ? [`${covered.length} characters: ${covered.join('')}`] : []
 }
 
 /** Waits for a chart to draw inside its room: its first drawing is at a default width. */
@@ -261,6 +295,29 @@ const ROWS: Row[] = [
       all(element.shadowRoot!, '.lintje-log-viewer__source').flatMap((source) =>
         cut(source) ? [source.textContent!.trim()] : [],
       ),
+  },
+  {
+    name: 'lintje-code :: a long first line beside the language',
+    create: () => ({
+      element: Object.assign(document.createElement('lintje-code'), {
+        language: 'json',
+        text: '{"omschrijving": "inclusief alle gesloten loketten en de wachttijden", "n": 1}',
+      }),
+      room: room(320),
+    }),
+    faults: underLabel,
+  },
+  {
+    name: 'lintje-code :: a long first line beside the language, wrapped',
+    create: () => ({
+      element: Object.assign(document.createElement('lintje-code'), {
+        language: 'python',
+        wrap: true,
+        text: 'wachttijden = {loket: mediaan(metingen) for loket, metingen in groepeer(per_loket).items()}',
+      }),
+      room: room(480),
+    }),
+    faults: underLabel,
   },
   {
     name: 'lintje-chart :: axes of a line chart',

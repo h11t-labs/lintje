@@ -7,19 +7,22 @@
 
 /* --- */
 
-.lintje-code { --lintje-code-border: 1px; position: relative; }
+.lintje-code { --lintje-code-border: 1px; }
+/* The label has its own row at the top of the box, above the first line: an overlay always
+   covers characters of a long first line, at any label width, text size or text spacing. */
 .lintje-code__language {
-  /* Inside the border, on the block's surface: a long line scrolls under the label. */
-  position: absolute; top: var(--lintje-code-border); right: var(--lintje-code-border);
-  z-index: 1;
-  padding: calc(var(--space-2) - var(--lintje-code-border)) calc(var(--space-3) - var(--lintje-code-border)) var(--space-1) var(--space-2);
+  display: block;
+  padding: var(--space-2) var(--space-3) 0;
   background: var(--color-bg-subtle);
+  border: var(--lintje-code-border) solid var(--color-border-default);
+  border-bottom: 0;
+  border-radius: var(--radius) var(--radius) 0 0;
+  text-align: right;
   font-size: var(--label-size);
   font-weight: var(--label-weight);
   letter-spacing: var(--label-tracking);
   text-transform: uppercase;
   color: var(--color-text-muted);
-  pointer-events: none;
 }
 .lintje-code__block {
   margin: 0;
@@ -36,7 +39,11 @@
   white-space: pre;
   tab-size: 2;
 }
-.lintje-code--labelled .lintje-code__block { padding-right: var(--space-10); }
+.lintje-code--labelled .lintje-code__block {
+  padding-top: var(--space-1);
+  border-top: 0;
+  border-radius: 0 0 var(--radius) var(--radius);
+}
 .lintje-code__block.is-wrapped { white-space: pre-wrap; overflow-wrap: anywhere; }
 
 /* Line numbers are a CSS counter, so a copy is only the code. The line spans stay inline and
