@@ -13,8 +13,9 @@ import '../../components/content/log-viewer/log-viewer'
 import '../../components/forms/stepper/stepper'
 import '../../components/frame/shell/shell'
 import '../../components/inputs/time-input/time-input'
+import '../../components/tables/person-group/person-group'
 import '../../components/tables/sortable-list/sortable-list'
-import type { ChartData, ChartSpec } from '../../types'
+import type { ChartData, ChartSpec, Person } from '../../types'
 
 const SPACING = new CSSStyleSheet()
 SPACING.replaceSync(`
@@ -212,9 +213,33 @@ async function fitStepper(element: HTMLElement, block: HTMLElement): Promise<voi
   expect(within(list.lastElementChild!, list, 'x'), 'whole without the spacing').toBe(true)
 }
 
+/** A person group whose "+n" holds `more`, at `size`. */
+function personGroup(more: number, size: 'small' | 'medium'): Row {
+  return {
+    name: `lintje-person-group :: "+${more}" at ${size}`,
+    create: () => {
+      const people: Person[] = Array.from({ length: more + 3 }, (_, i) => ({
+        name: `Persoon ${i + 1}`,
+        initials: 'P',
+      }))
+      return {
+        element: Object.assign(document.createElement('lintje-person-group'), { people, size }),
+      }
+    },
+    faults: (element) =>
+      all(element.shadowRoot!, '.lintje-person-group__more').flatMap((circle) => {
+        const initials = all(circle, '.lintje-avatar__initials')[0]!
+        return within(initials, circle, 'x') ? [] : [`${initials.textContent} cut off`]
+      }),
+  }
+}
+
 /* Rows -------------------------------------------------------------------- */
 
 const ROWS: Row[] = [
+  personGroup(12, 'small'),
+  personGroup(123, 'small'),
+  personGroup(999, 'medium'),
   {
     name: 'lintje-sortable-list :: a row with a checkbox',
     create: () => ({
@@ -499,6 +524,25 @@ describe('text with the reader’s spacing', () => {
       // Again once the element has drawn: its parts have their own roots by now.
       space()
       await expect.poll(() => row.faults(element), { timeout: 2000 }).toEqual([])
+    })
+  }
+})
+
+describe('the count of a person group without the spacing', () => {
+  // "+n" grows only where its number does not fit: "+12" stays a circle, "+123" is a pill.
+  for (const [more, size, circle] of [
+    [12, 'small', true],
+    [123, 'small', false],
+    [999, 'medium', false],
+  ] as const) {
+    it(`"+${more}" at ${size} is ${circle ? 'a circle' : 'a pill'}`, async () => {
+      const { element } = personGroup(more, size).create()
+      document.body.append(element)
+      await (element as HTMLElement & { updateComplete: Promise<unknown> }).updateComplete
+      await frame()
+      const { width, height } = box(all(element.shadowRoot!, '.lintje-person-group__more')[0]!)
+      if (circle) expect(width).toBeCloseTo(height, 1)
+      else expect(width).toBeGreaterThan(height)
     })
   }
 })
