@@ -143,6 +143,10 @@ export interface KpiData extends ContentState {
 /** Events: none. */
 export interface KpiRowData extends FrameSettings {
   kpis: KpiData[]
+  /**
+   * The most KPIs side by side, 5 when unset; 3 at 768-1023 px and 2 below. The row wraps to fewer
+   * when the reader enlarges the text, so no label or figure is cut off.
+   */
   columns?: number
 }
 

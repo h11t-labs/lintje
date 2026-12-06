@@ -61,7 +61,7 @@ export class LintjeKpiRow extends LintjeGridItemElement {
     const columns = this.data?.columns ?? 5
     return html`<div
       class="lintje-grid lintje-grid--kpi-row"
-      ${styleProps({ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` })}
+      ${styleProps({ '--kpi-row-columns': columns })}
     >
       ${kpis.map(
         (kpi, index) => html`<lintje-kpi
