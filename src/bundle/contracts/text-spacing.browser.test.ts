@@ -546,6 +546,11 @@ const ROWS: Row[] = [
     faults: gaugeFaults,
   },
   {
+    name: 'lintje-kpi :: a long figure over a target in the middle of a half arc',
+    create: gauged('1.180', { max: 1240, target: 620, targetLabel: 'norm' }, 320, 'van 1.240'),
+    faults: gaugeFaults,
+  },
+  {
     name: 'lintje-kpi :: a short figure in the mouth of a half arc',
     create: gauged('118%', { max: 120, target: 100 }, 240),
     faults: gaugeFaults,
@@ -635,6 +640,7 @@ describe('text at a larger default font', () => {
     for (const make of [
       gauged('1.180', { max: 1240, target: 1240, targetLabel: 'norm' }, 480, 'van 1.240'),
       gauged('118%', { max: 120, target: 100 }, 240),
+      gauged('118%', { max: 120, target: 60, targetLabel: 'norm' }, 320),
     ]) {
       const { element, room: block } = make()
       document.body.append(block)
@@ -650,6 +656,16 @@ describe('text at a larger default font', () => {
         all(short.shadowRoot!, '.lintje-gauge__frame')[0]!.classList.contains('is-figure-above'),
       )
       .toBe(false)
+    // A tile moved in the DOM keeps measuring: at 32 px its figure goes above again.
+    const moved = room(240)
+    document.body.append(moved)
+    moved.append(short)
+    document.documentElement.style.fontSize = '32px'
+    await expect
+      .poll(() =>
+        all(short.shadowRoot!, '.lintje-gauge__frame')[0]!.classList.contains('is-figure-above'),
+      )
+      .toBe(true)
   })
 
   it('lintje-kpi-row wraps its tiles at 32 px instead of cutting a word off', async () => {

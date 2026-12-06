@@ -225,6 +225,8 @@ export class LintjeKpi extends LintjeGridItemElement {
 
   override connectedCallback(): void {
     super.connectedCallback()
+    // A tile moved in the DOM draws nothing new, so it measures its figure again here.
+    if (this.hasUpdated) this.observeFigure()
     this.#offPrint = onBeforePrint(() => this.finishCount())
     if (typeof IntersectionObserver === 'undefined') {
       this.#inView = true

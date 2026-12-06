@@ -167,6 +167,11 @@
   text-align: center;
   white-space: nowrap;
 }
+/* Above the arc, the figure leaves a target's label over the top of the arc its own line. */
+.lintje-gauge__frame.is-figure-above > .lintje-gauge--arc {
+  font: var(--text-axis);
+  margin-top: max(var(--space-4), calc(1lh + var(--space-1)));
+}
 .lintje-gauge__frame.is-figure-above > .lintje-kpi__value {
   grid-row: 1;
   grid-column: 1 / -1;
