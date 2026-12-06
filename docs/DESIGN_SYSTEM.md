@@ -557,7 +557,10 @@ De besluiten hieronder gelden voor alle elementen.
   keuzelijst vult haar kolom zoals een tekstveld, tot `--w-field`. Het hele veld krijgt een balk links in de
   foutkleur (2 px, fijner dan de balk van een statusblok), en een invoervak een rand van 1 px in
   de foutkleur met de fouttint als vulling, zoals de huisstijl het tekent; in de eerdere huisstijl
-  een zwaardere rand van 2 px zonder balk. Uitgeschakeld is bij elk veld hetzelfde: het subtiele
+  een zwaardere rand van 2 px zonder balk. Een veld met een eigen breedte (tijd, keuzelijst,
+  meerkeuze, schuif) wordt in fout breder met de balk en zijn inspringing, zodat zijn vak even
+  breed blijft en de getypte waarde leesbaar; een veld dat zijn kolom vult, staat ze af van zijn
+  ruimte, want breder kan het daar niet. Uitgeschakeld is bij elk veld hetzelfde: het subtiele
   oppervlak, gedempte tekst, de sterke smalle rand, een cursor die weigert en volle dekking; het
   wint van de rand en de vulling van een fout, en de melding blijft staan. De link terug naar de
   standaard is dan gedempte tekst zonder streep. Een keuze die na het antwoord vergrendeld is,

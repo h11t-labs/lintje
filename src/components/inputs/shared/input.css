@@ -42,6 +42,20 @@
 :host(lintje-select[stacked]) { max-width: none; }
 /* In rem, as its button and padding are: a larger default font leaves the time its room. */
 :host(lintje-time-input) { width: 7.5rem; }
+/* A field with a width of its own grows by the error bar and its inset, so its box keeps its
+   width; a fluid field (stacked, in a row, below 768 px) takes them from its room. */
+@media screen and (min-width: 768px) {
+  :host(lintje-multiselect:not([layout='row']):state(error)),
+  :host(lintje-range:not([layout='row']):state(error)) {
+    width: calc(180px + var(--lintje-field-error-room));
+  }
+  :host(lintje-select:not([stacked]):not([layout='row']):state(error)) {
+    max-width: calc(var(--select-max-width) + var(--lintje-field-error-room));
+  }
+  :host(lintje-time-input:not([layout='row']):state(error)) {
+    width: calc(7.5rem + var(--lintje-field-error-room));
+  }
+}
 :host([hidden]) { display: none; }
 /* Below 768 px: the full width, as `stacked`, and the touch height. The text and number fields
    keep their own width: in a row they would grow. */
@@ -65,6 +79,8 @@
 /* A choice's control and its gap to the label text: the hint and error under a lone choice
    indent by both, so they start where the label text does. */
 :host { --lintje-choice-control: 24px; --lintje-choice-gap: var(--space-3); }
+/* What the error bar and its inset take from a field's width; 0 in the earlier style. */
+:host { --lintje-field-error-room: calc(var(--field-error-bar) + var(--field-error-inset)); }
 :host(lintje-toggle) { --lintje-choice-control: 40px; }
 
 /* --- */
