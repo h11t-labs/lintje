@@ -24,18 +24,19 @@
   .lintje-grid > * { grid-column: span 1 !important; }
 }
 
-/* At most `--kpi-row-columns` (set inline) side by side, never narrower than a width in rem: when
-   the reader enlarges the text, the row wraps instead of cutting a label or figure off. The pixel
-   under the share keeps rounding from dropping a column at normal text. After the fallback rules
-   above, so at equal specificity this wins on source order. */
+/* At most `--kpi-row-columns` (set inline) side by side, each at least its share of the row. As
+   the reader enlarges the text past the browser's 16 px, that floor grows with it, so the row wraps
+   instead of cutting a label or figure off; at 16 px every row stays as it was. The pixel under the
+   share keeps rounding from dropping a column. After the fallback rules above, so at equal
+   specificity this wins on source order. */
 .lintje-grid--kpi-row {
+  --kpi-row-share: calc(
+    (100% - (var(--kpi-row-columns, 5) - 1) * var(--grid-gutter)) / var(--kpi-row-columns, 5) - 1px
+  );
   --kpi-row-template: repeat(
     auto-fill,
     minmax(
-      max(
-        min(100%, 8.5rem),
-        (100% - (var(--kpi-row-columns, 5) - 1) * var(--grid-gutter)) / var(--kpi-row-columns, 5) - 1px
-      ),
+      max(var(--kpi-row-share), min(100%, var(--kpi-row-share) + 8.5 * (1rem - 16px))),
       1fr
     )
   );

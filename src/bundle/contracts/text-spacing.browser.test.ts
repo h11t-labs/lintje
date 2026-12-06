@@ -486,12 +486,17 @@ describe('text at a larger default font', () => {
     block.append(row)
     await row.updateComplete
     await frame()
+    const kpis = all(row.shadowRoot!, 'lintje-kpi')
+    const texts = kpis.map((kpi) => all(kpi.shadowRoot!, '.lintje-kpi__label, .lintje-kpi__value'))
+    expect(texts.flat()).toHaveLength(10)
+    // The row wraps: the last tile stands under the first.
+    expect(box(kpis.at(-1)!).top).toBeGreaterThan(box(kpis[0]!).bottom)
     const faults = (): string[] =>
-      all(row.shadowRoot!, 'lintje-kpi').flatMap((kpi) => {
+      kpis.flatMap((kpi, i) => {
         const tile = box(kpi)
-        return all(kpi.shadowRoot!, '.lintje-kpi__label, .lintje-kpi__value')
-          .filter((text) => box(text).right > tile.right + 0.5 || cut(text))
-          .map((text) => text.textContent!.trim())
+        return texts[i]!.filter((text) => box(text).right > tile.right + 0.5 || cut(text)).map(
+          (text) => text.textContent!.trim(),
+        )
       })
     await expect.poll(faults, { timeout: 2000 }).toEqual([])
   })
