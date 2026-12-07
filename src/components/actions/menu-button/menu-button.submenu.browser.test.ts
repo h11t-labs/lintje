@@ -232,3 +232,23 @@ describe('lintje-menu-button with a submenu, below 768 px', () => {
     await expect.poll(focused).toBe('Exporteren')
   })
 })
+
+describe('lintje-menu-button with a submenu, across 768 px', () => {
+  it('keeps the submenu open, beside its row and with the focus in it', async () => {
+    const element = await mount()
+    trigger(element).focus()
+    await userEvent.keyboard('{ArrowDown}{ArrowDown}{ArrowRight}')
+    await expect.poll(focused).toBe('CSV')
+
+    await page.viewport(390, 844)
+    await expect.poll(focused).toBe('Terug')
+    expect(element.open).toBe(true)
+
+    await page.viewport(1280, 800)
+    await expect.poll(focused).toBe('CSV')
+    const panel = sub(element)!.shadowRoot!.querySelector('.lintje-popover')!
+    await expect
+      .poll(() => Math.round(panel.getBoundingClientRect().left))
+      .toBe(Math.round(parentRow(element).getBoundingClientRect().right))
+  })
+})

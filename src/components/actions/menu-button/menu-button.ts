@@ -277,6 +277,7 @@ export class LintjeMenuButton extends LintjeElement {
   /** Index in `rows` of the row whose submenu is open. */
   private sub: number | null = null
   private readonly mobile = new MediaController(this, MOBILE)
+  private wasMobile = false
   private hoverTimer: ReturnType<typeof setTimeout> | undefined
   /** The last press on a row was a finger or a pen: a tap on an open row closes its submenu. */
   private touchPress: boolean = false
@@ -558,11 +559,15 @@ export class LintjeMenuButton extends LintjeElement {
   protected override willUpdate(changed: PropertyValues<this>): void {
     super.willUpdate(changed)
     if ((changed.has('disabled') || changed.has('busyLabel')) && this.unavailable) this.open = false
-    // Across 768 px an open submenu stays open and changes its view.
     if (!this.open) {
       clearTimeout(this.hoverTimer)
       this.sub = null
     }
+    // Across 768 px an open submenu stays open and changes its view; the focus in it follows.
+    const mobile = this.mobile.matches
+    if (this.sub !== null && mobile !== this.wasMobile && this.matches(':focus-within'))
+      this.pendingFocus = { level: 'sub', index: 0 }
+    this.wasMobile = mobile
   }
 
   override disconnectedCallback(): void {
@@ -574,11 +579,13 @@ export class LintjeMenuButton extends LintjeElement {
     super.updated(changed)
     if (this.open && this.pendingFocus !== null) {
       const { level, index } = this.pendingFocus
-      this.pendingFocus = null
       // The rows are the popover's slotted content: they exist once the popover has drawn.
       const popover = this.renderRoot.querySelector(
         level === 'sub' && !this.drilled ? '.lintje-menu-button__sub' : 'lintje-popover',
       ) as { updateComplete: Promise<unknown> } | null
+      // A submenu that waits a render for its row takes the focus then.
+      if (!popover && level === 'sub') return
+      this.pendingFocus = null
       void (popover?.updateComplete ?? Promise.resolve()).then(() =>
         this.panel
           ? (this.firstElementChild as HTMLElement | null)?.focus()
@@ -836,6 +843,11 @@ export class LintjeMenuButton extends LintjeElement {
     const parent = this.parent
     if (!this.open || !parent || this.mobile.matches) return nothing
     const anchor = this.renderRoot.querySelector(`#${this.menuId}-row-${this.sub}`)
+    // Coming from the drill-in, its row stands only after this render.
+    if (!anchor) {
+      void this.updateComplete.then(() => this.requestUpdate())
+      return nothing
+    }
     // A popover per row: another row's submenu opens fresh, at its own row.
     return html`${keyed(
       this.sub,
