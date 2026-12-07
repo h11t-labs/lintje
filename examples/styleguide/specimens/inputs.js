@@ -1268,6 +1268,15 @@ export default {
               <lintje-time-input span="5" label="Tijdstip" value="14:35"></lintje-time-input>
             </lintje-grid>`,
         },
+        {
+          label: 'In een rij naast een keuzelijst',
+          note: 'Het tijdveld houdt zijn breedte; de keuzelijst neemt de rest van de regel. Past de rij niet, dan schuift de keuzelijst eronder.',
+          html: `<div style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--space-4)">
+              <lintje-time-input label="Tijdstip" value="19:30"></lintje-time-input>
+              <lintje-select label="Regio" style="flex: 1 1 10rem"></lintje-select>
+            </div>`,
+          setup: setOptions('lintje-select', REGIONS, 'alle'),
+        },
       ],
     },
     {

@@ -216,6 +216,28 @@ zet kerncijfers op een tablet drie en op een telefoon twee naast elkaar. De bree
 inhoud en de marges eromheen komen uit de huisstijl ([thema's](theming.md#de-huisstijl-oud-en-nieuw));
 een andere breedte zet je met `--lintje-content-width` op de pagina.
 
+**Velden naast elkaar** zet je in het grid, elk met zijn `span`, of in een eigen rij die afbreekt.
+Een veld met een eigen breedte (tijd, meerkeuze, schuif) houdt die breedte in een rij, zodat zijn
+waarde erin past; geef het veld dat de rest van de regel neemt een `flex` met een basis. Past de
+rij niet, dan schuift het volgende veld naar de regel eronder.
+
+```css
+.velden {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-4);
+}
+.velden > .velden__rest { flex: 1 1 10rem; }
+```
+
+```html
+<div class="velden">
+  <lintje-time-input label="Tijdstip" value="19:30"></lintje-time-input>
+  <lintje-select class="velden__rest" label="Locatie"></lintje-select>
+</div>
+```
+
 **Wat op een telefoon minder telt, zet je achteraan of klap je in; weglaten is het laatste.**
 Wie een telefoon gebruikt, of op een desktop tot 400 % inzoomt, krijgt deze weergave, en heeft
 recht op dezelfde inhoud (WCAG 1.4.10). Kies daarom van boven naar beneden:
