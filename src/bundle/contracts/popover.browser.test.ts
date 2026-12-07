@@ -13,7 +13,7 @@ import '../../components/inputs/combobox/combobox'
 import '../../components/inputs/multiselect/multiselect'
 import '../../components/inputs/date-range/date-range'
 import '../../components/inputs/date-input/date-input'
-import '../../components/inputs/date-nav/date-nav'
+import '../../components/inputs/date-stepper/date-stepper'
 import '../../components/inputs/time-input/time-input'
 import '../../components/inputs/tag-input/tag-input'
 import '../../components/inputs/text-editor/text-editor'
@@ -581,17 +581,17 @@ const ROWS: Row[] = [
     },
   },
   {
-    name: 'lintje-date-nav',
+    name: 'lintje-date-stepper',
     onScroll: 'follows',
     // The calendar takes the focus to its day.
     opens: 'in panel',
     shiftTab: 'stays',
     async open(stage) {
-      const nav = create<Lit & { value: string }>('lintje-date-nav')
+      const nav = create<Lit & { value: string }>('lintje-date-stepper')
       nav.value = '2026-10-08'
       stage.append(nav)
       await nav.updateComplete
-      const date = part(nav, '.lintje-date-nav__date')
+      const date = part(nav, '.lintje-date-stepper__date')
       await press(date, '{Enter}')
       return {
         anchor: date,

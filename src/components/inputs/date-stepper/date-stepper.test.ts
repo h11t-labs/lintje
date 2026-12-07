@@ -1,13 +1,13 @@
-/** The day navigator: what it shows, what it asks, where it stops, and the calendar's way back. */
+/** The day stepper: what it shows, what it asks, where it stops, and the calendar's way back. */
 import { afterEach, describe, expect, it } from 'vitest'
-import './date-nav'
-import type { LintjeDateNav } from './date-nav'
+import './date-stepper'
+import type { LintjeDateStepper } from './date-stepper'
 
 // A calendar left open would be an open layer under the next test's.
 afterEach(() => document.body.replaceChildren())
 
-async function mount(props: Partial<LintjeDateNav> = {}): Promise<LintjeDateNav> {
-  const element = Object.assign(document.createElement('lintje-date-nav'), {
+async function mount(props: Partial<LintjeDateStepper> = {}): Promise<LintjeDateStepper> {
+  const element = Object.assign(document.createElement('lintje-date-stepper'), {
     today: '2026-12-07',
     ...props,
   })
@@ -16,21 +16,21 @@ async function mount(props: Partial<LintjeDateNav> = {}): Promise<LintjeDateNav>
   return element
 }
 
-const steps = (element: LintjeDateNav): HTMLButtonElement[] => [
-  ...element.shadowRoot!.querySelectorAll<HTMLButtonElement>('.lintje-date-nav__step'),
+const steps = (element: LintjeDateStepper): HTMLButtonElement[] => [
+  ...element.shadowRoot!.querySelectorAll<HTMLButtonElement>('.lintje-date-stepper__step'),
 ]
-const date = (element: LintjeDateNav): HTMLButtonElement =>
-  element.shadowRoot!.querySelector('.lintje-date-nav__date')!
-const text = (element: LintjeDateNav): string =>
-  element.shadowRoot!.querySelector('.lintje-date-nav__text')!.textContent!.trim()
-const cell = (element: LintjeDateNav, day: number): HTMLElement =>
+const date = (element: LintjeDateStepper): HTMLButtonElement =>
+  element.shadowRoot!.querySelector('.lintje-date-stepper__date')!
+const text = (element: LintjeDateStepper): string =>
+  element.shadowRoot!.querySelector('.lintje-date-stepper__text')!.textContent!.trim()
+const cell = (element: LintjeDateStepper, day: number): HTMLElement =>
   [...element.shadowRoot!.querySelectorAll<HTMLElement>('.lintje-month-grid__day')].find(
     (node) => node.textContent!.trim() === String(day),
   )!
-const todayLink = (element: LintjeDateNav): HTMLButtonElement | null =>
-  element.shadowRoot!.querySelector('.lintje-date-nav__foot .lintje-button')
+const todayLink = (element: LintjeDateStepper): HTMLButtonElement | null =>
+  element.shadowRoot!.querySelector('.lintje-date-stepper__foot .lintje-button')
 
-function listen(element: LintjeDateNav): string[] {
+function listen(element: LintjeDateStepper): string[] {
   const seen: string[] = []
   element.addEventListener('lintje-date-change', (event) =>
     seen.push((event as CustomEvent).detail.value),
@@ -38,7 +38,7 @@ function listen(element: LintjeDateNav): string[] {
   return seen
 }
 
-describe('lintje-date-nav', () => {
+describe('lintje-date-stepper', () => {
   it('shows today without a value, and names the three controls as a group', async () => {
     const element = await mount()
     expect(text(element)).toBe('Vandaag, maandag 7 december')

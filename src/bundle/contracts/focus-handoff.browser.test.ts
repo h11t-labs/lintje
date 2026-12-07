@@ -16,7 +16,7 @@ import '../../components/filters/filter-zone/filter-zone'
 import '../../components/forms/form/form'
 import '../../components/inputs/checkbox-group/checkbox-group'
 import '../../components/inputs/date-input/date-input'
-import '../../components/inputs/date-nav/date-nav'
+import '../../components/inputs/date-stepper/date-stepper'
 import '../../components/inputs/radio-group/radio-group'
 import '../../components/inputs/time-input/time-input'
 import '../../components/inputs/date-range/date-range'
@@ -932,14 +932,14 @@ const INPUT_ROWS: Row[] = [
     },
   },
   {
-    name: 'lintje-date-nav :: a day picked closes the calendar and hands its focus to the date',
+    name: 'lintje-date-stepper :: a day picked closes the calendar and hands its focus to the date',
     run: async () => {
-      const nav = await mount<HTMLElement>('lintje-date-nav', { value: '2026-03-12' })
-      nav.shadowRoot!.querySelector<HTMLElement>('.lintje-date-nav__date')!.focus()
+      const nav = await mount<HTMLElement>('lintje-date-stepper', { value: '2026-03-12' })
+      nav.shadowRoot!.querySelector<HTMLElement>('.lintje-date-stepper__date')!.focus()
       await userEvent.keyboard('{Enter}')
       await expect.poll(() => active()?.classList.contains('lintje-month-grid__day')).toBe(true)
       await userEvent.keyboard('{ArrowLeft}{Enter}')
-      return () => nav.shadowRoot!.querySelector('.lintje-date-nav__date')
+      return () => nav.shadowRoot!.querySelector('.lintje-date-stepper__date')
     },
   },
   {

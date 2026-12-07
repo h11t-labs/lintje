@@ -131,7 +131,7 @@
       "segmented",
       "range",
       "date-input",
-      "date-nav",
+      "date-stepper",
       "time-input",
       "date-range",
       "slot-picker",

@@ -1,5 +1,5 @@
 /**
- * `<lintje-date-nav>` — the day a page shows: a day back, the date as a button that opens the
+ * `<lintje-date-stepper>` — the day a page shows: a day back, the date as a button that opens the
  * calendar, a day on.
  *
  * The host holds `value`: a step or a pick shows at once and asks with `lintje-date-change`.
@@ -19,7 +19,7 @@ import { iconStyles, renderIcon } from '../../../icons/render'
 import '../../overlays/popover/popover'
 import buttonCss from '../../actions/button/button.css?inline'
 import monthGridCss from '../../shared/month-grid.css?inline'
-import dateNavCss from './date-nav.css?inline'
+import dateStepperCss from './date-stepper.css?inline'
 import {
   addDays,
   addMonths,
@@ -32,12 +32,12 @@ import {
 import { LiveMessage } from '../../shared/live-message'
 import { focusGridDay, renderMonthGrid, renderMonthHead } from '../../shared/month-grid'
 
-export class LintjeDateNav extends LintjeElement {
+export class LintjeDateStepper extends LintjeElement {
   static override styles = [
     iconStyles,
     shadowCss(buttonCss),
     shadowCss(monthGridCss),
-    shadowCss(dateNavCss),
+    shadowCss(dateStepperCss),
   ]
 
   static override properties: PropertyDeclarations = {
@@ -95,7 +95,7 @@ export class LintjeDateNav extends LintjeElement {
   }
 
   private get dateButton(): HTMLElement | null {
-    return this.renderRoot.querySelector<HTMLElement>('.lintje-date-nav__date')
+    return this.renderRoot.querySelector<HTMLElement>('.lintje-date-stepper__date')
   }
 
   private toggle(): void {
@@ -138,7 +138,7 @@ export class LintjeDateNav extends LintjeElement {
     const available = this.allows(addDays(this.day, count))
     return html`<button
       type="button"
-      class=${classMap({ 'lintje-date-nav__step': true, 'is-unavailable': !available })}
+      class=${classMap({ 'lintje-date-stepper__step': true, 'is-unavailable': !available })}
       aria-label=${count < 0 ? 'Vorige dag' : 'Volgende dag'}
       aria-disabled=${available ? nothing : 'true'}
       @click=${() => this.step(count)}
@@ -169,7 +169,7 @@ export class LintjeDateNav extends LintjeElement {
       })}
       ${
         this.day !== today && this.allows(today)
-          ? html`<div class="lintje-date-nav__foot">
+          ? html`<div class="lintje-date-stepper__foot">
             <button
               type="button"
               class="lintje-button lintje-button--link"
@@ -187,21 +187,21 @@ export class LintjeDateNav extends LintjeElement {
     const today = this.todayDay
     const short = this.#mobile.matches
     return html`<div
-      class="lintje-date-nav"
+      class="lintje-date-stepper"
       role="group"
       aria-label=${this.label}
     >
       ${this.renderStep(-1)}
-      <span class="lintje-date-nav__picker" @focusout=${this.onFocusOut}>
+      <span class="lintje-date-stepper__picker" @focusout=${this.onFocusOut}>
         <button
           type="button"
-          class="lintje-date-nav__date"
+          class="lintje-date-stepper__date"
           aria-haspopup="dialog"
           aria-expanded=${this.open ? 'true' : 'false'}
           @click=${this.toggle}
         >
-          ${renderIcon('functioneel-kalender', { size: 18, className: 'lintje-date-nav__icon' })}
-          <span class="lintje-date-nav__text" aria-hidden=${short ? 'true' : nothing}
+          ${renderIcon('functioneel-kalender', { size: 18, className: 'lintje-date-stepper__icon' })}
+          <span class="lintje-date-stepper__text" aria-hidden=${short ? 'true' : nothing}
             >${shownDayLabel(this.day, today, short)}</span
           >
           ${
@@ -226,10 +226,10 @@ export class LintjeDateNav extends LintjeElement {
   }
 }
 
-define('lintje-date-nav', LintjeDateNav)
+define('lintje-date-stepper', LintjeDateStepper)
 
 declare global {
   interface HTMLElementTagNameMap {
-    'lintje-date-nav': LintjeDateNav
+    'lintje-date-stepper': LintjeDateStepper
   }
 }

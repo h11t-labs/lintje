@@ -1,5 +1,5 @@
 /**
- * The one month grid of the date input, the date range and the day navigator: the weekday heads,
+ * The one month grid of the date input, the date range and the day stepper: the weekday heads,
  * the weeks as day cells, their states and their keys, and the head that turns the month. Its
  * owner draws it in its own root, with `monthGridCss` and `iconStyles`, and says per day what it
  * means there.
