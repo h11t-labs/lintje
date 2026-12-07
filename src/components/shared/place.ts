@@ -13,6 +13,7 @@ export type Placement =
   | 'bottom-center'
   | 'left-center'
   | 'left-start'
+  | 'right-start'
 
 /** `bottom` is set instead of `top` when the box stands above the anchor. */
 export interface Place {
@@ -41,6 +42,13 @@ export function place(
   placement: Placement = 'bottom-start',
   gap: number = 6,
 ): Place {
+  // Beside the anchor on its right, level with its top, when there is room: a submenu beside
+  // its row. Without the room, on its left.
+  if (placement === 'right-start') {
+    const left = anchor.right + gap
+    if (left + box.width <= view.width - EDGE) return beside(anchor.top, left, box, view)
+    placement = 'left-start'
+  }
   // Beside the anchor, on its left, when there is room: level with it, or level with its top.
   // Without the room, above it, or under it ending at its right edge.
   if (placement === 'left-center' || placement === 'left-start') {
@@ -48,12 +56,7 @@ export function place(
     if (left >= EDGE) {
       const top =
         placement === 'left-start' ? anchor.top : (anchor.top + anchor.bottom) / 2 - box.height / 2
-      return {
-        top: Math.round(Math.max(EDGE, Math.min(top, view.height - box.height - EDGE))),
-        bottom: null,
-        left: Math.round(left),
-        space: Math.max(0, view.height - 2 * EDGE),
-      }
+      return beside(top, left, box, view)
     }
     placement = placement === 'left-start' ? 'bottom-end' : 'top-center'
   }
@@ -75,6 +78,21 @@ export function place(
     bottom: onTop ? view.height - anchor.top + gap : null,
     left: Math.round(left),
     space: Math.max(0, onTop ? above : below),
+  }
+}
+
+/** Beside the anchor: kept inside the viewport's height, with all of it as room. */
+function beside(
+  top: number,
+  left: number,
+  box: { height: number },
+  view: { height: number },
+): Place {
+  return {
+    top: Math.round(Math.max(EDGE, Math.min(top, view.height - box.height - EDGE))),
+    bottom: null,
+    left: Math.round(left),
+    space: Math.max(0, view.height - 2 * EDGE),
   }
 }
 

@@ -8,6 +8,11 @@
  * A disabled trigger stays in the tab order and refuses to open. The keys reach disabled rows
  * too, so their `reason` tooltip shows on focus.
  *
+ * A row with `items` opens a submenu, one level deep: beside the menu, on its left without the
+ * room, under the pointer, with a click or tap, Enter, space or Arrow right. Arrow left and
+ * Escape close it, with the focus back on its row. Below 768 px it takes the menu's place, under
+ * a row "Terug".
+ *
  * Events: `lintje-action` `{ value }` (the row's value, or `action` from a split button's own
  * half), `lintje-navigate` `{ href }` (a link row).
  */
@@ -20,10 +25,12 @@ import {
 } from 'lit'
 import { classMap } from 'lit/directives/class-map.js'
 import { ifDefined } from 'lit/directives/if-defined.js'
+import { keyed } from 'lit/directives/keyed.js'
 import { LintjeElement, define } from '../../../core/element'
 import { shadowCss } from '../../../core/styles'
 import { iconStyles, renderIcon } from '../../../icons/render'
 import '../../overlays/popover/popover'
+import type { LintjePopover } from '../../overlays/popover/popover'
 import '../../feedback/spinner/spinner'
 import '../../overlays/tooltip/tooltip'
 import buttonCss from '../button/button.css?inline'
@@ -31,14 +38,16 @@ import menuCss from '../../shared/menu.css?inline'
 import menuButtonCss from './menu-button.css?inline'
 import screenOnlyCss from '../../shared/screen-only.css?inline'
 import { isPlainClick } from '../../../core/links'
-import { standsIn } from '../../../core/focus'
+import { holdsFocus, standsIn } from '../../../core/focus'
+import { answerEscape } from '../../../core/escape'
+import { MOBILE, MediaController } from '../../../core/media'
 import { stopAfter } from '../../shared/focus-trap'
 import { titleWhenCut } from '../../shared/cut-text'
 import { BUTTON_ICON_SIZE } from '../shared/button-icon'
 import { uniqueId } from '../../../core/id'
 
 export interface MenuItem {
-  /** What `lintje-action` carries as `value`. */
+  /** What `lintje-action` carries as `value`; a row with `items` sends nothing. */
   value: string
   label: string
   /** An icon file name. */
@@ -56,6 +65,11 @@ export interface MenuItem {
   checked?: boolean
   /** With `checked`: one choice of its group, a `menuitemradio`. */
   radio?: boolean
+  /**
+   * The rows of a submenu: the row opens them instead of being an action. One level deep: `items`
+   * inside a submenu are not drawn. Only `lintje-menu-button` opens it.
+   */
+  items?: MenuEntry[]
 }
 
 /** The name above a group of rows; the group runs to the next separator or heading. */
@@ -68,6 +82,19 @@ export type MenuEntry = MenuItem | MenuHeading | 'separator'
 
 const isItem = (entry: MenuEntry): entry is MenuItem =>
   entry !== 'separator' && !('heading' in entry)
+
+/** A row that opens a submenu. */
+const opensMenu = (item: MenuItem): boolean => Boolean(item.items?.some(isItem))
+
+/** The row above a submenu that took the menu's place below 768 px. */
+const BACK: MenuItem = { value: '', label: 'Terug' }
+
+/** The pointer resting on a row before its submenu opens, so passing over it opens nothing. */
+const HOVER_OPEN_MS = 100
+/** The time the pointer has to cross other rows on its way into an open submenu. */
+const HOVER_CLOSE_MS = 300
+
+type Level = 'root' | 'sub'
 
 /**
  * How the trigger looks, in every form: `primary` filled, `secondary` outlined, `tertiary` without
@@ -247,7 +274,16 @@ export class LintjeMenuButton extends LintjeElement {
   // The trigger is a native `<button>`, so the ARIA sits on what has the focus; `aria-controls`
   // names the popover, because the `role="menu"` panel is in the popover's shadow root.
   private readonly menuId = uniqueId('lintje-menu')
-  private pendingFocus: number | null = null
+  private pendingFocus: { level: Level; index: number } | null = null
+  /** Index in `rows` of the row whose submenu is open. */
+  private sub: number | null = null
+  private readonly mobile = new MediaController(this, MOBILE)
+  private wasMobile = false
+  /** The submenu flipped to the left of the menu: its rows' arrows point there. */
+  private subOnLeft = false
+  private hoverTimer: ReturnType<typeof setTimeout> | undefined
+  /** The last press on a row was a finger or a pen: a tap on an open row closes its submenu. */
+  private touchPress: boolean = false
 
   private get spokenName(): string {
     return this.accessibleName || this.accessibleLabel || ''
@@ -289,23 +325,63 @@ export class LintjeMenuButton extends LintjeElement {
     return this.renderRoot.querySelector<HTMLButtonElement>('.lintje-menu-button__trigger')
   }
 
-  private rowElements(): HTMLElement[] {
-    return [...this.renderRoot.querySelectorAll<HTMLElement>('.lintje-menu__row')]
+  /** The row whose submenu is open. */
+  private get parent(): MenuItem | null {
+    return this.sub === null ? null : (this.rows[this.sub] ?? null)
+  }
+
+  /** Below 768 px the submenu stands in the menu itself. */
+  private get drilled(): boolean {
+    return this.parent !== null && this.mobile.matches
+  }
+
+  /** The rows of a level as the keys walk them. */
+  private levelRows(level: Level): MenuItem[] {
+    if (level === 'root') return this.rows
+    const rows = (this.parent?.items ?? []).filter(isItem)
+    return this.drilled ? [BACK, ...rows] : rows
+  }
+
+  private levelMenu(level: Level): HTMLElement | null {
+    const sub = level === 'sub' && !this.drilled
+    return this.renderRoot.querySelector<HTMLElement>(
+      sub ? '.lintje-menu--sub' : '.lintje-menu--root',
+    )
+  }
+
+  private rowElements(level: Level): HTMLElement[] {
+    return [...(this.levelMenu(level)?.querySelectorAll<HTMLElement>('.lintje-menu__row') ?? [])]
   }
 
   private show(focus: 'first' | 'last'): void {
     const rows = this.rows
-    this.pendingFocus = nextRow(
-      rows,
-      focus === 'first' ? -1 : rows.length,
-      focus === 'first' ? 1 : -1,
-    )
+    this.pendingFocus = {
+      level: 'root',
+      index: nextRow(rows, focus === 'first' ? -1 : rows.length, focus === 'first' ? 1 : -1),
+    }
     this.open = true
   }
 
   private hide(returnFocus: boolean): void {
     this.open = false
     if (returnFocus) this.trigger?.focus()
+  }
+
+  private openSub(index: number, focus: boolean): void {
+    clearTimeout(this.hoverTimer)
+    this.sub = index
+    if (focus) this.pendingFocus = { level: 'sub', index: 0 }
+    this.requestUpdate()
+  }
+
+  /** Closes the submenu; with `focus` its row takes the focus back. */
+  private closeSub(focus: boolean): void {
+    clearTimeout(this.hoverTimer)
+    const index = this.sub
+    if (index === null) return
+    this.sub = null
+    if (focus) this.pendingFocus = { level: 'root', index }
+    this.requestUpdate()
   }
 
   // The focus leaving the element closes the menu. A press that takes no focus blurs to nothing,
@@ -321,14 +397,14 @@ export class LintjeMenuButton extends LintjeElement {
     this.addEventListener('focusout', this.onFocusOut)
   }
 
-  private focusRow(index: number): void {
+  private focusRow(index: number, level: Level = 'root'): void {
     if (index < 0) return
-    this.rowElements()[index]?.focus()
+    this.rowElements(level)[index]?.focus()
   }
 
-  private currentRow(): number {
+  private currentRow(level: Level): number {
     const active = this.shadowRoot?.activeElement
-    return this.rowElements().findIndex((row) => row === active)
+    return this.rowElements(level).findIndex((row) => row === active)
   }
 
   private readonly onTriggerKeydown = (event: KeyboardEvent): void => {
@@ -346,24 +422,50 @@ export class LintjeMenuButton extends LintjeElement {
   }
 
   private readonly onMenuKeydown = (event: KeyboardEvent): void => {
-    const rows = this.rows
-    const current = this.currentRow()
+    const level: Level =
+      (event.currentTarget as Element).classList.contains('lintje-menu--sub') || this.drilled
+        ? 'sub'
+        : 'root'
+    const rows = this.levelRows(level)
+    const current = this.currentRow(level)
     switch (event.key) {
       case 'ArrowDown':
         event.preventDefault()
-        this.focusRow(nextRow(rows, current, 1))
+        this.focusRow(nextRow(rows, current, 1), level)
         return
       case 'ArrowUp':
         event.preventDefault()
-        this.focusRow(nextRow(rows, current < 0 ? rows.length : current, -1))
+        this.focusRow(nextRow(rows, current < 0 ? rows.length : current, -1), level)
         return
       case 'Home':
         event.preventDefault()
-        this.focusRow(nextRow(rows, -1, 1))
+        this.focusRow(nextRow(rows, -1, 1), level)
         return
       case 'End':
         event.preventDefault()
-        this.focusRow(nextRow(rows, rows.length, -1))
+        this.focusRow(nextRow(rows, rows.length, -1), level)
+        return
+      case 'ArrowRight': {
+        const row = rows[current]
+        if (level === 'root' && row && opensMenu(row) && !row.disabled) {
+          event.preventDefault()
+          this.openSub(current, true)
+        }
+        return
+      }
+      case 'ArrowLeft':
+        if (level === 'sub') {
+          event.preventDefault()
+          this.closeSub(true)
+        }
+        return
+      case 'Escape':
+        // One level: the submenu closes before the menu does.
+        if (level === 'sub' && !event.defaultPrevented) {
+          answerEscape(event)
+          event.stopPropagation()
+          this.closeSub(true)
+        }
         return
       case 'Tab': {
         // Tab goes on from the trigger, past the menu that stands after it. The menu moves the
@@ -378,7 +480,7 @@ export class LintjeMenuButton extends LintjeElement {
         return
       }
       case ' ': {
-        const row = this.rowElements()[current]
+        const row = this.rowElements(level)[current]
         if (row instanceof HTMLAnchorElement) {
           event.preventDefault()
           row.click()
@@ -387,7 +489,7 @@ export class LintjeMenuButton extends LintjeElement {
       }
       default:
         if (event.key.length === 1 && event.key !== ' ' && !event.ctrlKey && !event.metaKey) {
-          this.focusRow(rowByLetter(rows, current, event.key))
+          this.focusRow(rowByLetter(rows, current, event.key), level)
         }
     }
   }
@@ -395,6 +497,50 @@ export class LintjeMenuButton extends LintjeElement {
   private onPopoverClose(event: CustomEvent<{ reason: string }>): void {
     event.stopPropagation()
     this.hide(event.detail?.reason === 'escape')
+  }
+
+  /** The submenu beside the menu asks to close: Escape with the focus on the menu, a press or
+   * the focus elsewhere. Only the submenu closes; the menu decides for itself. */
+  private onSubClose(event: CustomEvent<{ reason: string }>): void {
+    event.stopPropagation()
+    this.closeSub(false)
+  }
+
+  /** A click, a tap, Enter or space on a row with a submenu. */
+  private onParentClick(index: number, event: MouseEvent): void {
+    const item = this.rows[index]
+    if (!item || item.disabled) return
+    const keyboard = event.detail === 0
+    // A mouse click never closes it: hover opened it already, and the row would blink.
+    if (this.sub === index && this.touchPress && !keyboard) this.closeSub(false)
+    else this.openSub(index, keyboard || this.mobile.matches)
+  }
+
+  private onRowPointerDown(event: PointerEvent): void {
+    this.touchPress = event.pointerType !== 'mouse'
+  }
+
+  /** Hover opens a submenu after a moment, and closes it after a longer one on another row. */
+  private onRowPointerEnter(index: number, event: PointerEvent): void {
+    if (event.pointerType !== 'mouse' || this.mobile.matches) return
+    clearTimeout(this.hoverTimer)
+    const item = this.rows[index]
+    // The keyboard's place in a submenu outweighs where the pointer passes.
+    const free = (): boolean => {
+      const sub = this.renderRoot.querySelector('.lintje-menu-button__sub')
+      return !sub || !holdsFocus(sub)
+    }
+    if (item && opensMenu(item) && !item.disabled) {
+      if (this.sub !== index) {
+        this.hoverTimer = setTimeout(() => {
+          if (free()) this.openSub(index, false)
+        }, HOVER_OPEN_MS)
+      }
+    } else if (this.sub !== null) {
+      this.hoverTimer = setTimeout(() => {
+        if (free()) this.closeSub(false)
+      }, HOVER_CLOSE_MS)
+    }
   }
 
   private choose(item: MenuItem, event: MouseEvent): void {
@@ -416,17 +562,50 @@ export class LintjeMenuButton extends LintjeElement {
   protected override willUpdate(changed: PropertyValues<this>): void {
     super.willUpdate(changed)
     if ((changed.has('disabled') || changed.has('busyLabel')) && this.unavailable) this.open = false
+    if (!this.open) {
+      clearTimeout(this.hoverTimer)
+      this.sub = null
+    }
+    // Across 768 px an open submenu stays open and changes its view; the focus in it follows.
+    const mobile = this.mobile.matches
+    if (this.sub !== null && mobile !== this.wasMobile && this.matches(':focus-within'))
+      this.pendingFocus = { level: 'sub', index: 0 }
+    this.wasMobile = mobile
+  }
+
+  /** Where the popover placed the submenu, known only once it stands. */
+  private readSubSide(popover: LintjePopover): void {
+    const panel = popover.shadowRoot?.querySelector('.lintje-popover')
+    const row = popover.anchor
+    if (!panel || !row) return
+    const left = panel.getBoundingClientRect().left < row.getBoundingClientRect().left
+    if (left === this.subOnLeft) return
+    this.subOnLeft = left
+    this.requestUpdate()
+  }
+
+  override disconnectedCallback(): void {
+    clearTimeout(this.hoverTimer)
+    super.disconnectedCallback()
   }
 
   protected override updated(changed: PropertyValues<this>): void {
     super.updated(changed)
+    const subPopover = this.renderRoot.querySelector<LintjePopover>('.lintje-menu-button__sub')
+    if (subPopover) void subPopover.updateComplete.then(() => this.readSubSide(subPopover))
     if (this.open && this.pendingFocus !== null) {
-      const index = this.pendingFocus
-      this.pendingFocus = null
+      const { level, index } = this.pendingFocus
       // The rows are the popover's slotted content: they exist once the popover has drawn.
-      const popover = this.renderRoot.querySelector('lintje-popover')
+      const popover = this.renderRoot.querySelector(
+        level === 'sub' && !this.drilled ? '.lintje-menu-button__sub' : 'lintje-popover',
+      ) as { updateComplete: Promise<unknown> } | null
+      // A submenu that waits a render for its row takes the focus then.
+      if (!popover && level === 'sub') return
+      this.pendingFocus = null
       void (popover?.updateComplete ?? Promise.resolve()).then(() =>
-        this.panel ? (this.firstElementChild as HTMLElement | null)?.focus() : this.focusRow(index),
+        this.panel
+          ? (this.firstElementChild as HTMLElement | null)?.focus()
+          : this.focusRow(index, level),
       )
     }
   }
@@ -571,7 +750,52 @@ export class LintjeMenuButton extends LintjeElement {
     </button>`
   }
 
-  private renderRow(item: MenuItem): TemplateResult {
+  /** A row of the menu that opens a submenu: never an action itself. */
+  private renderParentRow(item: MenuItem, index: number): TemplateResult {
+    const expanded = this.sub === index
+    const row = html`<button
+      type="button"
+      id=${`${this.menuId}-row-${index}`}
+      class=${classMap({
+        'lintje-menu__row': true,
+        'focus-inset': true,
+        'is-expanded': expanded,
+        'is-disabled': Boolean(item.disabled),
+      })}
+      role="menuitem"
+      tabindex="-1"
+      aria-haspopup="menu"
+      aria-expanded=${String(expanded)}
+      aria-controls=${expanded ? `${this.menuId}-sub` : nothing}
+      aria-disabled=${item.disabled ? 'true' : nothing}
+      @pointerdown=${(event: PointerEvent) => this.onRowPointerDown(event)}
+      @pointerenter=${(event: PointerEvent) => this.onRowPointerEnter(index, event)}
+      @click=${(event: MouseEvent) => this.onParentClick(index, event)}
+    >
+      ${renderMenuMark(item)}<span class="lintje-menu__label" @pointerenter=${titleWhenCut}
+        >${item.label}</span
+      >${renderIcon('functioneel-delta-rechts', {
+        size: 16,
+        className: 'lintje-menu__icon',
+        flip: this.subOnLeft && !this.mobile.matches ? 'horizontal' : undefined,
+      })}
+    </button>`
+    if (item.disabled && item.reason) {
+      return html`<lintje-tooltip class="lintje-menu__tip" text=${item.reason}>${row}</lintje-tooltip>`
+    }
+    return row
+  }
+
+  /** A row of the menu itself; in a submenu, `items` are not drawn. */
+  private renderRootRow(item: MenuItem): TemplateResult {
+    const index = this.rows.indexOf(item)
+    return opensMenu(item) ? this.renderParentRow(item, index) : this.renderRow(item, index)
+  }
+
+  /** `index` in `rows` for a row of the menu itself, whose hover closes an open submenu. */
+  private renderRow(item: MenuItem, index?: number): TemplateResult {
+    const enter =
+      index === undefined ? nothing : (event: PointerEvent) => this.onRowPointerEnter(index, event)
     const classes = classMap({
       'lintje-menu__row': true,
       'focus-inset': true,
@@ -590,6 +814,7 @@ export class LintjeMenuButton extends LintjeElement {
             role="menuitem"
             tabindex="-1"
             href=${item.href}
+            @pointerenter=${enter}
             @click=${(event: MouseEvent) => this.choose(item, event)}
             >${content}</a
           >`
@@ -600,6 +825,7 @@ export class LintjeMenuButton extends LintjeElement {
             tabindex="-1"
             aria-checked=${switched ? String(item.checked) : nothing}
             aria-disabled=${item.disabled ? 'true' : nothing}
+            @pointerenter=${enter}
             @click=${(event: MouseEvent) => this.choose(item, event)}
           >
             ${content}
@@ -608,6 +834,63 @@ export class LintjeMenuButton extends LintjeElement {
       return html`<lintje-tooltip class="lintje-menu__tip" text=${item.reason}>${row}</lintje-tooltip>`
     }
     return row
+  }
+
+  /** The menu's rows, or below 768 px the open submenu in their place, under "Terug". */
+  private renderLevel(): TemplateResult | TemplateResult[] {
+    const parent = this.parent
+    if (!parent || !this.mobile.matches) {
+      return renderMenuEntries(this.items, this.menuId, (item) => this.renderRootRow(item))
+    }
+    return html`<button
+        type="button"
+        class="lintje-menu__row lintje-menu__back focus-inset"
+        role="menuitem"
+        tabindex="-1"
+        @click=${() => this.closeSub(true)}
+      >
+        ${renderIcon('functioneel-terug', { size: 16, className: 'lintje-menu__icon' })}<span
+          class="lintje-menu__label"
+          >${BACK.label}</span
+        >
+      </button>
+      <div class="lintje-menu__separator" role="separator"></div>
+      ${renderMenuEntries([{ heading: parent.label }, ...(parent.items ?? [])], `${this.menuId}-sub`, (item) => this.renderRow(item))}`
+  }
+
+  /** From 768 px the open submenu stands beside its row, in a popover of its own. */
+  private renderSub(): TemplateResult | typeof nothing {
+    const parent = this.parent
+    if (!this.open || !parent || this.mobile.matches) return nothing
+    const anchor = this.renderRoot.querySelector(`#${this.menuId}-row-${this.sub}`)
+    // Coming from the drill-in, its row stands only after this render.
+    if (!anchor) {
+      void this.updateComplete.then(() => this.requestUpdate())
+      return nothing
+    }
+    // A popover per row: another row's submenu opens fresh, at its own row.
+    return html`${keyed(
+      this.sub,
+      html`<lintje-popover
+        id=${`${this.menuId}-sub`}
+        class="lintje-menu-button__sub"
+        panel-role="menu"
+        label=${parent.label}
+        placement="right-start"
+        gap="0"
+        open
+        .anchor=${anchor}
+        @lintje-close=${this.onSubClose}
+      >
+        <div
+          class="lintje-menu lintje-menu--sub"
+          @keydown=${this.onMenuKeydown}
+          @pointerenter=${() => clearTimeout(this.hoverTimer)}
+        >
+          ${renderMenuEntries(parent.items ?? [], `${this.menuId}-sub`, (item) => this.renderRow(item))}
+        </div>
+      </lintje-popover>`,
+    )}`
   }
 
   protected override render(): TemplateResult {
@@ -624,10 +907,10 @@ export class LintjeMenuButton extends LintjeElement {
         ${
           this.panel
             ? html`<slot></slot>`
-            : html`<div class="lintje-menu" @keydown=${this.onMenuKeydown}>${renderMenuEntries(this.items, this.menuId, (item) => this.renderRow(item))}</div>`
+            : html`<div class="lintje-menu lintje-menu--root" @keydown=${this.onMenuKeydown}>${this.renderLevel()}</div>`
         }
       </lintje-popover
-      ><div
+      >${this.renderSub()}<div
         class=${classMap({
           'lintje-menu-button__status': true,
           'is-busy': busy && !this.split,

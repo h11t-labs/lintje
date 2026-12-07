@@ -36,6 +36,8 @@ interface Opened {
   returnsTo: Element | null
   /** The control the reader opened it with, where the focus stays if the panel takes none. */
   opener: HTMLElement
+  /** Where Tab goes on from when the anchor is no tab stop: a submenu's trigger. */
+  tabsFrom?: Element
 }
 
 interface Row {
@@ -44,6 +46,8 @@ interface Row {
   onScroll: 'follows' | 'closes'
   /** Only on the page: the row says why no scrolling box can stand around it. */
   pageOnly?: true
+  /** It stands beside its anchor, as a submenu beside its row, not under or above it. */
+  beside?: true
   /**
    * Where opening puts the focus: on the panel's first stop (a dialog beside its button), in the
    * panel (a menu's first row, a calendar's day: no tab stops), or still on the opener.
@@ -169,10 +173,16 @@ const span = (rect: DOMRect, axis: 'x' | 'y'): string =>
     ? `${Math.round(rect.left)}–${Math.round(rect.right)}`
     : `${Math.round(rect.top)}–${Math.round(rect.bottom)}`
 
-function atAnchor(anchor: DOMRect, panel: DOMRect): string | null {
+function atAnchor(anchor: DOMRect, panel: DOMRect, beside = false): string | null {
   const below = panel.top - anchor.bottom
   const above = anchor.top - panel.bottom
   const near = (gap: number): boolean => gap >= -0.5 && gap <= GAP
+  // Beside it, as a submenu beside its row: level with it on either side.
+  if (beside && (near(panel.left - anchor.right) || near(anchor.left - panel.right))) {
+    return panel.bottom <= anchor.top || panel.top >= anchor.bottom
+      ? `panel ${span(panel, 'y')} beside anchor ${span(anchor, 'y')} (y)`
+      : null
+  }
   if (!near(below) && !near(above))
     return `panel ${span(panel, 'y')}, anchor ${span(anchor, 'y')} (y)`
   if (panel.left >= anchor.right || panel.right <= anchor.left)
@@ -449,6 +459,47 @@ const ROWS: Row[] = [
         surface: () => popoverSurface(menu),
         returnsTo: trigger,
         opener: trigger,
+      }
+    },
+  },
+  {
+    name: 'lintje-menu-button (submenu)',
+    onScroll: 'follows',
+    // Its anchor is a row of the menu's own popover, which no scrolling box holds.
+    pageOnly: true,
+    beside: true,
+    opens: 'in panel',
+    // Shift+Tab leaves the whole menu for its trigger, as from the menu's own rows.
+    shiftTab: 'closes',
+    async open(stage) {
+      const menu = create<Lit & { label: string; items: unknown[] }>('lintje-menu-button')
+      menu.label = 'Acties'
+      menu.items = [
+        { value: 'kopie', label: 'Kopiëren' },
+        {
+          value: 'export',
+          label: 'Exporteren',
+          items: ['CSV', 'PDF', 'Excel'].map((label) => ({ value: label.toLowerCase(), label })),
+        },
+      ]
+      stage.append(menu)
+      await menu.updateComplete
+      await press(part(menu, '.lintje-menu-button__trigger'), '{Enter}')
+      await menu.updateComplete
+      const row = part(menu, '[aria-haspopup="menu"].lintje-menu__row')
+      await press(row, '{ArrowRight}')
+      await menu.updateComplete
+      // Read each time: a closed submenu leaves the DOM with its last drawing.
+      const sub = (): Element | null => menu.shadowRoot!.querySelector('.lintje-menu-button__sub')
+      return {
+        anchor: row,
+        surface: () => {
+          const popover = sub()
+          return popover ? popoverSurface(popover) : null
+        },
+        returnsTo: row,
+        opener: row,
+        tabsFrom: part(menu, '.lintje-menu-button__trigger'),
       }
     },
   },
@@ -958,7 +1009,10 @@ describe.each(CONTEXTS)('a placed panel, in the $name', (context) => {
     }
 
     const holds = (read: () => string | null): Promise<string | null> => until(read, (d) => !d)
-    note('at anchor', await holds(() => atAnchor(anchor.getBoundingClientRect(), rect())))
+    note(
+      'at anchor',
+      await holds(() => atAnchor(anchor.getBoundingClientRect(), rect(), row.beside)),
+    )
     note('in viewport', await holds(() => inViewport(rect())))
     note('on top', await holds(() => onTop(panel)))
 
@@ -1112,7 +1166,7 @@ describe('a popup and the focus', () => {
     if (first ? focus !== first : !inside(panel, focus))
       note('opens', `focus on ${describeNode(focus)}, not ${describeNode(first ?? panel)}`)
     const order = tabbables(document.body).filter((stop) => !inside(opened.panel, stop))
-    const next = order[lastIn(order, opened.anchor) + 1]
+    const next = order[lastIn(order, opened.tabsFrom ?? opened.anchor) + 1]
     stops.at(-1)?.focus({ preventScroll: true })
     await userEvent.keyboard(TAB)
     note('tab out', await lands(opened, true, next))
@@ -1128,7 +1182,11 @@ describe('a popup and the focus', () => {
       await userEvent.keyboard(SHIFT_TAB)
       note(
         'shift tab',
-        await lands(opened, row.shiftTab === 'closes', back[lastIn(back, opened.anchor)]),
+        await lands(
+          opened,
+          row.shiftTab === 'closes',
+          back[lastIn(back, opened.tabsFrom ?? opened.anchor)],
+        ),
       )
     }
 

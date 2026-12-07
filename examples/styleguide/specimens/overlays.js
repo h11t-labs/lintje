@@ -180,6 +180,33 @@ export default {
           setup: (stage) => dialogHost(stage, { work: 1000 }),
         },
         {
+          label: 'Met inhoud in de kop',
+          note:
+            'In het slot `header` staat iets kleins naast de titel, zoals een toelichting. ' +
+            'Het staat vóór de sluitknop, op een telefoon onder de titel; de titel blijft de naam van het venster.',
+          html: `<lintje-button variant="secondary" data-open>Behandeltermijn</lintje-button>
+            <lintje-dialog heading="Behandeltermijn verlengen">
+              <lintje-toggletip slot="header" label="Toelichting op behandeltermijn" placement="bottom-end">Je mag de termijn één keer verlengen, met ten hoogste zes weken.</lintje-toggletip>
+              De aanvrager krijgt bericht van de nieuwe datum.
+              <lintje-button slot="actions" variant="secondary" data-close>Annuleren</lintje-button>
+              <lintje-button slot="actions" variant="primary" data-answer>Verlengen</lintje-button>
+            </lintje-dialog>`,
+          setup: (stage) => dialogHost(stage, { work: 1000 }),
+        },
+        {
+          label: 'Kort formulier met inhoud in de kop',
+          note: 'Met `wide` en een status en een knop in de kop, in de volgorde van de bron.',
+          html: `<lintje-button variant="secondary" data-open>Aanvraag bewerken</lintje-button>
+            <lintje-dialog wide heading="Aanvraag bewerken">
+              <lintje-badge slot="header">Concept</lintje-badge>
+              <lintje-button slot="header" variant="tertiary" size="compact">Uitleg</lintje-button>
+              <lintje-text-input label="Onderwerp" value="Vergunning voor een evenement"></lintje-text-input>
+              <lintje-button slot="actions" variant="secondary" data-close>Annuleren</lintje-button>
+              <lintje-button slot="actions" variant="primary" data-answer>Opslaan</lintje-button>
+            </lintje-dialog>`,
+          setup: (stage) => dialogHost(stage, { work: 1000 }),
+        },
+        {
           // Recipe: the page knows when the session ends and counts down; at least 20 seconds ahead.
           label: 'De sessie verloopt',
           note: 'Een recept: `alert persistent`, zodat Escape en de achtergrond niets vragen.',
