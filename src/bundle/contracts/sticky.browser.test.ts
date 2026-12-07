@@ -1,6 +1,6 @@
 /** What sticks keeps the focus clear of itself (WCAG 2.4.11), each element at each width. */
 import { afterEach, beforeAll, describe, expect, it } from 'vitest'
-import { page, server, userEvent } from 'vitest/browser'
+import { cdp, page, server, userEvent } from 'vitest/browser'
 import { deepActiveElement, holdsFocus, standsIn } from '../../core/focus'
 import { SHIFT_TAB, TAB } from '../../core/test-keys'
 import '../../components/chat/chat/chat'
@@ -1256,4 +1256,63 @@ describe('toasts that stay stand on each other, the first at the bottom', () => 
     const toasts = await stayingToasts(5)
     await expect.poll(() => stacked(toasts, bar.getBoundingClientRect().top)).toBe('stacked')
   })
+
+  it('the first fades out before it tells the host, under reduced motion too', async () => {
+    const toasts = await stayingToasts(3)
+    await expect.poll(() => stacked(toasts, window.innerHeight)).toBe('stacked')
+    const first = toasts.shift()!
+    let closed = 0
+    first.addEventListener('lintje-close', () => {
+      closed += 1
+      first.remove()
+    })
+    find(first, '.lintje-toast__close')!.click()
+    expect(closed, 'not before the fade').toBe(0)
+    await expect.poll(() => closed).toBe(1)
+    await expect.poll(() => stacked(toasts, window.innerHeight)).toBe('stacked')
+  })
+
+  it.skipIf(server.browser !== 'chromium')(
+    'with full motion the first sinks as it fades, and the rest slide down after it',
+    async () => {
+      await cdp().send('Emulation.setEmulatedMedia', {
+        features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }],
+      })
+      try {
+        const toasts = await stayingToasts(3)
+        await expect.poll(() => stacked(toasts, window.innerHeight)).toBe('stacked')
+        // Risen: an animation that still runs holds off the fade.
+        await Promise.all(
+          toasts
+            .flatMap((toast) => toast.shadowRoot!.getAnimations())
+            .map((animation) => animation.finished),
+        )
+        const first = toasts.shift()!
+        const box = find(first, '.lintje-toast')!
+        let closed = 0
+        first.addEventListener('lintje-close', () => {
+          closed += 1
+          first.remove()
+        })
+        find(first, '.lintje-toast__close')!.click()
+        await frame()
+        const moving = (element: HTMLElement): string[] =>
+          element
+            .getAnimations()
+            .map((animation) => (animation as CSSTransition).transitionProperty)
+            .filter(Boolean)
+            .sort()
+        expect(moving(box), 'it fades and sinks').toEqual(['opacity', 'transform'])
+        expect(closed, 'the host hears it after the fade').toBe(0)
+        await expect.poll(() => closed).toBe(1)
+        const next = find(toasts[0]!, '.lintje-toast')!
+        await expect
+          .poll(() => moving(next), { message: 'the next slides down' })
+          .toContain('bottom')
+        await expect.poll(() => stacked(toasts, window.innerHeight)).toBe('stacked')
+      } finally {
+        await cdp().send('Emulation.setEmulatedMedia', { features: [] })
+      }
+    },
+  )
 })

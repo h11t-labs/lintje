@@ -1524,6 +1524,9 @@ pagina meldt. Een rij die niet meer past, staat hooguit één frame te breed.
   gelijk, en bij het loslaten staat de volgorde er meteen. Met een tik of een pijltoets schuift de
   rij kort naar haar nieuwe plaats, zodat het oog volgt, en houdt ze haar opgetilde vorm tot ze
   ligt. Een schermlezer hoort wat er gebeurt uit een verborgen live-regio.
+- **Een toast komt omhoog in beeld en gaat versnellend weg**, vervagend en iets zakkend; pas daarna
+  hoort de host dat hij dicht is. Blijvende toasts staan op elkaar in de volgorde waarin ze kwamen,
+  de eerste onderaan; gaat er een weg, dan glijden die erboven naar zijn plaats.
 - **De focusring is nooit geanimeerd.**
 - **Verminderde beweging laat niets weg, alleen de beweging.** Alleen een vervaging blijft, kort;
   al het andere, ook de focusring en een kleur, staat meteen.

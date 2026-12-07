@@ -9,6 +9,8 @@
  * that stay stand on each other in the order they came, the first at the bottom. It
  * stands above an open window and stays in its reach: Tab goes from the window into the toast.
  *
+ * Closing, it fades and sinks first and tells the host after; the toasts above it then slide down.
+ *
  * Events: `lintje-close` `{ reason: 'escape' | 'button' | 'timeout' }` (`timeout`: it closed by
  * itself), `lintje-action` (its action was pressed).
  */
@@ -29,6 +31,7 @@ import { iconStyles, renderIcon } from '../../../icons/render'
 import { deepActiveElement, standBeside } from '../../shared/focus-trap'
 import { openFeet, watchFeet } from '../../shared/dialog'
 import { statusIcon, type Tone } from '../../shared/tone'
+import { fadeMs } from '../../shared/transition'
 import toastCss from './toast.css?inline'
 import dialogCloseCss from '../../shared/dialog-close.css?inline'
 import screenOnlyCss from '../../shared/screen-only.css?inline'
@@ -58,6 +61,10 @@ export const TOAST_PREFIX: Record<ToastKind, string> = {
 /** The connected toasts, in the order they came: each one that stays stands on those before it. */
 const stack: LintjeToast[] = []
 
+/** Its distance from the bottom of the screen without a lift. */
+const offset = (box: HTMLElement): number =>
+  parseFloat(getComputedStyle(box).getPropertyValue('--lintje-toast-offset')) || 0
+
 /** The nearest `<main>` from the toast outwards, through the shadow roots around it. */
 function mainRegion(from: Node): HTMLElement | null {
   for (let root = from.getRootNode(); ;) {
@@ -80,6 +87,7 @@ export class LintjeToast extends LintjeElement {
     kind: { type: String, reflect: true },
     action: { type: String },
     filled: { state: true },
+    leaving: { state: true },
   }
 
   /** `ok` and `info` close after six seconds unless they have an action; `error` and `warning` stay. */
@@ -88,10 +96,13 @@ export class LintjeToast extends LintjeElement {
   declare action?: string
 
   filled: boolean = false
+  /** `out` while it fades on closing, `gone` after: hidden, and keeping no room. */
+  leaving: 'out' | 'gone' | null = null
 
   #hovered = false
   #focused = false
   #timer = 0
+  #leaveTimer = 0
   #fillFrame = 0
   /** The last element outside the toast that had the focus: where it goes back to. */
   #before: HTMLElement | null = null
@@ -134,6 +145,7 @@ export class LintjeToast extends LintjeElement {
   override connectedCallback(): void {
     super.connectedCallback()
     stack.push(this)
+    this.leaving = null
     document.addEventListener('focusin', this.#onFocusIn)
     this.#unbeside = standBeside(this)
     this.#unwatchFeet = watchFeet(() => this.#place())
@@ -170,6 +182,7 @@ export class LintjeToast extends LintjeElement {
     const root = scrollRoot()
     if (root) tellRoom(root)
     clearTimeout(this.#timer)
+    clearTimeout(this.#leaveTimer)
     if (this.#fillFrame) cancelAnimationFrame(this.#fillFrame)
     this.#fillFrame = 0
     super.disconnectedCallback()
@@ -216,13 +229,12 @@ export class LintjeToast extends LintjeElement {
       'bottom',
       (other) => this.#stays && stack.indexOf(other as LintjeToast) > stack.indexOf(this),
     )
-    const lift = `${Math.max(page, this.#overFeet(box, page))}px`
-    if (box.style.getPropertyValue('--lintje-toast-lift') !== lift) {
-      box.style.setProperty('--lintje-toast-lift', lift)
+    const lift = Math.max(page, this.#overFeet(box, page))
+    if (box.style.getPropertyValue('--lintje-toast-lift') !== `${lift}px`) {
+      box.style.setProperty('--lintje-toast-lift', `${lift}px`)
     }
-    const reach = this.#stays
-      ? (parseFloat(getComputedStyle(box).bottom) || 0) + box.offsetHeight
-      : 0
+    // From the offset and the lift, not the computed `bottom`, which is halfway while it slides.
+    const reach = this.#stays && this.leaving !== 'gone' ? offset(box) + lift + box.offsetHeight : 0
     keepRoom(this, root, 'bottom', reach)
     // The toasts above stand on this one, also where the largest room stays the same.
     if (reach !== this.#reach) tellRoom(root)
@@ -233,10 +245,8 @@ export class LintjeToast extends LintjeElement {
   #overFeet(box: HTMLElement, page: number): number {
     const feet = openFeet()
     if (!feet.length) return 0
-    const lifted = parseFloat(box.style.getPropertyValue('--lintje-toast-lift')) || 0
-    const offset = (parseFloat(getComputedStyle(box).bottom) || 0) - lifted
     const toast = box.getBoundingClientRect()
-    const top = window.innerHeight - offset - page - box.offsetHeight
+    const top = window.innerHeight - offset(box) - page - box.offsetHeight
     let lift = 0
     for (const foot of feet) {
       const room = foot.getBoundingClientRect()
@@ -259,7 +269,7 @@ export class LintjeToast extends LintjeElement {
   /** The six seconds, from the start; never for an error, a warning, an action or a held toast. */
   #start(): void {
     clearTimeout(this.#timer)
-    if (this.#stays || this.#hovered || this.#focused) return
+    if (this.#stays || this.#hovered || this.#focused || this.leaving) return
     this.#timer = window.setTimeout(() => this.#close('timeout'), LIFETIME)
   }
 
@@ -272,19 +282,46 @@ export class LintjeToast extends LintjeElement {
     else if (was) this.#start()
   }
 
-  /** Gives the focus back, else to the page's `<main>`, before the host removes the toast. */
-  #close(reason: ToastCloseReason): void {
+  /**
+   * Gives the focus back, else to the page's `<main>`, fades out and only then tells the host,
+   * which removes the toast.
+   */
+  async #close(reason: ToastCloseReason): Promise<void> {
+    if (this.leaving) return
+    clearTimeout(this.#timer)
     if (holdsFocus(this)) {
       const before = this.#before
       const back = before?.isConnected && before !== document.body ? before : mainRegion(this)
       back?.focus()
     }
+    this.leaving = 'out'
+    // The class now, not at the next render: the fade it starts is what it waits for.
+    const box = this.#box
+    box?.classList.add('is-leaving')
+    const wait = fadeMs(box)
+    if (wait > 0 && box) {
+      await new Promise<void>((resolve) => {
+        const done = (): void => {
+          box.removeEventListener('transitionend', onEnd)
+          clearTimeout(this.#leaveTimer)
+          resolve()
+        }
+        const onEnd = (event: TransitionEvent): void => {
+          if (event.target === box && event.propertyName === 'opacity') done()
+        }
+        box.addEventListener('transitionend', onEnd)
+        // A transition that never ends (a hidden tab, a box taken away) still lets it go.
+        this.#leaveTimer = window.setTimeout(done, wait + 100)
+      })
+    }
+    if (!this.isConnected || this.leaving !== 'out') return
+    this.leaving = 'gone'
     this.emit('lintje-close', { reason })
   }
 
   protected override render(): TemplateResult {
     return html`<div
-      class="lintje-toast lintje-toast--${this.kind}"
+      class="lintje-toast lintje-toast--${this.kind} ${this.leaving === 'out' ? 'is-leaving' : ''} ${this.leaving === 'gone' ? 'is-gone' : ''}"
       role="status"
       aria-live="polite"
       @mouseenter=${() => this.#hold('pointer', true)}
