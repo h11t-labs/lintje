@@ -396,13 +396,18 @@ export default {
         {
           label: 'Een breed codeblok',
           note:
-            'Een `pre` met een lange regel scrolt opzij. Elk blok is een Tab-stop met de naam ' +
-            '"Codeblok", zodat ook in Safari het toetsenbord bij het eind van de regel komt.',
+            'Een `pre` met een lange regel scrolt opzij. Zolang hij scrolt, is hij een Tab-stop met ' +
+            'de naam "Codeblok", zodat ook in Safari het toetsenbord bij het eind van de regel komt; ' +
+            'een tweede heet "Codeblok 2". Een kort blok dat past, is geen Tab-stop.',
           html: '<lintje-prose data-html></lintje-prose>',
           setup(stage) {
             stage.querySelector('[data-html]').html = `
               <p>Zo vraag je de wachttijd van één loket op:</p>
-              <pre><code>GET /api/loketten/amsterdam-centrum/wachttijd?van=2026-10-01&amp;tot=2026-10-07&amp;per=kwartier&amp;mediaan=true</code></pre>`
+              <pre><code>GET /api/loketten/amsterdam-centrum/wachttijd?van=2026-10-01&amp;tot=2026-10-07&amp;per=kwartier&amp;mediaan=true</code></pre>
+              <p>Het antwoord is kort:</p>
+              <pre><code>{ "mediaan": 12 }</code></pre>
+              <p>En zo vraag je alle loketten tegelijk op:</p>
+              <pre><code>GET /api/loketten/wachttijd?van=2026-10-01&amp;tot=2026-10-07&amp;per=kwartier&amp;mediaan=true&amp;groepeer=loket</code></pre>`
           },
         },
         {
