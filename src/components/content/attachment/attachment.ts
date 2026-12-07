@@ -25,6 +25,8 @@ import { styleProps } from '../../../core/style-props'
 import { shadowCss } from '../../../core/styles'
 import { iconStyles, renderIcon } from '../../../icons/render'
 import { formatSize, STATE_TEXT, type UploadFile } from '../../shared/files'
+import { extensionOf, renderMiddleCut } from '../../shared/middle-cut'
+import middleCutCss from '../../shared/middle-cut.css?inline'
 import { TONE_ICON } from '../../shared/tone'
 import attachmentCss from './attachment.css?inline'
 
@@ -45,12 +47,6 @@ const KINDS: { icon: string; types: RegExp; extensions: string[] }[] = [
 ]
 const BLANK = 'op-kantoor-document-blanco'
 
-/** What follows the last dot, unless that dot starts the name: ".env" has none. */
-export function extensionOf(name: string): string {
-  const dot = name.lastIndexOf('.')
-  return dot > 0 ? name.slice(dot + 1) : ''
-}
-
 export function fileIcon(file: Pick<UploadFile, 'name' | 'type'>): string {
   const type = file.type?.toLowerCase()
   const extension = extensionOf(file.name).toLowerCase()
@@ -60,21 +56,8 @@ export function fileIcon(file: Pick<UploadFile, 'name' | 'type'>): string {
   return kind?.icon ?? BLANK
 }
 
-/** How many letters of the stem stay beside the extension when the name is cut in the middle. */
-const KEPT = 6
-
-/** The name in two: a stem that takes the ellipsis and keeps three letters, and a tail that stays. */
-export function splitName(name: string): { stem: string; tail: string } {
-  const extension = extensionOf(name)
-  const base = extension ? name.slice(0, -(extension.length + 1)) : name
-  const cut = base.length - KEPT
-  // A stem of three letters or fewer is never cut, so it stays whole beside the tail.
-  if (cut <= 3) return { stem: '', tail: name }
-  return { stem: base.slice(0, cut), tail: name.slice(cut) }
-}
-
 export class LintjeAttachment extends LintjeElement {
-  static override styles = [iconStyles, shadowCss(attachmentCss)]
+  static override styles = [iconStyles, shadowCss(middleCutCss), shadowCss(attachmentCss)]
 
   static override properties: PropertyDeclarations = {
     data: { attribute: false },
@@ -184,15 +167,11 @@ export class LintjeAttachment extends LintjeElement {
   }
 
   private renderContent(file: UploadFile): TemplateResult {
-    const { stem, tail } = splitName(file.name)
     const detail = this.detail
     const sign = this.opens && file.href && file.download
     return html`${this.renderMark(file)}
-      <span class="lintje-attachment__name" title=${file.name} aria-hidden="true"
-        >${stem ? html`<span class="lintje-attachment__stem">${stem}</span>` : nothing}<span
-          class="lintje-attachment__tail"
-          >${tail}</span
-        ></span
+      <span class="lintje-attachment__name lintje-middle-cut" title=${file.name} aria-hidden="true"
+        >${renderMiddleCut(file.name)}</span
       >
       ${
         detail

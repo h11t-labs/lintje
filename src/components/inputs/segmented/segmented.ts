@@ -2,7 +2,11 @@
  * `<lintje-segmented>` — one row of options, the chosen one marked; a row wider than its room
  * stands as a column.
  *
- * In a filter bar it is `hide-label` and nameless: the bar decides what to commit.
+ * An option can carry an icon before its label and a second line under it (`sub`, with a status
+ * dot from `tone`). Where every option has an icon, a row that does not fit first drops its
+ * labels, each then the tooltip of its icon; `icon-only` draws it so at every width.
+ *
+ * In a filter bar it is `hide-label`, `single-line` and nameless: the bar decides what to commit.
  *
  * Events: `lintje-change` `{ value: string }`, `lintje-values-change` `{ [name]: value }` (with a
  * `name`), `lintje-reset` (the reset link was pressed).
@@ -17,7 +21,9 @@ import {
 import { classMap } from 'lit/directives/class-map.js'
 import { define } from '../../../core/element'
 import { shadowCss } from '../../../core/styles'
+import { iconStyles, renderIcon } from '../../../icons/render'
 import '../../feedback/badge/badge'
+import { renderStatusDot, statusDotStyles } from '../../feedback/status-dot/status-dot'
 import { FrameResizeObserver } from '../../shared/frame-resize-observer'
 import { MISSING_CHOICE, LintjeInputElement } from '../shared/input'
 import { LiveMessage } from '../../shared/live-message'
@@ -33,12 +39,19 @@ export class LintjeSegmented extends LintjeInputElement {
     return MISSING_CHOICE
   }
 
-  static override styles = [shadowCss(segmentedCss), shadowCss(inputCss)]
+  static override styles = [
+    iconStyles,
+    statusDotStyles,
+    shadowCss(segmentedCss),
+    shadowCss(inputCss),
+  ]
 
   static override properties: PropertyDeclarations = {
     value: { type: String },
     bold: { type: Boolean },
     stacked: { type: Boolean, reflect: true },
+    iconOnly: { type: Boolean, attribute: 'icon-only' },
+    singleLine: { type: Boolean, attribute: 'single-line' },
     options: { attribute: false },
   }
 
@@ -49,11 +62,17 @@ export class LintjeSegmented extends LintjeInputElement {
    */
   bold: boolean = false
   stacked: boolean = false
+  /** Only the icon of every option, its label as the tooltip; an option without an icon keeps its label. */
+  iconOnly: boolean = false
+  /** No second line under the options, where the control stands in a row of one height. */
+  singleLine: boolean = false
   declare options?: FilterOption[]
-  /** The options stand in a column: `is-column` on the frame, set by the measurement. */
-  #column: boolean = false
-  /** The row's own width, measured while it is a row: the column turns back once that fits. */
+  /** How the options stand, set by the measurement: `is-icons` or `is-column` on the frame. */
+  #form: 'row' | 'icons' | 'column' = 'row'
+  /** The row's own width, measured while it is a row: the other forms turn back once that fits. */
   #rowWidth = 0
+  /** Every option draws an icon and no second line: a row that does not fit can drop its labels. */
+  #shrinks = false
   #observer = new FrameResizeObserver(() => this.#fit())
   readonly #live = new LiveMessage(this)
 
@@ -70,7 +89,10 @@ export class LintjeSegmented extends LintjeInputElement {
   protected override updated(changed: PropertyValues<this>): void {
     super.updated(changed)
     // Other options make another row: it is measured again as a row.
-    if (changed.has('options')) this.#setColumn(false)
+    if (changed.has('options') || changed.has('iconOnly') || changed.has('singleLine')) {
+      this.#setForm('row')
+    }
+    this.#nameIcons()
     this.#fit()
   }
 
@@ -82,14 +104,32 @@ export class LintjeSegmented extends LintjeInputElement {
   #fit(): void {
     const frame = this.renderRoot.querySelector<HTMLElement>('.lintje-segmented')
     if (!frame || !frame.clientWidth) return
-    if (!this.#column) this.#rowWidth = frame.scrollWidth
-    this.#setColumn(this.#rowWidth > frame.clientWidth + 1)
+    // Without its labels it is measured as the row it would be, with them.
+    if (this.#form === 'icons') frame.classList.remove('is-icons')
+    if (this.#form !== 'column') this.#rowWidth = frame.scrollWidth
+    if (this.#rowWidth <= frame.clientWidth + 1) return this.#setForm('row')
+    if (!this.#shrinks) return this.#setForm('column')
+    frame.classList.remove('is-column')
+    frame.classList.add('is-icons')
+    this.#setForm(frame.scrollWidth <= frame.clientWidth + 1 ? 'icons' : 'column')
   }
 
   // Straight onto the frame: a reactive property set after a render would draw it twice.
-  #setColumn(column: boolean): void {
-    this.#column = column
-    this.renderRoot.querySelector('.lintje-segmented')?.classList.toggle('is-column', column)
+  #setForm(form: 'row' | 'icons' | 'column'): void {
+    this.#form = form
+    const frame = this.renderRoot.querySelector('.lintje-segmented')
+    frame?.classList.toggle('is-column', form === 'column')
+    frame?.classList.toggle('is-icons', form === 'icons')
+    this.#nameIcons()
+  }
+
+  // An option that shows only its icon says its label in the tooltip, as an icon button does.
+  #nameIcons(): void {
+    const bare = this.iconOnly || this.#form === 'icons'
+    for (const option of this.renderRoot.querySelectorAll<HTMLElement>('.has-icon')) {
+      if (bare) option.title = option.dataset.label ?? ''
+      else option.removeAttribute('title')
+    }
   }
 
   // The description changes under the options, away from the focus: a reader's own choice says
@@ -102,9 +142,21 @@ export class LintjeSegmented extends LintjeInputElement {
     else this.#live.clear()
   }
 
+  // The second line: its words, after a status dot where the option has a tone.
+  private renderSub(option: FilterOption): TemplateResult | typeof nothing {
+    if (!option.sub) return nothing
+    return html`<span class="lintje-segmented__sub"
+      >${option.tone ? renderStatusDot({ tone: option.tone, label: option.sub, size: 8 }) : option.sub}</span
+    >`
+  }
+
   protected override render(): TemplateResult {
     const chosen = (this.options ?? []).find((option) => option.value === this.value)
     const description = chosen?.description
+    const options = this.options ?? []
+    const lines = !this.singleLine && !this.iconOnly && options.some((option) => option.sub)
+    const glyphs = options.map((option) => renderIcon(option.icon, { size: 20 }))
+    this.#shrinks = !lines && !this.iconOnly && glyphs.length > 0 && !glyphs.includes(nothing)
     const describedBy = [
       description ? DESCRIPTION_ID : '',
       this.describedBy === nothing ? '' : this.describedBy,
@@ -117,6 +169,8 @@ export class LintjeSegmented extends LintjeInputElement {
       <div
         class=${classMap({
           'lintje-segmented': true,
+          'lintje-segmented--lines': lines,
+          'lintje-segmented--icons': this.iconOnly,
           'is-error': Boolean(this.error),
         })}
         role="group"
@@ -124,25 +178,38 @@ export class LintjeSegmented extends LintjeInputElement {
         aria-describedby=${describedBy || nothing}
         aria-invalid=${this.error ? 'true' : nothing}
       >
-        ${(this.options ?? []).map(
-          (option) => html`<button
+        ${options.map((option, index) => {
+          const main = html`${glyphs[index]}<span
+              class="lintje-segmented__label bold-room"
+              data-text=${option.label}
+              >${option.label}</span
+            >${
+              option.count === undefined
+                ? nothing
+                : html`<lintje-badge variant="count">${option.count ?? ''}</lintje-badge>`
+            }`
+          return html`<button
             type="button"
             class=${classMap({
               'lintje-segmented__option': true,
+              'has-icon': glyphs[index] !== nothing,
               'is-active': option.value === this.value,
               'is-bold': this.bold && option.value === this.value,
             })}
+            data-label=${option.label}
             aria-pressed=${option.value === this.value}
             ?disabled=${this.isDisabled}
             @click=${() => this.choose(option.value)}
           >
-            <span class="lintje-segmented__label bold-room" data-text=${option.label}>${option.label}</span>${
-              option.count === undefined
-                ? nothing
-                : html`<lintje-badge variant="count">${option.count ?? ''}</lintje-badge>`
+            ${
+              lines
+                ? html`<span class="lintje-segmented__lines"
+                    ><span class="lintje-segmented__main">${main}</span>${this.renderSub(option)}</span
+                  >`
+                : main
             }
-          </button>`,
-        )}
+          </button>`
+        })}
       </div>
       ${
         description

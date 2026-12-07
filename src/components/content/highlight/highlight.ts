@@ -67,7 +67,7 @@ export class LintjeHighlight extends LintjeElement {
         : html`<ins class=${this.classes}>${said}<slot></slot></ins>`
     }
     if (this.isControl) {
-      return html`<lintje-tooltip text=${this.explanation}
+      return html`<lintje-tooltip class="lintje-highlight__tooltip" text=${this.explanation}
         ><button type="button" class=${this.classes}><slot></slot></button
       ></lintje-tooltip>`
     }

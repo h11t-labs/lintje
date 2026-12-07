@@ -293,6 +293,9 @@ bestanden serveert, staat in
   `--text-*`-tokens in rem; 28 en 18 staan er niet in. De namen volgen de hiërarchie van de
   pagina (de `h1` van de pagina, de `h2` van een titel, de titel van een tegel), niet een tag.
   Cijfers zijn tabulair waar ze in een kolom staan of ter plekke veranderen.
+- **Een element dat woorden uit de zin draagt, neemt de letter van die tekst over**, zoals
+  `<mark>`: een markering, een naam. Een element met een eigen vorm, zoals een toets of een
+  badge, zet zijn eigen letter.
 
 Tekst die een host niet zelf schreef — gerenderde markdown, een notitie — gaat door
 `lintje-prose`, dat de schaal op gewone tags legt, zodat een pagina nooit een kop opnieuw opmaakt
@@ -477,6 +480,9 @@ Besluiten die voor beide gelden:
 - **De logobalk en de mobiele header blijven onder de statusbalk van een telefoon**
   (`env(safe-area-inset-top)`): het lint begint onder de notch, zoals de huisstijl vraagt.
 - **Een skiplink naar de inhoud is de eerste tabstop.**
+- **Elk deel van de shell staat in een gebied.** Logobalk, menubalk, naam en slot `end` vormen
+  samen de ene `banner`, met de skiplink erin; in de indeling opzij staat de skiplink vooraan in
+  het menu, zodat hij de eerste tabstop blijft.
 - **De naam van de shell staat in een balk op één regel**, afgekapt met een beletselteken voordat
   hij de items eruit duwt.
 - **Een startpagina mag openen met een hero** (`lintje-hero`): één band in de waas van de
@@ -569,7 +575,9 @@ De besluiten hieronder gelden voor alle elementen.
   wint van de rand en de vulling van een fout, en de melding blijft staan. De link terug naar de
   standaard is dan gedempte tekst zonder streep. Een keuze die na het antwoord vergrendeld is,
   houdt het gekozene leesbaar en maakt de rest grijs. Een uitgeschakelde knop blijft focusbaar
-  (`aria-disabled`); een uitgeschakeld veld valt uit de tabvolgorde.
+  (`aria-disabled`); een uitgeschakeld veld valt uit de tabvolgorde. Een optie die uit is, staat
+  er net zo bij als de hele groep die uit is, met ook haar omschrijving in gedempte tekst; een
+  waarde die haar noemt, telt als geen waarde.
 - **De toelichting en de foutregel van een keuze springen in tot de tekst van haar label**, bij
   een vinkje, een schakelaar en een optie in een groep, zodat ze niet lijken op de kop van de
   optie eronder; bij een losse keuze staan ze onder haar label, want die heeft geen label erboven.
@@ -621,6 +629,14 @@ De besluiten hieronder gelden voor alle elementen.
 - **Een aantal bij een keuze is de tellerbadge achter het label**, in een tab en in een segment
   evengoed; nooit een getal in de tekst van het label. Een aantal dat nog laadt (`null`) houdt de
   badge leeg op haar plek, zodat herladen niets laat verspringen; zonder aantal is er geen badge.
+- **Een tweede regel bij een keuze staat onder elke optie**, niet alleen onder de gekozen: wie
+  kiest, ziet van elke optie wat ze is. Een stand in die regel is een stip met haar woord. Het
+  kader is dan een regel hoger; in een filterbalk valt de regel weg, zodat de balk één hoogte
+  houdt.
+- **Een icoon bij een keuze staat voor het label.** Heeft elke optie een icoon, dan laat een rij
+  die niet past eerst haar labels weg, en pas daarna staat ze als kolom; een pagina mag ook op
+  elke breedte alleen de iconen tonen. Zonder label is het label de tooltip en de naam voor een
+  schermlezer, zoals bij de icoonknop.
 - **Een opname die nu loopt, is de live-badge**: de foutvulling met een stip voor het woord, het
   enige rood dat geen fout is.
 - **Wat op het punt staat te gebeuren, is een rij vakken** (`lintje-cells`): één vak per
@@ -716,6 +732,15 @@ De besluiten hieronder gelden voor alle elementen.
 - **Een menurij kan een schakelaar zijn of één uit een keuze**: een schakelaar wordt gemarkeerd
   met een vinkje, één uit een keuze met het rondje van een radio, zoals in een formulier; een kop
   boven rijen noemt hun groep en staat aan de rand van het menu.
+- **Een menu heeft hoogstens één laag submenu's**: een rij met eigen rijen (`items`) opent die
+  naast het menu, links als rechts de ruimte ontbreekt, en is zelf nooit een actie. De aanwijzer
+  opent haar na een korte rust en sluit haar pas na een langere op een andere rij, zodat de weg
+  schuin ernaartoe haar niet sluit; een klik, een tik, Enter, spatie en Pijl rechts openen haar,
+  Pijl links en Escape sluiten één laag en zetten de focus terug op de rij. Onder 768 px neemt het
+  submenu de plaats van het menu in, met "Terug" erboven en de rij als kop, zoals het deelmenu
+  zijn QR-code toont: naast elkaar past niet, en uitgeklapt eronder wordt het menu een lange lijst.
+  Dit is voor acties; een pagina in een groep is navigatie en hoort in de navigatiebalk van de
+  schil.
 - **Een reeks hangt aan een rail**: vierkante tekens verbonden door een lijn, in de stepper, de
   tijdlijn en de stappen van de assistent evengoed. In de stepper is de lijn doorgetrokken
   tot de huidige stap en gestreept daarna, zodat de weg die nog te gaan is nooit op kleur alleen
@@ -759,6 +784,15 @@ De besluiten hieronder gelden voor alle elementen.
 - **Een melding kiest haar marge naar haar eigen breedte**, op dezelfde grens als haar actie:
   smal is ze krap, breed ruim. De host kiest geen compacte vorm.
 - **Wat vanzelf verdwijnt, is een toast; wat bij een veld hoort, is de foutregel van het veld.**
+- **Blijvende toasts staan op elkaar in de volgorde waarin ze kwamen**, de eerste onderaan; een
+  toast die vanzelf verdwijnt, staat erboven. Zijn het er meer dan drie, dan staan de nieuwste drie
+  open en liggen de oudere als echte meldingen achter de onderste. De voorste steekt uit als een
+  regel die zegt wat er ligt ("Nog 5 meldingen", met het teken en het aantal per soort) en opent
+  ze; opgezet als een melding, met de woorden op de tekstkolom. Onder de open stapel staat een
+  eigen voet met "Inklappen" en "Alles sluiten". Zo groeit de stapel nooit vanzelf over de pagina,
+  en past een open stapel niet in het venster, dan scrolt hij daarbinnen boven zijn voet.
+- **Een toast heeft één breedte voor een stapel en mag een titel hebben**; met een titel staat de
+  actie onder de tekst, zodat de uitleg de hele breedte houdt.
 - **Een statusbericht draagt het gekleurde teken van de huisstijl voor zijn soort**: de vorm
   gevuld in de lijnkleur van de status met het teken erin wit, op de tint, met in diezelfde
   kleur de balk links: een driehoek voor een waarschuwing, een cirkel met een kruis voor een
@@ -795,6 +829,10 @@ De besluiten hieronder gelden voor alle elementen.
 - **De tegel stelt samen.** Leeg en fout in een tegel zijn dezelfde blokken als de losse lege
   toestand en de losse melding (`components/shared/`), nooit nagetekend, en alle drie de
   toestanden zijn een live-regio van de tegel: wat erin laadt, zwijgt zelf.
+- **Op een applicatiepagina staat inhoud op de pagina**, zonder tegel (`plain`): een tabel, een
+  kaart en een entiteitendiagram. De kop of tab van de pagina noemt hem, dus titel en
+  tegelknoppen vallen weg; de legenda en de vier toestanden blijven, en het element is zelf hun
+  live-regio. In een dashboard blijft hij een tegel tussen tegels.
 - **Een maat is een meter met een woord** (`lintje-level-meter`): het geluid als stemvorm die het
   niveau volgt, elke andere maat in stappen (`steps`), zoveel verlicht als de maat haalt, in de
   lijnkleur van zijn toon. Het woord draagt de betekenis en de staven zijn er een echo van; het
@@ -823,7 +861,8 @@ De besluiten hieronder gelden voor alle elementen.
   `components/shared/key.css`. Een host tekent hem met `<lintje-key>`, één element per toets; een
   combinatie is twee toetsen naast elkaar.
 - **Escape sluit wat open is**, en in een popover alleen de popover. Een toast sluit met Escape
-  alleen vanuit zichzelf: een Escape elders is niet de zijne. Escape is eerst van het kleinste:
+  alleen vanuit zichzelf: een Escape elders is niet de zijne; op de voet van een open stapel
+  vouwt Escape de stapel op. Escape is eerst van het kleinste:
   één Escape doet één ding. Elk element dat op Escape iets sluit, wist of ongedaan maakt, slaat
   een Escape over die al beantwoord is (`preventDefault`) en beantwoordt hem zelf als het
   handelt (een venster, de onderste laag, slaat hem alleen over); de regel staat op één plek,
@@ -840,6 +879,9 @@ De besluiten hieronder gelden voor alle elementen.
   vraag of vraagt een paar velden, in één kader zonder lijnen tussen kop, inhoud en knoppen. Een
   vraag die een antwoord nodig heeft, is een `alert`: geen sluitknop, de focus op de veilige knop
   (`autofocus`), en het antwoord als laatste knop, zodat het op een telefoon bovenaan staat.
+  Iets kleins van de kop zelf (een toelichting, een status) staat in het slot `header`, tussen
+  de titel en de sluitknop en in de Tab-volgorde daartussen; de titel blijft de naam. Op een
+  telefoon staat het op een eigen regel onder de titel, zodat een lange titel leesbaar blijft.
 - **Een venster met vaste woorden is een recept, geen element**: een bevestiging, de sessie die
   verloopt en het overzicht van de sneltoetsen zijn een `lintje-dialog` met inhoud van de host,
   voorgedaan in de stijlgids.
@@ -931,8 +973,6 @@ De besluiten hieronder gelden voor alle elementen.
   haar klik voor de aanwijzer, op een telefoon ook.
 - **Rijacties zijn een rustige ⋮**: plat, zonder vak. Een vak in elke rij weegt zwaarder dan de
   data ernaast.
-- **Op een applicatiepagina staat een tabel op de pagina**, zonder tegel: de kop of tab van de
-  pagina noemt hem. In een dashboard blijft hij een tegel tussen tegels.
 - **Pagineren is plat, zoals de huisstijl het tekent**, gecentreerd onder wat het pagineert: de
   nummers in de linkkleur zonder vak, de huidige pagina het ene licht getinte vierkant met het
   cijfer donker en vet, "Vorige" en
@@ -945,6 +985,12 @@ De besluiten hieronder gelden voor alle elementen.
   Zoals elke afgekapte tekst staat de hele waarde in de tooltip en loopt ze door onder de focus
   van het toetsenbord en zonder hover; een rij zonder bediening krijgt daarvoor zelf
   toetsenbordfocus. Onder 768 px kapt niets af.
+- **Een bestandsnaam kapt af in het midden, niet aan het eind**: het begin krijgt het
+  beletselteken, de laatste letters en de extensie blijven staan, zodat twee versies van één
+  document uit elkaar blijven. Een bijlage (`lintje-attachment`) doet dat altijd; een rij van de
+  lijst, een taak in de wachtrij en een kolom van de tabel doen het waar de host zegt dat de tekst
+  een bestandsnaam is (`truncate: 'middle'`). Een element raadt dat nooit zelf: een titel met een punt erin is geen
+  bestand. Verder geldt wat voor elke afgekapte tekst geldt.
 - **Een verandering kan alleen haar pijltje tonen** (`change-compact`): ▲ ▼ ● in de kleur van de
   verandering, voor een smalle kolom. Wat het oog ziet en wat een schermlezer hoort, zijn dan twee
   kopieën: de getekende is verborgen voor de schermlezer, een visueel verborgen kopie draagt de
@@ -988,6 +1034,9 @@ De besluiten hieronder gelden voor alle elementen.
   staat er altijd naast. Wat geen persoon is, zoals "Systeem", krijgt een rondje met een icoon in
   plaats van initialen, zodat de namen in een tijdlijn op één lijn blijven. Een persoon in een
   tabel, rij of kaart die zelf opent, is geen link.
+- **Een aantal wordt breder, nooit afgekapt of afgerond.** Past "+n" niet in het rondje, ook niet
+  met de tekstafstand van 1.4.12, dan groeit het uit tot een pil; een teller toont zijn hele getal,
+  nooit "99+".
 
 ### Afbeeldingen en kaarten
 
@@ -1273,7 +1322,9 @@ onderverdelingen, en hun naam en getal zeggen wat ze zijn.
   verdeeld over haar doelen in de tintladder, en een rij per doel eronder als legenda.
 
 **Een kerncijfer op zijn schaal is een KPI, geen grafiek.** De meter is een instelling van
-`lintje-kpi`: een halve boog met het getal in de mond, of een balk onder het getal. De vulling is
+`lintje-kpi`: een halve boog met het getal in de mond, of een balk onder het getal. Een getal dat
+niet in de mond past, ook met de tekstgrootte of tekstafstand van de lezer, staat boven de boog,
+zoals boven de balk, nooit over de boog. De vulling is
 de kleur van de variabele, de rest van de schaal het lichtgrijs van een rest, het doel gestreept in
 de nadrukkleur. De vulling oordeelt niet: of het cijfer goed staat, zegt de trendregel met pijl en
 woord, zoals bij elke KPI. Een cijfer zonder meting tekent de schaal en het doel, nooit een lege
@@ -1526,6 +1577,12 @@ pagina meldt. Een rij die niet meer past, staat hooguit één frame te breed.
   gelijk, en bij het loslaten staat de volgorde er meteen. Met een tik of een pijltoets schuift de
   rij kort naar haar nieuwe plaats, zodat het oog volgt, en houdt ze haar opgetilde vorm tot ze
   ligt. Een schermlezer hoort wat er gebeurt uit een verborgen live-regio.
+- **Een toast valt van boven in beeld en gaat versnellend weg**, vervagend en iets zakkend; pas
+  daarna hoort de host dat hij dicht is. Hij komt bovenop de stapel en groeit daarbij iets, en
+  verschijnt pas als hij op zijn plaats staat. Gaat er een weg, dan glijden de toasts erboven naar
+  zijn plaats en komt de nieuwste opgevouwen toast uit de stapel. Opent de lezer de stapel, dan
+  gaat de regel meteen weg en komen de opgevouwen toasts kort na elkaar; de voet verschijnt pas
+  als ze liggen, zodat er nooit een toast over de woorden schuift.
 - **De focusring is nooit geanimeerd.**
 - **Verminderde beweging laat niets weg, alleen de beweging.** Alleen een vervaging blijft, kort;
   al het andere, ook de focusring en een kleur, staat meteen.
@@ -1584,7 +1641,8 @@ kleinste correctie, en leg die hier vast.
   die van een tegel en het label van een kerncijfer een `h3` ([Een eerste pagina](guides/start.md)).
 - **Geforceerde kleuren zijn het palet van de lezer, geen thema**: een component tekent alleen
   opnieuw wat een vulling of een schaduw droeg, in systeemkleuren: een knop die aan staat een
-  rand in `Highlight`, een icoon uit een bestand de tekstkleur van zijn ouder.
+  rand in `Highlight`, of een vlak in `Highlight` met `HighlightText` als alleen de vulling hem van
+  zijn buren onderscheidt; een icoon uit een bestand de tekstkleur van zijn ouder.
 - **De foutrand van een veld neemt `--color-error-line`**, net als een ander foutteken: in de
   foutstaat is die rand de enige omtrek van het veld, en `--color-error` haalt in donker geen 3:1.
   Die rode vulling blijft voor wat er witte inhoud op zet, zoals een badge.
@@ -1619,7 +1677,9 @@ kleinste correctie, en leg die hier vast.
   eigen doel te zetten; anders gaat de focus naar de statusregel die zegt dat het leeg is. Een
   venster waarvan de opener weg is, geeft de focus bij het sluiten aan `<main>` van de shell,
   zoals de skiplink (`focusContent()`). Zonder genoemde buur gaat de focus naar de volgende stop na
-  wat verdwijnt, nooit naar `body` (`passFocus()`).
+  wat verdwijnt, nooit naar `body` (`passFocus()`). Neemt de andere weergave bij 768 px de
+  knop met de focus weg, dan landt de focus in hetzelfde element: op dezelfde knop in de nieuwe
+  weergave, anders op zijn eerste stop (`landFocus()`, via `MediaController`).
 - **Een sessie die verloopt, waarschuwt minstens 20 seconden vooraf** en wordt met één knop
   verlengd (WCAG 2.2.1): in een `lintje-dialog alert persistent`, waarin Escape en de achtergrond
   niets doen omdat de sessie hoe dan ook afloopt.
@@ -1639,7 +1699,9 @@ kleinste correctie, en leg die hier vast.
 - **Een scrollvak dat het toetsenbord moet bereiken, is een Tab-stop met een rol en een naam**
   (2.1.1): Safari geeft een scroller er zelf geen. Een codeblok heet "Codeblok", ook een `pre` in
   de html van `lintje-prose`; een tabel in lopende tekst heet "Tabel"; een tegel die zelf scrolt,
-  draagt haar titel. De ring staat erbinnen.
+  draagt haar titel. De ring staat erbinnen. Een codeblok of tabel in `lintje-prose` is dat alleen
+  zolang hij zijwaarts scrolt, en volgt de breedte van het scherm: een blok dat past, is geen stop
+  en geen gebied. Twee die scrollen, heten verschillend ("Codeblok", "Codeblok 2").
 - **Een breed blok in lopende tekst scrolt in zijn eigen vlak**, nooit de pagina: een codeblok
   zelf, een tabel in een omhulsel (`lintje-prose__table`), omdat een tabel niet tegelijk de kolom
   kan vullen en kan scrollen. Het element zet het omhulsel er zelf omheen; een pagina met

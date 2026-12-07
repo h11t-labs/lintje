@@ -159,6 +159,46 @@ describe('lintje-dialog', () => {
     expect(part(element, '.lintje-dialog__footer').hidden).toBe(false)
   })
 
+  it('stands the header content between the heading and the close button, and only when there is some', async () => {
+    const bare = await mount()
+    expect(part(bare, '.lintje-dialog__extra').hidden).toBe(true)
+    bare.remove()
+    const veiled = await mount({}, 'Alleen tekst. <span slot="header" hidden>Concept</span>')
+    expect(part(veiled, '.lintje-dialog__extra').hidden).toBe(true)
+    veiled.remove()
+
+    const element = await mount(
+      {},
+      `Alleen tekst.
+      <lintje-button slot="header" variant="tertiary">Uitleg</lintje-button>
+      <span slot="header">Concept</span>`,
+    )
+    const extra = part(element, '.lintje-dialog__extra')
+    expect(extra.hidden).toBe(false)
+    const header = part(element, '.lintje-dialog__header')
+    expect(Array.from(header.children, (child) => child.className.split(' ').at(-1))).toEqual([
+      'lintje-dialog__heading',
+      'lintje-dialog__extra',
+      'lintje-dialog__close',
+    ])
+    const slot = extra.querySelector<HTMLSlotElement>('slot[name="header"]')!
+    expect(slot.assignedElements().map((node) => node.textContent!.trim())).toEqual([
+      'Uitleg',
+      'Concept',
+    ])
+    // The heading stays the name, and the header content does not open the footer.
+    const dialog = part(element, '[role="dialog"]')
+    expect(part(element, `#${dialog.getAttribute('aria-labelledby')}`).textContent!.trim()).toBe(
+      'Melding verwijderen?',
+    )
+    expect(part(element, '.lintje-dialog__footer').hidden).toBe(true)
+
+    for (const node of element.querySelectorAll('[slot="header"]')) node.remove()
+    await new Promise((resolve) => setTimeout(resolve))
+    await element.updateComplete
+    expect(extra.hidden).toBe(true)
+  })
+
   it('gives the focus back to its opener and the page its scroll when it closes', async () => {
     const opener = document.createElement('button')
     document.body.append(opener)

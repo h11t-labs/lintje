@@ -39,6 +39,8 @@ import '../person/person'
 import type { MenuEntry } from '../../actions/menu-button/menu-button'
 import type { BadgeTone } from '../../feedback/badge/badge'
 import listCss from './list.css?inline'
+import { renderMiddleCut } from '../../shared/middle-cut'
+import middleCutCss from '../../shared/middle-cut.css?inline'
 import { isPlainClick } from '../../../core/links'
 import { focusTarget } from '../../shared/focus-trap'
 import { MediaController } from '../../../core/media'
@@ -50,6 +52,11 @@ export interface ListItem {
   title: string
   /** The language of the title when it is not the page's (`en`), as `lang` on it. */
   lang?: string
+  /**
+   * `middle`: the title is a file name, cut in its middle where it does not fit, so its last
+   * letters and its extension stay. Without it a long title ends in the ellipsis.
+   */
+  truncate?: 'middle'
   /** Makes the title a link. */
   href?: string
   /** The muted line under the title: "47:12 · 3 sprekers". */
@@ -119,7 +126,7 @@ interface HeldFocus {
 }
 
 export class LintjeList extends LintjeElement {
-  static override styles = [iconStyles, avatarStyles, shadowCss(listCss)]
+  static override styles = [iconStyles, avatarStyles, shadowCss(middleCutCss), shadowCss(listCss)]
   /** Below 768 px the title wraps; read in script, as WebKit does not re-apply a shadow root's
       media query when the viewport narrows. */
   readonly #mobile = new MediaController(this)
@@ -325,34 +332,35 @@ export class LintjeList extends LintjeElement {
   private renderTitle(item: ListItem): TemplateResult {
     const current = item.id === this.selectedId ? 'true' : nothing
     const lang = item.lang || nothing
+    const middle = item.truncate === 'middle'
+    const classes = classMap({ 'lintje-list__title': true, 'lintje-middle-cut': middle })
+    // The halves are drawn only: the name is said whole, without a pause on the cut.
+    const words = middle
+      ? html`${renderMiddleCut(item.title)}<span class="visually-hidden">${item.title}</span>`
+      : item.title
     if (item.href) {
       return html`<a
-        class="lintje-list__title"
+        class=${classes}
         href=${item.href}
         title=${item.title}
         lang=${lang}
         aria-current=${current}
-        >${item.title}</a
+        >${words}</a
       >`
     }
     if (item.clickable === false) {
-      return html`<span
-        class="lintje-list__title"
-        title=${item.title}
-        lang=${lang}
-        aria-current=${current}
-        >${item.title}</span
+      return html`<span class=${classes} title=${item.title} lang=${lang} aria-current=${current}
+        >${words}</span
       >`
     }
     return html`<button
       type="button"
-      class="lintje-list__title"
+      class=${classes}
       title=${item.title}
       lang=${lang}
       aria-current=${current}
-    >
-      ${item.title}
-    </button>`
+      >${words}</button
+    >`
   }
 
   private renderAction(item: ListItem): TemplateResult | typeof nothing {

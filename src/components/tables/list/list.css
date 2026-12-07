@@ -87,10 +87,13 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* A file name is cut in its middle; wherever the title wraps, it is one text again. Its spoken
+   copy stays inside the title's clip. */
+.lintje-list__title:where(.lintje-middle-cut) { position: relative; display: flex; }
 /* A tooltip needs a pointer: with the keyboard on the title, or the focus in a row whose title is
    no stop, the whole title stands in it. */
 .lintje-list__row:has(.lintje-list__title:focus-visible) .lintje-list__title,
-.lintje-list__row.is-static:focus-within .lintje-list__title { white-space: normal; overflow-wrap: anywhere; }
+.lintje-list__row.is-static:focus-within .lintje-list__title { display: block; white-space: normal; overflow-wrap: anywhere; }
 .lintje-list__row:not(.is-static):hover .lintje-list__title,
 .lintje-list__title[href]:hover { text-decoration: underline; }
 .lintje-list__sub { font: var(--text-small); color: var(--color-text-muted); }
@@ -171,9 +174,9 @@
 }
 
 /* Below 768 px (set from script) and without hover there is no tooltip: the title wraps. */
-.lintje-list__row.is-narrow .lintje-list__title { white-space: normal; overflow-wrap: anywhere; }
+.lintje-list__row.is-narrow .lintje-list__title { display: block; white-space: normal; overflow-wrap: anywhere; }
 @media (hover: none) {
-  .lintje-list__title { white-space: normal; overflow-wrap: anywhere; }
+  .lintje-list__title { display: block; white-space: normal; overflow-wrap: anywhere; }
 }
 
 @media (prefers-reduced-motion: reduce) {

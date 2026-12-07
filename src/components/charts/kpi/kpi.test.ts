@@ -8,6 +8,7 @@
  */
 import { describe, expect, it } from 'vitest'
 import { sparklineRuns } from './kpi'
+import { fitsArc } from './gauge'
 import '../kpi-row/kpi-row'
 import type { KpiGauge, KpiSparkline, KpiState, KpiTrend } from '../../../types'
 
@@ -264,7 +265,9 @@ describe('lintje-kpi gauge', () => {
   it('draws the arc with the value in its mouth and describes the scale', async () => {
     const element = await kpi({ value: '87%', gauge: { max: 100, target: 90 } })
     const arc = query(element, '.lintje-gauge--arc')
-    expect(arc?.querySelector('.lintje-kpi__value')?.textContent).toContain('87%')
+    const frame = query(element, '.lintje-gauge__frame')
+    expect(frame?.querySelector(':scope > .lintje-kpi__value')?.textContent).toContain('87%')
+    expect(frame?.classList.contains('is-figure-above')).toBe(false)
     expect(arc?.querySelector('.lintje-gauge__arc-fill')).not.toBeNull()
     expect(arc?.querySelector('.lintje-gauge__tick')).not.toBeNull()
     expect(arc?.querySelector('desc')?.textContent).toBe('87 op een schaal van 0 tot 100, doel 90')
@@ -308,6 +311,14 @@ describe('lintje-kpi gauge', () => {
     expect(query(element, '.lintje-gauge__track')).not.toBeNull()
     expect(query(element, '.lintje-gauge__tick')).toBeNull()
     expect(query(element, '.lintje-gauge__skeleton')).not.toBeNull()
+  })
+
+  it('fits a figure in the mouth only inside the band', () => {
+    // The full arc is 168 px wide with a mouth of 52 px around the centre of its base line.
+    expect(fitsArc(168, 75, 35)).toBe(true)
+    expect(fitsArc(168, 190, 35)).toBe(false)
+    expect(fitsArc(168, 75, 53)).toBe(false)
+    expect(fitsArc(84, 75, 35)).toBe(false)
   })
 
   it('clamps a figure past the end of the scale', async () => {

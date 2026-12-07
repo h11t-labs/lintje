@@ -211,8 +211,9 @@ kolommen op een desktop; zonder `span` neemt een item er één.
 | telefoon, onder 768 px, oude huisstijl | 1 | de hele breedte |
 | telefoon, onder 768 px, nieuwe huisstijl | 4 | alle vier, of zoveel als `span-mobile` zegt (1 tot 4) |
 
-`columns` op het grid kiest een ander aantal kolommen op een desktop, en `variant="kpi-row"`
-zet kerncijfers op een tablet drie en op een telefoon twee naast elkaar. De breedte van de
+`columns` op het grid kiest een ander aantal kolommen op een desktop. Een rij kerncijfers is
+geen grid maar `lintje-kpi-row`: die zet ze op een tablet drie en op een telefoon twee naast
+elkaar, en laat ze omlopen als de lezer de tekst groter zet. De breedte van de
 inhoud en de marges eromheen komen uit de huisstijl ([thema's](theming.md#de-huisstijl-oud-en-nieuw));
 een andere breedte zet je met `--lintje-content-width` op de pagina.
 
