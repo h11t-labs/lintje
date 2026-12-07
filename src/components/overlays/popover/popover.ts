@@ -140,6 +140,8 @@ export class LintjePopover extends LintjeElement {
     if (!this.open || this.reflowFrame) return
     this.reflowFrame = requestAnimationFrame(() => {
       this.reflowFrame = 0
+      // A submenu's anchor moves with its menu: the menu stands first, whichever frame ran first.
+      this.#outer()?.measure()
       this.measure()
     })
   }
