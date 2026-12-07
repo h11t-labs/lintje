@@ -480,6 +480,9 @@ Besluiten die voor beide gelden:
 - **De logobalk en de mobiele header blijven onder de statusbalk van een telefoon**
   (`env(safe-area-inset-top)`): het lint begint onder de notch, zoals de huisstijl vraagt.
 - **Een skiplink naar de inhoud is de eerste tabstop.**
+- **Elk deel van de shell staat in een gebied.** Logobalk, menubalk, naam en slot `end` vormen
+  samen de ene `banner`, met de skiplink erin; in de indeling opzij staat de skiplink vooraan in
+  het menu, zodat hij de eerste tabstop blijft.
 - **De naam van de shell staat in een balk op één regel**, afgekapt met een beletselteken voordat
   hij de items eruit duwt.
 - **Een startpagina mag openen met een hero** (`lintje-hero`): één band in de waas van de
