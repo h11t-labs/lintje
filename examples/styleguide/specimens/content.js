@@ -382,6 +382,18 @@ export default {
           html: '<lintje-prose>Het rooster van volgende week staat vanaf vrijdag in het overzicht.</lintje-prose>',
         },
         {
+          label: 'Een lang woord',
+          note:
+            'Een woord of adres dat langer is dan de kolom, breekt af op de rand ervan; de ' +
+            'pagina scrolt niet opzij. Code in de zin breekt mee.',
+          html: '<lintje-prose data-html></lintje-prose>',
+          setup(stage) {
+            stage.querySelector('[data-html]').html = `
+              <p>De gegevens staan op https://www.voorbeeld.example/documenten/rapportages/2026/kwartaal-drie/bijlagen/overzicht-wachttijden-per-loket.pdf en worden elke week bijgewerkt.</p>
+              <p>Zet <code>notificaties.instellingen.standaardkanaalvoornieuwemeldingenvanhetsysteem</code> op <code>email</code>.</p>`
+          },
+        },
+        {
           label: 'Een breed codeblok',
           note:
             'Een `pre` met een lange regel scrolt opzij. Zolang hij scrolt, is hij een Tab-stop met ' +
