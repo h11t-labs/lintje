@@ -62,7 +62,8 @@
   transform: scaleX(var(--lintje-toast-fold-scale, 1));
   clip-path: inset(var(--lintje-toast-fold-clip, 0px) -24px -24px -24px);
 }
-.lintje-toast.is-folded > * { opacity: 0; }
+/* Its words are gone before the row comes in over them. */
+.lintje-toast.is-folded > * { opacity: 0; transition-duration: calc(var(--dur-toast-move) * 0.5); }
 /* What leaves speeds up: it fades and sinks before the host takes it away. */
 .lintje-toast.is-leaving,
 .lintje-toast.is-gone {

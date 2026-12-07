@@ -703,7 +703,9 @@ export class LintjeToast extends LintjeElement {
   /** The row on the folded toasts and the foot under the open stack: one shows, the other waits. */
   private controls(): TemplateResult {
     const folding = LintjeToast.#folding
-    const folded = LintjeToast.#folded
+    // Open, the row still says what lay folded while it goes.
+    const staying = LintjeToast.#staying
+    const folded = folding ? LintjeToast.#folded : staying.slice(0, staying.length - OPEN)
     const counts = KIND_ORDER.map((kind) => ({
       kind,
       count: folded.filter((toast) => toast.kind === kind).length,
