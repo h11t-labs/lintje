@@ -293,6 +293,9 @@ bestanden serveert, staat in
   `--text-*`-tokens in rem; 28 en 18 staan er niet in. De namen volgen de hiërarchie van de
   pagina (de `h1` van de pagina, de `h2` van een titel, de titel van een tegel), niet een tag.
   Cijfers zijn tabulair waar ze in een kolom staan of ter plekke veranderen.
+- **Een element dat woorden uit de zin draagt, neemt de letter van die tekst over**, zoals
+  `<mark>`: een markering, een naam. Een element met een eigen vorm, zoals een toets of een
+  badge, zet zijn eigen letter.
 
 Tekst die een host niet zelf schreef — gerenderde markdown, een notitie — gaat door
 `lintje-prose`, dat de schaal op gewone tags legt, zodat een pagina nooit een kop opnieuw opmaakt
@@ -562,7 +565,9 @@ De besluiten hieronder gelden voor alle elementen.
   wint van de rand en de vulling van een fout, en de melding blijft staan. De link terug naar de
   standaard is dan gedempte tekst zonder streep. Een keuze die na het antwoord vergrendeld is,
   houdt het gekozene leesbaar en maakt de rest grijs. Een uitgeschakelde knop blijft focusbaar
-  (`aria-disabled`); een uitgeschakeld veld valt uit de tabvolgorde.
+  (`aria-disabled`); een uitgeschakeld veld valt uit de tabvolgorde. Een optie die uit is, staat
+  er net zo bij als de hele groep die uit is, met ook haar omschrijving in gedempte tekst; een
+  waarde die haar noemt, telt als geen waarde.
 - **De toelichting en de foutregel van een keuze springen in tot de tekst van haar label**, bij
   een vinkje, een schakelaar en een optie in een groep, zodat ze niet lijken op de kop van de
   optie eronder; bij een losse keuze staan ze onder haar label, want die heeft geen label erboven.
@@ -709,6 +714,15 @@ De besluiten hieronder gelden voor alle elementen.
 - **Een menurij kan een schakelaar zijn of één uit een keuze**: een schakelaar wordt gemarkeerd
   met een vinkje, één uit een keuze met het rondje van een radio, zoals in een formulier; een kop
   boven rijen noemt hun groep en staat aan de rand van het menu.
+- **Een menu heeft hoogstens één laag submenu's**: een rij met eigen rijen (`items`) opent die
+  naast het menu, links als rechts de ruimte ontbreekt, en is zelf nooit een actie. De aanwijzer
+  opent haar na een korte rust en sluit haar pas na een langere op een andere rij, zodat de weg
+  schuin ernaartoe haar niet sluit; een klik, een tik, Enter, spatie en Pijl rechts openen haar,
+  Pijl links en Escape sluiten één laag en zetten de focus terug op de rij. Onder 768 px neemt het
+  submenu de plaats van het menu in, met "Terug" erboven en de rij als kop, zoals het deelmenu
+  zijn QR-code toont: naast elkaar past niet, en uitgeklapt eronder wordt het menu een lange lijst.
+  Dit is voor acties; een pagina in een groep is navigatie en hoort in de navigatiebalk van de
+  schil.
 - **Een reeks hangt aan een rail**: vierkante tekens verbonden door een lijn, in de stepper, de
   tijdlijn en de stappen van de assistent evengoed. In de stepper is de lijn doorgetrokken
   tot de huidige stap en gestreept daarna, zodat de weg die nog te gaan is nooit op kleur alleen
@@ -797,6 +811,10 @@ De besluiten hieronder gelden voor alle elementen.
 - **De tegel stelt samen.** Leeg en fout in een tegel zijn dezelfde blokken als de losse lege
   toestand en de losse melding (`components/shared/`), nooit nagetekend, en alle drie de
   toestanden zijn een live-regio van de tegel: wat erin laadt, zwijgt zelf.
+- **Op een applicatiepagina staat inhoud op de pagina**, zonder tegel (`plain`): een tabel, een
+  kaart en een entiteitendiagram. De kop of tab van de pagina noemt hem, dus titel en
+  tegelknoppen vallen weg; de legenda en de vier toestanden blijven, en het element is zelf hun
+  live-regio. In een dashboard blijft hij een tegel tussen tegels.
 - **Een maat is een meter met een woord** (`lintje-level-meter`): het geluid als stemvorm die het
   niveau volgt, elke andere maat in stappen (`steps`), zoveel verlicht als de maat haalt, in de
   lijnkleur van zijn toon. Het woord draagt de betekenis en de staven zijn er een echo van; het
@@ -843,6 +861,9 @@ De besluiten hieronder gelden voor alle elementen.
   vraag of vraagt een paar velden, in één kader zonder lijnen tussen kop, inhoud en knoppen. Een
   vraag die een antwoord nodig heeft, is een `alert`: geen sluitknop, de focus op de veilige knop
   (`autofocus`), en het antwoord als laatste knop, zodat het op een telefoon bovenaan staat.
+  Iets kleins van de kop zelf (een toelichting, een status) staat in het slot `header`, tussen
+  de titel en de sluitknop en in de Tab-volgorde daartussen; de titel blijft de naam. Op een
+  telefoon staat het op een eigen regel onder de titel, zodat een lange titel leesbaar blijft.
 - **Een venster met vaste woorden is een recept, geen element**: een bevestiging, de sessie die
   verloopt en het overzicht van de sneltoetsen zijn een `lintje-dialog` met inhoud van de host,
   voorgedaan in de stijlgids.
@@ -934,8 +955,6 @@ De besluiten hieronder gelden voor alle elementen.
   haar klik voor de aanwijzer, op een telefoon ook.
 - **Rijacties zijn een rustige ⋮**: plat, zonder vak. Een vak in elke rij weegt zwaarder dan de
   data ernaast.
-- **Op een applicatiepagina staat een tabel op de pagina**, zonder tegel: de kop of tab van de
-  pagina noemt hem. In een dashboard blijft hij een tegel tussen tegels.
 - **Pagineren is plat, zoals de huisstijl het tekent**, gecentreerd onder wat het pagineert: de
   nummers in de linkkleur zonder vak, de huidige pagina het ene licht getinte vierkant met het
   cijfer donker en vet, "Vorige" en

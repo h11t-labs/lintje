@@ -425,4 +425,28 @@ describe('row arithmetic', () => {
     expect(rowByLetter(list, 0, 'q')).toBe(-1)
     expect(rowByLetter(list, 3, 'D')).toBe(0)
   })
+
+  it('draws a row with items as a menuitem that opens a submenu, never an action', async () => {
+    const element = await mount({
+      items: [
+        { value: 'export', label: 'Exporteren', items: [{ value: 'csv', label: 'CSV' }] },
+        { value: 'leeg', label: 'Leeg', items: ['separator'] },
+      ],
+    })
+    const sent: string[] = []
+    element.addEventListener('lintje-action', (event) =>
+      sent.push((event as CustomEvent<{ value: string }>).detail.value),
+    )
+    element.open = true
+    await element.updateComplete
+    const [parent, empty] = rows(element)
+    expect(parent!.getAttribute('aria-haspopup')).toBe('menu')
+    expect(parent!.getAttribute('aria-expanded')).toBe('false')
+    // Without a row to open, `items` is no submenu.
+    expect(empty!.hasAttribute('aria-haspopup')).toBe(false)
+    parent!.click()
+    await element.updateComplete
+    expect(parent!.getAttribute('aria-expanded')).toBe('true')
+    expect(sent).toEqual([])
+  })
 })

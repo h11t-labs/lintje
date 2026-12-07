@@ -188,6 +188,45 @@ const FRAME_ROWS: Row[] = [
     },
   },
   {
+    name: 'lintje-menu-button :: a submenu, closed one level on Escape',
+    build: async () => {
+      const element = await mount<HTMLElement & { open: boolean }>('lintje-menu-button', {
+        label: 'Acties',
+        items: [{ value: 'export', label: 'Exporteren', items: [{ value: 'csv', label: 'CSV' }] }],
+      })
+      const trigger = (): HTMLElement | null => inside(element, '.lintje-menu-button__trigger')
+      await drawn(trigger)
+      trigger()!.focus()
+      await userEvent.keyboard('{ArrowDown}')
+      await drawn(() => inside(element, '.lintje-menu__row'))
+      await userEvent.keyboard('{ArrowRight}')
+      const first = (): HTMLElement | null => inside(element, '.lintje-menu--sub .lintje-menu__row')
+      await drawn(first)
+      await expect.poll(active).toBe(first())
+      return () => Boolean(first())
+    },
+  },
+  {
+    name: 'lintje-menu-button :: a submenu in the menu’s place on a phone, back on Escape',
+    build: async () => {
+      await phone()
+      const element = await mount<HTMLElement & { open: boolean }>('lintje-menu-button', {
+        label: 'Acties',
+        items: [{ value: 'export', label: 'Exporteren', items: [{ value: 'csv', label: 'CSV' }] }],
+      })
+      const trigger = (): HTMLElement | null => inside(element, '.lintje-menu-button__trigger')
+      await drawn(trigger)
+      trigger()!.focus()
+      await userEvent.keyboard('{ArrowDown}')
+      await drawn(() => inside(element, '.lintje-menu__row'))
+      await userEvent.keyboard('{ArrowRight}')
+      const first = (): HTMLElement | null => inside(element, '.lintje-menu__back')
+      await drawn(first)
+      await expect.poll(active).toBe(first())
+      return () => Boolean(first())
+    },
+  },
+  {
     name: 'lintje-sub-nav :: the phone’s list, closed on Escape',
     build: async () => {
       await phone()

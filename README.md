@@ -27,6 +27,12 @@
 </p>
 
 <p align="center">
+  <a href="https://h11t-labs.github.io/lintje/examples/meldingen/">
+    <img src="https://raw.githubusercontent.com/h11t-labs/lintje/main/docs/images/meldingen.png" alt="Het voorbeeldregister van meldingen in de nieuwe huisstijl: het embleem bovenaan, de horizontale menubalk, de paginakop als blauwe band met Exporteren en Nieuwe melding, en daaronder tabbladen en een tabel met meldingen." width="880" />
+  </a>
+</p>
+
+<p align="center">
   <a href="https://h11t-labs.github.io/lintje/examples/dashboard/">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/h11t-labs/lintje/main/docs/images/dashboard-donker.png" />
