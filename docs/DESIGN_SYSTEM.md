@@ -293,6 +293,9 @@ bestanden serveert, staat in
   `--text-*`-tokens in rem; 28 en 18 staan er niet in. De namen volgen de hiërarchie van de
   pagina (de `h1` van de pagina, de `h2` van een titel, de titel van een tegel), niet een tag.
   Cijfers zijn tabulair waar ze in een kolom staan of ter plekke veranderen.
+- **Een element dat woorden uit de zin draagt, neemt de letter van die tekst over**, zoals
+  `<mark>`: een markering, een naam. Een element met een eigen vorm, zoals een toets of een
+  badge, zet zijn eigen letter.
 
 Tekst die een host niet zelf schreef — gerenderde markdown, een notitie — gaat door
 `lintje-prose`, dat de schaal op gewone tags legt, zodat een pagina nooit een kop opnieuw opmaakt
