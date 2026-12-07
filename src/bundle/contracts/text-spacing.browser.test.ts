@@ -11,6 +11,7 @@ import '../../components/charts/kpi/kpi'
 import '../../components/charts/kpi-row/kpi-row'
 import '../../components/content/code/code'
 import '../../components/content/log-viewer/log-viewer'
+import '../../components/filters/filter-zone/filter-zone'
 import '../../components/forms/stepper/stepper'
 import '../../components/frame/shell/shell'
 import '../../components/inputs/time-input/time-input'
@@ -635,6 +636,26 @@ describe('text at a larger default font', () => {
     const sizes = [box(input).width, box(control).width, ...edges.map((edge) => style[edge])]
     expect(context.measureText(control.value).width, sizes.join(' ')).toBeLessThanOrEqual(available)
   })
+
+  it('lintje-filter-zone grows its open header around the hint at 32 px', async () => {
+    document.documentElement.style.fontSize = '32px'
+    const zone = Object.assign(document.createElement('lintje-filter-zone'), {
+      total: 4,
+      open: true,
+      modified: 1,
+      sentence: [{ text: 'Je ziet: alles', emphasis: false }],
+    })
+    const block = room(768)
+    document.body.append(block)
+    block.append(zone)
+    await zone.updateComplete
+    space()
+    await frame()
+    const header = all(zone.shadowRoot!, '.lintje-filter-bar__header')[0]!
+    const hint = all(zone.shadowRoot!, '.lintje-filter-bar__hint')[0]!
+    expect(within(hint, header, 'y')).toBe(true)
+  })
+
   it('lintje-kpi keeps the figure of a half arc clear of the arc and its label at 32 px', async () => {
     document.documentElement.style.fontSize = '32px'
     for (const make of [
