@@ -163,6 +163,9 @@ describe('lintje-dialog', () => {
     const bare = await mount()
     expect(part(bare, '.lintje-dialog__extra').hidden).toBe(true)
     bare.remove()
+    const veiled = await mount({}, 'Alleen tekst. <span slot="header" hidden>Concept</span>')
+    expect(part(veiled, '.lintje-dialog__extra').hidden).toBe(true)
+    veiled.remove()
 
     const element = await mount(
       {},

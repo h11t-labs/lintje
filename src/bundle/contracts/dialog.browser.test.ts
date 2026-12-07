@@ -1033,6 +1033,8 @@ describe('header content in a dialog', () => {
     expect(close.right).toBeLessThanOrEqual(frame.right)
     expect(close.top).toBeLessThan(heading.bottom)
     expect(extra.top).toBeGreaterThanOrEqual(heading.bottom)
+    // The heading keeps the row but for the close button and the gap.
+    expect(heading.width).toBeGreaterThan(frame.width - close.width - 80)
     for (const item of dialog.querySelectorAll('[slot="header"]')) {
       expect(item.getBoundingClientRect().width).toBeGreaterThan(40)
     }

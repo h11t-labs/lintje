@@ -37,11 +37,15 @@ export type DialogCloseReason = 'escape' | 'scrim' | 'button'
 const FIELD =
   'input:not([type="hidden"], [type="checkbox"], [type="radio"]), select, textarea, [contenteditable]'
 
-/** Whether a slot holds anything but white space. */
+/** Whether a slot holds anything but white space and hidden elements. */
 function filled(slot: HTMLSlotElement): boolean {
   return slot
     .assignedNodes({ flatten: true })
-    .some((node) => node.nodeType !== Node.TEXT_NODE || (node.textContent ?? '').trim() !== '')
+    .some((node) =>
+      node.nodeType === Node.TEXT_NODE
+        ? (node.textContent ?? '').trim() !== ''
+        : !(node instanceof HTMLElement && node.hidden),
+    )
 }
 
 export class LintjeDialog extends LintjeElement {
@@ -102,7 +106,7 @@ export class LintjeDialog extends LintjeElement {
     if (changed.has('open') && this.open) {
       this.footerSlotted =
         this.querySelector(':scope > [slot="footer"], :scope > [slot="actions"]') !== null
-      this.headerSlotted = this.querySelector(':scope > [slot="header"]') !== null
+      this.headerSlotted = this.querySelector(':scope > [slot="header"]:not([hidden])') !== null
     }
   }
 
