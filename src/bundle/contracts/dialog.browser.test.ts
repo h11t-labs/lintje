@@ -1012,8 +1012,6 @@ describe('header content in a dialog', () => {
   })
 
   it('takes a line under the heading at 390 px, the close button beside the heading', async () => {
-    await page.viewport(390, 844)
-    await expect.poll(() => window.innerWidth).toBe(390)
     const dialog = Object.assign(document.createElement('lintje-dialog'), {
       heading: 'Behandeltermijn van de aanvraag voor een evenementenvergunning verlengen',
       open: true,
@@ -1021,6 +1019,11 @@ describe('header content in a dialog', () => {
     dialog.innerHTML = `<lintje-badge slot="header">Concept</lintje-badge>
       <lintje-button slot="header" variant="tertiary">Uitleg</lintje-button>Tekst.`
     document.body.append(dialog)
+    // Mounted first, then resized: WebKit keeps the media queries of a sheet no connected element
+    // adopts as they were.
+    await dialog.updateComplete
+    await page.viewport(390, 844)
+    await expect.poll(() => window.innerWidth).toBe(390)
     const root = dialog.shadowRoot!
     await expect
       .poll(() => root.querySelector('.lintje-dialog__extra')?.checkVisibility())
