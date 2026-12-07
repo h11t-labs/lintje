@@ -75,7 +75,8 @@ describe('inline font', () => {
     await Promise.all([plain!.updateComplete, control!.updateComplete])
     const box = (element: Element): DOMRect =>
       element.shadowRoot!.querySelector('.lintje-highlight')!.getBoundingClientRect()
-    expect(box(control!).top).toBeCloseTo(box(plain!).top, 0)
-    expect(box(control!).bottom).toBeCloseTo(box(plain!).bottom, 0)
+    // A pixel of play: an inline box and a button round their edges apart in some fonts.
+    expect(Math.abs(box(control!).top - box(plain!).top)).toBeLessThanOrEqual(1)
+    expect(Math.abs(box(control!).bottom - box(plain!).bottom)).toBeLessThanOrEqual(1)
   })
 })
