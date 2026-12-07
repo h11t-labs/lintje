@@ -104,6 +104,11 @@ let shownScroll = 0
 let scrolling = false
 let scrollEnd = 0
 
+/** While the stack opens, the folded toasts leave in steps, the front one first. */
+let stepping = false
+let stepEnd = 0
+const STEPPING_MS = 700
+
 /** The control the focus goes to once the stack has opened or folded. */
 let focusNext: 'more' | 'fold' | null = null
 
@@ -363,6 +368,14 @@ export class LintjeToast extends LintjeElement {
   #setUnfolded(open: boolean): void {
     unfolded = open
     LintjeToast.#scrollHome()
+    stepping = open
+    clearTimeout(stepEnd)
+    if (open) {
+      stepEnd = window.setTimeout(() => {
+        stepping = false
+        for (const toast of stack) toast.#place()
+      }, STEPPING_MS)
+    }
     focusNext = open ? 'fold' : 'more'
     LintjeToast.#restack(this)
     this.requestUpdate()
@@ -460,6 +473,10 @@ export class LintjeToast extends LintjeElement {
     if (maxScroll && !this.#stays) {
       lift = Math.min(lift, window.innerHeight - 2 * offset - box.offsetHeight)
     }
+    // Opening, the toasts that lay folded leave one step after the other, the front one first.
+    const staying = LintjeToast.#staying
+    const step = stepping ? staying.length - OPEN - 1 - staying.indexOf(this) : 0
+    this.#setVar(box, '--lintje-toast-step', `${this.#stays ? Math.max(0, step) : 0}`)
     this.#setVar(box, '--lintje-toast-lift', `${lift}px`)
     this.#scrollBox(box, lift, depth)
     this.#placeControls(box, page, edge)

@@ -48,6 +48,8 @@
     bottom var(--dur-toast-move) var(--ease-in-motion),
     transform var(--dur-toast-move) var(--ease-in-motion),
     clip-path var(--dur-toast-move) var(--ease-in-motion);
+  /* Opening the stack, the folded ones leave one after the other. */
+  transition-delay: calc(var(--lintje-toast-step, 0) * var(--dur-toast-step));
 }
 /* Scrolled by the reader, the stack follows at once. */
 .lintje-toast.is-settled.is-scrolling { transition: none; }
