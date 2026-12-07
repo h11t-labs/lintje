@@ -981,8 +981,8 @@ De besluiten hieronder gelden voor alle elementen.
 - **Een bestandsnaam kapt af in het midden, niet aan het eind**: het begin krijgt het
   beletselteken, de laatste letters en de extensie blijven staan, zodat twee versies van één
   document uit elkaar blijven. Een bijlage (`lintje-attachment`) doet dat altijd; een rij van de
-  lijst en een kolom van de tabel doen het waar de host zegt dat de tekst een bestandsnaam is
-  (`truncate: 'middle'`). Een element raadt dat nooit zelf: een titel met een punt erin is geen
+  lijst, een taak in de wachtrij en een kolom van de tabel doen het waar de host zegt dat de tekst
+  een bestandsnaam is (`truncate: 'middle'`). Een element raadt dat nooit zelf: een titel met een punt erin is geen
   bestand. Verder geldt wat voor elke afgekapte tekst geldt.
 - **Een verandering kan alleen haar pijltje tonen** (`change-compact`): ▲ ▼ ● in de kleur van de
   verandering, voor een smalle kolom. Wat het oog ziet en wat een schermlezer hoort, zijn dan twee

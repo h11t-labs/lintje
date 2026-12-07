@@ -87,7 +87,7 @@ describe('lintje-job-list', () => {
     const element = await mount([{ ...JOBS[3]!, truncate: 'middle' }, JOBS[4]!])
     const [cut, plain] = rows(element).map((row) => row.querySelector('.lintje-list__title')!)
     expect(cut!.querySelector('.lintje-middle-cut__tail')!.textContent).toBe('ktober.m4a')
-    expect(cut!.textContent).toBe('Teamoverleg 2 oktober.m4a')
+    expect(cut!.querySelector('.visually-hidden')!.textContent).toBe('Teamoverleg 2 oktober.m4a')
     expect(plain!.querySelector('.lintje-middle-cut__tail')).toBeNull()
   })
 

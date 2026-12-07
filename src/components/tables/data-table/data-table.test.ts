@@ -800,10 +800,11 @@ describe('a truncated column', () => {
         { key: 'name', header: 'Loket' },
         { key: 'note', header: 'Bestand', truncate: 'middle' },
         { key: 'day', header: 'Datum', truncate: 'middle', format: 'date' },
+        { key: 'size', header: 'Grootte', truncate: 'middle', unit: 'kB' },
       ],
-      rows: [{ name: 'Utrecht', note: file, day: '2026-01-05' }],
+      rows: [{ name: 'Utrecht', note: file, day: '2026-01-05', size: 'ongeveer-twaalfhonderd' }],
     })
-    const [name, day] = [
+    const [name, day, size] = [
       ...element.shadowRoot!.querySelectorAll<HTMLElement>(
         '.lintje-data-table__full tbody .lintje-data-table__cell-text',
       ),
@@ -814,6 +815,7 @@ describe('a truncated column', () => {
     expect(name!.getAttribute('title')).toBe(file)
     expect(name!.closest('td')!.classList.contains('lintje-data-table__cell--truncate')).toBe(true)
     expect(day!.classList.contains('lintje-middle-cut')).toBe(false)
+    expect(size!.classList.contains('lintje-middle-cut')).toBe(false)
   })
 
   it('truncates a name that opens its row inside the button', async () => {

@@ -4,7 +4,6 @@
  */
 /* ------------------------------------------------------------------------ */
 
-/* `pre` keeps a space that falls on the cut: a flex item drops it at its edge. */
-.lintje-middle-cut { display: flex; min-width: 0; white-space: pre; }
+.lintje-middle-cut { display: flex; min-width: 0; white-space: nowrap; }
 .lintje-middle-cut__stem { min-width: 3ch; overflow: hidden; text-overflow: ellipsis; }
 .lintje-middle-cut__tail { flex: none; }

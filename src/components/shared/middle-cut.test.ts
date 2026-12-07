@@ -21,17 +21,37 @@ describe('the name cut in the middle', () => {
   })
 })
 
+describe('a cut that falls inside one character', () => {
+  it('moves before an emoji, never between the halves of its pair', () => {
+    const { stem, tail } = splitName('Vergadering 📎notes.pdf')
+    expect(stem).toBe('Vergadering ')
+    expect(tail).toBe('📎notes.pdf')
+  })
+
+  it('moves before a letter whose accent is written apart', () => {
+    const name = 'Notulen résumé.pdf'.normalize('NFD')
+    const { stem, tail } = splitName(name)
+    expect(stem + tail).toBe(name)
+    expect(tail.normalize('NFC')).toBe('ésumé.pdf')
+  })
+})
+
 describe('the two halves drawn', () => {
-  it('reads as the name, a space on the cut included', () => {
+  const draw = (name: string): HTMLElement => {
     const block = document.createElement('span')
-    render(renderMiddleCut('Verslag overleg maart.pdf'), block)
-    expect(block.textContent).toBe('Verslag overleg maart.pdf')
-    expect(block.querySelector('.lintje-middle-cut__tail')!.textContent).toBe(' maart.pdf')
+    render(renderMiddleCut(name), block)
+    return block
+  }
+
+  it('draws a space on the cut as a no-break space, and hides both halves from a reader', () => {
+    const block = draw('Verslag overleg maart.pdf')
+    expect(block.textContent).toBe('Verslag overleg\u00A0maart.pdf')
+    expect(block.querySelector('.lintje-middle-cut__tail')!.textContent).toBe('\u00A0maart.pdf')
+    expect(block.querySelectorAll('[aria-hidden="true"]')).toHaveLength(2)
   })
 
   it('draws no stem for a name too short to cut', () => {
-    const block = document.createElement('span')
-    render(renderMiddleCut('a.pdf'), block)
+    const block = draw('a.pdf')
     expect(block.querySelector('.lintje-middle-cut__stem')).toBeNull()
     expect(block.textContent).toBe('a.pdf')
   })

@@ -365,7 +365,7 @@ export interface TableColumnData {
    * longest value, up to a cap. The whole value stays in the `title` and for a screen reader, and
    * wraps under the keyboard's focus and without hover. Not below 768 px, where values wrap.
    * `middle`: the values are file names, cut in their middle so the last letters and the
-   * extension stay; for a text column without `format`.
+   * extension stay; for a text column, without a `format` other than `text` and without a unit.
    */
   truncate?: boolean | 'middle'
   /**
