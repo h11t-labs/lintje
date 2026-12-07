@@ -78,7 +78,8 @@ export class LintjeProse extends LintjeGridItemElement {
     const count = new Map<string, number>()
     for (const block of this.#blocks) {
       const kind = block.localName === 'pre' ? 'Codeblok' : 'Tabel'
-      if (block.scrollWidth <= block.clientWidth) {
+      // WebKit can measure a block that fits 1 px wider than its box.
+      if (block.scrollWidth - block.clientWidth <= 1) {
         block.removeAttribute('tabindex')
         block.removeAttribute('role')
         block.removeAttribute('aria-label')
