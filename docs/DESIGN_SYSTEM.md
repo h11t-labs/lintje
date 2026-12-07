@@ -754,9 +754,11 @@ De besluiten hieronder gelden voor alle elementen.
 - **Wat vanzelf verdwijnt, is een toast; wat bij een veld hoort, is de foutregel van het veld.**
 - **Blijvende toasts staan op elkaar in de volgorde waarin ze kwamen**, de eerste onderaan; een
   toast die vanzelf verdwijnt, staat erboven. Zijn het er meer dan drie, dan staan de nieuwste drie
-  open en liggen de oudere als echte meldingen achter de onderste, die elk een rand uitsteken. Een
-  link eronder ("Toon alle 6 meldingen", daarna "Inklappen") opent en sluit ze, zodat de stapel
-  nooit vanzelf over de pagina groeit.
+  open en liggen de oudere als echte meldingen achter de onderste. De voorste steekt uit als een
+  regel die zegt wat er ligt ("Nog 5 meldingen", met het teken en het aantal per soort) en opent
+  ze; opgezet als een melding, met de woorden op de tekstkolom. Onder de open stapel staat een
+  eigen voet met "Inklappen" en "Alles sluiten". Zo groeit de stapel nooit vanzelf over de pagina,
+  en past een open stapel niet in het venster, dan scrolt hij daarbinnen boven zijn voet.
 - **Een toast heeft één breedte voor een stapel en mag een titel hebben**; met een titel staat de
   actie onder de tekst, zodat de uitleg de hele breedte houdt.
 - **Een statusbericht draagt het gekleurde teken van de huisstijl voor zijn soort**: de vorm
@@ -823,7 +825,8 @@ De besluiten hieronder gelden voor alle elementen.
   `components/shared/key.css`. Een host tekent hem met `<lintje-key>`, één element per toets; een
   combinatie is twee toetsen naast elkaar.
 - **Escape sluit wat open is**, en in een popover alleen de popover. Een toast sluit met Escape
-  alleen vanuit zichzelf: een Escape elders is niet de zijne. Escape is eerst van het kleinste:
+  alleen vanuit zichzelf: een Escape elders is niet de zijne; op de voet van een open stapel
+  vouwt Escape de stapel op. Escape is eerst van het kleinste:
   één Escape doet één ding. Elk element dat op Escape iets sluit, wist of ongedaan maakt, slaat
   een Escape over die al beantwoord is (`preventDefault`) en beantwoordt hem zelf als het
   handelt (een venster, de onderste laag, slaat hem alleen over); de regel staat op één plek,
@@ -1534,7 +1537,9 @@ pagina meldt. Een rij die niet meer past, staat hooguit één frame te breed.
 - **Een toast valt van boven in beeld en gaat versnellend weg**, vervagend en iets zakkend; pas
   daarna hoort de host dat hij dicht is. Hij komt bovenop de stapel en groeit daarbij iets, en
   verschijnt pas als hij op zijn plaats staat. Gaat er een weg, dan glijden de toasts erboven naar
-  zijn plaats en komt de nieuwste opgevouwen toast uit de stapel.
+  zijn plaats en komt de nieuwste opgevouwen toast uit de stapel. Opent de lezer de stapel, dan
+  gaat de regel meteen weg en komen de opgevouwen toasts kort na elkaar; de voet verschijnt pas
+  als ze liggen, zodat er nooit een toast over de woorden schuift.
 - **De focusring is nooit geanimeerd.**
 - **Verminderde beweging laat niets weg, alleen de beweging.** Alleen een vervaging blijft, kort;
   al het andere, ook de focusring en een kleur, staat meteen.

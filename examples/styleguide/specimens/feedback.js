@@ -296,7 +296,7 @@ export default {
         },
         {
           label: 'Veel tegelijk',
-          note: 'Vanaf vier blijvende toasts staan de nieuwste drie open; de oudere liggen eronder en "Toon alle" opent ze.',
+          note: 'Vanaf vier blijvende toasts staan de nieuwste drie open; de oudere liggen eronder en de regel "Nog 3 meldingen" opent ze. Open staan eronder "Inklappen" en "Alles sluiten".',
           html: '<lintje-button variant="secondary">Toon zes fouten</lintje-button><div data-place></div>',
           setup(stage) {
             const place = stage.querySelector('[data-place]')
