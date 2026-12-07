@@ -1,0 +1,10 @@
+/*
+ * A file name cut in its middle: `renderMiddleCut()` inside a `.lintje-middle-cut`. Where the
+ * element shows the name whole, it sets the block back to `display: block; white-space: normal`.
+ */
+/* ------------------------------------------------------------------------ */
+
+/* `pre` keeps a space that falls on the cut: a flex item drops it at its edge. */
+.lintje-middle-cut { display: flex; min-width: 0; white-space: pre; }
+.lintje-middle-cut__stem { min-width: 3ch; overflow: hidden; text-overflow: ellipsis; }
+.lintje-middle-cut__tail { flex: none; }

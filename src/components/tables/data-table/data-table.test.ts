@@ -793,6 +793,29 @@ describe('a truncated column', () => {
     )
   })
 
+  it('cuts a file name in its middle with `middle`, and any other value at its end', async () => {
+    const file = 'begroting-2026-versie-2-definitief.pdf'
+    const element = await mountTruncated({
+      columns: [
+        { key: 'name', header: 'Loket' },
+        { key: 'note', header: 'Bestand', truncate: 'middle' },
+        { key: 'day', header: 'Datum', truncate: 'middle', format: 'date' },
+      ],
+      rows: [{ name: 'Utrecht', note: file, day: '2026-01-05' }],
+    })
+    const [name, day] = [
+      ...element.shadowRoot!.querySelectorAll<HTMLElement>(
+        '.lintje-data-table__full tbody .lintje-data-table__cell-text',
+      ),
+    ]
+    expect(name!.classList.contains('lintje-middle-cut')).toBe(true)
+    expect(name!.querySelector('.lintje-middle-cut__tail')!.textContent).toBe('nitief.pdf')
+    expect(name!.textContent).toBe(file)
+    expect(name!.getAttribute('title')).toBe(file)
+    expect(name!.closest('td')!.classList.contains('lintje-data-table__cell--truncate')).toBe(true)
+    expect(day!.classList.contains('lintje-middle-cut')).toBe(false)
+  })
+
   it('truncates a name that opens its row inside the button', async () => {
     const element = await mountTruncated({
       columns: [{ key: 'name', header: 'Loket', truncate: true }],
