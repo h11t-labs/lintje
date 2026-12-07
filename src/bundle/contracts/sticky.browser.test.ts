@@ -1364,6 +1364,54 @@ describe('toasts that stay stand on each other, the first at the bottom', () => 
     expect(lifts(toasts), 'at rest').toBe(before)
   })
 
+  it('Escape on the foot folds the stack and closes no toast', async () => {
+    const toasts = await stayingToasts(5)
+    let closed = 0
+    for (const toast of toasts) toast.addEventListener('lintje-close', () => (closed += 1))
+    moreRow()!.click()
+    await expect.poll(() => openToasts(toasts).length).toBe(5)
+    const fold = foldButton()!
+    await expect.poll(() => deepActiveElement()).toBe(fold)
+    fold.dispatchEvent(
+      new KeyboardEvent('keydown', {
+        key: 'Escape',
+        bubbles: true,
+        composed: true,
+        cancelable: true,
+      }),
+    )
+    await expect.poll(() => openToasts(toasts)).toEqual(toasts.slice(2))
+    await expect
+      .poll(() => deepActiveElement(), { message: 'the focus is on the row' })
+      .toBe(moreRow())
+    expect(closed).toBe(0)
+  })
+
+  it('"Alles sluiten" closes every toast that stays and gives the focus back', async () => {
+    const before = document.createElement('button')
+    before.textContent = 'Opslaan'
+    document.body.append(before)
+    before.focus()
+    const toasts = await stayingToasts(5)
+    const reasons: string[] = []
+    for (const toast of toasts) {
+      toast.addEventListener('lintje-close', (event) => {
+        reasons.push((event as CustomEvent<{ reason: string }>).detail.reason)
+        toast.remove()
+      })
+    }
+    moreRow()!.focus()
+    moreRow()!.click()
+    await expect.poll(() => deepActiveElement()).toBe(foldButton())
+    const all = stackControl('.lintje-toast__all')!
+    all.focus()
+    all.click()
+    expect(deepActiveElement(), 'the focus is back at once').toBe(before)
+    await expect.poll(() => reasons).toEqual(['button', 'button', 'button', 'button', 'button'])
+    expect(document.querySelectorAll('lintje-toast').length).toBe(0)
+    before.remove()
+  })
+
   it('the first fades out before it tells the host, under reduced motion too', async () => {
     const toasts = await stayingToasts(3)
     await expect.poll(() => stacked(toasts, window.innerHeight)).toBe('stacked')

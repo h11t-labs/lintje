@@ -12,8 +12,9 @@
  *
  * From four toasts that stay, the newest three stand open and the older ones fold: each lies
  * behind the lowest open one and sticks out under it. The front one sticks out as a row, "Nog n
- * meldingen" with how many of each kind, that opens them all; "Inklappen" under the open stack
- * folds them again. With three or fewer left both go.
+ * meldingen" with how many of each kind, that opens them all; under the open stack "Inklappen"
+ * (or Escape there) folds them again and "Alles sluiten" closes every toast that stays. With
+ * three or fewer left both go.
  * A new toast drops in from above. Closing, it fades and sinks first and tells the host after;
  * the toasts above it then slide down, and the newest folded one comes out of the stack.
  *
@@ -157,11 +158,15 @@ export class LintjeToast extends LintjeElement {
 
   /** An Escape elsewhere is not the toast's; its own goes no further, so a window around stays. */
   readonly #onKeyDown = (event: KeyboardEvent): void => {
-    // The controls stand for the other toasts: an Escape on one closes none of them.
-    if (!isFreshEscape(event) || this.#inControl(event.composedPath()[0] as Node)) return
+    if (!isFreshEscape(event)) return
+    const target = event.composedPath()[0] as Node
+    // The controls stand for the other toasts: an Escape on the row closes none of them, and
+    // one on the foot folds the stack again.
+    if (this.#more?.contains(target)) return
     answerEscape(event)
     event.stopPropagation()
-    this.#close('escape')
+    if (this.#foot?.contains(target)) this.#setUnfolded(false)
+    else this.#close('escape')
   }
 
   readonly #onFocusIn = (): void => {
@@ -342,6 +347,27 @@ export class LintjeToast extends LintjeElement {
     this.requestUpdate()
   }
 
+  /** Closes every toast that stays, the newest first; the focus goes back before the foot goes. */
+  readonly #closeAll = (): void => {
+    this.#giveFocusBack(true)
+    for (const toast of LintjeToast.#staying.reverse()) void toast.#close('button')
+  }
+
+  /**
+   * The focus back to where it was before the toast, else to the page's `<main>`; `pastToasts`
+   * where every toast goes, so a control in another toast is no place to go back to.
+   */
+  #giveFocusBack(pastToasts = false): void {
+    if (!holdsFocus(this)) return
+    const before = this.#before
+    const gone =
+      !before?.isConnected ||
+      before === document.body ||
+      (pastToasts && (before.getRootNode() as ShadowRoot).host instanceof LintjeToast)
+    const back = gone ? mainRegion(this) : before
+    back?.focus()
+  }
+
   /** An error, a warning or an action stays until the reader closes it. */
   get #stays(): boolean {
     return this.kind === 'error' || this.kind === 'warning' || Boolean(this.action)
@@ -487,11 +513,7 @@ export class LintjeToast extends LintjeElement {
   async #close(reason: ToastCloseReason): Promise<void> {
     if (this.leaving) return
     clearTimeout(this.#timer)
-    if (holdsFocus(this)) {
-      const before = this.#before
-      const back = before?.isConnected && before !== document.body ? before : mainRegion(this)
-      back?.focus()
-    }
+    this.#giveFocusBack()
     this.leaving = 'out'
     // The class now, not at the next render: the fade it starts is what it waits for.
     const box = this.#box
@@ -592,6 +614,9 @@ export class LintjeToast extends LintjeElement {
         >
           <span class="lintje-toast__label">Inklappen</span>
           ${renderIcon('functioneel-delta-omlaag', { size: 16, rotate: 180 })}
+        </button>
+        <button type="button" class="lintje-toast__all" @click=${this.#closeAll}>
+          Alles sluiten
         </button>
       </div>`
   }

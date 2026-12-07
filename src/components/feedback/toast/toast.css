@@ -141,6 +141,7 @@
 .lintje-toast__foot { background: var(--color-bg-surface); box-shadow: var(--shadow-popover); }
 .lintje-toast__fold { display: flex; align-items: center; gap: var(--space-2); height: 100%; font: inherit; color: inherit; }
 .lintje-toast__label { font-weight: 700; }
+.lintje-toast__all { margin-left: auto; height: 100%; font: inherit; font-weight: 700; text-decoration: underline; color: var(--color-link); }
 .lintje-toast__more:hover .lintje-toast__label,
 .lintje-toast__fold:hover .lintje-toast__label { text-decoration: underline; }
 /* What lies folded, per kind: the mark carries the kind, the number how many. */
