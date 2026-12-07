@@ -284,6 +284,25 @@ export default {
             stage.querySelector('lintje-button').addEventListener('click', () => showToast(place, 'error'))
           },
         },
+        {
+          label: 'Veel tegelijk',
+          note: 'Vanaf vijf blijvende toasts staan de nieuwste drie open en de oudere samen in één regel.',
+          html: '<lintje-button variant="secondary">Toon zes fouten</lintje-button><div data-place></div>',
+          setup(stage) {
+            const place = stage.querySelector('[data-place]')
+            stage.querySelector('lintje-button').addEventListener('click', () => {
+              place.replaceChildren(
+                ...Array.from({ length: 6 }, (_, index) => {
+                  const toast = document.createElement('lintje-toast')
+                  toast.kind = index % 2 ? 'warning' : 'error'
+                  toast.textContent = `Verzoek ${index + 1} is niet gelukt.`
+                  toast.addEventListener('lintje-close', () => toast.remove())
+                  return toast
+                }),
+              )
+            })
+          },
+        },
       ],
     },
     {

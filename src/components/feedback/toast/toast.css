@@ -55,6 +55,15 @@
 .lintje-toast--warning .lintje-toast__icon { color: var(--color-alert-warning-line); }
 
 .lintje-toast__text { flex: 1; }
+/* The older toasts that stay, folded into one line under the open ones. */
+.lintje-toast--line {
+  padding-block: var(--space-2);
+  background: var(--color-bg-surface);
+  border-color: var(--color-border-strong);
+  color: var(--color-text-primary);
+}
+.lintje-toast--line .lintje-toast__action { color: var(--color-link); }
+.lintje-toast.is-folded { visibility: hidden; pointer-events: none; }
 .lintje-toast__action { position: relative; font-weight: 700; text-decoration: underline; color: var(--color-link-on-status); flex: none; }
 /* The close and the action reach the target height through a transparent hit area; the gap
    between them keeps the hit areas apart. */

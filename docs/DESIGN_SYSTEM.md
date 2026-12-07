@@ -752,6 +752,9 @@ De besluiten hieronder gelden voor alle elementen.
 - **Een melding kiest haar marge naar haar eigen breedte**, op dezelfde grens als haar actie:
   smal is ze krap, breed ruim. De host kiest geen compacte vorm.
 - **Wat vanzelf verdwijnt, is een toast; wat bij een veld hoort, is de foutregel van het veld.**
+- **Blijvende toasts staan op elkaar in de volgorde waarin ze kwamen**, de eerste onderaan. Zijn
+  het er meer dan vier, dan staan de nieuwste drie open en de oudere samen in één regel eronder
+  ("Nog 3 meldingen", met "Toon alle"), zodat de stapel nooit over de pagina groeit.
 - **Een statusbericht draagt het gekleurde teken van de huisstijl voor zijn soort**: de vorm
   gevuld in de lijnkleur van de status met het teken erin wit, op de tint, met in diezelfde
   kleur de balk links: een driehoek voor een waarschuwing, een cirkel met een kruis voor een
@@ -1525,8 +1528,7 @@ pagina meldt. Een rij die niet meer past, staat hooguit één frame te breed.
   rij kort naar haar nieuwe plaats, zodat het oog volgt, en houdt ze haar opgetilde vorm tot ze
   ligt. Een schermlezer hoort wat er gebeurt uit een verborgen live-regio.
 - **Een toast komt omhoog in beeld en gaat versnellend weg**, vervagend en iets zakkend; pas daarna
-  hoort de host dat hij dicht is. Blijvende toasts staan op elkaar in de volgorde waarin ze kwamen,
-  de eerste onderaan; gaat er een weg, dan glijden die erboven naar zijn plaats.
+  hoort de host dat hij dicht is. Gaat er een weg, dan glijden de toasts erboven naar zijn plaats.
 - **De focusring is nooit geanimeerd.**
 - **Verminderde beweging laat niets weg, alleen de beweging.** Alleen een vervaging blijft, kort;
   al het andere, ook de focusring en een kleur, staat meteen.

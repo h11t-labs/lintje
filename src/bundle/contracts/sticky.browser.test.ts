@@ -1253,11 +1253,36 @@ describe('toasts that stay stand on each other, the first at the bottom', () => 
     })
   }
 
-  it('five above the action bar at 1440 px', async () => {
+  it('five above the action bar at 1440 px, the line under the open three', async () => {
     const { bar } = await formPage()
     const toasts = await stayingToasts(5)
-    await expect.poll(() => stacked(toasts, bar.getBoundingClientRect().top)).toBe('stacked')
+    const shown = (): HTMLElement[] =>
+      toasts.filter((toast) => find(toast, '.lintje-toast')?.checkVisibility())
+    await expect.poll(() => shown().length).toBe(4)
+    await expect.poll(() => stacked(shown(), bar.getBoundingClientRect().top)).toBe('stacked')
   })
+
+  for (const width of [1440, 390]) {
+    it(`six at ${width} px: the newest three open, the older ones folded into one line`, async () => {
+      await viewport(width, width < 768 ? 844 : 900)
+      const toasts = await stayingToasts(6)
+      const shown = (): HTMLElement[] =>
+        toasts.filter((toast) => find(toast, '.lintje-toast')?.checkVisibility())
+      await expect.poll(() => shown().length).toBe(4)
+      const line = shown()[0]!
+      expect(line, 'the line stands for the oldest three').toBe(toasts[2])
+      expect(find(line, '.lintje-toast__text')!.textContent).toContain('Nog 3 meldingen')
+      expect(shown().slice(1)).toEqual(toasts.slice(3))
+      await expect.poll(() => stacked(shown(), window.innerHeight)).toBe('stacked')
+
+      find(line, '.lintje-toast__action')!.click()
+      await expect.poll(() => shown().length, { message: 'all open' }).toBe(6)
+      await expect.poll(() => stacked(toasts, window.innerHeight)).toBe('stacked')
+      expect(deepActiveElement(), 'the focus stays where the line was').toBe(
+        find(line, '.lintje-toast__close'),
+      )
+    })
+  }
 
   it('the first fades out before it tells the host, under reduced motion too', async () => {
     const toasts = await stayingToasts(3)
