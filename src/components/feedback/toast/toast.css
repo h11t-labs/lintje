@@ -21,9 +21,18 @@
   max-width: 360px;
   font: var(--text-small);
   box-shadow: var(--shadow-popover);
-  animation: lintje-rise var(--dur-toast) var(--ease-in-motion);
-  /* A toast below it leaves, or what it stands on grows: it slides, so the eye follows. */
-  transition: bottom var(--dur-toast) var(--ease-in-motion);
+  /* It drops onto the stack from above: a new one lands on top. */
+  animation: lintje-toast-in var(--dur-toast) var(--ease-in-motion);
+}
+/* Until its words are in, it is unseen and waits to drop in: filling would grow it upwards. It
+   stays in the accessibility tree, so the region is there before its words. */
+.lintje-toast.is-empty { opacity: 0; animation: none; }
+/* At its place, a toast below it that leaves or grows makes it slide, so the eye follows; before,
+   it takes its place at once. */
+.lintje-toast.is-settled { transition: bottom var(--dur-toast) var(--ease-in-motion); }
+@keyframes lintje-toast-in {
+  from { opacity: 0; transform: translateY(-6px); }
+  to   { opacity: 1; transform: none; }
 }
 /* What leaves speeds up: it fades and sinks before the host takes it away. */
 .lintje-toast.is-leaving,
@@ -66,13 +75,17 @@
 }
 .lintje-toast--line .lintje-toast__action { color: var(--color-link); }
 .lintje-toast.is-folded { visibility: hidden; pointer-events: none; }
-/* Two edges under the lowest open toast: the folded ones lie under it. */
+/* Two edges under the lowest open toast: the folded ones lie under it. Neutral, not in the
+   lowest one's status: they say nothing about the kind of the folded ones. */
 .lintje-toast.has-folded::before,
 .lintje-toast.has-folded::after {
   content: '';
   position: absolute;
+  box-sizing: border-box;
   height: var(--lintje-toast-edge);
-  background: inherit;
+  background: var(--color-bg-surface);
+  border: 1px solid var(--color-border-default);
+  border-top: 0;
   box-shadow: var(--shadow-popover);
 }
 .lintje-toast.has-folded::before { top: 100%; left: var(--space-2); right: var(--space-2); }

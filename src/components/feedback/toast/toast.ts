@@ -102,6 +102,7 @@ export class LintjeToast extends LintjeElement {
     kind: { type: String, reflect: true },
     action: { type: String },
     filled: { state: true },
+    settled: { state: true },
     leaving: { state: true },
   }
 
@@ -111,6 +112,8 @@ export class LintjeToast extends LintjeElement {
   declare action?: string
 
   filled: boolean = false
+  /** At its place: from then on it slides when what it stands on changes. */
+  settled: boolean = false
   /** `out` while it fades on closing, `gone` after: hidden, and keeping no room. */
   leaving: 'out' | 'gone' | null = null
 
@@ -205,6 +208,7 @@ export class LintjeToast extends LintjeElement {
     this.#endLeave?.()
     if (this.#fillFrame) cancelAnimationFrame(this.#fillFrame)
     this.#fillFrame = 0
+    this.settled = false
     super.disconnectedCallback()
   }
 
@@ -216,7 +220,11 @@ export class LintjeToast extends LintjeElement {
     }
     this.#place()
     // Filled, it may have come over the control that has the focus.
-    if (changed.has('filled') && this.filled) this.#clearOfFocus()
+    if (changed.has('filled') && this.filled) {
+      this.#clearOfFocus()
+      // Two frames: the toasts it stands on tell their room in the first.
+      requestAnimationFrame(() => requestAnimationFrame(() => (this.settled = this.isConnected)))
+    }
   }
 
   get #box(): HTMLElement | null {
@@ -399,6 +407,8 @@ export class LintjeToast extends LintjeElement {
       class=${classMap({
         'lintje-toast': true,
         [`lintje-toast--${this.kind}`]: true,
+        'is-empty': !this.filled,
+        'is-settled': this.settled,
         'is-leaving': this.leaving === 'out',
         'is-gone': this.leaving === 'gone',
         'lintje-toast--line': fold === 'line',
