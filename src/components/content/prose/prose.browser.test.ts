@@ -259,3 +259,37 @@ describe('a table in prose', () => {
     expect(root!.querySelector('.lintje-prose__table > table')).not.toBeNull()
   })
 })
+
+const ADDRESS =
+  'https://www.voorbeeld.example/documenten/rapportages/2026/kwartaal-drie/bijlagen/overzicht-wachttijden-per-loket.pdf'
+const LONG_WORD = `
+  <p>De gegevens staan op ${ADDRESS} en worden elke week bijgewerkt.</p>
+  <ul><li>${ADDRESS}</li></ul>
+  <p>Zet <code>${ADDRESS}</code> in het bestand.</p>
+  <pre><code>GET ${ADDRESS}</code></pre>`
+
+describe('a long word in prose', () => {
+  for (const style of ['classic', 'new']) {
+    it(`breaks at the edge of the column at 320 px, in the ${style} house style`, async () => {
+      await page.viewport(320, 700)
+      document.documentElement.dataset.styleVersion = style
+      document.head.append(sheet)
+      const element = document.createElement('lintje-prose') as LintjeProse
+      element.html = LONG_WORD
+      const block = document.createElement('div')
+      block.className = 'lintje-prose'
+      block.innerHTML = LONG_WORD
+      document.body.append(element, block)
+      await element.updateComplete
+
+      for (const root of [element.shadowRoot!.querySelector('.lintje-prose')!, block]) {
+        for (const node of root.querySelectorAll<HTMLElement>('p, li')) {
+          expect(node.scrollWidth).toBeLessThanOrEqual(node.clientWidth)
+        }
+        const pre = root.querySelector<HTMLElement>('pre')!
+        expect(pre.scrollWidth).toBeGreaterThan(pre.clientWidth)
+      }
+      expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth)
+    })
+  }
+})
