@@ -833,6 +833,9 @@ De besluiten hieronder gelden voor alle elementen.
   vraag of vraagt een paar velden, in één kader zonder lijnen tussen kop, inhoud en knoppen. Een
   vraag die een antwoord nodig heeft, is een `alert`: geen sluitknop, de focus op de veilige knop
   (`autofocus`), en het antwoord als laatste knop, zodat het op een telefoon bovenaan staat.
+  Iets kleins van de kop zelf (een toelichting, een status) staat in het slot `header`, tussen
+  de titel en de sluitknop en in de Tab-volgorde daartussen; de titel blijft de naam. Op een
+  telefoon staat het op een eigen regel onder de titel, zodat een lange titel leesbaar blijft.
 - **Een venster met vaste woorden is een recept, geen element**: een bevestiging, de sessie die
   verloopt en het overzicht van de sneltoetsen zijn een `lintje-dialog` met inhoud van de host,
   voorgedaan in de stijlgids.

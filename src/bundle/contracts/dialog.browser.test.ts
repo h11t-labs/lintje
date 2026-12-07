@@ -16,6 +16,7 @@ import '../../components/overlays/popover/popover'
 import '../../components/feedback/toast/toast'
 import '../../components/frame/notifications/notifications'
 import '../../components/actions/button/button'
+import '../../components/feedback/badge/badge'
 import '../../components/frame/shell/shell'
 import type { FilterBarData, ShellData } from '../../types'
 import { SHIFT_TAB, TAB } from '../../core/test-keys'
@@ -162,6 +163,22 @@ const ROWS: Row[] = [
     first: (element) => shadow(element, '.lintje-dialog__close'),
     closers: [['de sluitknop', (element) => shadow(element, '.lintje-dialog__close')]],
     label: 'Sneltoetsen',
+  },
+  {
+    name: 'lintje-dialog met kopinhoud',
+    mount: () => {
+      const dialog = Object.assign(document.createElement('lintje-dialog'), {
+        heading: 'Naam wijzigen',
+      })
+      dialog.innerHTML = `<lintje-button slot="header" variant="tertiary">Uitleg</lintje-button>
+        <lintje-text-input label="Naam"></lintje-text-input>
+        <lintje-button slot="actions" variant="primary">Opslaan</lintje-button>`
+      return hosted(dialog)
+    },
+    first: (element) =>
+      element.querySelector('lintje-text-input')?.shadowRoot?.querySelector<HTMLElement>('input'),
+    closers: [['de sluitknop', (element) => shadow(element, '.lintje-dialog__close')]],
+    label: 'Naam wijzigen',
   },
   {
     name: 'lintje-dialog alert',
@@ -963,6 +980,62 @@ describe.each(SCRIMS)('$name with a real pointer', ({ tag, frame, scrim }) => {
     const { element, asked } = await opened()
     await userEvent.click(shadow(element, scrim)!, { position: corner })
     await expect.poll(asked).toBe(1)
+  })
+})
+
+describe('header content in a dialog', () => {
+  it('is in the Tab order after the heading and before the close button', async () => {
+    const dialog = Object.assign(document.createElement('lintje-dialog'), {
+      heading: 'Naam wijzigen',
+      open: true,
+    })
+    dialog.innerHTML = `<lintje-button slot="header" variant="tertiary">Uitleg</lintje-button>
+      <lintje-text-input label="Naam"></lintje-text-input>`
+    document.body.append(dialog)
+    const help = dialog.querySelector<HTMLElement>('lintje-button')!
+    await expect.poll(() => focusTarget(help).checkVisibility()).toBe(true)
+    const close = dialog.shadowRoot!.querySelector<HTMLElement>('.lintje-dialog__close')!
+    const field = dialog
+      .querySelector('lintje-text-input')!
+      .shadowRoot!.querySelector<HTMLElement>('input')!
+    const frame = dialog.shadowRoot!.querySelector<HTMLElement>('.lintje-dialog')!
+    expect(tabbables(frame)).toEqual([focusTarget(help), close, field])
+    focusTarget(help).focus()
+    await tab()
+    expect(deepActiveElement()).toBe(close)
+    await shiftTab()
+    expect(deepActiveElement()).toBe(focusTarget(help))
+    // From the last stop, Tab wraps to the header content first.
+    field.focus()
+    await tab()
+    expect(deepActiveElement()).toBe(focusTarget(help))
+  })
+
+  it('takes a line under the heading at 390 px, the close button beside the heading', async () => {
+    await page.viewport(390, 844)
+    await expect.poll(() => window.innerWidth).toBe(390)
+    const dialog = Object.assign(document.createElement('lintje-dialog'), {
+      heading: 'Behandeltermijn van de aanvraag voor een evenementenvergunning verlengen',
+      open: true,
+    })
+    dialog.innerHTML = `<lintje-badge slot="header">Concept</lintje-badge>
+      <lintje-button slot="header" variant="tertiary">Uitleg</lintje-button>Tekst.`
+    document.body.append(dialog)
+    const root = dialog.shadowRoot!
+    await expect
+      .poll(() => root.querySelector('.lintje-dialog__extra')?.checkVisibility())
+      .toBe(true)
+    const box = (selector: string): DOMRect => root.querySelector(selector)!.getBoundingClientRect()
+    const frame = box('.lintje-dialog')
+    const heading = box('.lintje-dialog__heading')
+    const close = box('.lintje-dialog__close')
+    const extra = box('.lintje-dialog__extra')
+    expect(close.right).toBeLessThanOrEqual(frame.right)
+    expect(close.top).toBeLessThan(heading.bottom)
+    expect(extra.top).toBeGreaterThanOrEqual(heading.bottom)
+    for (const item of dialog.querySelectorAll('[slot="header"]')) {
+      expect(item.getBoundingClientRect().width).toBeGreaterThan(40)
+    }
   })
 })
 
