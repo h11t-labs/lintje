@@ -23,7 +23,7 @@ import { MediaController } from '../../../core/media'
 import { shadowCss } from '../../../core/styles'
 import { iconStyles, renderIcon } from '../../../icons/render'
 import '../../overlays/popover/popover'
-import buttonCss from '../../actions/button/button.css?inline'
+import buttonCss from '../button/button.css?inline'
 import monthGridCss from '../../shared/month-grid.css?inline'
 import dateStepperCss from './date-stepper.css?inline'
 import {

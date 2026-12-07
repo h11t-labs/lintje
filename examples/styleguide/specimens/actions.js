@@ -1,5 +1,6 @@
 // The actions category (Knoppen en iconen): the specimens of its elements.
 import * as lintje from '../../../dist-elements/lintje.js'
+import { log } from '../shared.js'
 
 const ACTIONS = [
   { value: 'dupliceren', label: 'Dupliceren', icon: 'functioneel-kopieren' },
@@ -487,6 +488,44 @@ export default {
           label: 'Bezig',
           html: '<lintje-menu-button label="Exporteren" busy-label="Het Word-document wordt gemaakt"></lintje-menu-button>',
           setup: (stage) => menu(stage, FORMATS),
+        },
+      ],
+    },
+    {
+      tag: 'lintje-date-stepper',
+      title: 'De dag die een pagina toont: een dag terug, de datum met zijn kalender, een dag verder',
+      specimens: [
+        {
+          label: 'Rust',
+          note: 'Zonder `value` is de dag vandaag. Eronder staat wat de host hoort.',
+          html: '<lintje-date-stepper today="2026-12-07"></lintje-date-stepper>',
+          setup(stage) {
+            const say = log(stage, 'Nog niets verstuurd.')
+            stage.querySelector('lintje-date-stepper').addEventListener('lintje-date-change', ({ detail }) => {
+              say(`lintje-date-change: ${JSON.stringify(detail)}`)
+            })
+          },
+        },
+        {
+          label: 'Een andere dag',
+          html: '<lintje-date-stepper value="2026-12-03" today="2026-12-07"></lintje-date-stepper>',
+        },
+        {
+          label: 'Tot en met vandaag',
+          note: 'Met `max` op vandaag doet de pijl verder niets: hij blijft in de tabvolgorde.',
+          html: '<lintje-date-stepper today="2026-12-07" max="2026-12-07"></lintje-date-stepper>',
+        },
+        {
+          label: 'Kalender open',
+          note: 'Het maandraster van het datumveld (`lintje-date-input`); dagen na `max` zijn niet te kiezen. De weg terug naar vandaag staat eronder.',
+          html: '<lintje-date-stepper value="2026-12-03" today="2026-12-07" max="2026-12-07" open></lintje-date-stepper>',
+        },
+        {
+          label: 'Op een telefoon',
+          note: 'Onder 768 px is de datum afgekort en vult hij de ruimte tussen de pijlen; zijn naam blijft de volle datum. De kalender staat hier open.',
+          frame: true,
+          phone: true,
+          html: '<lintje-date-stepper value="2026-12-03" today="2026-12-07"></lintje-date-stepper>',
         },
       ],
     },
