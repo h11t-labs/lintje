@@ -46,7 +46,8 @@
 /* In rem, as its button and padding are: a larger default font leaves the time its room. */
 :host(lintje-time-input) { width: calc(7.5rem + var(--lintje-field-error-room)); }
 /* In a row a field with a width of its own keeps it, as its content needs that width: the host's
-   row wraps instead. Below 768 px, stacked and as a setting's row it fills its room and shrinks. */
+   row wraps instead. Below 768 px it shrinks with its room; stacked and as a setting's row it
+   fills it. */
 :host(lintje-multiselect),
 :host(lintje-range),
 :host(lintje-time-input) { flex-shrink: 0; max-width: 100%; }

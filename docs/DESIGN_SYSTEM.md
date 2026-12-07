@@ -569,8 +569,8 @@ De besluiten hieronder gelden voor alle elementen.
   veld dat zijn kolom vult, staat ze af van zijn ruimte. In een rij krimpt een veld met een eigen
   breedte niet onder die breedte, want zijn inhoud moet erin passen: wat overblijft, gaat naar het
   veld dat zijn kolom vult. Past de rij niet, dan breekt ze af naar de volgende regel en steekt
-  niets uit; dat doet de rij, want die is van de host. Onder 768 px, gestapeld en als rij van een
-  instelling vult zo'n veld zijn ruimte en krimpt het mee. Uitgeschakeld is bij elk veld hetzelfde: het subtiele
+  niets uit; dat doet de rij, want die is van de host. Onder 768 px krimpt zo'n veld mee met zijn
+  ruimte; gestapeld en als rij van een instelling vult het die. Uitgeschakeld is bij elk veld hetzelfde: het subtiele
   oppervlak, gedempte tekst, de sterke smalle rand, een cursor die weigert en volle dekking; het
   wint van de rand en de vulling van een fout, en de melding blijft staan. De link terug naar de
   standaard is dan gedempte tekst zonder streep. Een keuze die na het antwoord vergrendeld is,
