@@ -1,6 +1,7 @@
 /**
- * An element that stands in running text takes the letter of that text, like `<mark>`: family,
- * size and style follow the sentence and the reader's text zoom, whatever the base sets on a host.
+ * An element that carries words of the sentence takes the letter of that text, like `<mark>`:
+ * family, size and style follow the sentence, whatever the base sets on a host. A marking that is
+ * a button lies where a plain one does.
  */
 import { afterEach, describe, expect, it } from 'vitest'
 import '../../components/content/highlight/highlight'
@@ -61,5 +62,20 @@ describe('inline font', () => {
     for (const property of PROPERTIES) {
       expect(drawn.getPropertyValue(property), property).toBe(around.getPropertyValue(property))
     }
+  })
+
+  it('a term with an explanation lies where a plain term does', async () => {
+    const text = document.createElement('p')
+    text.style.font = '22px/1.8 ui-monospace, monospace'
+    text.innerHTML =
+      '<lintje-highlight kind="term">woord</lintje-highlight> en ' +
+      '<lintje-highlight kind="term" explanation="Een toelichting">woord</lintje-highlight>'
+    document.body.append(text)
+    const [plain, control] = [...text.querySelectorAll('lintje-highlight')]
+    await Promise.all([plain!.updateComplete, control!.updateComplete])
+    const box = (element: Element): DOMRect =>
+      element.shadowRoot!.querySelector('.lintje-highlight')!.getBoundingClientRect()
+    expect(box(control!).top).toBeCloseTo(box(plain!).top, 0)
+    expect(box(control!).bottom).toBeCloseTo(box(plain!).bottom, 0)
   })
 })

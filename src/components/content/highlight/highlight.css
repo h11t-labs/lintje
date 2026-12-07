@@ -27,7 +27,8 @@
 /* The tooltip's host carries the base letter and sits on the middle; in running text it takes
    the text's letter and baseline. Its bubble sets its own letter. */
 .lintje-highlight__tooltip { font: inherit; vertical-align: baseline; }
-.lintje-highlight--control { cursor: help; }
+/* A button is a box as tall as its line; `normal` keeps its fill on the words, as a mark's is. */
+.lintje-highlight--control { cursor: help; line-height: normal; }
 /* The hover thickens the line: in dark the term already stands on the hover's surface. */
 .lintje-highlight--control:hover { border-bottom-width: 3px; }
 
