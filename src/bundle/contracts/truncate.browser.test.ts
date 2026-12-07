@@ -299,6 +299,30 @@ const ROWS: Row[] = [
     room: (element) => element,
   },
   {
+    name: 'lintje-data-table :: truncate column cut in the middle',
+    title: 'always',
+    mount: table(
+      {
+        clickable: true,
+        columns: [
+          { key: 'file', header: 'Bestand', truncate: 'middle' },
+          { key: 'requests', header: 'Aanvragen' },
+        ],
+        rows: [{ file: '{words}', requests: 12 }],
+      },
+      900,
+    ),
+    // The stem takes the ellipsis; below 768 px the name stands whole in the phone form.
+    text: (element) => shown(element, '.lintje-middle-cut__stem, .lintje-data-table__mobile-cell'),
+    titleOn: (element) => shown(element, '.lintje-data-table__cell-text'),
+    focus: (element) =>
+      shown(element, '.lintje-data-table__cell-text')
+        .closest('tr')!
+        .querySelector<HTMLElement>('.lintje-data-table__open')!
+        .focus(),
+    room: (element) => element,
+  },
+  {
     name: 'lintje-data-table :: filter chip',
     title: 'never',
     mount: table(
@@ -326,6 +350,22 @@ const ROWS: Row[] = [
         room(320),
       ),
     text: (element) => inShadow(element, '.lintje-list__title'),
+    focus: (element) => inShadow(element, '.lintje-list__title').focus(),
+    room: (element) => element.parentElement!,
+  },
+  {
+    name: 'lintje-list :: title cut in the middle',
+    title: 'always',
+    touch: true,
+    mount: (words) =>
+      append(
+        Object.assign(document.createElement('lintje-list'), {
+          items: [{ id: 'l', title: words, truncate: 'middle', meta: '10:12' }],
+        }),
+        room(320),
+      ),
+    text: (element) => inShadow(element, '.lintje-middle-cut__stem'),
+    titleOn: (element) => inShadow(element, '.lintje-list__title'),
     focus: (element) => inShadow(element, '.lintje-list__title').focus(),
     room: (element) => element.parentElement!,
   },
@@ -619,7 +659,7 @@ const ROWS: Row[] = [
         room(240),
       ),
     // The name is cut in its middle: the stem takes the ellipsis, the tail stays.
-    text: (element) => inShadow(element, '.lintje-attachment__stem'),
+    text: (element) => inShadow(element, '.lintje-middle-cut__stem'),
     titleOn: (element) => inShadow(element, '.lintje-attachment__name'),
     focus: tabInto,
     room: (element) => element.parentElement!,
@@ -740,7 +780,7 @@ const ROWS: Row[] = [
         }),
         room(480),
       ),
-    text: (element) => inShadow(element, '.lintje-attachment__stem'),
+    text: (element) => inShadow(element, '.lintje-middle-cut__stem'),
     titleOn: (element) => inShadow(element, '.lintje-attachment__name'),
     focus: (element) => inShadow(element, '.lintje-attachment__action').focus(),
     room: (element) => element.parentElement!,

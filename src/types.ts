@@ -364,8 +364,10 @@ export interface TableColumnData {
    * The value stays on one line and a long one ends in an ellipsis: the column is as wide as its
    * longest value, up to a cap. The whole value stays in the `title` and for a screen reader, and
    * wraps under the keyboard's focus and without hover. Not below 768 px, where values wrap.
+   * `middle`: the values are file names, cut in their middle so the last letters and the
+   * extension stay; for a text column without `format`.
    */
-  truncate?: boolean
+  truncate?: boolean | 'middle'
   /**
    * How a value shows; default `number` for numbers. `change`: a signed percentage with ▲ ▼ ●.
    * `change-compact`: only the ▲ ▼ ● of `change`, its words in a tooltip (`tooltip`); a screen

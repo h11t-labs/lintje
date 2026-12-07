@@ -377,6 +377,24 @@ const compactData = {
   download: { filename: 'loketten-toelichting' },
 }
 
+const filesData = {
+  caption: 'Documenten bij het jaarverslag',
+  title: 'Documenten',
+  columns: [
+    { key: 'file', header: 'Bestand', truncate: 'middle' },
+    { key: 'pages', header: 'Pagina’s', align: 'right' },
+    { key: 'changed', header: 'Gewijzigd', format: 'date' },
+  ],
+  rows: [
+    { file: 'Jaarverslag-2025-definitief-versie-3.pdf', pages: 24, changed: '2026-11-03' },
+    { file: 'Jaarverslag-2025-definitief-versie-4.pdf', pages: 26, changed: '2026-11-10' },
+    { file: 'Jaarverslag-2025-definitief-versie-4-opmerkingen.docx', pages: 3, changed: '2026-11-11' },
+    { file: 'Begroting 2026 toelichting per onderdeel concept.xlsx', pages: 8, changed: '2026-11-18' },
+    { file: 'Leeswijzer.pdf', pages: 2, changed: '2026-11-18' },
+  ],
+  rowKey: 'file',
+}
+
 const hintedData = {
   caption: 'Loketten met soort, aanvragen, wachttijd en bezetting',
   title: 'Loketten',
@@ -956,6 +974,14 @@ export default {
           setup: (stage) => dashboard(stage, compactData),
         },
         {
+          label: 'Bestandsnamen in het midden afgekapt',
+          note:
+            'Een kolom met `truncate: \'middle\'` kapt een bestandsnaam in het midden af: het einde ' +
+            'van de naam en de extensie blijven staan.',
+          html: '<lintje-data-table></lintje-data-table>',
+          setup: (stage) => table(stage, filesData),
+        },
+        {
           label: 'Behandelaar',
           note:
             'Een kolom met `format: \'person\'` toont de persoon uit `people`, gesorteerd op ' +
@@ -1360,6 +1386,22 @@ export default {
               { id: 'w2', icon: 'communicatie-tekstballon-met-potlood', title: 'Uw aanvraag is ontvangen. Binnen acht weken krijgt u een besluit, en bij vragen kunt u bellen.', sub: 'Nederlands → Engels · 132 tekens', meta: '10:12', actions: [{ value: 'verwijderen', label: 'Verwijderen' }], group: 'Vandaag' },
               { id: 'w3', icon: 'op-kantoor-document-blanco', title: 'Scan-formulier.pdf', sub: 'Het bestand is beveiligd; open het en sla het opnieuw op', status: { label: 'Mislukt', tone: 'error' }, meta: '09:40', action: { label: 'Opnieuw', value: 'opnieuw' }, group: 'Vandaag' },
               { id: 'w4', icon: 'beeld-en-geluid-microfoon', title: 'Spreekuur wijkteam', sub: '1:02:30 · 4 sprekers', meta: '16:05', actions: [{ value: 'verwijderen', label: 'Verwijderen' }], group: 'Gisteren' },
+            ]
+          },
+        },
+        {
+          label: 'Bestandsnamen',
+          note:
+            'Een rij met `truncate: \'middle\'` kapt haar titel in het midden af: het einde van de ' +
+            'naam en de extensie blijven staan, zodat twee versies uit elkaar blijven. De laatste ' +
+            'rij kapt aan het eind af.',
+          html: '<div style="max-width: 320px"><lintje-list label="Documenten"></lintje-list></div>',
+          setup(stage) {
+            stage.querySelector('lintje-list').items = [
+              { id: 'f1', icon: 'op-kantoor-document-blanco', title: 'Jaarverslag-2025-definitief-versie-3.pdf', truncate: 'middle', sub: '24 pagina’s', meta: '3 nov' },
+              { id: 'f2', icon: 'op-kantoor-document-blanco', title: 'Jaarverslag-2025-definitief-versie-4.pdf', truncate: 'middle', sub: '26 pagina’s', meta: '10 nov' },
+              { id: 'f3', icon: 'op-kantoor-document-blanco', title: 'Jaarverslag-2025-definitief-versie-4-opmerkingen.docx', truncate: 'middle', sub: '3 pagina’s', meta: '11 nov' },
+              { id: 'f4', icon: 'op-kantoor-document-blanco', title: 'Jaarverslag-2025-definitief-versie-5-juridisch.pdf', sub: '31 pagina’s', meta: '18 nov' },
             ]
           },
         },

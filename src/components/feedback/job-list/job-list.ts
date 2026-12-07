@@ -33,6 +33,8 @@ export type JobState = WorkState
 export interface Job {
   id: string
   name: string
+  /** `middle`: the name is a file name, cut in its middle so its extension stays. */
+  truncate?: 'middle'
   state: JobState
   /** One line under the name: the step and time left, the queue place, or the error reason. */
   detail?: string
@@ -91,6 +93,7 @@ export function jobRow(job: Job, quiet = false): ListItem {
   return {
     id: job.id,
     title: job.name,
+    truncate: job.truncate,
     // A row opens where the host gave it somewhere to go; its action stays in plain sight.
     clickable: Boolean(job.href),
     href: job.href,

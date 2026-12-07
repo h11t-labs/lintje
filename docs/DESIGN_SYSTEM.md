@@ -978,6 +978,12 @@ De besluiten hieronder gelden voor alle elementen.
   Zoals elke afgekapte tekst staat de hele waarde in de tooltip en loopt ze door onder de focus
   van het toetsenbord en zonder hover; een rij zonder bediening krijgt daarvoor zelf
   toetsenbordfocus. Onder 768 px kapt niets af.
+- **Een bestandsnaam kapt af in het midden, niet aan het eind**: het begin krijgt het
+  beletselteken, de laatste letters en de extensie blijven staan, zodat twee versies van één
+  document uit elkaar blijven. Een bijlage (`lintje-attachment`) doet dat altijd; een rij van de
+  lijst en een kolom van de tabel doen het waar de host zegt dat de tekst een bestandsnaam is
+  (`truncate: 'middle'`). Een element raadt dat nooit zelf: een titel met een punt erin is geen
+  bestand. Verder geldt wat voor elke afgekapte tekst geldt.
 - **Een verandering kan alleen haar pijltje tonen** (`change-compact`): ▲ ▼ ● in de kleur van de
   verandering, voor een smalle kolom. Wat het oog ziet en wat een schermlezer hoort, zijn dan twee
   kopieën: de getekende is verborgen voor de schermlezer, een visueel verborgen kopie draagt de
