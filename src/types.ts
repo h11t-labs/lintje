@@ -332,6 +332,11 @@ export interface GraphData extends FrameSettings, TileData, ContentState {
   /** Draws each kind's icon and mark in its data colour; default true. */
   typeColors?: boolean
   /**
+   * The legend above the drawing: per kind its icon, name and count, to switch a kind off;
+   * default true. Without it every kind is drawn.
+   */
+  legend?: boolean
+  /**
    * The overview bottom right once the drawing no longer fits in view, where it has room; default
    * true.
    */
@@ -704,6 +709,11 @@ export interface FilterOption {
    * `lintje-segmented` the chosen option's, in a box under the options.
    */
   description?: string
+  /**
+   * Cannot be chosen, where the control draws it so (`lintje-radio-group`): drawn and announced
+   * as unavailable, skipped by the arrow keys, and never the control's value.
+   */
+  disabled?: boolean
   /**
    * The number of items with this value, as a count badge after the label where the control draws
    * one (`lintje-segmented`). `null` while it loads: the badge keeps its place, empty, so nothing

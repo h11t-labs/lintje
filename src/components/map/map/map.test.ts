@@ -1580,3 +1580,81 @@ describe('lintje-map route', () => {
     expect(legendLines(element)).toEqual(['Bezocht'])
   })
 })
+
+describe('lintje-map plain', () => {
+  beforeEach(() => {
+    document.body.innerHTML = ''
+  })
+
+  async function plainMap(data: MapData): Promise<MapTile> {
+    const element = document.createElement('lintje-map') as MapTile
+    element.setAttribute('plain', '')
+    element.data = data
+    document.body.append(element)
+    await element.updateComplete
+    return element
+  }
+
+  it('stands on the page without a tile, its title or its buttons', async () => {
+    const element = await plainMap(
+      tileData({ title: 'Kaarttitel', expandable: true, download: { filename: 'loketten' } }),
+    )
+    expect(element.renderRoot.querySelector('lintje-tile')).toBeNull()
+    expect(element.renderRoot.querySelector('lintje-modal')).toBeNull()
+    expect(element.renderRoot.textContent).not.toContain('Kaarttitel')
+    expect(point(element, 'ein')).toBeTruthy()
+  })
+
+  it('keeps its notice above the map', async () => {
+    const element = await plainMap(tileData({ notice: { kind: 'warning', text: 'Gedeeltelijk' } }))
+    const notice = element.renderRoot.querySelector('.lintje-plain > lintje-announcement')
+    expect(notice).toBeTruthy()
+    expect(notice?.nextElementSibling?.querySelector('.leaflet-container')).toBeTruthy()
+  })
+
+  it('shows loading, empty and error itself, and says it loads', async () => {
+    const element = await plainMap(tileData({ state: 'loading' }))
+    expect(element.renderRoot.querySelector('.lintje-skeleton')).toBeTruthy()
+    await new Promise(requestAnimationFrame)
+    await element.updateComplete
+    expect(element.renderRoot.querySelector('[role="status"]')?.textContent).toBe('Gegevens laden…')
+    element.data = tileData({ state: 'empty', message: 'Geen loketten' })
+    await element.updateComplete
+    expect(element.renderRoot.querySelector('lintje-empty-state')?.getAttribute('text')).toBe(
+      'Geen loketten',
+    )
+    element.data = tileData({ state: 'error', message: 'Niet bereikbaar' })
+    await element.updateComplete
+    expect(element.renderRoot.querySelector('lintje-announcement')).toBeTruthy()
+  })
+
+  it('says what is wrong in its own words when the host gives none', async () => {
+    const element = await plainMap(tileData({ state: 'empty' }))
+    expect(element.renderRoot.querySelector('lintje-empty-state')?.getAttribute('text')).toBe(
+      'Geen gegevens.',
+    )
+    element.data = tileData({ state: 'error' })
+    await element.updateComplete
+    const announcement = element.renderRoot.querySelector('lintje-announcement') as
+      | (HTMLElement & { data?: { text: string } })
+      | null
+    expect(announcement?.data?.text).toBe('Laden mislukt.')
+  })
+
+  it('empties its live region once the map is loaded', async () => {
+    const element = await plainMap(tileData({ state: 'loading' }))
+    await new Promise(requestAnimationFrame)
+    await element.updateComplete
+    element.data = tileData()
+    await element.updateComplete
+    expect(element.renderRoot.querySelector('[role="status"]')?.textContent).toBe('')
+  })
+
+  it('gives the focus back to the mark when the choice is undone from the panel', async () => {
+    const element = await plainMap(tileData())
+    await click(element, point(element, 'ein'))
+    await click(element, element.renderRoot.querySelector('.lintje-map-chart__selection-close')!)
+    await element.updateComplete
+    expect((element.renderRoot as ShadowRoot).activeElement).toBe(point(element, 'ein'))
+  })
+})

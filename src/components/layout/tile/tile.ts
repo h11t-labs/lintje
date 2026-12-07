@@ -33,10 +33,10 @@ import surfaceCss from './tile.css?inline'
 /** The same four as `ContentState` in the contract. */
 export type ContentState = ContentStateKind
 
-const LOADING_TEXT = 'Gegevens laden…'
+export const LOADING_TEXT = 'Gegevens laden…'
 // A glyph alone says nothing (rule 13): a state without a message has words of its own.
-const ERROR_TEXT = 'Laden mislukt.'
-const EMPTY_TEXT = 'Geen gegevens.'
+export const ERROR_TEXT = 'Laden mislukt.'
+export const EMPTY_TEXT = 'Geen gegevens.'
 
 export class LintjeTile extends LintjeGridItemElement {
   // Empty and error are the shared blocks, so a tile reads like the elements on their own.

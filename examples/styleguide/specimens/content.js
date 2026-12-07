@@ -516,6 +516,11 @@ export default {
           label: 'Verschil tussen twee versies',
           html: 'een <lintje-highlight kind="removed">half uur</lintje-highlight> <lintje-highlight kind="added">kwartier</lintje-highlight> eerder',
         },
+        {
+          label: 'In andere tekst',
+          note: 'De markering neemt lettertype en grootte over van de tekst eromheen.',
+          html: '<p style="font: var(--text-translation); font-family: var(--font-mono)">een geldige <lintje-highlight kind="term">verblijfsvergunning</lintje-highlight> en een <lintje-highlight kind="match">maandag</lintje-highlight></p>',
+        },
       ],
     },
     {

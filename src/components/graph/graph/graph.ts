@@ -1,6 +1,6 @@
 /**
- * `<lintje-graph>` — an entity diagram in its tile: nodes and the relations between them, laid
- * out, folded and zoomed by the element itself.
+ * `<lintje-graph>` — an entity diagram in its tile, or with `plain` on the page without one:
+ * nodes and the relations between them, laid out, folded and zoomed by the element itself.
  *
  * The host sends the graph; the element finds its centre, gathers more than five leaves of one
  * kind into a group, lays it out and draws it. `selected`, `collapsed` and `opened` are the
@@ -305,9 +305,16 @@ export class LintjeGraph extends LintjeContentTileElement {
 
   static override properties: PropertyDeclarations = {
     data: { attribute: false },
+    plain: { type: Boolean, reflect: true },
   }
 
   declare data?: GraphData | null
+
+  /**
+   * On an application page: no tile, so no title or tile buttons, but with its states and notice;
+   * the page's heading names it.
+   */
+  plain: boolean = false
 
   readonly #mobile = new MediaController(this)
   readonly #runner = new LayoutRunner()
@@ -398,6 +405,8 @@ export class LintjeGraph extends LintjeContentTileElement {
     super.willUpdate(changed)
     this.#focusBefore = this.focusedPart()
     const data = this.data
+    if (this.plain && changed.has('data'))
+      this.sayPlainLoading(data?.state, changed.get('data')?.state)
     if (!data || !(changed.has('data') || this.#stale)) return
     if (changed.has('data')) this.adopt(data)
     this.#stale = false
@@ -406,6 +415,8 @@ export class LintjeGraph extends LintjeContentTileElement {
 
   /** Takes over what the host keeps, each only when the host changed it. */
   private adopt(data: GraphData): void {
+    // Without its legend no kind can be switched back on.
+    if (data.legend === false) this.#hiddenTypes.clear()
     const selected = data.selected ?? null
     const nodeSet = selected !== this.#seen.selected
     if (nodeSet) {
@@ -1141,7 +1152,7 @@ export class LintjeGraph extends LintjeContentTileElement {
   private legend(): TemplateResult | typeof nothing {
     const data = this.data as GraphData
     const model = this.#model
-    if (!model || !data.types.length) return nothing
+    if (!model || !data.types.length || data.legend === false) return nothing
     const counts = new Map<string, number>()
     for (const node of model.nodes) {
       counts.set(
@@ -1169,6 +1180,12 @@ export class LintjeGraph extends LintjeContentTileElement {
     const mobile = this.#mobile.matches
     const subtitle = mobile && data.mobileSubtitle ? data.mobileSubtitle : data.subtitle
     const height = data.height ?? (mobile ? GRAPH_HEIGHT.mobile : GRAPH_HEIGHT.desktop)
+    if (this.plain)
+      return this.renderPlain({
+        ...data,
+        skeleton: renderChartSkeleton({ kind: 'map', height: `${height}px`, status: false }),
+        content: () => this.drawing(this.#tile, height),
+      })
 
     return html`<lintje-tile
       id=${this.id ? `${this.id}-tile` : nothing}
