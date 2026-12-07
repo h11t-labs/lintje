@@ -154,6 +154,18 @@ export default {
           setup: graphSetup(networkGraph(), { title: 'Netwerk' }),
         },
         {
+          label: 'Op een applicatiepagina',
+          note: 'Het attribuut `plain` laat de tegel weg. De kop of tab van de pagina noemt de graaf.',
+          html: '<lintje-graph plain></lintje-graph>',
+          setup: graphSetup(partnerGraph, { title: undefined, height: 360 }),
+        },
+        {
+          label: 'Zonder legenda',
+          note: 'Met `legend: false` staat er geen legenda boven de tekening, en tekent hij elke soort.',
+          html: GRAPH_TILE,
+          setup: graphSetup(partnerGraph, { title: 'Samenwerking', legend: false, height: 360 }),
+        },
+        {
           label: 'Rust',
           note: 'Niets achter een knoop te zien: geen teller. De "−" van het middelpunt wacht op de aanwijzer.',
           html: GRAPH_TILE,
