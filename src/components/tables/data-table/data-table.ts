@@ -2686,7 +2686,11 @@ export class LintjeDataTable extends LintjeContentTileElement {
   private truncatedCell(column: TableColumnData, value: CellValue): unknown {
     const words = cellText(column, value)
     if (words == null) return missing
-    const middle = column.truncate === 'middle' && !column.format && typeof value === 'string'
+    // Only a text drawn as it is given: a unit or a format's word is no part of a file name.
+    const middle =
+      column.truncate === 'middle' &&
+      (!column.format || column.format === 'text') &&
+      words === value
     return html`<span
         class=${classMap({ 'lintje-data-table__cell-text': true, 'lintje-middle-cut': middle })}
         aria-hidden="true"

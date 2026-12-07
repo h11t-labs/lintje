@@ -301,6 +301,7 @@ const ROWS: Row[] = [
   {
     name: 'lintje-data-table :: truncate column cut in the middle',
     title: 'always',
+    touch: true,
     mount: table(
       {
         clickable: true,

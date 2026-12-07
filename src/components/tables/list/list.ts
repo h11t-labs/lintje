@@ -334,7 +334,10 @@ export class LintjeList extends LintjeElement {
     const lang = item.lang || nothing
     const middle = item.truncate === 'middle'
     const classes = classMap({ 'lintje-list__title': true, 'lintje-middle-cut': middle })
-    const words = middle ? renderMiddleCut(item.title) : item.title
+    // The halves are drawn only: the name is said whole, without a pause on the cut.
+    const words = middle
+      ? html`${renderMiddleCut(item.title)}<span class="visually-hidden">${item.title}</span>`
+      : item.title
     if (item.href) {
       return html`<a
         class=${classes}

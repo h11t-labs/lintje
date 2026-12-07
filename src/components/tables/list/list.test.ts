@@ -212,7 +212,7 @@ describe('lintje-list as a work list', () => {
     expect(title.getAttribute('title')).toBe('Where can I collect my residence permit?')
   })
 
-  it('cuts a file name in its middle, and still reads as the name', async () => {
+  it('cuts a file name in its middle, and says it whole', async () => {
     const name = 'Verslag overleg wijkteam definitief versie 2.pdf'
     const element = await mount({
       items: [
@@ -223,7 +223,9 @@ describe('lintje-list as a work list', () => {
     const [cut, plain] = rows(element).map((row) => row.querySelector('.lintje-list__title')!)
     expect(cut!.classList.contains('lintje-middle-cut')).toBe(true)
     expect(cut!.querySelector('.lintje-middle-cut__tail')!.textContent).toBe('rsie 2.pdf')
-    expect(cut!.textContent).toBe(name)
+    // The halves are drawn only; the link's name is the hidden copy, said without a pause.
+    expect(cut!.querySelectorAll('[aria-hidden="true"]')).toHaveLength(2)
+    expect(cut!.querySelector('.visually-hidden')!.textContent).toBe(name)
     expect(cut!.getAttribute('title')).toBe(name)
     expect(plain!.classList.contains('lintje-middle-cut')).toBe(false)
     expect(plain!.querySelector('.lintje-middle-cut__tail')).toBeNull()
