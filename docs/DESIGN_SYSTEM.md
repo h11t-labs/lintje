@@ -1678,7 +1678,9 @@ kleinste correctie, en leg die hier vast.
 - **Een scrollvak dat het toetsenbord moet bereiken, is een Tab-stop met een rol en een naam**
   (2.1.1): Safari geeft een scroller er zelf geen. Een codeblok heet "Codeblok", ook een `pre` in
   de html van `lintje-prose`; een tabel in lopende tekst heet "Tabel"; een tegel die zelf scrolt,
-  draagt haar titel. De ring staat erbinnen.
+  draagt haar titel. De ring staat erbinnen. Een codeblok of tabel in `lintje-prose` is dat alleen
+  zolang hij zijwaarts scrolt, en volgt de breedte van het scherm: een blok dat past, is geen stop
+  en geen gebied. Twee die scrollen, heten verschillend ("Codeblok", "Codeblok 2").
 - **Een breed blok in lopende tekst scrolt in zijn eigen vlak**, nooit de pagina: een codeblok
   zelf, een tabel in een omhulsel (`lintje-prose__table`), omdat een tabel niet tegelijk de kolom
   kan vullen en kan scrollen. Het element zet het omhulsel er zelf omheen; een pagina met
