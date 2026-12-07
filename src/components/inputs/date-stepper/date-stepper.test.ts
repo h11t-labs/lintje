@@ -153,4 +153,39 @@ describe('lintje-date-stepper', () => {
     )
     expect(seen).toEqual([])
   })
+
+  it('holds a day past the bounds inside them, so an arrow still steps', async () => {
+    const element = await mount({ value: '2026-12-10', max: '2026-12-07' })
+    const seen = listen(element)
+    expect(text(element)).toBe('Vandaag, maandag 7 december')
+    const [back, on] = steps(element)
+    expect(back.hasAttribute('aria-disabled')).toBe(false)
+    expect(on.getAttribute('aria-disabled')).toBe('true')
+    back.click()
+    expect(seen).toEqual(['2026-12-06'])
+  })
+
+  it('shows today when the value is no day', async () => {
+    const element = await mount({ value: '2026-02-31' })
+    expect(text(element)).toBe('Vandaag, maandag 7 december')
+  })
+
+  it('turns an open calendar to a day the host sets meanwhile', async () => {
+    const element = await mount({ value: '2026-12-03' })
+    date(element).click()
+    await element.updateComplete
+    element.value = '2027-01-04'
+    await element.updateComplete
+    expect(element.shadowRoot!.querySelector('.lintje-month-head__label')!.textContent).toContain(
+      'januari 2027',
+    )
+    expect(cell(element, 4).getAttribute('aria-selected')).toBe('true')
+  })
+
+  it('draws the month of the day when the host opens the calendar', async () => {
+    const element = await mount({ value: '2026-10-03', open: true })
+    expect(element.shadowRoot!.querySelector('.lintje-month-head__label')!.textContent).toContain(
+      'oktober 2026',
+    )
+  })
 })

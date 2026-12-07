@@ -587,15 +587,15 @@ const ROWS: Row[] = [
     opens: 'in panel',
     shiftTab: 'stays',
     async open(stage) {
-      const nav = create<Lit & { value: string }>('lintje-date-stepper')
-      nav.value = '2026-10-08'
-      stage.append(nav)
-      await nav.updateComplete
-      const date = part(nav, '.lintje-date-stepper__date')
+      const stepper = create<Lit & { value: string }>('lintje-date-stepper')
+      stepper.value = '2026-10-08'
+      stage.append(stepper)
+      await stepper.updateComplete
+      const date = part(stepper, '.lintje-date-stepper__date')
       await press(date, '{Enter}')
       return {
         anchor: date,
-        surface: () => popoverSurface(nav),
+        surface: () => popoverSurface(stepper),
         returnsTo: date,
         opener: date,
       }

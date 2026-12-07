@@ -9,7 +9,13 @@
  *
  * Events: `lintje-date-change` `{ value: string }` (the ISO day).
  */
-import { html, nothing, type PropertyDeclarations, type TemplateResult } from 'lit'
+import {
+  html,
+  nothing,
+  type PropertyDeclarations,
+  type PropertyValues,
+  type TemplateResult,
+} from 'lit'
 import { classMap } from 'lit/directives/class-map.js'
 import { LintjeElement, define } from '../../../core/element'
 import { standsIn } from '../../../core/focus'
@@ -72,8 +78,17 @@ export class LintjeDateStepper extends LintjeElement {
     return isIso(this.today) ? this.today : todayIso()
   }
 
+  // Held inside the bounds: from a day past them, neither arrow could step.
   private get day(): string {
-    return isIso(this.value) ? this.value : this.todayDay
+    return clampDay(isIso(this.value) ? this.value : this.todayDay, this.min, this.max)
+  }
+
+  // An open calendar follows the day: one the host opened, or a day the host set meanwhile.
+  protected override willUpdate(changed: PropertyValues<this>): void {
+    super.willUpdate(changed)
+    const opened = changed.has('open') && this.open && !this.focusDay
+    if (opened || (this.open && changed.has('value'))) this.focusDay = this.day
+    if (changed.has('open') && !this.open) this.focusDay = ''
   }
 
   private allows(day: string): boolean {
@@ -103,7 +118,7 @@ export class LintjeDateStepper extends LintjeElement {
       this.open = false
       return
     }
-    this.focusDay = clampDay(this.day, this.min, this.max)
+    this.focusDay = this.day
     this.open = true
     void this.focusCell()
   }

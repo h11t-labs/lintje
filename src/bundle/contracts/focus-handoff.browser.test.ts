@@ -934,12 +934,12 @@ const INPUT_ROWS: Row[] = [
   {
     name: 'lintje-date-stepper :: a day picked closes the calendar and hands its focus to the date',
     run: async () => {
-      const nav = await mount<HTMLElement>('lintje-date-stepper', { value: '2026-03-12' })
-      nav.shadowRoot!.querySelector<HTMLElement>('.lintje-date-stepper__date')!.focus()
+      const stepper = await mount<HTMLElement>('lintje-date-stepper', { value: '2026-03-12' })
+      stepper.shadowRoot!.querySelector<HTMLElement>('.lintje-date-stepper__date')!.focus()
       await userEvent.keyboard('{Enter}')
       await expect.poll(() => active()?.classList.contains('lintje-month-grid__day')).toBe(true)
       await userEvent.keyboard('{ArrowLeft}{Enter}')
-      return () => nav.shadowRoot!.querySelector('.lintje-date-stepper__date')
+      return () => stepper.shadowRoot!.querySelector('.lintje-date-stepper__date')
     },
   },
   {
