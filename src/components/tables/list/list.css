@@ -87,8 +87,9 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* A file name is cut in its middle; wherever the title wraps, it is one text again. */
-.lintje-list__title:where(.lintje-middle-cut) { display: flex; white-space: pre; }
+/* A file name is cut in its middle; wherever the title wraps, it is one text again. Its spoken
+   copy stays inside the title's clip. */
+.lintje-list__title:where(.lintje-middle-cut) { position: relative; display: flex; }
 /* A tooltip needs a pointer: with the keyboard on the title, or the focus in a row whose title is
    no stop, the whole title stands in it. */
 .lintje-list__row:has(.lintje-list__title:focus-visible) .lintje-list__title,

@@ -18,15 +18,27 @@ const KEPT = 6
 export function splitName(name: string): { stem: string; tail: string } {
   const extension = extensionOf(name)
   const base = extension ? name.slice(0, -(extension.length + 1)) : name
-  const cut = base.length - KEPT
+  let cut = base.length - KEPT
+  // Never inside one character: an emoji's pair, or a letter and the accent a Mac writes apart.
+  while (cut > 0 && /[\uDC00-\uDFFF\p{M}]/u.test(name[cut]!)) cut--
   // A stem of three letters or fewer is never cut, so it stays whole beside the tail.
   if (cut <= 3) return { stem: '', tail: name }
   return { stem: base.slice(0, cut), tail: name.slice(cut) }
 }
 
-/** The two halves inside a `.lintje-middle-cut`, with no space between: its text is the name. */
+/**
+ * The two halves inside a `.lintje-middle-cut`, drawn only: a reader would hear a pause on the
+ * cut, so the element says the name whole itself. A space on the cut is drawn as a no-break
+ * space, which the edge of a half does not drop.
+ */
 export function renderMiddleCut(name: string): TemplateResult {
   const { stem, tail } = splitName(name)
-  const start = stem ? html`<span class="lintje-middle-cut__stem">${stem}</span>` : nothing
-  return html`${start}<span class="lintje-middle-cut__tail">${tail}</span>`
+  const start = stem
+    ? html`<span class="lintje-middle-cut__stem" aria-hidden="true"
+        >${stem.replace(/ $/, '\u00A0')}</span
+      >`
+    : nothing
+  return html`${start}<span class="lintje-middle-cut__tail" aria-hidden="true"
+      >${tail.replace(/^ /, '\u00A0')}</span
+    >`
 }
