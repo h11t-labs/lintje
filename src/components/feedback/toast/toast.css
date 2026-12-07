@@ -1,11 +1,14 @@
 :host {
   display: contents;
   /* Above what else sticks at the bottom, measured by `LintjeToast`: toasts stand `gap` apart,
-     the folded ones stick out `edge` each, and the link under the stack takes a `more` row. */
+     the front folded one sticks out as a `more` row, the next an `edge` further, and the foot
+     under the open stack takes a `more` row too. */
   --lintje-toast-offset: var(--space-4);
   --lintje-toast-gap: var(--space-2);
   --lintje-toast-edge: var(--space-2);
-  --lintje-toast-more: var(--space-6);
+  --lintje-toast-more: var(--space-8);
+  /* Where a toast's words start: after the bar, the padding, the mark and the gap. */
+  --lintje-toast-text-start: calc(var(--tone-bar-width) + var(--space-4) + var(--space-4) + var(--space-3));
 }
 
 /* ------------------------------------------------------------------------ */
@@ -100,26 +103,53 @@
   inset: min(0px, calc((100% - var(--h-target)) / 2)) 0;
 }
 
-/* Under the stack: the way to the folded toasts, and back. */
-.lintje-toast__more {
+/* The way to the folded toasts and back, laid out as a toast: the words on its text column. The
+   row lies on the strip of the front folded toast; the foot is a plane of its own under the open
+   stack. */
+.lintje-toast__more,
+.lintje-toast__foot {
   position: fixed;
-  right: var(--space-4);
+  right: calc(var(--space-4) + var(--lintje-toast-row-inset, 0px));
   bottom: calc(var(--lintje-toast-offset) + var(--lintje-toast-lift, 0px));
   z-index: 87;
+  box-sizing: border-box;
   display: flex;
   align-items: center;
+  gap: var(--space-2);
+  width: calc(var(--lintje-toast-row-width, 0px) - 2 * var(--lintje-toast-row-inset, 0px));
   height: var(--lintje-toast-more);
+  padding-left: calc(var(--lintje-toast-text-start) - var(--lintje-toast-row-inset, 0px));
+  padding-right: calc(var(--space-4) - var(--lintje-toast-row-inset, 0px));
   font: var(--text-ui);
-  font-weight: 700;
-  text-decoration: underline;
-  color: var(--color-link);
-  transition: bottom var(--dur-toast-move) var(--ease-in-motion);
+  color: var(--color-text-primary);
+  /* It comes in once the toasts have landed. */
+  transition:
+    bottom var(--dur-toast-move) var(--ease-in-motion),
+    opacity calc(var(--dur-toast-move) * 0.4) var(--ease-fade) calc(var(--dur-toast-move) * 0.6);
 }
-.lintje-toast__more::after {
-  content: '';
-  position: absolute;
-  inset: min(0px, calc((100% - var(--h-target)) / 2)) 0;
+/* It goes at once, before the toasts move over it. */
+.lintje-toast__more.is-off,
+.lintje-toast__foot.is-off {
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    bottom var(--dur-toast-move) var(--ease-in-motion),
+    opacity calc(var(--dur-toast-move) * 0.12) var(--ease-fade);
 }
+.lintje-toast__more { text-align: left; }
+.lintje-toast__more:focus-visible { outline-offset: var(--focus-inset); }
+.lintje-toast__foot { background: var(--color-bg-surface); box-shadow: var(--shadow-popover); }
+.lintje-toast__fold { display: flex; align-items: center; gap: var(--space-2); height: 100%; font: inherit; color: inherit; }
+.lintje-toast__label { font-weight: 700; }
+.lintje-toast__more:hover .lintje-toast__label,
+.lintje-toast__fold:hover .lintje-toast__label { text-decoration: underline; }
+/* What lies folded, per kind: the mark carries the kind, the number how many. */
+.lintje-toast__kinds { display: flex; align-items: center; gap: var(--space-3); margin-left: auto; }
+.lintje-toast__kind { display: flex; align-items: center; gap: var(--space-1); }
+.lintje-toast__icon--ok { color: var(--color-success-line); }
+.lintje-toast__icon--error { color: var(--color-error-line); }
+.lintje-toast__icon--info { color: var(--color-info-line); }
+.lintje-toast__icon--warning { color: var(--color-alert-warning-line); }
 
 @media screen and (max-width: 767px) {
   .lintje-toast { left: var(--space-4); right: var(--space-4); min-width: 0; max-width: none; }
@@ -127,5 +157,5 @@
 
 /* Forced colours: the fill and shadow are dropped, so the toast takes a CanvasText line. */
 @media (forced-colors: active) {
-  .lintje-toast { outline: 1px solid CanvasText; outline-offset: -1px; }
+  .lintje-toast, .lintje-toast__foot { outline: 1px solid CanvasText; outline-offset: -1px; }
 }

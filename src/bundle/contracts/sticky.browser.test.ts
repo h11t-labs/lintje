@@ -1235,11 +1235,13 @@ function stacked(toasts: HTMLElement[], floor: number): string {
 const openToasts = (toasts: HTMLElement[]): HTMLElement[] =>
   toasts.filter((toast) => !find(toast, '.lintje-toast')!.classList.contains('is-folded'))
 
-/** The link under the stack, wherever it is drawn. */
-const moreLink = (): HTMLElement | null =>
+/** A control of the stack (the row on the folded toasts, the fold button), wherever it is drawn. */
+const stackControl = (selector: string): HTMLElement | null =>
   [...document.querySelectorAll('lintje-toast')]
-    .map((toast) => toast.shadowRoot?.querySelector<HTMLElement>('.lintje-toast__more'))
+    .map((toast) => toast.shadowRoot?.querySelector<HTMLElement>(selector))
     .find(Boolean) ?? null
+const moreRow = (): HTMLElement | null => stackControl('.lintje-toast__more')
+const foldButton = (): HTMLElement | null => stackControl('.lintje-toast__fold')
 
 describe('toasts that stay stand on each other, the first at the bottom', () => {
   for (const width of [1440, 390]) {
@@ -1249,7 +1251,7 @@ describe('toasts that stay stand on each other, the first at the bottom', () => 
       await expect.poll(() => openToasts(toasts)).toEqual(toasts.slice(1))
       await expect.poll(() => stacked(openToasts(toasts), window.innerHeight)).toBe('stacked')
       toasts.shift()!.remove()
-      await expect.poll(() => moreLink(), { message: 'no link with three' }).toBeNull()
+      await expect.poll(() => moreRow(), { message: 'no row with three' }).toBeNull()
       // Back at its own place: as far from the bottom as the toast's offset says.
       const box = find(toasts[0]!, '.lintje-toast')!
       const gap = parseFloat(getComputedStyle(box).getPropertyValue('--lintje-toast-offset'))
@@ -1275,54 +1277,91 @@ describe('toasts that stay stand on each other, the first at the bottom', () => 
   })
 
   for (const width of [1440, 390]) {
-    it(`six at ${width} px: the older three lie folded under the newest three, the link opens and folds them`, async () => {
+    it(`six at ${width} px: the older three lie folded under the newest three, the row opens them and the foot folds them`, async () => {
       await viewport(width, width < 768 ? 844 : 900)
       const toasts = await stayingToasts(6)
       await expect.poll(() => openToasts(toasts)).toEqual(toasts.slice(3))
       await expect.poll(() => stacked(openToasts(toasts), window.innerHeight)).toBe('stacked')
-      // Folded: out of reach, and sticking out under the lowest open one.
+      // Folded: out of reach, and sticking out under the lowest open one as the row.
       const lowest = find(toasts[3]!, '.lintje-toast')!
       const folded = find(toasts[2]!, '.lintje-toast')!
       expect(folded.hasAttribute('inert')).toBe(true)
-      const edge = parseFloat(getComputedStyle(folded).getPropertyValue('--lintje-toast-edge'))
+      const row = parseFloat(getComputedStyle(folded).getPropertyValue('--lintje-toast-more'))
       await expect
         .poll(() => folded.getBoundingClientRect().bottom - lowest.getBoundingClientRect().bottom)
-        .toBeCloseTo(edge, 0)
-      const more = moreLink()!
-      expect(more.textContent!.trim()).toBe('Toon alle 6 meldingen')
-      expect(more.getAttribute('aria-expanded')).toBe('false')
-      expect(more.getBoundingClientRect().top).toBeGreaterThanOrEqual(
-        folded.getBoundingClientRect().bottom - 1,
+        .toBeCloseTo(row, 0)
+      const more = moreRow()!
+      expect(more.querySelector('.lintje-toast__label')!.textContent!.trim()).toBe(
+        'Nog 3 meldingen',
       )
+      expect(
+        more.querySelector('.visually-hidden')!.textContent,
+        'what lies folded, per kind',
+      ).toBe(': 2 fouten, 1 waarschuwing')
+      expect(more.getAttribute('aria-expanded')).toBe('false')
+      await expect
+        .poll(() =>
+          Math.abs(more.getBoundingClientRect().top - lowest.getBoundingClientRect().bottom),
+        )
+        .toBeLessThanOrEqual(1)
+      await expect
+        .poll(() =>
+          Math.abs(more.getBoundingClientRect().bottom - folded.getBoundingClientRect().bottom),
+        )
+        .toBeLessThanOrEqual(1)
 
       more.focus()
       more.click()
       await expect.poll(() => openToasts(toasts).length, { message: 'all open' }).toBe(6)
-      await expect.poll(() => stacked(toasts, window.innerHeight)).toBe('stacked')
-      expect(more.textContent!.trim()).toBe('Inklappen')
-      expect(more.getAttribute('aria-expanded')).toBe('true')
-      expect(deepActiveElement(), 'the focus stays on the link').toBe(more)
+      const fold = foldButton()!
+      await expect.poll(() => stacked(toasts, fold.getBoundingClientRect().top)).toBe('stacked')
+      expect(fold.textContent!.trim()).toBe('Inklappen')
+      expect(fold.getAttribute('aria-expanded')).toBe('true')
+      expect(more.hasAttribute('inert'), 'the row is out of reach').toBe(true)
+      await expect
+        .poll(() => deepActiveElement(), { message: 'the focus goes to the fold' })
+        .toBe(fold)
 
-      more.click()
+      fold.click()
       await expect.poll(() => openToasts(toasts)).toEqual(toasts.slice(3))
-      expect(deepActiveElement()).toBe(more)
+      await expect.poll(() => deepActiveElement(), { message: 'and back to the row' }).toBe(more)
     })
   }
 
-  it('eight, folded, opened and folded again, come to rest', async () => {
+  const lifts = (toasts: HTMLElement[]): string =>
+    toasts
+      .map((toast) => find(toast, '.lintje-toast')!.style.getPropertyValue('--lintje-toast-lift'))
+      .join()
+
+  it('eight, opened and folded twice, come to rest', async () => {
     const toasts = await stayingToasts(8)
-    const lifts = (): string =>
-      toasts
-        .map((toast) => find(toast, '.lintje-toast')!.style.getPropertyValue('--lintje-toast-lift'))
-        .join()
     for (const step of ['open', 'fold', 'open', 'fold']) {
-      if (step !== 'open' || moreLink()!.getAttribute('aria-expanded') === 'false')
-        moreLink()!.click()
+      ;(step === 'open' ? moreRow() : foldButton())!.click()
       await settle()
-      const before = lifts()
+      const before = lifts(toasts)
       for (let index = 0; index < 10; index += 1) await frame()
-      expect(lifts(), `at rest after ${step}`).toBe(before)
+      expect(lifts(toasts), `at rest after ${step}`).toBe(before)
     }
+  })
+
+  it('the row keeps the focus as a toast comes and one goes, and the stack comes to rest', async () => {
+    const toasts = await stayingToasts(5)
+    const more = moreRow()!
+    more.focus()
+    const added = create('lintje-toast', { kind: 'error' })
+    added.textContent = 'Er ging nog iets mis.'
+    document.body.append(added)
+    toasts.push(added)
+    await settle()
+    expect(deepActiveElement(), 'after one came').toBe(more)
+    expect(openToasts(toasts)).toEqual(toasts.slice(3))
+    toasts.pop()!.remove()
+    await settle()
+    expect(deepActiveElement(), 'after one went').toBe(more)
+    expect(more.textContent).toContain('Nog 2 meldingen')
+    const before = lifts(toasts)
+    for (let index = 0; index < 10; index += 1) await frame()
+    expect(lifts(toasts), 'at rest').toBe(before)
   })
 
   it('the first fades out before it tells the host, under reduced motion too', async () => {

@@ -11,8 +11,9 @@
  * from the window into the toast.
  *
  * From four toasts that stay, the newest three stand open and the older ones fold: each lies
- * behind the lowest open one and sticks out under it. A link under the stack, "Toon alle n
- * meldingen", opens them all and "Inklappen" folds them again; with three or fewer left it goes.
+ * behind the lowest open one and sticks out under it. The front one sticks out as a row, "Nog n
+ * meldingen" with how many of each kind, that opens them all; "Inklappen" under the open stack
+ * folds them again. With three or fewer left both go.
  * A new toast drops in from above. Closing, it fades and sinks first and tells the host after;
  * the toasts above it then slide down, and the newest folded one comes out of the stack.
  *
@@ -71,13 +72,25 @@ const stack: LintjeToast[] = []
 const OPEN = 3
 
 /** How far each folded toast narrows, as a share of its width; past the second none shows. */
-const FOLD_NARROW = 0.04
+const FOLD_NARROW = 0.03
 const FOLD_SHOWN = 2
+
+/** What the row says lies folded, per kind: one and more. */
+const KIND_NAMES: Record<ToastKind, [string, string]> = {
+  error: ['fout', 'fouten'],
+  warning: ['waarschuwing', 'waarschuwingen'],
+  info: ['mededeling', 'mededelingen'],
+  ok: ['bevestiging', 'bevestigingen'],
+}
+const KIND_ORDER: ToastKind[] = ['error', 'warning', 'info', 'ok']
 
 /** Whether the reader asked to see every toast that stays; folded again once few are left. */
 let unfolded = false
 
-/** A length the toast's CSS sets, in px: its offset from the bottom, the gap, the edge, the link row. */
+/** The control the focus goes to once the stack has opened or folded. */
+let focusNext: 'more' | 'fold' | null = null
+
+/** A length the toast's CSS sets, in px: its offset from the bottom, the gap, the edge, the row. */
 const cssPx = (box: HTMLElement, name: string): number =>
   parseFloat(getComputedStyle(box).getPropertyValue(`--lintje-toast-${name}`)) || 0
 
@@ -144,8 +157,8 @@ export class LintjeToast extends LintjeElement {
 
   /** An Escape elsewhere is not the toast's; its own goes no further, so a window around stays. */
   readonly #onKeyDown = (event: KeyboardEvent): void => {
-    // The link stands for the other toasts: an Escape on it closes none of them.
-    if (!isFreshEscape(event) || event.composedPath().includes(this.#more as EventTarget)) return
+    // The controls stand for the other toasts: an Escape on one closes none of them.
+    if (!isFreshEscape(event) || this.#inControl(event.composedPath()[0] as Node)) return
     answerEscape(event)
     event.stopPropagation()
     this.#close('escape')
@@ -232,6 +245,11 @@ export class LintjeToast extends LintjeElement {
       LintjeToast.#restack(this)
     }
     this.#place()
+    if (focusNext && this.#carriesControls) {
+      const to = focusNext === 'more' ? this.#more : this.#fold
+      focusNext = null
+      to?.focus({ preventScroll: true })
+    }
     // Filled, it may have come over the control that has the focus.
     if (changed.has('filled') && this.filled) {
       this.#clearOfFocus()
@@ -246,6 +264,19 @@ export class LintjeToast extends LintjeElement {
 
   get #more(): HTMLElement | null {
     return this.renderRoot.querySelector<HTMLElement>('.lintje-toast__more')
+  }
+
+  get #foot(): HTMLElement | null {
+    return this.renderRoot.querySelector<HTMLElement>('.lintje-toast__foot')
+  }
+
+  get #fold(): HTMLElement | null {
+    return this.renderRoot.querySelector<HTMLElement>('.lintje-toast__fold')
+  }
+
+  /** Whether the node is in the row or the foot it carries for the stack, not in its own box. */
+  #inControl(node: Node | null): boolean {
+    return Boolean(node && (this.#more?.contains(node) || this.#foot?.contains(node)))
   }
 
   /** The toasts that stay and are not leaving, oldest first. */
@@ -264,9 +295,9 @@ export class LintjeToast extends LintjeElement {
     return !unfolded && LintjeToast.#staying.length > OPEN
   }
 
-  /** The focus in its box, not on the link it may carry. */
+  /** The focus in its box, not on a control it carries for the stack. */
   get #focusInBox(): boolean {
-    return holdsFocus(this) && (this.renderRoot as ShadowRoot).activeElement !== this.#more
+    return holdsFocus(this) && !this.#inControl((this.renderRoot as ShadowRoot).activeElement)
   }
 
   /**
@@ -288,15 +319,25 @@ export class LintjeToast extends LintjeElement {
     return folded.length - folded.indexOf(this)
   }
 
-  /** The oldest toast that stays carries the link while there are more than fit open. */
-  get #carriesMore(): boolean {
+  /**
+   * The oldest toast that stays carries the row and the foot while there are more than fit open:
+   * no arrival and no focus moves them to another toast.
+   */
+  get #carriesControls(): boolean {
     const staying = LintjeToast.#staying
     return staying.length > OPEN && staying[0] === this
   }
 
-  /** Opens every toast that stays, or folds them again; the focus stays on the link. */
-  readonly #toggleFold = (): void => {
-    unfolded = !unfolded
+  /** The folded toasts, oldest first. */
+  static get #folded(): LintjeToast[] {
+    const open = LintjeToast.#open
+    return LintjeToast.#staying.filter((toast) => !open.includes(toast))
+  }
+
+  /** Opens every toast that stays, or folds them again; the focus goes to the control that undoes it. */
+  #setUnfolded(open: boolean): void {
+    unfolded = open
+    focusNext = open ? 'fold' : 'more'
     LintjeToast.#restack(this)
     this.requestUpdate()
   }
@@ -329,20 +370,22 @@ export class LintjeToast extends LintjeElement {
     const gap = cssPx(box, 'gap')
     const open = LintjeToast.#open
     const many = LintjeToast.#staying.length > OPEN
-    const base =
-      page +
-      (many ? cssPx(box, 'more') + gap : 0) +
-      (LintjeToast.#folding ? FOLD_SHOWN * cssPx(box, 'edge') : 0)
+    const row = cssPx(box, 'more')
+    const edge = cssPx(box, 'edge')
+    // Folding, the stack stands on the row and the edge behind it; open, on the foot.
+    const base = page + (LintjeToast.#folding ? row + edge : many ? row + gap : 0)
     // A leaving toast keeps its place while it fades; the others already close up.
     if (this.leaving) return this.#claim(root, box, offset)
     const depth = this.#depth
     let lift = base
     if (depth > 0) {
-      // Behind the lowest open one, sticking out under it by its edges; only that strip shows.
+      // Behind the lowest open one: the front one sticks out as the row, the next an edge
+      // further; only that strip shows.
       const lowest = open.length ? open[0]!.#box : null
       const shown = Math.min(depth, FOLD_SHOWN)
-      lift = base - shown * cssPx(box, 'edge')
-      const under = (lowest?.offsetHeight ?? 0) + shown * cssPx(box, 'edge')
+      const out = row + (shown - 1) * edge
+      lift = base - out
+      const under = (lowest?.offsetHeight ?? 0) + out
       this.#setVar(box, '--lintje-toast-fold-clip', `${Math.max(0, box.offsetHeight - under)}px`)
       this.#setVar(box, '--lintje-toast-fold-scale', `${1 - shown * FOLD_NARROW}`)
       box.style.opacity = depth > FOLD_SHOWN ? '0' : ''
@@ -357,9 +400,23 @@ export class LintjeToast extends LintjeElement {
     }
     lift = Math.max(lift, this.#overFeet(box, lift))
     this.#setVar(box, '--lintje-toast-lift', `${lift}px`)
-    const more = this.#more
-    if (more) this.#setVar(more, '--lintje-toast-lift', `${page}px`)
+    this.#placeControls(box, page, edge)
     this.#claim(root, box, offset)
+  }
+
+  /** The row lies on the front folded toast, as wide as its strip; the foot under the open stack. */
+  #placeControls(box: HTMLElement, page: number, edge: number): void {
+    const more = this.#more
+    const foot = this.#foot
+    if (!more || !foot) return
+    this.#setVar(more, '--lintje-toast-lift', `${page + edge}px`)
+    this.#setVar(foot, '--lintje-toast-lift', `${page}px`)
+    this.#setVar(foot, '--lintje-toast-row-width', `${box.offsetWidth}px`)
+    const frontToast = LintjeToast.#folded.at(-1)
+    const front = frontToast ? frontToast.#box : null
+    if (!front) return
+    this.#setVar(more, '--lintje-toast-row-width', `${front.offsetWidth}px`)
+    this.#setVar(more, '--lintje-toast-row-inset', `${(front.offsetWidth * FOLD_NARROW) / 2}px`)
   }
 
   #setVar(element: HTMLElement, name: string, value: string): void {
@@ -469,7 +526,6 @@ export class LintjeToast extends LintjeElement {
 
   protected override render(): TemplateResult {
     const depth = this.#depth
-    const staying = LintjeToast.#staying
     return html`<div
         class=${classMap({
           'lintje-toast': true,
@@ -490,18 +546,54 @@ export class LintjeToast extends LintjeElement {
       >
         ${this.filled ? this.content() : nothing}
       </div>
-      ${
-        this.#carriesMore
-          ? html`<button
-            type="button"
-            class="lintje-toast__more"
-            aria-expanded=${LintjeToast.#folding ? 'false' : 'true'}
-            @click=${this.#toggleFold}
-          >
-            ${LintjeToast.#folding ? `Toon alle ${staying.length} meldingen` : 'Inklappen'}
-          </button>`
-          : nothing
-      }`
+      ${this.#carriesControls ? this.controls() : nothing}`
+  }
+
+  /** The row on the folded toasts and the foot under the open stack: one shows, the other waits. */
+  private controls(): TemplateResult {
+    const folding = LintjeToast.#folding
+    const folded = LintjeToast.#folded
+    const counts = KIND_ORDER.map((kind) => ({
+      kind,
+      count: folded.filter((toast) => toast.kind === kind).length,
+    })).filter(({ count }) => count > 0)
+    const said = counts
+      .map(({ kind, count }) => `${count} ${KIND_NAMES[kind][count === 1 ? 0 : 1]}`)
+      .join(', ')
+    return html`<button
+        type="button"
+        class=${classMap({ 'lintje-toast__more': true, 'is-off': !folding })}
+        aria-expanded="false"
+        ?inert=${!folding}
+        @click=${() => this.#setUnfolded(true)}
+      >
+        <span class="lintje-toast__label"
+          >Nog ${folded.length} ${folded.length === 1 ? 'melding' : 'meldingen'}</span
+        >
+        ${renderIcon('functioneel-delta-omlaag', { size: 16 })}
+        <span class="lintje-toast__kinds" aria-hidden="true"
+          >${counts.map(
+            ({ kind, count }) =>
+              html`<span class="lintje-toast__kind"
+                ><span class="lintje-toast__icon lintje-toast__icon--${kind}"
+                  >${renderIcon(statusIcon(KIND_TONE[kind], this.isNewStyle), { size: 16 })}</span
+                >${count}</span
+              >`,
+          )}</span
+        >
+        ${said ? html`<span class="visually-hidden">: ${said}</span>` : nothing}
+      </button>
+      <div class=${classMap({ 'lintje-toast__foot': true, 'is-off': folding })} ?inert=${folding}>
+        <button
+          type="button"
+          class="lintje-toast__fold"
+          aria-expanded="true"
+          @click=${() => this.#setUnfolded(false)}
+        >
+          <span class="lintje-toast__label">Inklappen</span>
+          ${renderIcon('functioneel-delta-omlaag', { size: 16, rotate: 180 })}
+        </button>
+      </div>`
   }
 
   readonly #onEntered = (event: AnimationEvent): void => {
