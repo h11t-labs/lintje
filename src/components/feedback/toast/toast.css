@@ -149,6 +149,18 @@
 .lintje-toast__all { margin-left: auto; height: 100%; font: inherit; font-weight: 700; text-decoration: underline; color: var(--color-link); }
 .lintje-toast__more:hover .lintje-toast__label,
 .lintje-toast__fold:hover .lintje-toast__label { text-decoration: underline; }
+/* Under a stack that scrolls: the column from the window's top to the foot takes the wheel and
+   the finger between the toasts, so the page behind stays where it is. */
+.lintje-toast__catch {
+  position: fixed;
+  top: 0;
+  right: var(--space-4);
+  bottom: calc(var(--lintje-toast-offset) + var(--lintje-toast-lift, 0px));
+  z-index: 86;
+  width: var(--lintje-toast-row-width, 0px);
+  touch-action: none;
+}
+.lintje-toast__catch[hidden] { display: none; }
 /* What lies folded, per kind: the mark carries the kind, the number how many. */
 .lintje-toast__kinds { display: flex; align-items: center; gap: var(--space-3); margin-left: auto; }
 .lintje-toast__kind { display: flex; align-items: center; gap: var(--space-1); }

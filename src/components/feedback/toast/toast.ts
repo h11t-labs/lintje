@@ -103,11 +103,14 @@ let shownScroll = 0
 /** While the reader scrolls the stack, it follows at once instead of sliding. */
 let scrolling = false
 let scrollEnd = 0
+let scrollFrame = 0
 
 /** While the stack opens, the folded toasts leave in steps, the front one first. */
 let stepping = false
 let stepEnd = 0
 const STEPPING_MS = 700
+/** A wheel that counts in lines: px a line. */
+const WHEEL_LINE = 16
 
 /** The control the focus goes to once the stack has opened or folded. */
 let focusNext: 'more' | 'fold' | null = null
@@ -171,6 +174,8 @@ export class LintjeToast extends LintjeElement {
   #unwatchRoom: (() => void) | null = null
   #boxSize: ResizeObserver | null = null
   #boxHeight = -1
+  /** Where it last stood above the bottom, before the scroll. */
+  #lift = 0
   /** The room it last claimed. */
   #reach = -1
   #clearFrame = 0
@@ -297,6 +302,10 @@ export class LintjeToast extends LintjeElement {
 
   get #foot(): HTMLElement | null {
     return this.renderRoot.querySelector<HTMLElement>('.lintje-toast__foot')
+  }
+
+  get #catch(): HTMLElement | null {
+    return this.renderRoot.querySelector<HTMLElement>('.lintje-toast__catch')
   }
 
   get #fold(): HTMLElement | null {
@@ -478,6 +487,7 @@ export class LintjeToast extends LintjeElement {
     const step = stepping ? staying.length - OPEN - 1 - staying.indexOf(this) : 0
     this.#setVar(box, '--lintje-toast-step', `${this.#stays ? Math.max(0, step) : 0}`)
     this.#setVar(box, '--lintje-toast-lift', `${lift}px`)
+    this.#lift = lift
     this.#scrollBox(box, lift, depth)
     this.#placeControls(box, page, edge)
     this.#claim(root, box, offset)
@@ -491,6 +501,12 @@ export class LintjeToast extends LintjeElement {
     this.#setVar(more, '--lintje-toast-lift', `${page + edge}px`)
     this.#setVar(foot, '--lintje-toast-lift', `${page}px`)
     this.#setVar(foot, '--lintje-toast-row-width', `${box.offsetWidth}px`)
+    const catcher = this.#catch
+    if (catcher) {
+      catcher.hidden = !maxScroll
+      this.#setVar(catcher, '--lintje-toast-lift', `${page}px`)
+      this.#setVar(catcher, '--lintje-toast-row-width', `${box.offsetWidth}px`)
+    }
     const frontToast = LintjeToast.#folded.at(-1)
     const front = frontToast ? frontToast.#box : null
     if (!front) return
@@ -507,7 +523,8 @@ export class LintjeToast extends LintjeElement {
     this.#setVar(box, '--lintje-toast-scroll', `${moved}px`)
     const cut = moved ? Math.max(0, stackFloor - (lift - moved)) : 0
     box.style.clipPath = cut ? `inset(-24px -24px ${cut}px -24px)` : ''
-    box.style.visibility = cut >= box.offsetHeight ? 'hidden' : ''
+    const height = this.#boxHeight < 0 ? box.offsetHeight : this.#boxHeight
+    box.style.visibility = cut >= height ? 'hidden' : ''
   }
 
   /** Back to the oldest toast on the foot. */
@@ -516,25 +533,45 @@ export class LintjeToast extends LintjeElement {
     atNewest = false
   }
 
-  /** Scrolls the stack by `delta` px down, and has every toast follow at once. */
+  /**
+   * Scrolls the stack by `delta` px down. The toasts follow at once, once a frame, and only move:
+   * nothing is measured, so a wheel that sends many small steps stays smooth.
+   */
   static #scrollBy(delta: number): void {
     atNewest = false
-    scrolled = Math.min(maxScroll, Math.max(0, scrolled + delta))
+    const to = Math.min(maxScroll, Math.max(0, scrolled + delta))
+    if (to === scrolled) return
+    scrolled = to
+    shownScroll = to
     scrolling = true
     clearTimeout(scrollEnd)
     scrollEnd = window.setTimeout(() => {
       scrolling = false
-      for (const toast of stack) toast.#place()
+      for (const toast of stack) toast.#box?.classList.remove('is-scrolling')
     }, 150)
-    for (const toast of stack) toast.#place()
+    scrollFrame ||= requestAnimationFrame(() => {
+      scrollFrame = 0
+      for (const toast of stack) toast.#follow()
+    })
   }
 
-  /** The wheel over an open stack that scrolls moves the stack, not the page behind it. */
+  #follow(): void {
+    const box = this.#box
+    if (!box || this.leaving) return
+    box.classList.add('is-scrolling')
+    this.#scrollBox(box, this.#lift, this.#depth)
+  }
+
+  /**
+   * The wheel over an open stack that scrolls moves the stack, not the page behind it: also at
+   * its ends, and between the toasts.
+   */
   readonly #onWheel = {
     handleEvent: (event: WheelEvent): void => {
       if (!maxScroll) return
       event.preventDefault()
-      LintjeToast.#scrollBy(-event.deltaY)
+      const lines = event.deltaMode === WheelEvent.DOM_DELTA_LINE
+      LintjeToast.#scrollBy(-event.deltaY * (lines ? WHEEL_LINE : 1))
     },
     passive: false,
   }
@@ -740,6 +777,8 @@ export class LintjeToast extends LintjeElement {
         class=${classMap({ 'lintje-toast__foot': true, 'is-off': folding })}
         ?inert=${folding}
         @wheel=${this.#onWheel}
+        @touchstart=${this.#onTouchStart}
+        @touchmove=${this.#onTouchMove}
       >
         <button
           type="button"
@@ -753,7 +792,14 @@ export class LintjeToast extends LintjeElement {
         <button type="button" class="lintje-toast__all" @click=${this.#closeAll}>
           Alles sluiten
         </button>
-      </div>`
+      </div>
+      <div
+        class="lintje-toast__catch"
+        hidden
+        @wheel=${this.#onWheel}
+        @touchstart=${this.#onTouchStart}
+        @touchmove=${this.#onTouchMove}
+      ></div>`
   }
 
   readonly #onEntered = (event: AnimationEvent): void => {

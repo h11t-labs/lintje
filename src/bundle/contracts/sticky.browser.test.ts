@@ -1412,6 +1412,43 @@ describe('toasts that stay stand on each other, the first at the bottom', () => 
       .toBeGreaterThanOrEqual(0)
   })
 
+  it('between and above the toasts of a scrolling stack the wheel moves the stack, not the page', async () => {
+    await viewport(1440, 480)
+    const toasts = await stayingToasts(8)
+    const catcher = stackControl('.lintje-toast__catch')!
+    expect(catcher.hidden, 'folded, nothing lies over the page').toBe(true)
+    moreRow()!.click()
+    await expect.poll(() => openToasts(toasts).length).toBe(8)
+    await settle()
+    const box = (index: number): HTMLElement => find(toasts[index]!, '.lintje-toast')!
+    // What lies under a point, through the shadow roots.
+    const under = (x: number, y: number): Element | null => {
+      let hit = document.elementFromPoint(x, y)
+      while (hit?.shadowRoot?.elementFromPoint(x, y)) hit = hit.shadowRoot.elementFromPoint(x, y)
+      return hit
+    }
+    const wheel = (target: Element, deltaY: number): boolean =>
+      !target.dispatchEvent(
+        new WheelEvent('wheel', { deltaY, bubbles: true, composed: true, cancelable: true }),
+      )
+    const rect = box(1).getBoundingClientRect()
+    const x = rect.left + rect.width / 2
+    const gap = under(x, rect.top - 4)!
+    expect(gap, 'between two toasts').toBe(catcher)
+    const top = box(7).getBoundingClientRect().top
+    expect(wheel(gap, -40), 'the page does not take it').toBe(true)
+    await expect.poll(() => box(7).getBoundingClientRect().top).toBeGreaterThan(top)
+    // At its end the stack stops and still keeps the wheel from the page.
+    expect(wheel(gap, 10000)).toBe(true)
+    expect(wheel(under(x, 2)!, 10000), 'above the stack, at its end').toBe(true)
+    await expect.poll(() => box(7).getBoundingClientRect().top).toBe(top)
+
+    foldButton()!.click()
+    await expect.poll(() => openToasts(toasts).length).toBe(3)
+    await settle()
+    expect(catcher.hidden, 'folded again').toBe(true)
+  })
+
   it('Escape on the foot folds the stack and closes no toast', async () => {
     const toasts = await stayingToasts(5)
     let closed = 0
