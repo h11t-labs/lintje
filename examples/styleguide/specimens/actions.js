@@ -370,6 +370,19 @@ export default {
           },
         },
         {
+          label: 'Een submenu links',
+          note:
+            'Zonder ruimte rechts van het menu staat het submenu links ervan, en wijzen de pijltjes ' +
+            'van de rijen die kant op.',
+          frame: 'page',
+          frameWidth: 1024,
+          html: '<div class="guide__row" style="padding: var(--space-6); justify-content: flex-end"><lintje-menu-button label="Acties" placement="bottom-end"></lintje-menu-button></div>',
+          setup(stage) {
+            menu(stage, CATEGORIES)
+            void openSubmenu(stage)
+          },
+        },
+        {
           label: 'Een submenu op een telefoon',
           note:
             'Onder 768 px neemt het submenu de plaats van het menu in, met de categorie als kop en ' +
