@@ -752,9 +752,13 @@ De besluiten hieronder gelden voor alle elementen.
 - **Een melding kiest haar marge naar haar eigen breedte**, op dezelfde grens als haar actie:
   smal is ze krap, breed ruim. De host kiest geen compacte vorm.
 - **Wat vanzelf verdwijnt, is een toast; wat bij een veld hoort, is de foutregel van het veld.**
-- **Blijvende toasts staan op elkaar in de volgorde waarin ze kwamen**, de eerste onderaan. Zijn
-  het er meer dan vier, dan staan de nieuwste drie open en liggen de oudere eronder, te zien aan
-  twee randen en een link ("+3 meldingen") die ze opent, zodat de stapel nooit over de pagina groeit.
+- **Blijvende toasts staan op elkaar in de volgorde waarin ze kwamen**, de eerste onderaan; een
+  toast die vanzelf verdwijnt, staat erboven. Zijn het er meer dan drie, dan staan de nieuwste drie
+  open en liggen de oudere als echte meldingen achter de onderste, die elk een rand uitsteken. Een
+  link eronder ("Toon alle 6 meldingen", daarna "Inklappen") opent en sluit ze, zodat de stapel
+  nooit vanzelf over de pagina groeit.
+- **Een toast heeft één breedte voor een stapel en mag een titel hebben**; met een titel staat de
+  actie onder de tekst, zodat de uitleg de hele breedte houdt.
 - **Een statusbericht draagt het gekleurde teken van de huisstijl voor zijn soort**: de vorm
   gevuld in de lijnkleur van de status met het teken erin wit, op de tint, met in diezelfde
   kleur de balk links: een driehoek voor een waarschuwing, een cirkel met een kruis voor een
@@ -1527,8 +1531,10 @@ pagina meldt. Een rij die niet meer past, staat hooguit één frame te breed.
   gelijk, en bij het loslaten staat de volgorde er meteen. Met een tik of een pijltoets schuift de
   rij kort naar haar nieuwe plaats, zodat het oog volgt, en houdt ze haar opgetilde vorm tot ze
   ligt. Een schermlezer hoort wat er gebeurt uit een verborgen live-regio.
-- **Een toast komt omhoog in beeld en gaat versnellend weg**, vervagend en iets zakkend; pas daarna
-  hoort de host dat hij dicht is. Gaat er een weg, dan glijden de toasts erboven naar zijn plaats.
+- **Een toast valt van boven in beeld en gaat versnellend weg**, vervagend en iets zakkend; pas
+  daarna hoort de host dat hij dicht is. Hij komt bovenop de stapel en groeit daarbij iets, en
+  verschijnt pas als hij op zijn plaats staat. Gaat er een weg, dan glijden de toasts erboven naar
+  zijn plaats en komt de nieuwste opgevouwen toast uit de stapel.
 - **De focusring is nooit geanimeerd.**
 - **Verminderde beweging laat niets weg, alleen de beweging.** Alleen een vervaging blijft, kort;
   al het andere, ook de focusring en een kleur, staat meteen.

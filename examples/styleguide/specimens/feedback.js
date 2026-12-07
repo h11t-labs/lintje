@@ -151,11 +151,12 @@ const KINDS = [
 ]
 
 /** A column's own toast container: one toast at a time, closed by its own event. */
-function showToast(place, kind) {
+function showToast(place, kind, heading) {
   const toast = document.createElement('lintje-toast')
   toast.kind = kind
-  if (kind === 'ok' || kind === 'error') toast.action = 'Ongedaan maken'
-  toast.textContent = { ok: 'Selectie gekopieerd', error: 'Downloaden is niet gelukt', info: 'Er is een nieuwe versie beschikbaar.', warning: 'Controleer je wijzigingen voordat je verdergaat.' }[kind]
+  if (heading) toast.heading = heading
+  if (kind === 'ok' || kind === 'error') toast.action = heading ? 'Opnieuw' : 'Ongedaan maken'
+  toast.textContent = heading ? 'Het bestand staat niet meer op de server.' : { ok: 'Selectie gekopieerd', error: 'Downloaden is niet gelukt', info: 'Er is een nieuwe versie beschikbaar.', warning: 'Controleer je wijzigingen voordat je verdergaat.' }[kind]
   toast.addEventListener('lintje-close', () => toast.remove())
   place.replaceChildren(toast)
 }
@@ -285,8 +286,17 @@ export default {
           },
         },
         {
+          label: 'Met een titel',
+          note: 'Met een titel staat de actie onder de tekst.',
+          html: '<lintje-button variant="secondary">Toon fout-toast</lintje-button><div data-place></div>',
+          setup(stage) {
+            const place = stage.querySelector('[data-place]')
+            stage.querySelector('lintje-button').addEventListener('click', () => showToast(place, 'error', 'Downloaden is niet gelukt'))
+          },
+        },
+        {
           label: 'Veel tegelijk',
-          note: 'Vanaf vijf blijvende toasts staan de nieuwste drie open; de oudere liggen eronder, met twee randen en een link die ze opent.',
+          note: 'Vanaf vier blijvende toasts staan de nieuwste drie open; de oudere liggen eronder en "Toon alle" opent ze.',
           html: '<lintje-button variant="secondary">Toon zes fouten</lintje-button><div data-place></div>',
           setup(stage) {
             const place = stage.querySelector('[data-place]')

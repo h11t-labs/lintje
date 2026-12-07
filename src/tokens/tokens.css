@@ -430,6 +430,10 @@
   --dur-popover: var(--dur-base); /* @kind other */
   --dur-submenu: 300ms; /* @kind other */
   --dur-toast: var(--dur-base); /* @kind other */
+  /* A new toast dropping in: long, settling slowly; the stack around it moving to its places. */
+  --dur-toast-in: 450ms; /* @kind other */
+  --ease-toast-in: cubic-bezier(0.16, 1, 0.3, 1); /* @kind other */
+  --dur-toast-move: 320ms; /* @kind other */
   --dur-scrim: var(--dur-base); /* @kind other */
   --dur-rail: var(--dur-base); /* @kind other */
   --dur-collapse: var(--dur-base); /* @kind other */
