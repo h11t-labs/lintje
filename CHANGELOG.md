@@ -11,6 +11,29 @@ hernoemen of verwijderen is een brekende wijziging en begint hier met **Brekend:
 
 ## [Unreleased]
 
+## [0.24.0] - 2026-12-07
+
+### Toegevoegd
+
+- Een icoon kan op een vierkant kleurvlak staan dat de soort van een ding aangeeft: `lintje-icon` met `color` (een datakleur op naam, of `neutral`) en `variant="tint"` voor de rustige vorm, op vier maten (24, 32, 40 en 48). `label` noemt de soort, voor een schermlezer en als tooltip. De rij van `lintje-list`, `lintje-card` en `lintje-page-header` nemen het vlak met `iconColor`, `iconVariant` en `iconLabel` naast `icon`, `lintje-tile` met `icon-color`, `icon-variant` en `icon-label`; de kaart en de kop van een pagina tekenen daarmee ook een los icoon voor de soort. De kleurnamen staan als `DATA_COLORS` in de host-API. (#536)
+- Lijst, wachtrij en tabel: een bestandsnaam kapt af in het midden met `truncate: 'middle'` op een rij, een job of een kolom, zodat het einde van de naam en de extensie blijven staan (#531)
+- `lintje-segmented` tekent het icoon van een optie (`icon`) voor haar label. Heeft elke optie een icoon, dan laat een rij die niet past eerst haar woorden weg, met het label als tooltip, en pas daarna staat ze als kolom; `icon-only` toont op elke breedte alleen de iconen. Een optie met `sub` toont een tweede regel onder haar label, met `tone` een statusstip ervoor; het kader is dan een regel hoger. De filterbalk tekent die regel niet (`single-line`). (#529)
+
+### Gewijzigd
+
+- Tekst: een codeblok of tabel in `lintje-prose` is alleen een Tab-stop en een gebied zolang hij zijwaarts scrolt; twee scrollende blokken heten verschillend ("Codeblok", "Codeblok 2") (#527)
+- Een toast die sluit, vervaagt eerst en stuurt `lintje-close` daarna, 200 ms later dan voorheen; de toasts erboven glijden naar zijn plaats. Een toast valt van boven in beeld en heeft een vaste breedte (400–440 px) en een optionele titel (`heading`); met een titel staat de actie onder de tekst. Vanaf vier blijvende toasts staan de nieuwste drie open en liggen de oudere als echte meldingen onder de onderste; de voorste draagt de regel "Nog n meldingen" met een telling per soort en opent ze. Onder de open stapel staan "Inklappen" (ook met Escape) en "Alles sluiten", en een open stapel die niet in het venster past, scrolt daarbinnen. (#517)
+
+### Opgelost
+
+- Een tijdveld, meerkeuze of schuif krimpt in een rij niet meer onder zijn eigen breedte; past de rij niet, dan breekt ze af. (#533)
+- Bijlage, lijst en tabel: de knip van een in het midden afgekapte bestandsnaam valt nooit midden in een teken, zodat een emoji of een letter met een los accent heel blijft (#532)
+- Bijlage: een spatie die op de knip van een in het midden afgekapte naam valt, blijft staan (#531)
+- `lintje-shell` zet de naam, het slot `end`, de logobalk en de skiplink in een gebied: boven en op een telefoon in één `<header>`, in de indeling opzij met de skiplink vooraan in het menu. Het beeld blijft gelijk. (#526)
+- Tekst (`lintje-prose`): een woord of adres dat langer is dan de kolom, breekt af op de rand in plaats van de pagina zijwaarts te laten scrollen; een codeblok en een tabel scrollen nog in hun eigen vlak (#524)
+- Een veld met een eigen breedte (tijd, keuzelijst, meerkeuze, schuif) houdt in de nieuwe huisstijl de ruimte voor de foutbalk ook in rust vrij: een fout maakt het tijdveld niet meer te smal voor "19:30" en verschuift niets ernaast. (#511)
+- Filterbalk: in de open zone krijgt de hint een eigen regel onder de koprij als de ruimte krap wordt, bij grotere tekst of tekstafstand; hij steekt niet meer boven de rij uit en wordt geen smalle kolom meer (#502)
+
 ## [0.23.0] - 2026-12-07
 
 ### Toegevoegd
@@ -1060,7 +1083,8 @@ hernoemen of verwijderen is een brekende wijziging en begint hier met **Brekend:
   (`src/categories.json`), met zes thema's in licht en donker, de styleguide, de handleidingen in
   `docs/guides/` en de voorbeeldapplicaties met fictieve data.
 
-[unreleased]: https://github.com/h11t-labs/lintje/compare/v0.23.0...HEAD
+[unreleased]: https://github.com/h11t-labs/lintje/compare/v0.24.0...HEAD
+[0.24.0]: https://github.com/h11t-labs/lintje/compare/v0.23.0...v0.24.0
 [0.23.0]: https://github.com/h11t-labs/lintje/compare/v0.22.0...v0.23.0
 [0.22.0]: https://github.com/h11t-labs/lintje/compare/v0.21.0...v0.22.0
 [0.21.0]: https://github.com/h11t-labs/lintje/compare/v0.20.0...v0.21.0
