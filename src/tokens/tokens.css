@@ -310,6 +310,8 @@
   /* A sheet on a phone at most: a strip of veil stays above it, so it reads as a sheet. */
   --h-sheet: 88dvh;
   --h-control: 3rem;
+  /* A control whose options carry a second line: the label and one small line under it. */
+  --h-control-lines: 4rem;
   --h-button: 3rem;
   --h-button-compact: 2.5rem;
   --h-button-chrome: 2.5rem;

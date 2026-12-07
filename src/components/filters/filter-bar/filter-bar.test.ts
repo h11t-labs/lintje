@@ -87,6 +87,7 @@ describe('lintje-filter-bar', () => {
     const element = await mount()
     const segmented = () => element.shadowRoot!.querySelector('lintje-segmented')!
     expect(segmented().bold).toBe(true)
+    expect(segmented().singleLine).toBe(true)
     element.data = { ...element.data!, filters: [{ ...REGION, value: 'alle' }] }
     await element.updateComplete
     expect(segmented().bold).toBe(false)
