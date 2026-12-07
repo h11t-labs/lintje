@@ -1338,7 +1338,10 @@ describe('toasts that stay stand on each other, the first at the bottom', () => 
           .toContain('bottom')
         await expect.poll(() => stacked(toasts, window.innerHeight)).toBe('stacked')
       } finally {
-        await cdp().send('Emulation.setEmulatedMedia', { features: [] })
+        // Back to what every browser test runs with: clearing the features would drop it too.
+        await cdp().send('Emulation.setEmulatedMedia', {
+          features: [{ name: 'prefers-reduced-motion', value: 'reduce' }],
+        })
       }
     },
   )
