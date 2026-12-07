@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { resolve as resolvePath } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import './attachment'
-import { fileIcon, splitName, type LintjeAttachment } from './attachment'
+import { fileIcon, type LintjeAttachment } from './attachment'
 import type { UploadFile } from '../../shared/files'
 
 async function mount(props: Partial<LintjeAttachment>): Promise<LintjeAttachment> {
@@ -52,25 +52,6 @@ describe('the icon of a file', () => {
     expect(fileIcon({ name: 'notitie.md' })).toBe('op-kantoor-document-met-lijnen')
     expect(fileIcon({ name: 'foto.jpg' })).toBe('op-kantoor-document-blanco')
     expect(fileIcon({ name: '.pdf' })).toBe('op-kantoor-document-blanco')
-  })
-})
-
-describe('the name cut in the middle', () => {
-  it('keeps the last six letters of the stem and the extension', () => {
-    expect(splitName('beleidsregel-subsidie-definitief.pdf')).toEqual({
-      stem: 'beleidsregel-subsidie-defi',
-      tail: 'nitief.pdf',
-    })
-  })
-
-  it('keeps only the last six letters without an extension', () => {
-    expect(splitName('LEESMIJ-EERST')).toEqual({ stem: 'LEESMIJ', tail: '-EERST' })
-    expect(splitName('.gitignore')).toEqual({ stem: '.git', tail: 'ignore' })
-  })
-
-  it('cuts nothing from a short name', () => {
-    expect(splitName('a.pdf')).toEqual({ stem: '', tail: 'a.pdf' })
-    expect(splitName('formulier.jpg')).toEqual({ stem: '', tail: 'formulier.jpg' })
   })
 })
 

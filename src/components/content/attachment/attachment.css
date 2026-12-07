@@ -55,10 +55,6 @@
   object-fit: cover; object-position: center;
 }
 
-/* Cut in the middle: the stem takes the ellipsis, the last letters and the extension stay. */
-.lintje-attachment__name { display: flex; min-width: 0; white-space: nowrap; }
-.lintje-attachment__stem { min-width: 3ch; overflow: hidden; text-overflow: ellipsis; }
-.lintje-attachment__tail { flex: none; }
 /* Where no pointer shows the title, the whole name runs on: under the focus, without hover and
    on a phone. Two names that differ in the middle stay apart. */
 .lintje-attachment:focus-within .lintje-attachment__name { display: block; white-space: normal; overflow-wrap: anywhere; }

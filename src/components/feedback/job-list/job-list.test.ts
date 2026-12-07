@@ -83,6 +83,14 @@ describe('lintje-job-list', () => {
     ])
   })
 
+  it('cuts a name in its middle where the job asks for it', async () => {
+    const element = await mount([{ ...JOBS[3]!, truncate: 'middle' }, JOBS[4]!])
+    const [cut, plain] = rows(element).map((row) => row.querySelector('.lintje-list__title')!)
+    expect(cut!.querySelector('.lintje-middle-cut__tail')!.textContent).toBe('ktober.m4a')
+    expect(cut!.textContent).toBe('Teamoverleg 2 oktober.m4a')
+    expect(plain!.querySelector('.lintje-middle-cut__tail')).toBeNull()
+  })
+
   it('opens a done job from anywhere on its row, as lintje-navigate', async () => {
     const element = await mount()
     const heard: unknown[] = []
