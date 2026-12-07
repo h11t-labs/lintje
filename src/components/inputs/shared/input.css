@@ -45,6 +45,12 @@
 :host(lintje-select[stacked]) { max-width: none; }
 /* In rem, as its button and padding are: a larger default font leaves the time its room. */
 :host(lintje-time-input) { width: calc(7.5rem + var(--lintje-field-error-room)); }
+/* In a row a field with a width of its own keeps it, as its content needs that width: the host's
+   row wraps instead. Below 768 px it shrinks with its room; stacked and as a setting's row it
+   fills it. */
+:host(lintje-multiselect),
+:host(lintje-range),
+:host(lintje-time-input) { flex-shrink: 0; max-width: 100%; }
 :host([hidden]) { display: none; }
 /* Below 768 px: the full width, as `stacked`, and the touch height. The text and number fields
    keep their own width: in a row they would grow. */
@@ -56,6 +62,9 @@
   :host(lintje-time-input) {
     width: 100%;
   }
+  :host(lintje-multiselect),
+  :host(lintje-range),
+  :host(lintje-time-input) { flex-shrink: 1; }
   :host(lintje-combobox),
   :host(lintje-date-input),
   :host(lintje-number-input),
@@ -187,7 +196,7 @@
 
 /* --- A setting's row: name and hint on the left, the control on the right ----- */
 /* A row reads its own width, not the screen's: in a drawer it stays a column. */
-:host([layout='row']) { width: 100%; container-type: inline-size; }
+:host([layout='row']) { width: 100%; flex-shrink: 1; container-type: inline-size; }
 @container (min-width: 35rem) {
   :host([layout='row']) .lintje-field {
     display: grid;
@@ -392,6 +401,7 @@
 /* --- Stacked in the filter sheet ----------------------------------------- */
 :host([stacked]) {
   width: 100%;
+  flex-shrink: 1;
   --h-control: var(--h-touch);
 }
 
