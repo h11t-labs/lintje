@@ -293,6 +293,9 @@ bestanden serveert, staat in
   `--text-*`-tokens in rem; 28 en 18 staan er niet in. De namen volgen de hiërarchie van de
   pagina (de `h1` van de pagina, de `h2` van een titel, de titel van een tegel), niet een tag.
   Cijfers zijn tabulair waar ze in een kolom staan of ter plekke veranderen.
+- **Een element dat woorden uit de zin draagt, neemt de letter van die tekst over**, zoals
+  `<mark>`: een markering, een naam. Een element met een eigen vorm, zoals een toets of een
+  badge, zet zijn eigen letter.
 
 Tekst die een host niet zelf schreef — gerenderde markdown, een notitie — gaat door
 `lintje-prose`, dat de schaal op gewone tags legt, zodat een pagina nooit een kop opnieuw opmaakt
@@ -562,7 +565,9 @@ De besluiten hieronder gelden voor alle elementen.
   wint van de rand en de vulling van een fout, en de melding blijft staan. De link terug naar de
   standaard is dan gedempte tekst zonder streep. Een keuze die na het antwoord vergrendeld is,
   houdt het gekozene leesbaar en maakt de rest grijs. Een uitgeschakelde knop blijft focusbaar
-  (`aria-disabled`); een uitgeschakeld veld valt uit de tabvolgorde.
+  (`aria-disabled`); een uitgeschakeld veld valt uit de tabvolgorde. Een optie die uit is, staat
+  er net zo bij als de hele groep die uit is, met ook haar omschrijving in gedempte tekst; een
+  waarde die haar noemt, telt als geen waarde.
 - **De toelichting en de foutregel van een keuze springen in tot de tekst van haar label**, bij
   een vinkje, een schakelaar en een optie in een groep, zodat ze niet lijken op de kop van de
   optie eronder; bij een losse keuze staan ze onder haar label, want die heeft geen label erboven.

@@ -431,6 +431,9 @@ mechanisme gebruikt; `bundle/` mag elke laag importeren, dus ook de schil staat 
 - `contrast.browser.test.ts` — tekst die gelezen moet worden, haalt 4.5:1 op wat eronder ligt, in
   licht en donker, met de dekking van elke voorouder meegerekend; wat alleen een vulling had,
   heeft ook een lijn.
+- `inline-font.browser.test.ts` — een element dat woorden uit de zin draagt, neemt de letter
+  van die tekst over, zoals `<mark>`: familie, grootte en stijl volgen de zin, en een markering
+  die een knop is, ligt waar een gewone ligt.
 
 Een nieuw element dat een mechanisme gebruikt, krijgt een rij in diens tabel, geen eigen bestand.
 Een component krijgt alleen een eigen `*.browser.test.ts` voor een mechanisme dat het zelf heeft:
