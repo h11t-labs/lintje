@@ -34,15 +34,63 @@ export class LintjeProse extends LintjeGridItemElement {
   /** `muted` suits a caption or a source line. */
   tone: ProseTone = 'default'
 
-  // A block of the host's code and a table scroll sideways, and Safari gives a scroller no Tab
-  // stop of its own: each takes one, a code block named as lintje-code names it (WCAG 2.1.1).
-  protected override updated(changed: PropertyValues<this>): void {
-    super.updated(changed)
-    scrollers(this.renderRoot)
+  // A code block and a table scroll sideways, and Safari gives a scroller no Tab stop of its own
+  // (WCAG 2.1.1). Only one that scrolls takes one: a block that fits would be a stop with nothing
+  // to do, and ten of them ten regions of the same name.
+  #blocks: HTMLElement[] = []
+  #resize = new ResizeObserver(() => this.#mark())
+
+  override connectedCallback(): void {
+    super.connectedCallback()
+    this.#observe()
   }
 
-  #slotted(event: Event): void {
-    for (const child of (event.target as HTMLSlotElement).assignedElements()) scrollers(child)
+  override disconnectedCallback(): void {
+    super.disconnectedCallback()
+    this.#resize.disconnect()
+  }
+
+  protected override updated(changed: PropertyValues<this>): void {
+    super.updated(changed)
+    this.#collect()
+  }
+
+  #collect(): void {
+    const slot = this.renderRoot.querySelector('slot')
+    const roots: ParentNode[] = slot ? slot.assignedElements() : [this.renderRoot]
+    this.#resize.disconnect()
+    this.#blocks = roots.flatMap(scrollers)
+    this.#observe()
+    this.#mark()
+  }
+
+  // A table can grow in a wrapper that keeps its size, so the table is watched too.
+  #observe(): void {
+    for (const block of this.#blocks) {
+      this.#resize.observe(block)
+      const table = block.firstElementChild
+      if (table instanceof HTMLTableElement) this.#resize.observe(table)
+    }
+  }
+
+  /** Numbers the names of the blocks that scroll, per kind. */
+  #mark(): void {
+    const count = new Map<string, number>()
+    for (const block of this.#blocks) {
+      const kind = block.localName === 'pre' ? 'Codeblok' : 'Tabel'
+      // WebKit can measure a block that fits 1 px wider than its box.
+      if (block.scrollWidth - block.clientWidth <= 1) {
+        block.removeAttribute('tabindex')
+        block.removeAttribute('role')
+        block.removeAttribute('aria-label')
+        continue
+      }
+      const n = (count.get(kind) ?? 0) + 1
+      count.set(kind, n)
+      block.tabIndex = 0
+      block.setAttribute('role', 'region')
+      block.setAttribute('aria-label', n === 1 ? kind : `${kind} ${n}`)
+    }
   }
 
   protected override render(): TemplateResult {
@@ -52,31 +100,26 @@ export class LintjeProse extends LintjeGridItemElement {
     })
     if (this.html) return html`<div class=${classes}>${unsafeHTML(this.html)}</div>`
     if (this.text) return html`<div class=${classes}><p>${this.text}</p></div>`
-    return html`<div class=${classes}><slot @slotchange=${this.#slotted}></slot></div>`
+    return html`<div class=${classes}><slot @slotchange=${this.#collect}></slot></div>`
   }
 }
 
 /** Every code block and table in a root or under an element, the element itself included. */
-function scrollers(root: ParentNode): void {
+function scrollers(root: ParentNode): HTMLElement[] {
   const all = <T extends Element>(selector: string): T[] => [
     ...(root instanceof Element && root.matches(selector) ? [root as T] : []),
     ...root.querySelectorAll<T>(selector),
   ]
-  for (const block of all<HTMLElement>('pre')) scroller(block, 'Codeblok')
-  for (const table of all<HTMLTableElement>('table')) {
-    if (table.parentElement?.classList.contains('lintje-prose__table')) continue
+  const tables = all<HTMLTableElement>('table').map((table) => {
+    const parent = table.parentElement
+    if (parent?.classList.contains('lintje-prose__table')) return parent
     const wrapper = document.createElement('div')
     wrapper.className = 'lintje-prose__table'
     table.replaceWith(wrapper)
     wrapper.append(table)
-    scroller(wrapper, 'Tabel')
-  }
-}
-
-function scroller(element: HTMLElement, label: string): void {
-  element.tabIndex = 0
-  element.setAttribute('role', 'region')
-  element.setAttribute('aria-label', label)
+    return wrapper
+  })
+  return [...all<HTMLElement>('pre'), ...tables]
 }
 
 define('lintje-prose', LintjeProse)

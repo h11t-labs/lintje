@@ -480,6 +480,9 @@ Besluiten die voor beide gelden:
 - **De logobalk en de mobiele header blijven onder de statusbalk van een telefoon**
   (`env(safe-area-inset-top)`): het lint begint onder de notch, zoals de huisstijl vraagt.
 - **Een skiplink naar de inhoud is de eerste tabstop.**
+- **Elk deel van de shell staat in een gebied.** Logobalk, menubalk, naam en slot `end` vormen
+  samen de ene `banner`, met de skiplink erin; in de indeling opzij staat de skiplink vooraan in
+  het menu, zodat hij de eerste tabstop blijft.
 - **De naam van de shell staat in een balk op één regel**, afgekapt met een beletselteken voordat
   hij de items eruit duwt.
 - **Een startpagina mag openen met een hero** (`lintje-hero`): één band in de waas van de
@@ -1683,7 +1686,9 @@ kleinste correctie, en leg die hier vast.
 - **Een scrollvak dat het toetsenbord moet bereiken, is een Tab-stop met een rol en een naam**
   (2.1.1): Safari geeft een scroller er zelf geen. Een codeblok heet "Codeblok", ook een `pre` in
   de html van `lintje-prose`; een tabel in lopende tekst heet "Tabel"; een tegel die zelf scrolt,
-  draagt haar titel. De ring staat erbinnen.
+  draagt haar titel. De ring staat erbinnen. Een codeblok of tabel in `lintje-prose` is dat alleen
+  zolang hij zijwaarts scrolt, en volgt de breedte van het scherm: een blok dat past, is geen stop
+  en geen gebied. Twee die scrollen, heten verschillend ("Codeblok", "Codeblok 2").
 - **Een breed blok in lopende tekst scrolt in zijn eigen vlak**, nooit de pagina: een codeblok
   zelf, een tabel in een omhulsel (`lintje-prose__table`), omdat een tabel niet tegelijk de kolom
   kan vullen en kan scrollen. Het element zet het omhulsel er zelf omheen; een pagina met
