@@ -15,6 +15,7 @@
  * itself), `lintje-action` (its action was pressed).
  */
 import { html, nothing, type PropertyDeclarations, type TemplateResult } from 'lit'
+import { classMap } from 'lit/directives/class-map.js'
 import { LintjeElement, define } from '../../../core/element'
 import { shadowCss } from '../../../core/styles'
 import { holdsFocus } from '../../../core/focus'
@@ -62,7 +63,7 @@ export const TOAST_PREFIX: Record<ToastKind, string> = {
 const stack: LintjeToast[] = []
 
 /** Its distance from the bottom of the screen without a lift. */
-const offset = (box: HTMLElement): number =>
+const restingOffset = (box: HTMLElement): number =>
   parseFloat(getComputedStyle(box).getPropertyValue('--lintje-toast-offset')) || 0
 
 /** The nearest `<main>` from the toast outwards, through the shadow roots around it. */
@@ -103,6 +104,8 @@ export class LintjeToast extends LintjeElement {
   #focused = false
   #timer = 0
   #leaveTimer = 0
+  /** Ends a fade under way, where the toast leaves the page before it is done. */
+  #endLeave: (() => void) | null = null
   #fillFrame = 0
   /** The last element outside the toast that had the focus: where it goes back to. */
   #before: HTMLElement | null = null
@@ -182,7 +185,7 @@ export class LintjeToast extends LintjeElement {
     const root = scrollRoot()
     if (root) tellRoom(root)
     clearTimeout(this.#timer)
-    clearTimeout(this.#leaveTimer)
+    this.#endLeave?.()
     if (this.#fillFrame) cancelAnimationFrame(this.#fillFrame)
     this.#fillFrame = 0
     super.disconnectedCallback()
@@ -234,7 +237,8 @@ export class LintjeToast extends LintjeElement {
       box.style.setProperty('--lintje-toast-lift', `${lift}px`)
     }
     // From the offset and the lift, not the computed `bottom`, which is halfway while it slides.
-    const reach = this.#stays && this.leaving !== 'gone' ? offset(box) + lift + box.offsetHeight : 0
+    const reach =
+      this.#stays && this.leaving !== 'gone' ? restingOffset(box) + lift + box.offsetHeight : 0
     keepRoom(this, root, 'bottom', reach)
     // The toasts above stand on this one, also where the largest room stays the same.
     if (reach !== this.#reach) tellRoom(root)
@@ -246,7 +250,7 @@ export class LintjeToast extends LintjeElement {
     const feet = openFeet()
     if (!feet.length) return 0
     const toast = box.getBoundingClientRect()
-    const top = window.innerHeight - offset(box) - page - box.offsetHeight
+    const top = window.innerHeight - restingOffset(box) - page - box.offsetHeight
     let lift = 0
     for (const foot of feet) {
       const room = foot.getBoundingClientRect()
@@ -297,6 +301,11 @@ export class LintjeToast extends LintjeElement {
     this.leaving = 'out'
     // The class now, not at the next render: the fade it starts is what it waits for.
     const box = this.#box
+    // A rise still under way would hold the fade off until it ends.
+    for (const animation of box?.getAnimations() ?? []) {
+      if (typeof CSSAnimation !== 'undefined' && animation instanceof CSSAnimation)
+        animation.finish()
+    }
     box?.classList.add('is-leaving')
     const wait = fadeMs(box)
     if (wait > 0 && box) {
@@ -304,8 +313,10 @@ export class LintjeToast extends LintjeElement {
         const done = (): void => {
           box.removeEventListener('transitionend', onEnd)
           clearTimeout(this.#leaveTimer)
+          this.#endLeave = null
           resolve()
         }
+        this.#endLeave = done
         const onEnd = (event: TransitionEvent): void => {
           if (event.target === box && event.propertyName === 'opacity') done()
         }
@@ -321,7 +332,12 @@ export class LintjeToast extends LintjeElement {
 
   protected override render(): TemplateResult {
     return html`<div
-      class="lintje-toast lintje-toast--${this.kind} ${this.leaving === 'out' ? 'is-leaving' : ''} ${this.leaving === 'gone' ? 'is-gone' : ''}"
+      class=${classMap({
+        'lintje-toast': true,
+        [`lintje-toast--${this.kind}`]: true,
+        'is-leaving': this.leaving === 'out',
+        'is-gone': this.leaving === 'gone',
+      })}
       role="status"
       aria-live="polite"
       @mouseenter=${() => this.#hold('pointer', true)}

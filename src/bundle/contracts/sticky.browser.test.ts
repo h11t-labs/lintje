@@ -1238,7 +1238,9 @@ describe('toasts that stay stand on each other, the first at the bottom', () => 
       const toasts = await stayingToasts(4)
       await expect.poll(() => stacked(toasts, window.innerHeight)).toBe('stacked')
       toasts.shift()!.remove()
-      const gap = parseFloat(getComputedStyle(document.documentElement).fontSize) * 1.5
+      // Back at its own place: as far from the bottom as the toast's offset says.
+      const box = find(toasts[0]!, '.lintje-toast')!
+      const gap = parseFloat(getComputedStyle(box).getPropertyValue('--lintje-toast-offset'))
       await expect.poll(() => stacked(toasts, window.innerHeight)).toBe('stacked')
       await expect
         .poll(
