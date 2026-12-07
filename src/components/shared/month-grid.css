@@ -1,6 +1,40 @@
-/* The month grid of the date input and the date range, drawn in its owner's root. */
+/* The month grid of the date input, the date range and the day navigator, drawn in its owner's
+   root: the panel around a month, the head that turns it, and the days. */
 
 /* --- */
+
+.lintje-month-panel {
+  width: calc(7 * var(--h-option) + 6px + 2 * var(--space-3)); max-width: 100%;
+  padding: var(--space-3);
+  color: var(--color-text-primary);
+}
+.lintje-month-head {
+  display: flex; align-items: center; gap: var(--space-1);
+  margin-bottom: var(--space-2);
+}
+.lintje-month-head__label { flex: 1; text-align: center; font-size: 1rem; font-weight: 700; }
+/* A transparent hit area, above and below only, reaches the target height. */
+.lintje-month-head__nav {
+  position: relative;
+  flex: none;
+  width: var(--h-icon-button); height: var(--h-icon-button);
+  display: inline-flex; align-items: center; justify-content: center;
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--color-text-primary);
+  transition: background var(--dur-hover) var(--ease-in-motion);
+}
+.lintje-month-head__nav:hover { background: var(--color-bg-subtle); }
+.lintje-month-head__nav::after {
+  content: '';
+  position: absolute;
+  inset: min(0px, calc((100% - var(--h-target)) / 2)) 0;
+}
+@media screen and (max-width: 767px) {
+  /* The popover's edge margin, less its 1 px border on either side. */
+  .lintje-month-panel { width: calc(100vw - var(--space-4) - 2px); }
+}
 
 /* A 1 px gap keeps two chosen days apart; a period's tint spans it within a week. */
 .lintje-month-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); --lintje-month-grid-line: 1px; gap: var(--lintje-month-grid-line); }

@@ -265,10 +265,10 @@ const OTHER_FORM = `<lintje-form>
 </lintje-form>`
 
 /** Writes every `lintje-change` of the stage's element into a log line under it. */
-function logChanges(stage, tag) {
+function logChanges(stage, tag, event = 'lintje-change') {
   const say = log(stage, 'Nog niets verstuurd.')
-  stage.querySelector(tag).addEventListener('lintje-change', ({ detail }) => {
-    say(`lintje-change: ${JSON.stringify(detail)}`)
+  stage.querySelector(tag).addEventListener(event, ({ detail }) => {
+    say(`${event}: ${JSON.stringify(detail)}`)
   })
 }
 
@@ -1265,6 +1265,39 @@ export default {
           label: 'Kalender open',
           note: 'Hetzelfde maandraster als de datumreeks: vandaag met een ring, de gekozen dag gevuld.',
           html: '<lintje-date-input label="Datum" value="2026-10-03" today="2026-10-14" open></lintje-date-input>',
+        },
+      ],
+    },
+    {
+      tag: 'lintje-date-nav',
+      title: 'De dag die een pagina toont: een dag terug, de datum met zijn kalender, een dag verder',
+      specimens: [
+        {
+          label: 'Rust',
+          note: 'Zonder `value` is de dag vandaag. Eronder staat wat de host hoort.',
+          html: '<lintje-date-nav today="2026-12-07"></lintje-date-nav>',
+          setup: (stage) => logChanges(stage, 'lintje-date-nav', 'lintje-date-change'),
+        },
+        {
+          label: 'Een andere dag',
+          html: '<lintje-date-nav value="2026-12-03" today="2026-12-07"></lintje-date-nav>',
+        },
+        {
+          label: 'Tot en met vandaag',
+          note: 'Met `max` op vandaag doet de pijl verder niets: hij blijft in de tabvolgorde.',
+          html: '<lintje-date-nav today="2026-12-07" max="2026-12-07"></lintje-date-nav>',
+        },
+        {
+          label: 'Kalender open',
+          note: 'Het maandraster van het datumveld; dagen na `max` zijn niet te kiezen. De weg terug naar vandaag staat eronder.',
+          html: '<lintje-date-nav value="2026-12-03" today="2026-12-07" max="2026-12-07" open></lintje-date-nav>',
+        },
+        {
+          label: 'Op een telefoon',
+          note: 'Onder 768 px is de datum afgekort en vult hij de ruimte tussen de pijlen; zijn naam blijft de volle datum. De kalender staat hier open.',
+          frame: true,
+          phone: true,
+          html: '<lintje-date-nav value="2026-12-03" today="2026-12-07"></lintje-date-nav>',
         },
       ],
     },

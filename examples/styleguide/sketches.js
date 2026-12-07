@@ -113,6 +113,7 @@ export const SKETCHES = {
   segmented: { rows: 's30 / seg' },
   range: { rows: 's30 s20 / slider / s10 sp s10 sp s10' },
   'date-input': { rows: 's20 / inic60 / s20' },
+  'date-nav': { center: true, rows: 'chevl inl60 chev' },
   'time-input': { rows: 's20 / inic30 / s15' },
   'date-range': { rows: 's20 / inic' },
   'slot-picker': { rows: 's30 / s15 s15 s15 / bx bx bx / bx bx bx' },

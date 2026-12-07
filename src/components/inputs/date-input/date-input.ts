@@ -33,12 +33,11 @@ import {
   clampDay,
   formatDate,
   isIso,
-  monthLabel,
   parseDate,
   partsOf,
   todayIso,
 } from '../../shared/date-format'
-import { focusGridDay, renderMonthGrid } from '../../shared/month-grid'
+import { focusGridDay, renderMonthGrid, renderMonthHead } from '../../shared/month-grid'
 
 export class LintjeDateInput extends LintjeInputElement {
   static override styles = [
@@ -228,28 +227,8 @@ export class LintjeDateInput extends LintjeInputElement {
 
   private renderCalendar(): TemplateResult {
     const focus = this.focusDay || this.todayDay
-    return html`<div class="lintje-date-input__calendar">
-      <div class="lintje-date-input__month">
-        <button
-          type="button"
-          class="lintje-date-input__nav"
-          aria-label="Vorige maand"
-          @click=${() => this.shiftMonth(-1)}
-        >
-          ${renderIcon('functioneel-delta-rechts', { size: 16, flip: 'horizontal' })}
-        </button>
-        <strong class="lintje-date-input__month-label" aria-live="polite"
-          >${monthLabel(focus)}</strong
-        >
-        <button
-          type="button"
-          class="lintje-date-input__nav"
-          aria-label="Volgende maand"
-          @click=${() => this.shiftMonth(1)}
-        >
-          ${renderIcon('functioneel-delta-rechts', { size: 16 })}
-        </button>
-      </div>
+    return html`<div class="lintje-month-panel">
+      ${renderMonthHead(focus, (count) => this.shiftMonth(count))}
       ${renderMonthGrid({
         focus,
         today: this.todayDay,

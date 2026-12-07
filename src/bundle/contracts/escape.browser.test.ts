@@ -11,6 +11,7 @@ import '../../components/overlays/toggletip/toggletip'
 import '../../components/overlays/modal/modal'
 import '../../components/actions/menu-button/menu-button'
 import '../../components/inputs/date-input/date-input'
+import '../../components/inputs/date-nav/date-nav'
 import '../../components/inputs/time-input/time-input'
 import '../../components/inputs/combobox/combobox'
 import '../../components/inputs/find/find'
@@ -817,6 +818,10 @@ const FLOATING: Floating[] = [
     name: 'lintje-date-input',
     open: (stage) =>
       opened(stage, 'lintje-date-input', { label: 'Datum' }, '.lintje-date-input__toggle'),
+  },
+  {
+    name: 'lintje-date-nav',
+    open: (stage) => opened(stage, 'lintje-date-nav', {}, '.lintje-date-nav__date'),
   },
   {
     name: 'lintje-time-input',
