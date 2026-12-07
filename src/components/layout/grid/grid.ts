@@ -13,13 +13,10 @@ export class LintjeGrid extends LintjeElement {
 
   static override properties = {
     columns: { type: Number },
-    variant: { type: String, reflect: true },
   }
 
   /** Columns at desktop width. */
   columns: number = 12
-  /** `kpi-row` switches to 3 columns at 768-1023 and 2 below that. */
-  declare variant?: 'kpi-row'
 
   protected override willUpdate(changed: PropertyValues<this>): void {
     super.willUpdate(changed)

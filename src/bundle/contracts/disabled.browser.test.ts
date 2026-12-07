@@ -4,10 +4,12 @@
  * the field: the same as the text input, in light and dark and in both house styles.
  */
 import { afterEach, describe, expect, it } from 'vitest'
+import { userEvent } from 'vitest/browser'
 import '../../components/inputs/combobox/combobox'
 import '../../components/inputs/date-input/date-input'
 import '../../components/inputs/file-upload/file-upload'
 import '../../components/inputs/multiselect/multiselect'
+import '../../components/inputs/radio-group/radio-group'
 import '../../components/inputs/segmented/segmented'
 import '../../components/inputs/select/select'
 import '../../components/inputs/text-input/text-input'
@@ -164,5 +166,73 @@ describe('the reset button of a disabled field', () => {
     expect(reset.color).toBe(token('--color-text-disabled'))
     expect(reset.textDecorationLine).toBe('none')
     expect(reset.cursor).toBe('not-allowed')
+  })
+})
+
+const DESCRIBED = [
+  { value: 'a', label: 'Alfa', description: 'De eerste' },
+  { value: 'b', label: 'Bravo', description: 'De tweede', disabled: true },
+  { value: 'c', label: 'Charlie', description: 'De derde' },
+]
+
+describe('lintje-radio-group with an option off', () => {
+  // The group off and one option off draw the same: the label and the description both faint.
+  describe.each([
+    ['one option', { options: DESCRIBED }, 1],
+    ['the whole group', { options: DESCRIBED, disabled: true }, 0],
+  ] as const)('%s', (_, props, index) => {
+    describe.each([
+      ['lines', '.lintje-field__hint'],
+      ['cards', '.lintje-radio-group__description'],
+    ] as const)('as %s', (variant, description) => {
+      it.each(LOOKS)('draws all its text faint in the %s style, %s', async (style, mode) => {
+        look(style, mode)
+        const element = await mount('lintje-radio-group', { ...props, variant, label: 'Keuze' })
+        const label = element.shadowRoot!.querySelectorAll('.lintje-choice')[index]!
+        const line = (variant === 'cards' ? label : label.parentElement!).querySelector(
+          description,
+        )!
+        expect(getComputedStyle(label).color).toBe(token('--color-text-disabled'))
+        expect(getComputedStyle(label).cursor).toBe('not-allowed')
+        expect(getComputedStyle(line).color).toBe(token('--color-text-disabled'))
+        expect(opacityOf(line)).toBe(1)
+      })
+    })
+  })
+
+  it.each(['lines', 'cards'])('is passed by the arrow keys and clicks as %s', async (variant) => {
+    const element = await mount('lintje-radio-group', {
+      options: DESCRIBED,
+      value: 'a',
+      variant,
+      label: 'Keuze',
+    })
+    const changes: string[] = []
+    element.addEventListener('lintje-change', (event) =>
+      changes.push((event as CustomEvent<{ value: string }>).detail.value),
+    )
+    const radios = [...element.shadowRoot!.querySelectorAll<HTMLInputElement>('input')]
+    radios[0]!.focus()
+    await userEvent.keyboard('{ArrowDown}')
+    expect(element.shadowRoot!.activeElement).toBe(radios[2])
+    radios[1]!.closest('label')!.click()
+    expect(radios[1]!.checked).toBe(false)
+    expect(changes).toEqual(['c'])
+  })
+
+  it('posts a value that names it as empty, and a required group is then missing', async () => {
+    const form = document.createElement('form')
+    document.body.append(form)
+    const element = Object.assign(document.createElement('lintje-radio-group'), {
+      options: DESCRIBED,
+      name: 'keuze',
+      label: 'Keuze',
+      required: true,
+      value: 'b',
+    }) as Lit
+    form.append(element)
+    await element.updateComplete
+    expect(new FormData(form).get('keuze')).toBe('')
+    expect(form.checkValidity()).toBe(false)
   })
 })

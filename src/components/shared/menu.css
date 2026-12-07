@@ -22,6 +22,8 @@
   transition: background var(--dur-hover) var(--ease-in-motion);
 }
 .lintje-menu__row:hover:not(.is-disabled) { background: var(--color-bg-subtle); }
+/* The row whose submenu stands beside it keeps the hover's fill, so the two read as one path. */
+.lintje-menu__row.is-expanded { background: var(--color-bg-subtle); }
 .lintje-menu__icon { flex: none; margin-top: calc((1lh - 16px) / 2); }
 .lintje-menu__slot { width: 16px; height: 16px; }
 .lintje-menu__check { color: var(--color-accent-text); }

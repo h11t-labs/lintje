@@ -143,6 +143,10 @@ export interface KpiData extends ContentState {
 /** Events: none. */
 export interface KpiRowData extends FrameSettings {
   kpis: KpiData[]
+  /**
+   * The most KPIs side by side, 5 when unset; 3 at 768-1023 px and 2 below. The row wraps to fewer
+   * when the reader enlarges the text, so no label or figure is cut off.
+   */
   columns?: number
 }
 
@@ -327,6 +331,11 @@ export interface GraphData extends FrameSettings, TileData, ContentState {
   opened?: string[]
   /** Draws each kind's icon and mark in its data colour; default true. */
   typeColors?: boolean
+  /**
+   * The legend above the drawing: per kind its icon, name and count, to switch a kind off;
+   * default true. Without it every kind is drawn.
+   */
+  legend?: boolean
   /**
    * The overview bottom right once the drawing no longer fits in view, where it has room; default
    * true.
@@ -700,6 +709,11 @@ export interface FilterOption {
    * `lintje-segmented` the chosen option's, in a box under the options.
    */
   description?: string
+  /**
+   * Cannot be chosen, where the control draws it so (`lintje-radio-group`): drawn and announced
+   * as unavailable, skipped by the arrow keys, and never the control's value.
+   */
+  disabled?: boolean
   /**
    * The number of items with this value, as a count badge after the label where the control draws
    * one (`lintje-segmented`). `null` while it loads: the badge keeps its place, empty, so nothing

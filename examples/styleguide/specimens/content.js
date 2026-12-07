@@ -453,6 +453,16 @@ export default {
           },
         },
         {
+          label: 'Lange eerste regel',
+          note: 'Het taallabel staat op een eigen rij: het bedekt nooit een teken van de eerste regel.',
+          html: '<lintje-code language="python" wrap></lintje-code>',
+          setup(stage) {
+            stage.querySelector('lintje-code').text =
+              'wachttijden = {loket: mediaan(metingen) for loket, metingen in groepeer(per_loket, inclusief_gesloten=True).items()}\n' +
+              'print(wachttijden)'
+          },
+        },
+        {
           label: 'Zonder taal',
           html: '<lintje-code></lintje-code>',
           setup(stage) {
@@ -505,6 +515,11 @@ export default {
         {
           label: 'Verschil tussen twee versies',
           html: 'een <lintje-highlight kind="removed">half uur</lintje-highlight> <lintje-highlight kind="added">kwartier</lintje-highlight> eerder',
+        },
+        {
+          label: 'In andere tekst',
+          note: 'De markering neemt lettertype en grootte over van de tekst eromheen.',
+          html: '<p style="font: var(--text-translation); font-family: var(--font-mono)">een geldige <lintje-highlight kind="term">verblijfsvergunning</lintje-highlight> en een <lintje-highlight kind="match">maandag</lintje-highlight></p>',
         },
       ],
     },

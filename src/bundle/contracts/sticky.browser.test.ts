@@ -1197,3 +1197,63 @@ describe('a toast stands above the action bar, and back at its own place without
     })
   }
 })
+
+/* Toasts that stay stand on each other ---------------------------------------- */
+
+/** `count` toasts that stay, each on the page in turn. */
+async function stayingToasts(count: number): Promise<HTMLElement[]> {
+  const toasts: HTMLElement[] = []
+  for (let index = 1; index <= count; index += 1) {
+    const toast = create('lintje-toast', { kind: index % 2 ? 'error' : 'warning' })
+    toast.textContent = `Er ging iets mis bij verzoek ${index}.`
+    document.body.append(toast)
+    toasts.push(toast)
+  }
+  await settle()
+  return toasts
+}
+
+/** The boxes stand inside the screen, each on the one before it, the stack's reach kept free. */
+function stacked(toasts: HTMLElement[], floor: number): string {
+  const boxes = toasts.map((toast) => find(toast, '.lintje-toast')?.getBoundingClientRect())
+  if (boxes.some((box) => !box)) return 'not drawn'
+  const rects = boxes as DOMRect[]
+  if (rects[0]!.bottom > floor + 1) return 'the first stands too low'
+  for (let index = 1; index < rects.length; index += 1) {
+    if (rects[index]!.bottom > rects[index - 1]!.top + 1) return `toast ${index + 1} overlaps`
+  }
+  const top = rects.at(-1)!.top
+  if (top < 0) return 'off the screen'
+  const reach = window.innerHeight - top
+  if (Math.abs(padding(document.documentElement, 'bottom') - Math.ceil(reach)) > 1) {
+    return 'the reach is not kept free'
+  }
+  return 'stacked'
+}
+
+describe('toasts that stay stand on each other, the first at the bottom', () => {
+  for (const width of [1440, 390]) {
+    it(`four at ${width} px, and come down as the first goes`, async () => {
+      await viewport(width, width < 768 ? 844 : 900)
+      const toasts = await stayingToasts(4)
+      await expect.poll(() => stacked(toasts, window.innerHeight)).toBe('stacked')
+      toasts.shift()!.remove()
+      const gap = parseFloat(getComputedStyle(document.documentElement).fontSize) * 1.5
+      await expect.poll(() => stacked(toasts, window.innerHeight)).toBe('stacked')
+      await expect
+        .poll(
+          () =>
+            window.innerHeight -
+              find(toasts[0]!, '.lintje-toast')!.getBoundingClientRect().bottom <=
+            gap + 1,
+        )
+        .toBe(true)
+    })
+  }
+
+  it('five above the action bar at 1440 px', async () => {
+    const { bar } = await formPage()
+    const toasts = await stayingToasts(5)
+    await expect.poll(() => stacked(toasts, bar.getBoundingClientRect().top)).toBe('stacked')
+  })
+})

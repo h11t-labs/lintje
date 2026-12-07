@@ -690,3 +690,69 @@ describe('lintje-graph', () => {
     expect(heard).toEqual([])
   })
 })
+
+describe('lintje-graph without its legend', () => {
+  it('draws no legend, in the tile nor in the modal', async () => {
+    const element = await mount(graphData({ legend: false, expandable: true }))
+    expect(root(element).querySelector('.lintje-legend')).toBeNull()
+    root(element)
+      .querySelector('lintje-tile')!
+      .dispatchEvent(new CustomEvent('lintje-tile-expand', { bubbles: true, composed: true }))
+    await element.updateComplete
+    expect(root(element).querySelector('lintje-modal .lintje-graph')).not.toBeNull()
+    expect(root(element).querySelector('.lintje-legend')).toBeNull()
+  })
+
+  it('draws again every kind the legend switched off', async () => {
+    const element = await mount(graphData())
+    root(element).querySelectorAll<HTMLButtonElement>('.lintje-legend__button')[1]!.click()
+    await element.updateComplete
+    expect(nodeOf(element, 'p1')).toBeNull()
+    element.data = graphData({ legend: false })
+    await element.updateComplete
+    expect(nodeOf(element, 'p1')).not.toBeNull()
+  })
+})
+
+describe('lintje-graph plain', () => {
+  async function plain(data: GraphData): Promise<LintjeGraph> {
+    const element = document.createElement('lintje-graph')
+    element.plain = true
+    element.data = data
+    document.body.append(element)
+    await element.updateComplete
+    return element
+  }
+
+  it('stands on the page without a tile, its title or its buttons', async () => {
+    const element = await plain(graphData({ expandable: true, download: { filename: 'graaf' } }))
+    expect(element.hasAttribute('plain')).toBe(true)
+    expect(root(element).querySelector('lintje-tile')).toBeNull()
+    expect(root(element).querySelector('lintje-modal')).toBeNull()
+    expect(root(element).textContent).not.toContain('Samenwerking')
+    expect(root(element).querySelector('.lintje-legend')).not.toBeNull()
+    expect(nodeOf(element, 'min')).not.toBeNull()
+  })
+
+  it('keeps its notice above the drawing', async () => {
+    const element = await plain(graphData({ notice: { kind: 'warning', text: 'Onvolledig' } }))
+    const notice = root(element).querySelector('.lintje-plain > lintje-announcement')
+    expect(notice?.nextElementSibling?.matches('.lintje-graph')).toBe(true)
+  })
+
+  it('shows loading, empty and error itself, and says it loads', async () => {
+    const element = await plain(graphData({ state: 'loading' }))
+    expect(root(element).querySelector('.lintje-skeleton')).not.toBeNull()
+    await new Promise(requestAnimationFrame)
+    await element.updateComplete
+    expect(root(element).querySelector('[role="status"]')?.textContent).toBe('Gegevens laden…')
+    element.data = graphData({ state: 'empty', message: 'Geen relaties' })
+    await element.updateComplete
+    expect(root(element).querySelector('lintje-empty-state')?.getAttribute('text')).toBe(
+      'Geen relaties',
+    )
+    element.data = graphData({ state: 'error', message: 'Niet bereikbaar' })
+    await element.updateComplete
+    expect(root(element).querySelector('lintje-announcement')).not.toBeNull()
+  })
+})

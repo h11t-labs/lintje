@@ -5,7 +5,8 @@
  * it or the focus in it, and its six seconds start again when both have left. Closing with the
  * focus inside, it gives the focus back first. It stands above what else sticks at the bottom of
  * the page (a form's action bar); one that stays keeps its height free as the scroller's
- * `scroll-padding-bottom` and scrolls a focused element that still ends up under it clear. It
+ * `scroll-padding-bottom` and scrolls a focused element that still ends up under it clear. Toasts
+ * that stay stand on each other in the order they came, the first at the bottom. It
  * stands above an open window and stays in its reach: Tab goes from the window into the toast.
  *
  * Events: `lintje-close` `{ reason: 'escape' | 'button' | 'timeout' }` (`timeout`: it closed by
@@ -21,6 +22,7 @@ import {
   releaseRoom,
   roomBeside,
   scrollFocusClear,
+  tellRoom,
   watchRoom,
 } from '../../../core/scroll-room'
 import { iconStyles, renderIcon } from '../../../icons/render'
@@ -52,6 +54,9 @@ export const TOAST_PREFIX: Record<ToastKind, string> = {
   info: 'Informatie',
   warning: 'Waarschuwing',
 }
+
+/** The connected toasts, in the order they came: each one that stays stands on those before it. */
+const stack: LintjeToast[] = []
 
 /** The nearest `<main>` from the toast outwards, through the shadow roots around it. */
 function mainRegion(from: Node): HTMLElement | null {
@@ -92,6 +97,9 @@ export class LintjeToast extends LintjeElement {
   #before: HTMLElement | null = null
   #unwatchRoom: (() => void) | null = null
   #boxSize: ResizeObserver | null = null
+  #boxHeight = -1
+  /** The room it last claimed. */
+  #reach = -1
   #clearFrame = 0
   #unbeside: (() => void) | null = null
   #unwatchFeet: (() => void) | null = null
@@ -125,6 +133,7 @@ export class LintjeToast extends LintjeElement {
 
   override connectedCallback(): void {
     super.connectedCallback()
+    stack.push(this)
     document.addEventListener('focusin', this.#onFocusIn)
     this.#unbeside = standBeside(this)
     this.#unwatchFeet = watchFeet(() => this.#place())
@@ -151,9 +160,15 @@ export class LintjeToast extends LintjeElement {
     this.#unwatchRoom = null
     this.#boxSize?.disconnect()
     this.#boxSize = null
+    this.#boxHeight = -1
+    this.#reach = -1
+    stack.splice(stack.indexOf(this), 1)
     if (this.#clearFrame) cancelAnimationFrame(this.#clearFrame)
     this.#clearFrame = 0
     releaseRoom(this)
+    // The toasts above come down, also where the largest room stays the same.
+    const root = scrollRoot()
+    if (root) tellRoom(root)
     clearTimeout(this.#timer)
     if (this.#fillFrame) cancelAnimationFrame(this.#fillFrame)
     this.#fillFrame = 0
@@ -185,15 +200,33 @@ export class LintjeToast extends LintjeElement {
     const root = scrollRoot()
     if (!box || !root || !this.isConnected) return
     if (!this.#boxSize && typeof ResizeObserver !== 'undefined') {
-      this.#boxSize = new ResizeObserver(() => this.#place())
+      // Only its height: the lift it writes moves the box but never resizes it.
+      this.#boxSize = new ResizeObserver(() => {
+        if (box.offsetHeight === this.#boxHeight) return
+        this.#boxHeight = box.offsetHeight
+        this.#place()
+      })
       this.#boxSize.observe(box)
     }
-    const page = roomBeside(this, root, 'bottom')
-    box.style.setProperty('--lintje-toast-lift', `${Math.max(page, this.#overFeet(box, page))}px`)
+    // A toast that stays stands on the toasts before it, never on one after it: two that each
+    // stood on the other would climb without end.
+    const page = roomBeside(
+      this,
+      root,
+      'bottom',
+      (other) => this.#stays && stack.indexOf(other as LintjeToast) > stack.indexOf(this),
+    )
+    const lift = `${Math.max(page, this.#overFeet(box, page))}px`
+    if (box.style.getPropertyValue('--lintje-toast-lift') !== lift) {
+      box.style.setProperty('--lintje-toast-lift', lift)
+    }
     const reach = this.#stays
       ? (parseFloat(getComputedStyle(box).bottom) || 0) + box.offsetHeight
       : 0
     keepRoom(this, root, 'bottom', reach)
+    // The toasts above stand on this one, also where the largest room stays the same.
+    if (reach !== this.#reach) tellRoom(root)
+    this.#reach = reach
   }
 
   /** The lift that sets the toast above every window footer it would otherwise cover. */

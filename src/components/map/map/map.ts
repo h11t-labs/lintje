@@ -1,5 +1,5 @@
 /**
- * `<lintje-map>` — a map in its tile.
+ * `<lintje-map>` — a map in its tile, or with `plain` on the page without one.
  *
  * A new layer shows at once and expects the host to confirm it in the next `data`. With
  * `tile.expandable` the same map shows again in the modal, whose own events stop here. With
@@ -60,10 +60,17 @@ export class LintjeMap extends LintjeContentTileElement {
 
   static override properties: PropertyDeclarations = {
     data: { attribute: false },
+    plain: { type: Boolean, reflect: true },
     layer: { state: true },
   }
 
   declare data?: MapData | null
+
+  /**
+   * On an application page: no tile, so no title or tile buttons, but with its states and notice;
+   * the page's heading names it.
+   */
+  plain: boolean = false
 
   /** The chosen layer, shown before the host confirms it. */
   declare layer?: string
@@ -111,15 +118,22 @@ export class LintjeMap extends LintjeContentTileElement {
     // Watches `data.layer`, not the object: a `data` that changed for another reason must not
     // throw the reader back to the layer they switched away from.
     if (!changed.has('data')) return
+    if (this.plain) this.sayPlainLoading(this.data?.state, changed.get('data')?.state)
     if (this.data?.layer !== this.#layerSeen) {
       this.#layerSeen = this.data?.layer
       this.layer = this.data?.layer
     }
   }
 
+  /** Where the shown map is: the modal while it is open, else the tile or, plain, the element. */
+  private get scope(): ParentNode | null {
+    if (this.expanded) return this.renderRoot.querySelector('lintje-modal')
+    return this.plain ? this.renderRoot : this.renderRoot.querySelector('lintje-tile')
+  }
+
   private png(): void {
     // Both maps are light children of what they are slotted into; the tag says which one is shown.
-    const scope = this.renderRoot.querySelector(this.expanded ? 'lintje-modal' : 'lintje-tile')
+    const scope = this.scope
     const svg = scope?.querySelector<SVGSVGElement>('.leaflet-overlay-pane svg')
     if (svg) void downloadPng((this.data?.download || undefined)?.filename ?? 'kaart', svg)
   }
@@ -175,6 +189,12 @@ export class LintjeMap extends LintjeContentTileElement {
     const subtitle =
       this.#mobile.matches && data.mobileSubtitle ? data.mobileSubtitle : data.subtitle
     const height = data.height ?? (this.#mobile.matches ? MAP_HEIGHT.mobile : MAP_HEIGHT.desktop)
+    if (this.plain)
+      return this.renderPlain({
+        ...data,
+        skeleton: renderChartSkeleton({ kind: 'map', height: `${height}px`, status: false }),
+        content: () => renderMap({ ...data, layer: this.layer }, this.mapOptions(this.#map)),
+      })
 
     return html`<lintje-tile
       id=${this.id ? `${this.id}-tile` : nothing}
@@ -256,7 +276,7 @@ export class LintjeMap extends LintjeContentTileElement {
    * takes the focus when the mark is gone after a redraw. */
   private async focusMark(id: string): Promise<void> {
     await this.updateComplete
-    const scope = this.renderRoot.querySelector(this.expanded ? 'lintje-modal' : 'lintje-tile')
+    const scope = this.scope
     const mark = scope?.querySelector<SVGElement>(`[data-mark-id="${CSS.escape(id)}"]`)
     const target = mark ?? scope?.querySelector<HTMLElement>('.leaflet-container')
     // The map takes the focus from a script only; it does not join the tab order for it.
