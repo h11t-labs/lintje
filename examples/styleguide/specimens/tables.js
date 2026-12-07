@@ -807,6 +807,14 @@ const TIMELINE_BILL = [
 ]
 
 /** Products of a catalogue: every kind of card, with fictional owners and grey stand-in pictures. */
+/** A work list in which each row is a kind of thing, marked by its icon on a colour. */
+const KIND_ROWS = [
+  { id: 'k1', icon: 'op-kantoor-document-blanco', iconColor: 'sky-blue', iconLabel: 'Aanvraag', title: 'Vergunning voor een dakkapel', sub: 'Kade 12 · binnengekomen op 3 maart', status: { label: 'In behandeling', tone: 'busy' }, meta: '3 dagen' },
+  { id: 'k2', icon: 'communicatie-tekstballon-met-potlood', iconColor: 'dark-yellow', iconLabel: 'Bezwaar', title: 'Bezwaar tegen de afwijzing', sub: 'Molenweg 4 · binnengekomen op 1 maart', status: { label: 'Wacht op reactie', tone: 'warning' }, meta: '5 dagen' },
+  { id: 'k3', icon: 'functioneel-kalender', iconColor: 'violet', iconLabel: 'Afspraak', title: 'Gesprek aan het loket', sub: 'Stadskantoor · 12 maart, 10:00', meta: 'over 6 dagen' },
+  { id: 'k4', icon: 'functioneel-mail', title: 'Vraag over de leges', sub: 'Per e-mail · binnengekomen op 28 februari', meta: '1 week' },
+]
+
 const PRODUCTS = [
   {
     id: 'vertalen',
@@ -1365,6 +1373,25 @@ export default {
           },
         },
         {
+          label: 'Met de soort op een kleurvlak',
+          note:
+            'Met `iconColor` staat het icoon van de rij op een vlak in een datakleur, één kleur ' +
+            'per soort; `iconLabel` noemt de soort. Een rij zonder kleur houdt het losse icoon, ' +
+            'in dezelfde kolom.',
+          html: '<lintje-list label="Werkvoorraad"></lintje-list>',
+          setup(stage) {
+            stage.querySelector('lintje-list').items = KIND_ROWS
+          },
+        },
+        {
+          label: 'Met de soort op een tint',
+          note: 'Met `iconVariant: "tint"` is het vlak rustiger, voor een lange lijst.',
+          html: '<lintje-list label="Werkvoorraad"></lintje-list>',
+          setup(stage) {
+            stage.querySelector('lintje-list').items = KIND_ROWS.map((item) => ({ ...item, iconVariant: 'tint' }))
+          },
+        },
+        {
           label: 'Gekozen',
           note: 'Wijs een andere rij aan: onder de muis krijgt ze het vlak, de gekozen rij ook de balk.',
           html: '<lintje-list label="Opnames" selected-id="r2"></lintje-list>',
@@ -1506,6 +1533,30 @@ export default {
           html: '<lintje-card></lintje-card>',
           setup(stage) {
             stage.querySelector('lintje-card').data = CASE
+            listen(stage)
+          },
+        },
+        {
+          label: 'Met de soort op een kleurvlak',
+          note:
+            'Zonder logo staat `icon` naast de titel; met `iconColor` op een vlak in een ' +
+            'datakleur, en `iconLabel` noemt de soort.',
+          html: '<div class="guide__row"><lintje-card></lintje-card><lintje-card></lintje-card><lintje-card compact></lintje-card></div>',
+          setup(stage) {
+            const [fill, tint, compact] = stage.querySelectorAll('lintje-card')
+            const data = {
+              id: 'kind',
+              title: 'Vergunningen per gemeente',
+              href: '#vergunningen',
+              meta: ['Dataset', 'Dienst Vergunningen'],
+              description: 'Alle verleende en afgewezen vergunningen, per maand en per gemeente.',
+              icon: 'op-kantoor-document-blanco',
+              iconColor: 'sky-blue',
+              iconLabel: 'Dataset',
+            }
+            fill.data = data
+            tint.data = { ...data, id: 'kind-tint', title: 'Afspraken aan het loket', icon: 'functioneel-kalender', iconColor: 'violet', iconVariant: 'tint', iconLabel: 'Agenda' }
+            compact.data = { ...data, id: 'kind-compact', iconColor: undefined, iconLabel: undefined }
             listen(stage)
           },
         },

@@ -2,7 +2,13 @@
  * Chart colors as a host names them: a variable name becomes its token, anything else is
  * already a CSS color and passes through. No color stays no color.
  */
-import { DATA_COLORS, chartToken, isDataColor, type DataColor } from '../../../../tokens/colors'
+import {
+  DATA_COLORS,
+  LIGHT_DATA_COLORS,
+  chartToken,
+  isDataColor,
+  type DataColor,
+} from '../../../../tokens/colors'
 import { isSeriesKey } from './series-shapes'
 import type { ChartColor } from './types'
 
@@ -26,9 +32,10 @@ export function chartColor(color: ChartColor | undefined): string | undefined {
  * the colour itself and the edge melts away.
  */
 const EDGES = new Map<string, string>(
-  (['dark-yellow', 'mint-green', 'orange', 'pink', 'yellow', 'light-blue'] as const).map(
-    (color): [string, string] => [TOKENS[color], `var(--color-chart-${color}-edge)`],
-  ),
+  LIGHT_DATA_COLORS.map((color): [string, string] => [
+    TOKENS[color]!,
+    `var(--color-chart-${color}-edge)`,
+  ]),
 )
 
 /** The edge under a line, a point or a legend shape in `color`, if that colour needs one. */

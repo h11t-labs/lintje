@@ -376,3 +376,31 @@ describe('people on a card', () => {
     expect(element.shadowRoot!.querySelector('lintje-person, lintje-person-group')).toBeNull()
   })
 })
+
+describe('lintje-card with the kind as an icon', () => {
+  const KIND = { icon: 'functioneel-info', iconColor: 'sky-blue', iconLabel: 'Dataset' } as const
+
+  it('draws the icon on its surface beside the title, smaller in compact', async () => {
+    const mark = (await mount({ ...PRODUCT, ...KIND })).shadowRoot!.querySelector<HTMLElement>(
+      '.lintje-card__head > .lintje-card__mark',
+    )!
+    expect(mark.getAttribute('aria-label')).toBe('Dataset')
+    expect(mark.style.width).toBe('40px')
+    const compact = (await mount({ ...PRODUCT, ...KIND }, { compact: '' })).shadowRoot!
+    expect(compact.querySelector<HTMLElement>('.lintje-card__mark')!.style.width).toBe('32px')
+  })
+
+  it('draws the plain icon without a colour', async () => {
+    const root = (await mount({ ...PRODUCT, icon: 'functioneel-info' })).shadowRoot!
+    expect(root.querySelector('.lintje-card__head > .lintje-card__icon')).not.toBeNull()
+    expect(root.querySelector('.lintje-icon-surface')).toBeNull()
+  })
+
+  it('leaves the place to a logo', async () => {
+    const media = { kind: 'logo', src: 'data:,', alt: 'Dienst Vergunningen' } as const
+    for (const attributes of [{}, { compact: '' }] as Record<string, string>[]) {
+      const root = (await mount({ ...PRODUCT, ...KIND, media }, attributes)).shadowRoot!
+      expect(root.querySelector('.lintje-icon-surface')).toBeNull()
+    }
+  })
+})
