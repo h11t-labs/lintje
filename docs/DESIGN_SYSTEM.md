@@ -788,6 +788,10 @@ De besluiten hieronder gelden voor alle elementen.
 - **De tegel stelt samen.** Leeg en fout in een tegel zijn dezelfde blokken als de losse lege
   toestand en de losse melding (`components/shared/`), nooit nagetekend, en alle drie de
   toestanden zijn een live-regio van de tegel: wat erin laadt, zwijgt zelf.
+- **Op een applicatiepagina staat inhoud op de pagina**, zonder tegel (`plain`): een tabel, een
+  kaart en een entiteitendiagram. De kop of tab van de pagina noemt hem, dus titel en
+  tegelknoppen vallen weg; de legenda en de vier toestanden blijven, en het element is zelf hun
+  live-regio. In een dashboard blijft hij een tegel tussen tegels.
 - **Een maat is een meter met een woord** (`lintje-level-meter`): het geluid als stemvorm die het
   niveau volgt, elke andere maat in stappen (`steps`), zoveel verlicht als de maat haalt, in de
   lijnkleur van zijn toon. Het woord draagt de betekenis en de staven zijn er een echo van; het
@@ -924,8 +928,6 @@ De besluiten hieronder gelden voor alle elementen.
   haar klik voor de aanwijzer, op een telefoon ook.
 - **Rijacties zijn een rustige ⋮**: plat, zonder vak. Een vak in elke rij weegt zwaarder dan de
   data ernaast.
-- **Op een applicatiepagina staat een tabel op de pagina**, zonder tegel: de kop of tab van de
-  pagina noemt hem. In een dashboard blijft hij een tegel tussen tegels.
 - **Pagineren is plat, zoals de huisstijl het tekent**, gecentreerd onder wat het pagineert: de
   nummers in de linkkleur zonder vak, de huidige pagina het ene licht getinte vierkant met het
   cijfer donker en vet, "Vorige" en
