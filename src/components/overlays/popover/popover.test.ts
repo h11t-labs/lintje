@@ -217,4 +217,16 @@ describe('place()', () => {
     const low = { top: 20, bottom: 60, left: 300, right: 500, width: 200 }
     expect(place(low, box, view, 'top-end').top).toBe(66)
   })
+
+  it('stands beside the anchor on right-start, and on its left without room on the right', () => {
+    const row = { top: 300, bottom: 340, left: 100, right: 340, width: 240 }
+    expect(place(row, box, view, 'right-start', 0)).toEqual({
+      top: 300,
+      bottom: null,
+      left: 340,
+      space: 784,
+    })
+    const nearEdge = { top: 300, bottom: 340, left: 600, right: 840, width: 240 }
+    expect(place(nearEdge, box, view, 'right-start', 0).left).toBe(360)
+  })
 })

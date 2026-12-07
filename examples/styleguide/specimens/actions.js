@@ -47,6 +47,57 @@ function menu(stage, items, open = false) {
   stage.querySelector('lintje-menu-button').open = open
 }
 
+// Actions in a few categories, each a submenu of its own.
+const CATEGORIES = [
+  {
+    value: 'dossier',
+    label: 'Dossier',
+    icon: 'op-kantoor-map',
+    items: [
+      { value: 'dupliceren', label: 'Dupliceren', icon: 'functioneel-kopieren' },
+      { value: 'overdragen', label: 'Overdragen', icon: 'functioneel-refresh' },
+      { value: 'archiveren', label: 'Archiveren' },
+    ],
+  },
+  {
+    value: 'exporteren',
+    label: 'Exporteren',
+    icon: 'functioneel-downloaden',
+    items: [
+      { value: 'csv', label: 'Tabel als CSV', hint: '.csv' },
+      { value: 'pdf', label: 'Verslag als PDF', hint: '.pdf' },
+      { value: 'zip', label: 'Alles met bijlagen', hint: '.zip' },
+    ],
+  },
+  {
+    value: 'delen',
+    label: 'Delen',
+    icon: 'functioneel-delen',
+    items: [
+      { value: 'link', label: 'Link kopiëren' },
+      { value: 'collega', label: 'Met een collega' },
+    ],
+  },
+  {
+    value: 'status',
+    label: 'Status',
+    disabled: true,
+    reason: 'Een afgesloten dossier verandert niet meer van status',
+    items: [{ value: 'open', label: 'Open' }],
+  },
+  'separator',
+  { value: 'verwijderen', label: 'Verwijderen', icon: 'functioneel-verwijderen', danger: true },
+]
+
+/** Opens the menu and the submenu of its second row, as a reader would. */
+async function openSubmenu(stage) {
+  const element = stage.querySelector('lintje-menu-button')
+  element.open = true
+  await element.updateComplete
+  await element.renderRoot.querySelector('lintje-popover').updateComplete
+  element.renderRoot.querySelectorAll('[aria-haspopup="menu"].lintje-menu__row')[1]?.click()
+}
+
 const OPTIONS = [
   { value: 'ondertiteling', label: 'Ondertiteling', checked: true, hint: 'C' },
   'separator',
@@ -297,6 +348,37 @@ export default {
               },
               { value: 'csv', label: 'Tabel', hint: '.csv' },
             ]),
+        },
+        {
+          label: 'Met submenu’s',
+          note:
+            'Een rij met `items` opent haar eigen menu ernaast, zonder ruimte rechts aan de linkerkant. ' +
+            'Een categorie opent onder de aanwijzer, met een klik of tik, Enter, spatie of Pijl rechts; ' +
+            'Pijl links en Escape sluiten één niveau en geven de focus terug aan de rij.',
+          html: '<lintje-menu-button label="Acties"></lintje-menu-button>',
+          setup: (stage) => menu(stage, CATEGORIES),
+        },
+        {
+          label: 'Een submenu open',
+          frame: true,
+          html: '<lintje-menu-button label="Acties"></lintje-menu-button>',
+          setup(stage) {
+            menu(stage, CATEGORIES)
+            void openSubmenu(stage)
+          },
+        },
+        {
+          label: 'Een submenu op een telefoon',
+          note:
+            'Onder 768 px neemt het submenu de plaats van het menu in, met de categorie als kop en ' +
+            '"Terug" erboven.',
+          frame: true,
+          phone: true,
+          html: '<lintje-menu-button label="Acties"></lintje-menu-button>',
+          setup(stage) {
+            menu(stage, CATEGORIES)
+            void openSubmenu(stage)
+          },
         },
         {
           label: 'Schakelaars en een keuze onder een kop',

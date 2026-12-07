@@ -19,7 +19,7 @@ export function deepActiveElement(): HTMLElement | null {
  * One step up the flat tree: into the slot a node is assigned to, out of a shadow root. The slot
  * is asked of the parent's shadow root, not `assignedSlot`, so it holds in every slot-capable DOM.
  */
-function flatParent(node: Node): Node | null {
+export function flatParent(node: Node): Node | null {
   const root = node instanceof Element ? node.parentElement?.shadowRoot : null
   if (root) {
     const slot = Array.from(root.querySelectorAll('slot')).find((candidate) =>

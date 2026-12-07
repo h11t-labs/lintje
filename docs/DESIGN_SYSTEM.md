@@ -709,6 +709,15 @@ De besluiten hieronder gelden voor alle elementen.
 - **Een menurij kan een schakelaar zijn of één uit een keuze**: een schakelaar wordt gemarkeerd
   met een vinkje, één uit een keuze met het rondje van een radio, zoals in een formulier; een kop
   boven rijen noemt hun groep en staat aan de rand van het menu.
+- **Een menu heeft hoogstens één laag submenu's**: een rij met eigen rijen (`items`) opent die
+  naast het menu, links als rechts de ruimte ontbreekt, en is zelf nooit een actie. De aanwijzer
+  opent haar na een korte rust en sluit haar pas na een langere op een andere rij, zodat de weg
+  schuin ernaartoe haar niet sluit; een klik, een tik, Enter, spatie en Pijl rechts openen haar,
+  Pijl links en Escape sluiten één laag en zetten de focus terug op de rij. Onder 768 px neemt het
+  submenu de plaats van het menu in, met "Terug" erboven en de rij als kop, zoals het deelmenu
+  zijn QR-code toont: naast elkaar past niet, en uitgeklapt eronder wordt het menu een lange lijst.
+  Dit is voor acties; een pagina in een groep is navigatie en hoort in de navigatiebalk van de
+  schil.
 - **Een reeks hangt aan een rail**: vierkante tekens verbonden door een lijn, in de stepper, de
   tijdlijn en de stappen van de assistent evengoed. In de stepper is de lijn doorgetrokken
   tot de huidige stap en gestreept daarna, zodat de weg die nog te gaan is nooit op kleur alleen
