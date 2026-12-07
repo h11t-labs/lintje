@@ -622,6 +622,14 @@ De besluiten hieronder gelden voor alle elementen.
 - **Een aantal bij een keuze is de tellerbadge achter het label**, in een tab en in een segment
   evengoed; nooit een getal in de tekst van het label. Een aantal dat nog laadt (`null`) houdt de
   badge leeg op haar plek, zodat herladen niets laat verspringen; zonder aantal is er geen badge.
+- **Een tweede regel bij een keuze staat onder elke optie**, niet alleen onder de gekozen: wie
+  kiest, ziet van elke optie wat ze is. Een stand in die regel is een stip met haar woord. Het
+  kader is dan een regel hoger; in een filterbalk valt de regel weg, zodat de balk één hoogte
+  houdt.
+- **Een icoon bij een keuze staat voor het label.** Heeft elke optie een icoon, dan laat een rij
+  die niet past eerst haar labels weg, en pas daarna staat ze als kolom; een pagina mag ook op
+  elke breedte alleen de iconen tonen. Zonder label is het label de tooltip en de naam voor een
+  schermlezer, zoals bij de icoonknop.
 - **Een opname die nu loopt, is de live-badge**: de foutvulling met een stip voor het woord, het
   enige rood dat geen fout is.
 - **Wat op het punt staat te gebeuren, is een rij vakken** (`lintje-cells`): één vak per
