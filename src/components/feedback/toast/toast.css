@@ -16,7 +16,7 @@
 .lintje-toast {
   position: fixed;
   right: var(--space-4);
-  bottom: calc(var(--lintje-toast-offset) + var(--lintje-toast-lift, 0px));
+  bottom: calc(var(--lintje-toast-offset) + var(--lintje-toast-lift, 0px) - var(--lintje-toast-scroll, 0px));
   /* Above every window (80–83) and popover (85), under the tooltip (90). */
   z-index: 87;
   box-sizing: border-box;
@@ -49,6 +49,8 @@
     transform var(--dur-toast-move) var(--ease-in-motion),
     clip-path var(--dur-toast-move) var(--ease-in-motion);
 }
+/* Scrolled by the reader, the stack follows at once. */
+.lintje-toast.is-settled.is-scrolling { transition: none; }
 :where(.lintje-toast > *) { transition: opacity var(--dur-toast-move) var(--ease-in-motion); }
 /* The older toasts that stay, folded: each lies behind the lowest open one and sticks out under
    it, a little narrower; only that strip shows, with its shadow. */

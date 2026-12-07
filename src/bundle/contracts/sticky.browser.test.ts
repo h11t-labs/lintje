@@ -1364,6 +1364,54 @@ describe('toasts that stay stand on each other, the first at the bottom', () => 
     expect(lifts(toasts), 'at rest').toBe(before)
   })
 
+  it('an open stack taller than the window scrolls inside it and keeps no more room than the window', async () => {
+    await viewport(1440, 480)
+    const toasts = await stayingToasts(8)
+    moreRow()!.click()
+    await expect.poll(() => openToasts(toasts).length).toBe(8)
+    await settle()
+    const box = (index: number): HTMLElement => find(toasts[index]!, '.lintje-toast')!
+    const foot = stackControl('.lintje-toast__foot')!
+    // At first the oldest stands on the foot and the newest is past the window's top.
+    await expect
+      .poll(() =>
+        Math.abs(box(0).getBoundingClientRect().bottom - foot.getBoundingClientRect().top),
+      )
+      .toBeLessThanOrEqual(8)
+    expect(box(7).getBoundingClientRect().top).toBeLessThan(0)
+    expect(padding(document.documentElement, 'bottom')).toBeLessThanOrEqual(window.innerHeight / 2)
+
+    const before = lifts(toasts)
+    box(1).dispatchEvent(
+      new WheelEvent('wheel', { deltaY: -10000, bubbles: true, cancelable: true }),
+    )
+    await expect.poll(() => box(7).getBoundingClientRect().top).toBeGreaterThanOrEqual(0)
+    expect(box(0).style.clipPath, 'the oldest is cut off under the foot').toContain('inset')
+    expect(lifts(toasts), 'scrolling moves no lift').toBe(before)
+    for (let index = 0; index < 10; index += 1) await frame()
+    expect(lifts(toasts), 'at rest').toBe(before)
+
+    // The focus brings a toast back into the part that shows.
+    box(7).dispatchEvent(
+      new WheelEvent('wheel', { deltaY: 10000, bubbles: true, cancelable: true }),
+    )
+    await expect.poll(() => box(7).getBoundingClientRect().top).toBeLessThan(0)
+    find(toasts[7]!, '.lintje-toast__close')!.focus()
+    await expect.poll(() => box(7).getBoundingClientRect().top).toBeGreaterThanOrEqual(0)
+
+    // One that comes shows.
+    box(7).dispatchEvent(
+      new WheelEvent('wheel', { deltaY: 10000, bubbles: true, cancelable: true }),
+    )
+    const added = create('lintje-toast', { kind: 'error' })
+    added.textContent = 'Er ging nog iets mis.'
+    document.body.append(added)
+    await settle()
+    await expect
+      .poll(() => find(added, '.lintje-toast')!.getBoundingClientRect().top)
+      .toBeGreaterThanOrEqual(0)
+  })
+
   it('Escape on the foot folds the stack and closes no toast', async () => {
     const toasts = await stayingToasts(5)
     let closed = 0

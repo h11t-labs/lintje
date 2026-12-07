@@ -14,7 +14,8 @@
  * behind the lowest open one and sticks out under it. The front one sticks out as a row, "Nog n
  * meldingen" with how many of each kind, that opens them all; under the open stack "Inklappen"
  * (or Escape there) folds them again and "Alles sluiten" closes every toast that stays. With
- * three or fewer left both go.
+ * three or fewer left both go. An open stack taller than the window scrolls inside it, by wheel,
+ * finger or focus.
  * A new toast drops in from above. Closing, it fades and sinks first and tells the host after;
  * the toasts above it then slide down, and the newest folded one comes out of the stack.
  *
@@ -87,6 +88,21 @@ const KIND_ORDER: ToastKind[] = ['error', 'warning', 'info', 'ok']
 
 /** Whether the reader asked to see every toast that stays; folded again once few are left. */
 let unfolded = false
+
+/**
+ * An open stack taller than the window scrolls inside it: how far it is moved down, how far it
+ * can be, and the lift under which a toast is cut off, above the foot.
+ */
+let scrolled = 0
+let maxScroll = 0
+let stackFloor = 0
+/** After a toast came, the stack holds at its newest until the reader scrolls: the toast still grows. */
+let atNewest = false
+/** What the toasts last moved by: where it changes under one, the others follow. */
+let shownScroll = 0
+/** While the reader scrolls the stack, it follows at once instead of sliding. */
+let scrolling = false
+let scrollEnd = 0
 
 /** The control the focus goes to once the stack has opened or folded. */
 let focusNext: 'more' | 'fold' | null = null
@@ -172,6 +188,7 @@ export class LintjeToast extends LintjeElement {
   readonly #onFocusIn = (): void => {
     const inside = holdsFocus(this)
     if (!inside) this.#before = deepActiveElement()
+    else if (this.#focusInBox) this.#scrollIntoStack()
     this.#hold('focus', inside)
     this.#clearOfFocus()
   }
@@ -192,6 +209,8 @@ export class LintjeToast extends LintjeElement {
     super.connectedCallback()
     stack.push(this)
     this.leaving = null
+    // A toast that comes while the open stack scrolls shows: the stack moves down to its newest.
+    if (unfolded) atNewest = true
     LintjeToast.#restack(this)
     document.addEventListener('focusin', this.#onFocusIn)
     this.#unbeside = standBeside(this)
@@ -292,6 +311,7 @@ export class LintjeToast extends LintjeElement {
   /** Has every toast but `changed` place itself again, which `changed` does for itself. */
   static #restack(changed: LintjeToast): void {
     if (LintjeToast.#staying.length <= OPEN) unfolded = false
+    if (!unfolded) LintjeToast.#scrollHome()
     for (const toast of stack) if (toast !== changed) toast.requestUpdate()
   }
 
@@ -342,6 +362,7 @@ export class LintjeToast extends LintjeElement {
   /** Opens every toast that stays, or folds them again; the focus goes to the control that undoes it. */
   #setUnfolded(open: boolean): void {
     unfolded = open
+    LintjeToast.#scrollHome()
     focusNext = open ? 'fold' : 'more'
     LintjeToast.#restack(this)
     this.requestUpdate()
@@ -400,6 +421,16 @@ export class LintjeToast extends LintjeElement {
     const edge = cssPx(box, 'edge')
     // Folding, the stack stands on the row and the edge behind it; open, on the foot.
     const base = page + (LintjeToast.#folding ? row + edge : many ? row + gap : 0)
+    // Open and taller than the window, the stack scrolls between the window's top and the foot.
+    const tall = open.reduce((sum, toast) => sum + (toast.#box?.offsetHeight ?? 0) + gap, -gap)
+    maxScroll = unfolded && many ? Math.max(0, base + tall + 2 * offset - window.innerHeight) : 0
+    scrolled = atNewest ? maxScroll : Math.min(scrolled, maxScroll)
+    stackFloor = base - gap / 2
+    if (scrolled !== shownScroll) {
+      shownScroll = scrolled
+      for (const toast of stack) if (toast !== this) toast.#place()
+    }
+    box.classList.toggle('is-scrolling', scrolling)
     // A leaving toast keeps its place while it fades; the others already close up.
     if (this.leaving) return this.#claim(root, box, offset)
     const depth = this.#depth
@@ -425,7 +456,12 @@ export class LintjeToast extends LintjeElement {
       }
     }
     lift = Math.max(lift, this.#overFeet(box, lift))
+    // One that closes by itself stays in sight above a scrolling stack.
+    if (maxScroll && !this.#stays) {
+      lift = Math.min(lift, window.innerHeight - 2 * offset - box.offsetHeight)
+    }
     this.#setVar(box, '--lintje-toast-lift', `${lift}px`)
+    this.#scrollBox(box, lift, depth)
     this.#placeControls(box, page, edge)
     this.#claim(root, box, offset)
   }
@@ -445,6 +481,74 @@ export class LintjeToast extends LintjeElement {
     this.#setVar(more, '--lintje-toast-row-inset', `${(front.offsetWidth * FOLD_NARROW) / 2}px`)
   }
 
+  /**
+   * Moves the box with the scrolling stack and cuts it off where it passes under the foot. The
+   * lift stays what it is, so the room the toast keeps free does not follow the scroll.
+   */
+  #scrollBox(box: HTMLElement, lift: number, depth: number): void {
+    const moved = maxScroll && this.#stays && depth === 0 ? scrolled : 0
+    this.#setVar(box, '--lintje-toast-scroll', `${moved}px`)
+    const cut = moved ? Math.max(0, stackFloor - (lift - moved)) : 0
+    box.style.clipPath = cut ? `inset(-24px -24px ${cut}px -24px)` : ''
+    box.style.visibility = cut >= box.offsetHeight ? 'hidden' : ''
+  }
+
+  /** Back to the oldest toast on the foot. */
+  static #scrollHome(): void {
+    scrolled = 0
+    atNewest = false
+  }
+
+  /** Scrolls the stack by `delta` px down, and has every toast follow at once. */
+  static #scrollBy(delta: number): void {
+    atNewest = false
+    scrolled = Math.min(maxScroll, Math.max(0, scrolled + delta))
+    scrolling = true
+    clearTimeout(scrollEnd)
+    scrollEnd = window.setTimeout(() => {
+      scrolling = false
+      for (const toast of stack) toast.#place()
+    }, 150)
+    for (const toast of stack) toast.#place()
+  }
+
+  /** The wheel over an open stack that scrolls moves the stack, not the page behind it. */
+  readonly #onWheel = {
+    handleEvent: (event: WheelEvent): void => {
+      if (!maxScroll) return
+      event.preventDefault()
+      LintjeToast.#scrollBy(-event.deltaY)
+    },
+    passive: false,
+  }
+
+  #touchY = 0
+  readonly #onTouchStart = (event: TouchEvent): void => {
+    this.#touchY = event.touches[0]?.clientY ?? 0
+  }
+  /** A finger on the stack drags it along. */
+  readonly #onTouchMove = {
+    handleEvent: (event: TouchEvent): void => {
+      const y = event.touches[0]?.clientY
+      if (!maxScroll || y === undefined) return
+      event.preventDefault()
+      LintjeToast.#scrollBy(y - this.#touchY)
+      this.#touchY = y
+    },
+    passive: false,
+  }
+
+  /** With the focus in it, the toast comes into the part of the stack that shows. */
+  #scrollIntoStack(): void {
+    const box = this.#box
+    if (!maxScroll || !box || !this.#stays) return
+    const lift = parseFloat(box.style.getPropertyValue('--lintje-toast-lift')) || 0
+    const offset = cssPx(box, 'offset')
+    const lowest = lift + box.offsetHeight + 2 * offset - window.innerHeight
+    const to = Math.min(lift - stackFloor, Math.max(lowest, scrolled))
+    if (to !== scrolled) LintjeToast.#scrollBy(to - scrolled)
+  }
+
   #setVar(element: HTMLElement, name: string, value: string): void {
     if (element.style.getPropertyValue(name) !== value) element.style.setProperty(name, value)
   }
@@ -455,9 +559,11 @@ export class LintjeToast extends LintjeElement {
    */
   #claim(root: HTMLElement, box: HTMLElement, offset: number): void {
     const lift = parseFloat(box.style.getPropertyValue('--lintje-toast-lift')) || 0
+    // Opened by the reader, the stack keeps no more than half the window free: it may fill it.
+    const most = unfolded ? window.innerHeight / 2 : Infinity
     const reach =
       this.#stays && this.leaving !== 'gone' && this.#depth === 0
-        ? offset + lift + box.offsetHeight
+        ? Math.min(offset + lift + box.offsetHeight, most)
         : 0
     keepRoom(this, root, 'bottom', reach)
     // The toasts above stand on this one, also where the largest room stays the same.
@@ -482,6 +588,9 @@ export class LintjeToast extends LintjeElement {
 
   #clearOfFocus(): void {
     if (!this.#stays || typeof requestAnimationFrame === 'undefined') return
+    // The focus in a toast or on a control of the stack is not the page's to scroll clear.
+    const active = deepActiveElement()
+    if (active && (active.getRootNode() as ShadowRoot).host instanceof LintjeToast) return
     cancelAnimationFrame(this.#clearFrame)
     this.#clearFrame = requestAnimationFrame(() => {
       this.#clearFrame = 0
@@ -565,6 +674,9 @@ export class LintjeToast extends LintjeElement {
         @mouseenter=${() => this.#hold('pointer', true)}
         @mouseleave=${() => this.#hold('pointer', false)}
         @animationend=${this.#onEntered}
+        @wheel=${this.#onWheel}
+        @touchstart=${this.#onTouchStart}
+        @touchmove=${this.#onTouchMove}
       >
         ${this.filled ? this.content() : nothing}
       </div>
@@ -605,7 +717,11 @@ export class LintjeToast extends LintjeElement {
         >
         ${said ? html`<span class="visually-hidden">: ${said}</span>` : nothing}
       </button>
-      <div class=${classMap({ 'lintje-toast__foot': true, 'is-off': folding })} ?inert=${folding}>
+      <div
+        class=${classMap({ 'lintje-toast__foot': true, 'is-off': folding })}
+        ?inert=${folding}
+        @wheel=${this.#onWheel}
+      >
         <button
           type="button"
           class="lintje-toast__fold"
