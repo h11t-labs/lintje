@@ -4,6 +4,7 @@
  */
 import { beforeEach, describe, expect, it } from 'vitest'
 import './radio-group'
+import '../../forms/form/form'
 import type { LintjeRadioGroup } from './radio-group'
 
 const OPTIONS = [
@@ -86,5 +87,20 @@ describe('lintje-radio-group, an option off', () => {
     const element = await mount({ value: 'beide', disabled: true })
     expect(radios(element).every((radio) => radio.disabled)).toBe(true)
     expect(radios(element)[2]!.checked).toBe(true)
+  })
+
+  it('hands a value that names it to lintje-form as empty', async () => {
+    const form = document.createElement('lintje-form')
+    const element = document.createElement('lintje-radio-group') as LintjeRadioGroup
+    Object.assign(element, { name: 'levering', label: 'Levering', options: OPTIONS })
+    form.append(element)
+    document.body.append(form)
+    await form.updateComplete
+    element.value = 'online'
+    await element.updateComplete
+    expect(form.collect().levering).toBe('')
+    element.value = 'beide'
+    await element.updateComplete
+    expect(form.collect().levering).toBe('beide')
   })
 })

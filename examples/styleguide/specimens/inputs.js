@@ -938,7 +938,7 @@ export default {
           },
         },
         {
-          label: 'Met een optie uitgeschakeld',
+          label: 'Met een optie uit',
           note: 'Met `disabled` op een optie is alleen die optie uit: in de uitgeschakelde kleur, ook haar omschrijving, en de pijltjestoetsen slaan haar over. Een `value` die haar noemt, telt als geen waarde.',
           html: '<lintje-radio-group name="levering-deels" label="Hoe wilt u het besluit ontvangen?"></lintje-radio-group>',
           setup(stage) {
@@ -1019,7 +1019,7 @@ export default {
           },
         },
         {
-          label: 'Als kaarten, met een optie uitgeschakeld',
+          label: 'Kaarten met een optie uit',
           wide: true,
           html: '<lintje-radio-group name="p.formaat-deels" label="Formaat" variant="cards"></lintje-radio-group>',
           setup(stage) {
@@ -1034,7 +1034,7 @@ export default {
           },
         },
         {
-          label: 'Als kaarten, uitgeschakeld',
+          label: 'Kaarten uitgeschakeld',
           wide: true,
           html: '<lintje-radio-group name="p.formaat-uit" label="Formaat" variant="cards" disabled></lintje-radio-group>',
           setup(stage) {

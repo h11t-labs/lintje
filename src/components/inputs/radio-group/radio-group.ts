@@ -33,7 +33,7 @@ export class LintjeRadioGroup extends LintjeChoiceGroupElement {
 
   /**
    * The chosen option's value. A value that names a `disabled` option counts as no value: no
-   * radio is checked, the form posts it empty, and the group sends no event for it.
+   * radio is checked, a form (native or `lintje-form`) takes it as empty, and no event is sent.
    */
   value: string = ''
   /**
@@ -43,16 +43,6 @@ export class LintjeRadioGroup extends LintjeChoiceGroupElement {
   declare options?: FilterOption[]
   /** `cards`: the options side by side as cards, each with its description. */
   variant: 'lines' | 'cards' = 'lines'
-
-  /** The value as the group shows it: empty while it names a disabled option. */
-  private get shownValue(): string {
-    const option = this.options?.find((candidate) => candidate.value === this.value)
-    return option?.disabled ? '' : this.value
-  }
-
-  protected override get postedValue(): unknown {
-    return this.shownValue
-  }
 
   protected override get otherChosen(): boolean {
     return this.value === OTHER_VALUE

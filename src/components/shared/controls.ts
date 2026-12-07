@@ -127,6 +127,16 @@ const VALUE_ACCESS: Record<string, ValueAccess> = {
       control.selected = Array.isArray(value) ? [...(value as string[])] : []
     },
   },
+  // A value that names an option that is off counts as no value, so no form takes it.
+  'lintje-radio-group': {
+    ...BY_VALUE,
+    shown: (control) =>
+      (control.options as { value: string; disabled?: boolean }[] | undefined)?.find(
+        (option) => option.value === control.value,
+      )?.disabled
+        ? ''
+        : control.value,
+  },
   'lintje-date-range': {
     read: (control) => ({ ...(control.range as object) }),
     write: (control, value) => {
