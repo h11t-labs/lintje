@@ -46,6 +46,8 @@ interface Row {
   onScroll: 'follows' | 'closes'
   /** Only on the page: the row says why no scrolling box can stand around it. */
   pageOnly?: true
+  /** It stands beside its anchor, as a submenu beside its row, not under or above it. */
+  beside?: true
   /**
    * Where opening puts the focus: on the panel's first stop (a dialog beside its button), in the
    * panel (a menu's first row, a calendar's day: no tab stops), or still on the opener.
@@ -171,12 +173,12 @@ const span = (rect: DOMRect, axis: 'x' | 'y'): string =>
     ? `${Math.round(rect.left)}–${Math.round(rect.right)}`
     : `${Math.round(rect.top)}–${Math.round(rect.bottom)}`
 
-function atAnchor(anchor: DOMRect, panel: DOMRect): string | null {
+function atAnchor(anchor: DOMRect, panel: DOMRect, beside = false): string | null {
   const below = panel.top - anchor.bottom
   const above = anchor.top - panel.bottom
   const near = (gap: number): boolean => gap >= -0.5 && gap <= GAP
   // Beside it, as a submenu beside its row: level with it on either side.
-  if (near(panel.left - anchor.right) || near(anchor.left - panel.right)) {
+  if (beside && (near(panel.left - anchor.right) || near(anchor.left - panel.right))) {
     return panel.bottom <= anchor.top || panel.top >= anchor.bottom
       ? `panel ${span(panel, 'y')} beside anchor ${span(anchor, 'y')} (y)`
       : null
@@ -465,6 +467,7 @@ const ROWS: Row[] = [
     onScroll: 'follows',
     // Its anchor is a row of the menu's own popover, which no scrolling box holds.
     pageOnly: true,
+    beside: true,
     opens: 'in panel',
     // Shift+Tab leaves the whole menu for its trigger, as from the menu's own rows.
     shiftTab: 'closes',
@@ -1006,7 +1009,10 @@ describe.each(CONTEXTS)('a placed panel, in the $name', (context) => {
     }
 
     const holds = (read: () => string | null): Promise<string | null> => until(read, (d) => !d)
-    note('at anchor', await holds(() => atAnchor(anchor.getBoundingClientRect(), rect())))
+    note(
+      'at anchor',
+      await holds(() => atAnchor(anchor.getBoundingClientRect(), rect(), row.beside)),
+    )
     note('in viewport', await holds(() => inViewport(rect())))
     note('on top', await holds(() => onTop(panel)))
 

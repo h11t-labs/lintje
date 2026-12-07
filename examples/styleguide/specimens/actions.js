@@ -360,8 +360,10 @@ export default {
         },
         {
           label: 'Een submenu open',
-          frame: true,
-          html: '<lintje-menu-button label="Acties"></lintje-menu-button>',
+          // A page of 1024 px, so the submenu stands beside the menu at every width of the guide.
+          frame: 'page',
+          frameWidth: 1024,
+          html: '<div class="guide__row" style="padding: var(--space-6)"><lintje-menu-button label="Acties"></lintje-menu-button></div>',
           setup(stage) {
             menu(stage, CATEGORIES)
             void openSubmenu(stage)

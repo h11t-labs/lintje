@@ -140,6 +140,31 @@ describe('lintje-menu-button with a submenu, from 768 px', () => {
     expect(element.open).toBe(true)
   })
 
+  it('stays open while the pointer crosses another row on its way into the submenu', async () => {
+    const element = await mount()
+    await userEvent.click(trigger(element))
+    await settle(element)
+    await userEvent.hover(parentRow(element))
+    await expect.poll(() => sub(element)).not.toBeNull()
+    // A plain row on the way: its hover starts the close, the submenu stops it.
+    await userEvent.hover(element.shadowRoot!.querySelector<HTMLElement>('.lintje-menu__row')!)
+    const into = sub(element)!.querySelector<HTMLElement>('.lintje-menu__row')!
+    await userEvent.hover(into)
+    await new Promise((resolve) => setTimeout(resolve, 500))
+    expect(sub(element)).not.toBeNull()
+  })
+
+  it('leaves a submenu the keyboard is in when the pointer rests on another row', async () => {
+    const element = await mount()
+    trigger(element).focus()
+    await userEvent.keyboard('{ArrowDown}{ArrowDown}{ArrowRight}')
+    await expect.poll(focused).toBe('CSV')
+    await userEvent.hover(parentRow(element, 'Delen'))
+    await new Promise((resolve) => setTimeout(resolve, 300))
+    expect(sub(element)?.textContent).toContain('CSV')
+    expect(focused()).toBe('CSV')
+  })
+
   it('toggles with a tap, which brings no hover', async () => {
     const element = await mount()
     element.open = true
@@ -167,6 +192,9 @@ describe('lintje-menu-button with a submenu, from 768 px', () => {
       sub(right)!.shadowRoot!.querySelector('.lintje-popover')!.getBoundingClientRect()
     const row = parentRow(right).getBoundingClientRect()
     await expect.poll(() => Math.round(panel().left)).toBe(Math.round(row.right))
+    // Its first row is level with the row it opened from.
+    const first = sub(right)!.querySelector('.lintje-menu__row')!.getBoundingClientRect()
+    expect(Math.abs(first.top - row.top)).toBeLessThanOrEqual(1.5)
     document.body.replaceChildren()
 
     const left = await mount('position: fixed; top: 8px; right: 8px')

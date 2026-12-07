@@ -17,4 +17,6 @@
   box-shadow: var(--shadow-popover);
   font: var(--text-ui);
   animation: lintje-popover-in var(--dur-popover) var(--ease-in-motion);
+  /* An owner's shift off the placed spot: a submenu lifts its first row level with its own. */
+  margin-top: var(--lintje-popover-shift, 0);
 }

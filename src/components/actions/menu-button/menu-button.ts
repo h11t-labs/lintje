@@ -521,15 +521,20 @@ export class LintjeMenuButton extends LintjeElement {
     if (event.pointerType !== 'mouse' || this.mobile.matches) return
     clearTimeout(this.hoverTimer)
     const item = this.rows[index]
+    // The keyboard's place in a submenu outweighs where the pointer passes.
+    const free = (): boolean => {
+      const sub = this.renderRoot.querySelector('.lintje-menu-button__sub')
+      return !sub || !holdsFocus(sub)
+    }
     if (item && opensMenu(item) && !item.disabled) {
       if (this.sub !== index) {
-        this.hoverTimer = setTimeout(() => this.openSub(index, false), HOVER_OPEN_MS)
+        this.hoverTimer = setTimeout(() => {
+          if (free()) this.openSub(index, false)
+        }, HOVER_OPEN_MS)
       }
     } else if (this.sub !== null) {
       this.hoverTimer = setTimeout(() => {
-        // The keyboard's place in the submenu outweighs where the pointer passes.
-        const sub = this.renderRoot.querySelector('.lintje-menu-button__sub')
-        if (!sub || !holdsFocus(sub)) this.closeSub(false)
+        if (free()) this.closeSub(false)
       }, HOVER_CLOSE_MS)
     }
   }
@@ -844,9 +849,12 @@ export class LintjeMenuButton extends LintjeElement {
         open
         .anchor=${anchor}
         @lintje-close=${this.onSubClose}
-        @pointerenter=${() => clearTimeout(this.hoverTimer)}
       >
-        <div class="lintje-menu lintje-menu--sub" @keydown=${this.onMenuKeydown}>
+        <div
+          class="lintje-menu lintje-menu--sub"
+          @keydown=${this.onMenuKeydown}
+          @pointerenter=${() => clearTimeout(this.hoverTimer)}
+        >
           ${renderMenuEntries(parent.items ?? [], `${this.menuId}-sub`, (item) => this.renderRow(item))}
         </div>
       </lintje-popover>`,
