@@ -32,3 +32,6 @@
 }
 .lintje-radio-group__card .lintje-choice__label { display: flex; flex-direction: column; font-weight: 700; }
 .lintje-radio-group__description { font: var(--text-small); font-weight: 400; color: var(--color-text-muted); }
+/* Off, all its text goes in the disabled colour, the description too, as the label does. */
+.lintje-radio-group__option.is-disabled .lintje-field__hint,
+.lintje-radio-group__card.is-disabled .lintje-radio-group__description { color: var(--color-text-disabled); }
