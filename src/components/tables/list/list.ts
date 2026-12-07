@@ -25,7 +25,7 @@ import { LintjeElement, define } from '../../../core/element'
 import { styleProps } from '../../../core/style-props'
 import { deepActiveElement, holdsFocus } from '../../../core/focus'
 import { shadowCss } from '../../../core/styles'
-import { iconStyles, renderIcon } from '../../../icons/render'
+import { iconStyles, renderKindIcon, type IconColor, type IconVariant } from '../../../icons/render'
 import { avatarStyles, renderAvatar } from '../../shared/avatar'
 import type { SpeakerColour } from '../../content/shared/playback'
 import '../../feedback/empty-state/empty-state'
@@ -74,6 +74,15 @@ export interface ListItem {
   action?: { label: string; value: string; href?: string }
   /** The kind of work, as an icon file name, before the title. */
   icon?: string
+  /**
+   * A data colour (`sky-blue`) or `neutral`: the icon stands on a square surface in that colour,
+   * one colour per kind. It then needs `iconLabel`.
+   */
+  iconColor?: IconColor
+  /** `tint`: the quiet surface, for a long or dense list. */
+  iconVariant?: IconVariant
+  /** The name of the kind ("Aanvraag"): what a screen reader hears and the tooltip shows. */
+  iconLabel?: string
   /**
    * The row is a person, a speaker: their circle before the title, as `lintje-person` draws it,
    * with the host's initials or photo, else the person icon. With `swatch` the circle takes that
@@ -127,6 +136,13 @@ interface HeldFocus {
 
 export class LintjeList extends LintjeElement {
   static override styles = [iconStyles, avatarStyles, shadowCss(middleCutCss), shadowCss(listCss)]
+
+  /** One list with icons on a surface gives every icon the surface's column. */
+  private get listClass(): string {
+    const marks = this.items.some((item) => item.icon && item.iconColor && !item.avatar)
+    return marks ? 'lintje-list lintje-list--marks' : 'lintje-list'
+  }
+
   /** Below 768 px the title wraps; read in script, as WebKit does not re-apply a shadow root's
       media query when the viewport narrows. */
   readonly #mobile = new MediaController(this)
@@ -422,9 +438,11 @@ export class LintjeList extends LintjeElement {
               color: item.swatch as SpeakerColour | undefined,
               className: 'lintje-list__avatar',
             })
-          : item.icon
-            ? renderIcon(item.icon, { size: 24, className: 'lintje-list__icon' })
-            : nothing
+          : renderKindIcon(
+              item,
+              { size: 24, className: 'lintje-list__icon' },
+              { size: 20, className: 'lintje-list__mark' },
+            )
       }
       ${
         item.slot
@@ -483,7 +501,7 @@ export class LintjeList extends LintjeElement {
       (item) => this.row(item),
     )
     if (!run.label)
-      return html`<ul class="lintje-list" role="list" aria-label=${label ?? nothing}>${rows}</ul>`
+      return html`<ul class=${this.listClass} role="list" aria-label=${label ?? nothing}>${rows}</ul>`
     return html`<div
         class="lintje-list__group"
         id="lintje-list-group-${index}"
@@ -491,7 +509,7 @@ export class LintjeList extends LintjeElement {
         aria-level=${this.headingLevel}
         >${run.label}</div
       >
-      <ul class="lintje-list" role="list" aria-labelledby="lintje-list-group-${index}">${rows}</ul>`
+      <ul class=${this.listClass} role="list" aria-labelledby="lintje-list-group-${index}">${rows}</ul>`
   }
 
   protected override render(): TemplateResult {

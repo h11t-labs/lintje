@@ -57,6 +57,10 @@
 }
 /* Only the placement is the tile's; the alignment is `.lintje-leading-icon`. */
 .lintje-tile__icon { grid-row: 1; }
+/* On a surface the icon stands beside the title and the subtitle together, from the top; beside
+   a title alone the title centres on it. */
+.lintje-tile__mark { grid-row: 1 / span 2; align-self: start; margin-right: var(--space-3); }
+.lintje-tile__heading--mark .lintje-tile__title { align-self: center; }
 .lintje-tile__heading--icon .lintje-tile__title,
 .lintje-tile__heading--icon .lintje-tile__sub { grid-column: 2; }
 .lintje-tile__title { font: var(--text-tile-title); color: var(--color-text-primary); }

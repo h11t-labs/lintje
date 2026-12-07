@@ -5,6 +5,7 @@
  * names come from their one list, `tokens/colors.ts`.
  */
 import type { DataColor } from './tokens/colors'
+import type { KindIcon } from './icons/render'
 import type { ContentStateKind, Tone, WorkState } from './components/shared/tone'
 import type { StatusTone } from './components/feedback/status-dot/status-dot'
 import type { AnnouncementKind } from './components/shared/announcement-block'
@@ -675,8 +676,12 @@ export interface NoteData extends FrameSettings {
 
 /* Page header -------------------------------------------------------------- */
 
-/** The title zone of a page, with an announcement above it. Events: none. */
-export interface PageHeaderData extends FrameSettings {
+/**
+ * The title zone of a page, with an announcement above it. `icon` is the kind of thing the page
+ * is about, before the title; with `iconColor` on a square surface, named by `iconLabel`.
+ * Events: none.
+ */
+export interface PageHeaderData extends FrameSettings, KindIcon {
   /** A short line above the title below 768 px, such as the name of the application. */
   kicker?: string
   title: string

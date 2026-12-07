@@ -31,6 +31,19 @@ export const DATA_COLORS = [
   'moss-green',
 ] as const
 
+/**
+ * The light colours: near-black is the ink on their fill, and as a line or a mark each takes its
+ * own dark edge to reach 3:1 in light.
+ */
+export const LIGHT_DATA_COLORS: readonly DataColor[] = [
+  'dark-yellow',
+  'mint-green',
+  'orange',
+  'pink',
+  'yellow',
+  'light-blue',
+]
+
 /** One variable's colour, named after the Rijkshuisstijl colour it is (rule 10). */
 export type DataColor = (typeof DATA_COLORS)[number]
 

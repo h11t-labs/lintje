@@ -380,3 +380,26 @@ describe('lintje-list with a slot', () => {
     element.remove()
   })
 })
+
+describe('lintje-list with the kind on a surface', () => {
+  const KIND = { icon: 'functioneel-info', iconColor: 'sky-blue', iconLabel: 'Aanvraag' } as const
+
+  it('draws the icon on its surface, named, in the icon column', async () => {
+    const list = await mount({ items: [{ id: 'a', title: 'Vergunning', ...KIND }] })
+    const mark = list.shadowRoot!.querySelector<HTMLElement>('.lintje-list__mark')!
+    expect(mark.classList.contains('lintje-icon-surface')).toBe(true)
+    expect(mark.getAttribute('aria-label')).toBe('Aanvraag')
+    expect(mark.style.width).toBe('32px')
+    expect(list.shadowRoot!.querySelector('.lintje-list__icon')).toBeNull()
+    expect(rows(list)[0]!.classList.contains('has-icon')).toBe(true)
+  })
+
+  it('gives a plain icon the column of the surfaces only where a row has one', async () => {
+    const plain = { id: 'b', title: 'Vraag', icon: 'functioneel-info' }
+    const mixed = await mount({ items: [{ id: 'a', title: 'Vergunning', ...KIND }, plain] })
+    expect(mixed.shadowRoot!.querySelector('.lintje-list--marks')).not.toBeNull()
+    const alone = await mount({ items: [plain] })
+    expect(alone.shadowRoot!.querySelector('.lintje-list--marks')).toBeNull()
+    expect(alone.shadowRoot!.querySelector('.lintje-list__icon')).not.toBeNull()
+  })
+})

@@ -47,6 +47,8 @@
 .lintje-page-header__title { font: var(--text-h1); color: var(--color-text-primary); overflow-wrap: anywhere; }
 /* The pencil shows while the title is pointed at or the pencil has the focus; a touch screen
    always shows it. */
+.lintje-page-header__icon { flex: none; color: var(--color-text-primary); }
+.lintje-page-header__mark { margin-right: var(--space-2); }
 .lintje-page-header__title-row { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
 .lintje-page-header__edit { flex: none; opacity: 0; transition: opacity var(--dur-hover) var(--ease-in-motion); }
 .lintje-page-header__title-row:hover .lintje-page-header__edit,
@@ -137,6 +139,7 @@
   --lintje-suggestions-line: var(--color-hero-primary-text);
   --lintje-suggestions-hover: var(--color-action-inverse-secondary-hover);
 }
+.lintje-page-header--band .lintje-page-header__icon,
 .lintje-page-header--band .lintje-page-header__title,
 .lintje-page-header--band .lintje-page-header__description,
 .lintje-page-header--band .lintje-page-header__meta,

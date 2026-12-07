@@ -1497,6 +1497,18 @@ een balk, en halen hun aanwijsdoel via het klikgebied in de richting waar ze rui
   bedieningselement blijft zeggen wat het doet. Een icoon met een label houdt dat label als
   tekstalternatief, ook terwijl het bestand laadt en zonder bestand. Een gat in de set dat nog
   openstaat, is een issue op GitHub.
+- **Een icoon op een kleurvlak zegt welk soort ding dit is.** Het vlak neemt een datakleur, op
+  naam, één per soort; de pagina kiest welke. Zonder kleur is het vlak neutraal grijs. Het volle
+  vlak is de standaard, met wit of bijna zwart erop naar wat de kleur draagt; de tint is de
+  rustige variant, voor waar er veel bij elkaar staan. Op de tint heeft het icoon de kleur zelf, en
+  in donker de tekstkleur, omdat de kleur daar op haar eigen tint wegvalt. Het vlak is recht in
+  beide huisstijlen: het merkt, het is geen bedieningselement.
+- **Het vlak draagt zelf de naam van zijn soort**: een schermlezer hoort hem en de muis toont hem
+  als tooltip, dus de kleur is nooit de enige drager. Op een aanraakscherm en met het toetsenbord
+  is er geen tooltip; daar zegt het icoon het zelf. Een icoon op een vlak zonder naam is een fout van de host.
+- **Het is één tekening op vier maten**, van het icoon, de lijst, de kaart, de tegel en de kop van
+  een pagina; elk element kiest zijn eigen vaste maat. Een toon — gelukt, let op, mislukt — is de
+  badge of de status, nooit dit vlak: vijf datakleuren zijn dezelfde als een statuskleur.
 
 ## Responsief gedrag
 
