@@ -1628,6 +1628,28 @@ describe('lintje-map plain', () => {
     expect(element.renderRoot.querySelector('lintje-announcement')).toBeTruthy()
   })
 
+  it('says what is wrong in its own words when the host gives none', async () => {
+    const element = await plainMap(tileData({ state: 'empty' }))
+    expect(element.renderRoot.querySelector('lintje-empty-state')?.getAttribute('text')).toBe(
+      'Geen gegevens.',
+    )
+    element.data = tileData({ state: 'error' })
+    await element.updateComplete
+    const announcement = element.renderRoot.querySelector('lintje-announcement') as
+      | (HTMLElement & { data?: { text: string } })
+      | null
+    expect(announcement?.data?.text).toBe('Laden mislukt.')
+  })
+
+  it('empties its live region once the map is loaded', async () => {
+    const element = await plainMap(tileData({ state: 'loading' }))
+    await new Promise(requestAnimationFrame)
+    await element.updateComplete
+    element.data = tileData()
+    await element.updateComplete
+    expect(element.renderRoot.querySelector('[role="status"]')?.textContent).toBe('')
+  })
+
   it('gives the focus back to the mark when the choice is undone from the panel', async () => {
     const element = await plainMap(tileData())
     await click(element, point(element, 'ein'))

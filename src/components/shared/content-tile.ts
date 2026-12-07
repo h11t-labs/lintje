@@ -7,6 +7,7 @@
 import { html, nothing, type PropertyDeclarations, type TemplateResult } from 'lit'
 import { LintjeGridItemElement } from './grid-item-element'
 import { LiveMessage } from './live-message'
+import { EMPTY_TEXT, ERROR_TEXT, LOADING_TEXT } from '../layout/tile/tile'
 import type { AnnouncementData, ContentState } from '../../types'
 import '../overlays/modal/modal'
 import '../feedback/announcement/announcement'
@@ -41,10 +42,13 @@ export class LintjeContentTileElement extends LintjeGridItemElement {
 
   /**
    * Without a tile the element says it loads itself. Called from `willUpdate` with the state
-   * before and after, so a `data` that stays loading is not read out again.
+   * before and after, so a `data` that stays loading is not read out again; once loaded, the
+   * words go, so a reader who browses does not find them beside the content.
    */
   protected sayPlainLoading(state: ContentState['state'], previous: ContentState['state']): void {
-    if (state === 'loading' && previous !== 'loading') this.#plainLive.say('Gegevens laden…')
+    if (state === 'loading') {
+      if (previous !== 'loading') this.#plainLive.say(LOADING_TEXT)
+    } else if (previous === 'loading') this.#plainLive.clear()
   }
 
   /**
@@ -58,11 +62,11 @@ export class LintjeContentTileElement extends LintjeGridItemElement {
       state === 'loading'
         ? skeleton
         : state === 'empty'
-          ? html`<lintje-empty-state compact status text=${message ?? nothing}></lintje-empty-state>`
+          ? html`<lintje-empty-state compact status text=${message || EMPTY_TEXT}></lintje-empty-state>`
           : state === 'error'
             ? html`<lintje-announcement
                 compact
-                .data=${{ kind: 'error', text: message ?? '', live: true }}
+                .data=${{ kind: 'error', text: message || ERROR_TEXT, live: true }}
               ></lintje-announcement>`
             : content()
     return html`<div class="lintje-plain">
