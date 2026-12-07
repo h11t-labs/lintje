@@ -73,7 +73,9 @@ function railEvents(shell: LintjeShell, rail: boolean) {
     mouseleave: (event: MouseEvent): void => {
       if (!holdsRail(event.currentTarget as Element)) shell.railExpanded = false
     },
-    focusin: (): void => {
+    focusin: (event: FocusEvent): void => {
+      // The skip link only passes through the menu: it leaves the rail folded.
+      if ((event.target as Element).classList.contains('lintje-shell__skip')) return
       if (shell.railRefocus) shell.railRefocus = false
       else if (rail) shell.railExpanded = true
     },
@@ -99,7 +101,9 @@ function railEvents(shell: LintjeShell, rail: boolean) {
       const vanishes = (control: Element): boolean => Boolean(control.closest('.lintje-nav__pin'))
       shell.railExpanded = false
       if (at < 0 || !vanishes(order[at])) return
-      const stays = (control: HTMLElement): boolean => !vanishes(control)
+      // The skip link leads out of the menu: the focus stays among the menu's own controls.
+      const stays = (control: HTMLElement): boolean =>
+        !vanishes(control) && !control.classList.contains('lintje-shell__skip')
       const target = order.slice(0, at).reverse().find(stays) ?? order.slice(at + 1).find(stays)
       await shell.updateComplete
       if (!target?.isConnected) return
@@ -317,7 +321,11 @@ export function navRow(shell: LintjeShell, item: ShellLink, open: boolean): Temp
   >`
 }
 
-export function renderNavigation(shell: LintjeShell, groups: NavGroup[]): TemplateResult {
+export function renderNavigation(
+  shell: LintjeShell,
+  groups: NavGroup[],
+  skipLink: TemplateResult | typeof nothing = nothing,
+): TemplateResult {
   const data = shell.data
   const menu = data?.menu ?? 'pinned'
   // Below 1440 px the menu is always a rail; the pinned choice applies from 1440 up.
@@ -342,6 +350,7 @@ export function renderNavigation(shell: LintjeShell, groups: NavGroup[]): Templa
       @keydown=${on.keydown}
       @lintje-toggle=${on.userMenuToggle}
     >
+      ${skipLink}
       <div class="lintje-nav__header">
         ${homeLink(shell, 'lintje-nav__home', 44)}
         ${

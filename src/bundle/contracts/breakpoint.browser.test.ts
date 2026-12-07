@@ -5,7 +5,7 @@
 import { afterEach, beforeAll, describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 import '../index'
-import { deepActiveElement } from '../../core/focus'
+import { deepActiveElement, standsIn } from '../../core/focus'
 import '../../components/frame/app-search/app-search'
 import '../../components/content/attachment/attachment'
 import '../../components/content/audio-player/audio-player'
@@ -60,6 +60,7 @@ import '../../components/filters/filter-bar/filter-bar'
 import '../../components/frame/page-header/page-header'
 import '../../components/frame/shell/shell'
 import '../../components/actions/button/button'
+import '../../components/actions/menu-button/menu-button'
 import '../../components/layout/grid/grid'
 import '../../components/layout/grid-item/grid-item'
 import '../../components/layout/tile/tile'
@@ -1059,6 +1060,37 @@ const ROWS: Row[] = [
       !shown(element, '.lintje-breadcrumbs__item'),
   },
   {
+    tag: 'lintje-menu-button',
+    marker: 'an open submenu takes the menu\'s place, under "Terug"',
+    mount: async () => {
+      const element = await append(
+        create('lintje-menu-button', {
+          label: 'Acties',
+          items: [
+            {
+              value: 'export',
+              label: 'Exporteren',
+              items: [{ value: 'csv', label: 'CSV' }],
+            },
+          ],
+        }),
+      )
+      const menu = element as HTMLElement & { open: boolean; updateComplete: Promise<unknown> }
+      menu.open = true
+      await menu.updateComplete
+      const row = '.lintje-menu__row[aria-haspopup="menu"]'
+      await expect.poll(() => shown(element, row)).toBe(true)
+      find(element, row)!.click()
+      await menu.updateComplete
+      return element
+    },
+    wide: (element) =>
+      shown(element, '.lintje-menu--sub .lintje-menu__row') &&
+      !shown(element, '.lintje-menu__back'),
+    phone: (element) =>
+      shown(element, '.lintje-menu__back') && !find(element, '.lintje-menu-button__sub'),
+  },
+  {
     tag: 'lintje-sub-nav',
     marker: 'a button with the current page folds the list away',
     mount: () =>
@@ -1535,53 +1567,6 @@ const ROWS: Row[] = [
       if (style === 'classic') return items.every(whole)
       const [first, second] = items.slice(-2)
       return items.slice(0, -2).every(whole) && beside(first!, second!)
-    },
-  })),
-  ...(['new', 'classic'] as const).map((style): Row => ({
-    tag: 'lintje-grid',
-    marker:
-      style === 'new'
-        ? 'in the new style a KPI row has two columns, one per item, span-mobile 2 both'
-        : 'in the earlier style a KPI row keeps the width a host element gives itself',
-    mount: async () => {
-      // A host's own KPI that takes its width from its own root, without `span`.
-      if (!customElements.get('test-kpi')) {
-        customElements.define(
-          'test-kpi',
-          class extends HTMLElement {
-            constructor() {
-              super()
-              this.attachShadow({ mode: 'open' }).innerHTML =
-                '<style>:host { display: block; grid-column: span var(--lintje-span, 1); }</style><slot></slot>'
-            }
-          },
-        )
-      }
-      const page = document.createElement('div')
-      page.dataset.styleVersion = style
-      const element = create('lintje-grid', { variant: 'kpi-row' })
-      element.innerHTML = `<test-kpi style="--lintje-span: 2">Aanvragen</test-kpi>
-          <lintje-tile heading="Besluiten"></lintje-tile>
-          <lintje-grid-item span-mobile="2">Bezwaren</lintje-grid-item>`
-      page.append(element)
-      await append(page)
-      await Promise.all(
-        [...element.children].map(
-          (child) => (child as { updateComplete?: Promise<unknown> }).updateComplete,
-        ),
-      )
-      return element
-    },
-    wide: (element) => {
-      const [first, second, third] = [...element.children]
-      return level(first!, second!) && level(second!, third!)
-    },
-    phone: (element) => {
-      const [first, second, third] = [...element.children]
-      const whole = (item: Element): boolean => Math.abs(box(item).width - box(element).width) < 2
-      return style === 'new'
-        ? beside(first!, second!) && below(first!, third!) && whole(third!)
-        : whole(first!) && beside(second!, third!) && below(first!, second!)
     },
   })),
   {
@@ -2104,6 +2089,79 @@ describe('a phone’s sheet at 768 px', () => {
       .poll(() => shown(element, '[role="dialog"] .lintje-notifications__panel'))
       .toBe(true)
     expect(element.open).toBe(true)
+  })
+})
+
+/**
+ * A control the narrow view takes away: the focus lands on a control that is seen, in the element,
+ * also in a shell that redraws at the same breakpoint.
+ */
+describe('the focus across 768 px', () => {
+  const landed = (element: HTMLElement): boolean => {
+    const active = deepActiveElement()
+    return active !== null && active !== document.body && seen(active) && standsIn(active, element)
+  }
+
+  const CASES = [
+    {
+      name: 'lintje-data-table :: a row’s detail button',
+      make: () =>
+        create('lintje-data-table', {
+          data: { ...TABLE, detailFields: [{ key: 'region', label: 'Regio' }] },
+        }),
+      // A row below the first: the focus keeps its row, not the table's first stop.
+      control: (element: HTMLElement) =>
+        (all(element.shadowRoot ?? element, '.lintje-data-table__detail-toggle')[2] ??
+          null) as HTMLElement | null,
+      twin: true,
+    },
+    {
+      name: 'lintje-split-pane :: the separator',
+      make: () => {
+        const element = create('lintje-split-pane', { startLabel: 'Lijst', endLabel: 'Details' })
+        element.innerHTML = '<p slot="start">Aanvragen</p><p slot="end">Aanvraag 12</p>'
+        return element
+      },
+      control: (element: HTMLElement) => find(element, '[role="separator"]'),
+    },
+    {
+      name: 'lintje-filter-bar :: "Filters"',
+      make: () => create('lintje-filter-bar', { data: FILTERS }),
+      control: (element: HTMLElement) =>
+        find(find(element, 'lintje-filter-zone')!, '.lintje-filter-toggle'),
+    },
+  ]
+
+  describe.each([
+    { where: 'alone', shell: false },
+    { where: 'in a shell', shell: true },
+  ])('$where', ({ shell }) => {
+    it.each(CASES)('$name, and back', async ({ make, control, twin }) => {
+      await viewport(1280, 900)
+      const element: HTMLElement = make()
+      if (shell) {
+        const frame = create('lintje-shell', {
+          data: { name: 'Vergunningen', navigation: NAVIGATION },
+        })
+        frame.append(element)
+        await append(frame)
+      } else await append(element)
+      await expect.poll(() => seen(control(element))).toBe(true)
+      control(element)!.focus()
+      expect(deepActiveElement()).toBe(control(element))
+      const name = control(element)!.getAttribute('aria-label')
+      for (const width of [600, 1280]) {
+        await viewport(width, 900)
+        await expect
+          .poll(() => landed(element), { message: `the focus on a seen control at ${width} px` })
+          .toBe(true)
+        // Held, not a frame's worth: the browser's own fix-up of a hidden focus comes later.
+        await new Promise(requestAnimationFrame)
+        await new Promise(requestAnimationFrame)
+        expect(landed(element), `the focus on ${deepActiveElement()?.outerHTML}`).toBe(true)
+        if (twin) expect(deepActiveElement()?.getAttribute('aria-label')).toBe(name)
+      }
+    })
   })
 })
 

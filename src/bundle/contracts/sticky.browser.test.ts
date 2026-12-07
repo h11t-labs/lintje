@@ -1,6 +1,6 @@
 /** What sticks keeps the focus clear of itself (WCAG 2.4.11), each element at each width. */
 import { afterEach, beforeAll, describe, expect, it } from 'vitest'
-import { page, server, userEvent } from 'vitest/browser'
+import { cdp, page, server, userEvent } from 'vitest/browser'
 import { deepActiveElement, holdsFocus, standsIn } from '../../core/focus'
 import { SHIFT_TAB, TAB } from '../../core/test-keys'
 import '../../components/chat/chat/chat'
@@ -1196,4 +1196,366 @@ describe('a toast stands above the action bar, and back at its own place without
         .toBe(true)
     })
   }
+})
+
+/* Toasts that stay stand on each other ---------------------------------------- */
+
+/** `count` toasts that stay, each on the page in turn. */
+async function stayingToasts(count: number): Promise<HTMLElement[]> {
+  const toasts: HTMLElement[] = []
+  for (let index = 1; index <= count; index += 1) {
+    const toast = create('lintje-toast', { kind: index % 2 ? 'error' : 'warning' })
+    toast.textContent = `Er ging iets mis bij verzoek ${index}.`
+    document.body.append(toast)
+    toasts.push(toast)
+  }
+  await settle()
+  return toasts
+}
+
+/** The boxes stand inside the screen, each on the one before it, the stack's reach kept free. */
+function stacked(toasts: HTMLElement[], floor: number): string {
+  const boxes = toasts.map((toast) => find(toast, '.lintje-toast')?.getBoundingClientRect())
+  if (boxes.some((box) => !box)) return 'not drawn'
+  const rects = boxes as DOMRect[]
+  if (rects[0]!.bottom > floor + 1) return 'the first stands too low'
+  for (let index = 1; index < rects.length; index += 1) {
+    if (rects[index]!.bottom > rects[index - 1]!.top + 1) return `toast ${index + 1} overlaps`
+  }
+  const top = rects.at(-1)!.top
+  if (top < 0) return 'off the screen'
+  const reach = window.innerHeight - top
+  if (Math.abs(padding(document.documentElement, 'bottom') - Math.ceil(reach)) > 1) {
+    return 'the reach is not kept free'
+  }
+  return 'stacked'
+}
+
+/** The toasts that stand open: not folded behind the lowest. */
+const openToasts = (toasts: HTMLElement[]): HTMLElement[] =>
+  toasts.filter((toast) => !find(toast, '.lintje-toast')!.classList.contains('is-folded'))
+
+/** A control of the stack (the row on the folded toasts, the fold button), wherever it is drawn. */
+const stackControl = (selector: string): HTMLElement | null =>
+  [...document.querySelectorAll('lintje-toast')]
+    .map((toast) => toast.shadowRoot?.querySelector<HTMLElement>(selector))
+    .find(Boolean) ?? null
+const moreRow = (): HTMLElement | null => stackControl('.lintje-toast__more')
+const foldButton = (): HTMLElement | null => stackControl('.lintje-toast__fold')
+
+describe('toasts that stay stand on each other, the first at the bottom', () => {
+  for (const width of [1440, 390]) {
+    it(`four at ${width} px: the newest three open, and all come down as the first goes`, async () => {
+      await viewport(width, width < 768 ? 844 : 900)
+      const toasts = await stayingToasts(4)
+      await expect.poll(() => openToasts(toasts)).toEqual(toasts.slice(1))
+      await expect.poll(() => stacked(openToasts(toasts), window.innerHeight)).toBe('stacked')
+      toasts.shift()!.remove()
+      await expect.poll(() => moreRow(), { message: 'no row with three' }).toBeNull()
+      // Back at its own place: as far from the bottom as the toast's offset says.
+      const box = find(toasts[0]!, '.lintje-toast')!
+      const gap = parseFloat(getComputedStyle(box).getPropertyValue('--lintje-toast-offset'))
+      await expect.poll(() => stacked(toasts, window.innerHeight)).toBe('stacked')
+      await expect
+        .poll(
+          () =>
+            window.innerHeight -
+              find(toasts[0]!, '.lintje-toast')!.getBoundingClientRect().bottom <=
+            gap + 1,
+        )
+        .toBe(true)
+    })
+  }
+
+  it('five above the action bar at 1440 px, the newest three open', async () => {
+    const { bar } = await formPage()
+    const toasts = await stayingToasts(5)
+    await expect.poll(() => openToasts(toasts).length).toBe(3)
+    await expect
+      .poll(() => stacked(openToasts(toasts), bar.getBoundingClientRect().top))
+      .toBe('stacked')
+  })
+
+  for (const width of [1440, 390]) {
+    it(`six at ${width} px: the older three lie folded under the newest three, the row opens them and the foot folds them`, async () => {
+      await viewport(width, width < 768 ? 844 : 900)
+      const toasts = await stayingToasts(6)
+      await expect.poll(() => openToasts(toasts)).toEqual(toasts.slice(3))
+      await expect.poll(() => stacked(openToasts(toasts), window.innerHeight)).toBe('stacked')
+      // Folded: out of reach, and sticking out under the lowest open one as the row.
+      const lowest = find(toasts[3]!, '.lintje-toast')!
+      const folded = find(toasts[2]!, '.lintje-toast')!
+      expect(folded.hasAttribute('inert')).toBe(true)
+      const row = parseFloat(getComputedStyle(folded).getPropertyValue('--lintje-toast-more'))
+      await expect
+        .poll(() => folded.getBoundingClientRect().bottom - lowest.getBoundingClientRect().bottom)
+        .toBeCloseTo(row, 0)
+      const more = moreRow()!
+      expect(more.querySelector('.lintje-toast__label')!.textContent!.trim()).toBe(
+        'Nog 3 meldingen',
+      )
+      expect(
+        more.querySelector('.visually-hidden')!.textContent,
+        'what lies folded, per kind',
+      ).toBe(': 2 fouten, 1 waarschuwing')
+      expect(more.getAttribute('aria-expanded')).toBe('false')
+      await expect
+        .poll(() =>
+          Math.abs(more.getBoundingClientRect().top - lowest.getBoundingClientRect().bottom),
+        )
+        .toBeLessThanOrEqual(1)
+      await expect
+        .poll(() =>
+          Math.abs(more.getBoundingClientRect().bottom - folded.getBoundingClientRect().bottom),
+        )
+        .toBeLessThanOrEqual(1)
+
+      more.focus()
+      more.click()
+      await expect.poll(() => openToasts(toasts).length, { message: 'all open' }).toBe(6)
+      const fold = foldButton()!
+      await expect.poll(() => stacked(toasts, fold.getBoundingClientRect().top)).toBe('stacked')
+      expect(fold.textContent!.trim()).toBe('Inklappen')
+      expect(fold.getAttribute('aria-expanded')).toBe('true')
+      expect(more.hasAttribute('inert'), 'the row is out of reach').toBe(true)
+      await expect
+        .poll(() => deepActiveElement(), { message: 'the focus goes to the fold' })
+        .toBe(fold)
+
+      fold.click()
+      await expect.poll(() => openToasts(toasts)).toEqual(toasts.slice(3))
+      await expect.poll(() => deepActiveElement(), { message: 'and back to the row' }).toBe(more)
+    })
+  }
+
+  const lifts = (toasts: HTMLElement[]): string =>
+    toasts
+      .map((toast) => find(toast, '.lintje-toast')!.style.getPropertyValue('--lintje-toast-lift'))
+      .join()
+
+  it('eight, opened and folded twice, come to rest', async () => {
+    const toasts = await stayingToasts(8)
+    for (const step of ['open', 'fold', 'open', 'fold']) {
+      ;(step === 'open' ? moreRow() : foldButton())!.click()
+      await settle()
+      const before = lifts(toasts)
+      for (let index = 0; index < 10; index += 1) await frame()
+      expect(lifts(toasts), `at rest after ${step}`).toBe(before)
+    }
+  })
+
+  it('the row keeps the focus as a toast comes and one goes, and the stack comes to rest', async () => {
+    const toasts = await stayingToasts(5)
+    const more = moreRow()!
+    more.focus()
+    const added = create('lintje-toast', { kind: 'error' })
+    added.textContent = 'Er ging nog iets mis.'
+    document.body.append(added)
+    toasts.push(added)
+    await settle()
+    expect(deepActiveElement(), 'after one came').toBe(more)
+    expect(openToasts(toasts)).toEqual(toasts.slice(3))
+    toasts.pop()!.remove()
+    await settle()
+    expect(deepActiveElement(), 'after one went').toBe(more)
+    expect(more.textContent).toContain('Nog 2 meldingen')
+    const before = lifts(toasts)
+    for (let index = 0; index < 10; index += 1) await frame()
+    expect(lifts(toasts), 'at rest').toBe(before)
+  })
+
+  it('an open stack taller than the window scrolls inside it and keeps no more room than the window', async () => {
+    await viewport(1440, 480)
+    const toasts = await stayingToasts(8)
+    moreRow()!.click()
+    await expect.poll(() => openToasts(toasts).length).toBe(8)
+    await settle()
+    const box = (index: number): HTMLElement => find(toasts[index]!, '.lintje-toast')!
+    const foot = stackControl('.lintje-toast__foot')!
+    // At first the oldest stands on the foot and the newest is past the window's top.
+    await expect
+      .poll(() =>
+        Math.abs(box(0).getBoundingClientRect().bottom - foot.getBoundingClientRect().top),
+      )
+      .toBeLessThanOrEqual(8)
+    expect(box(7).getBoundingClientRect().top).toBeLessThan(0)
+    expect(padding(document.documentElement, 'bottom')).toBeLessThanOrEqual(window.innerHeight / 2)
+
+    const before = lifts(toasts)
+    box(1).dispatchEvent(
+      new WheelEvent('wheel', { deltaY: -10000, bubbles: true, cancelable: true }),
+    )
+    await expect.poll(() => box(7).getBoundingClientRect().top).toBeGreaterThanOrEqual(0)
+    expect(box(0).style.clipPath, 'the oldest is cut off under the foot').toContain('inset')
+    expect(lifts(toasts), 'scrolling moves no lift').toBe(before)
+    for (let index = 0; index < 10; index += 1) await frame()
+    expect(lifts(toasts), 'at rest').toBe(before)
+
+    // The focus brings a toast back into the part that shows.
+    box(7).dispatchEvent(
+      new WheelEvent('wheel', { deltaY: 10000, bubbles: true, cancelable: true }),
+    )
+    await expect.poll(() => box(7).getBoundingClientRect().top).toBeLessThan(0)
+    find(toasts[7]!, '.lintje-toast__close')!.focus()
+    await expect.poll(() => box(7).getBoundingClientRect().top).toBeGreaterThanOrEqual(0)
+
+    // One that comes shows.
+    box(7).dispatchEvent(
+      new WheelEvent('wheel', { deltaY: 10000, bubbles: true, cancelable: true }),
+    )
+    const added = create('lintje-toast', { kind: 'error' })
+    added.textContent = 'Er ging nog iets mis.'
+    document.body.append(added)
+    await settle()
+    await expect
+      .poll(() => find(added, '.lintje-toast')!.getBoundingClientRect().top)
+      .toBeGreaterThanOrEqual(0)
+  })
+
+  it('between and above the toasts of a scrolling stack the wheel moves the stack, not the page', async () => {
+    await viewport(1440, 480)
+    const toasts = await stayingToasts(8)
+    const catcher = stackControl('.lintje-toast__catch')!
+    expect(catcher.hidden, 'folded, nothing lies over the page').toBe(true)
+    moreRow()!.click()
+    await expect.poll(() => openToasts(toasts).length).toBe(8)
+    await settle()
+    const box = (index: number): HTMLElement => find(toasts[index]!, '.lintje-toast')!
+    // What lies under a point, through the shadow roots.
+    const under = (x: number, y: number): Element | null => {
+      let hit = document.elementFromPoint(x, y)
+      while (hit?.shadowRoot?.elementFromPoint(x, y)) hit = hit.shadowRoot.elementFromPoint(x, y)
+      return hit
+    }
+    const wheel = (target: Element, deltaY: number): boolean =>
+      !target.dispatchEvent(
+        new WheelEvent('wheel', { deltaY, bubbles: true, composed: true, cancelable: true }),
+      )
+    const rect = box(1).getBoundingClientRect()
+    const x = rect.left + rect.width / 2
+    const gap = under(x, rect.top - 4)!
+    expect(gap, 'between two toasts').toBe(catcher)
+    const top = box(7).getBoundingClientRect().top
+    expect(wheel(gap, -40), 'the page does not take it').toBe(true)
+    await expect.poll(() => box(7).getBoundingClientRect().top).toBeGreaterThan(top)
+    // At its end the stack stops and still keeps the wheel from the page.
+    expect(wheel(gap, 10000)).toBe(true)
+    expect(wheel(under(x, 2)!, 10000), 'above the stack, at its end').toBe(true)
+    await expect.poll(() => box(7).getBoundingClientRect().top).toBe(top)
+
+    foldButton()!.click()
+    await expect.poll(() => openToasts(toasts).length).toBe(3)
+    await settle()
+    expect(catcher.hidden, 'folded again').toBe(true)
+  })
+
+  it('Escape on the foot folds the stack and closes no toast', async () => {
+    const toasts = await stayingToasts(5)
+    let closed = 0
+    for (const toast of toasts) toast.addEventListener('lintje-close', () => (closed += 1))
+    moreRow()!.click()
+    await expect.poll(() => openToasts(toasts).length).toBe(5)
+    const fold = foldButton()!
+    await expect.poll(() => deepActiveElement()).toBe(fold)
+    fold.dispatchEvent(
+      new KeyboardEvent('keydown', {
+        key: 'Escape',
+        bubbles: true,
+        composed: true,
+        cancelable: true,
+      }),
+    )
+    await expect.poll(() => openToasts(toasts)).toEqual(toasts.slice(2))
+    await expect
+      .poll(() => deepActiveElement(), { message: 'the focus is on the row' })
+      .toBe(moreRow())
+    expect(closed).toBe(0)
+  })
+
+  it('"Alles sluiten" closes every toast that stays and gives the focus back', async () => {
+    const before = document.createElement('button')
+    before.textContent = 'Opslaan'
+    document.body.append(before)
+    before.focus()
+    const toasts = await stayingToasts(5)
+    const reasons: string[] = []
+    for (const toast of toasts) {
+      toast.addEventListener('lintje-close', (event) => {
+        reasons.push((event as CustomEvent<{ reason: string }>).detail.reason)
+        toast.remove()
+      })
+    }
+    moreRow()!.focus()
+    moreRow()!.click()
+    await expect.poll(() => deepActiveElement()).toBe(foldButton())
+    const all = stackControl('.lintje-toast__all')!
+    all.focus()
+    all.click()
+    expect(deepActiveElement(), 'the focus is back at once').toBe(before)
+    await expect.poll(() => reasons).toEqual(['button', 'button', 'button', 'button', 'button'])
+    expect(document.querySelectorAll('lintje-toast').length).toBe(0)
+    before.remove()
+  })
+
+  it('the first fades out before it tells the host, under reduced motion too', async () => {
+    const toasts = await stayingToasts(3)
+    await expect.poll(() => stacked(toasts, window.innerHeight)).toBe('stacked')
+    const first = toasts.shift()!
+    let closed = 0
+    first.addEventListener('lintje-close', () => {
+      closed += 1
+      first.remove()
+    })
+    find(first, '.lintje-toast__close')!.click()
+    expect(closed, 'not before the fade').toBe(0)
+    await expect.poll(() => closed).toBe(1)
+    await expect.poll(() => stacked(toasts, window.innerHeight)).toBe('stacked')
+  })
+
+  it.skipIf(server.browser !== 'chromium')(
+    'with full motion the first sinks as it fades, and the rest slide down after it',
+    async () => {
+      await cdp().send('Emulation.setEmulatedMedia', {
+        features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }],
+      })
+      try {
+        const toasts = await stayingToasts(3)
+        await expect.poll(() => stacked(toasts, window.innerHeight)).toBe('stacked')
+        // Dropped in: an animation that still runs holds off the fade.
+        await Promise.all(
+          toasts
+            .flatMap((toast) => toast.shadowRoot!.getAnimations())
+            .map((animation) => animation.finished),
+        )
+        const first = toasts.shift()!
+        const box = find(first, '.lintje-toast')!
+        let closed = 0
+        first.addEventListener('lintje-close', () => {
+          closed += 1
+          first.remove()
+        })
+        find(first, '.lintje-toast__close')!.click()
+        await frame()
+        const moving = (element: HTMLElement): string[] =>
+          element
+            .getAnimations()
+            .map((animation) => (animation as CSSTransition).transitionProperty)
+            .filter(Boolean)
+            .sort()
+        expect(moving(box), 'it fades and sinks').toEqual(['opacity', 'transform'])
+        expect(closed, 'the host hears it after the fade').toBe(0)
+        await expect.poll(() => closed).toBe(1)
+        const next = find(toasts[0]!, '.lintje-toast')!
+        await expect
+          .poll(() => moving(next), { message: 'the next slides down' })
+          .toContain('bottom')
+        await expect.poll(() => stacked(toasts, window.innerHeight)).toBe('stacked')
+      } finally {
+        // Back to what every browser test runs with: clearing the features would drop it too.
+        await cdp().send('Emulation.setEmulatedMedia', {
+          features: [{ name: 'prefers-reduced-motion', value: 'reduce' }],
+        })
+      }
+    },
+  )
 })

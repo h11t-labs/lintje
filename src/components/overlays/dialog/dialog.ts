@@ -7,6 +7,11 @@
  * alert without one takes it itself, so Enter never confirms. Below 768 px the buttons stack
  * with the last on top: put the safe one first.
  *
+ * `header` holds a little of the head's own: a help button, a pill, a status. It stands after
+ * the heading and before the close button, in the order written, also in an `alert`; the
+ * heading stays the dialog's name. Below 768 px it takes a line under the heading, the close
+ * button beside the heading; Tab still goes from it to the close button.
+ *
  * Events: `lintje-close` `{ reason: 'escape' | 'scrim' | 'button' }`.
  */
 import {
@@ -32,11 +37,15 @@ export type DialogCloseReason = 'escape' | 'scrim' | 'button'
 const FIELD =
   'input:not([type="hidden"], [type="checkbox"], [type="radio"]), select, textarea, [contenteditable]'
 
-/** Whether a slot holds anything but white space. */
+/** Whether a slot holds anything but white space and hidden elements. */
 function filled(slot: HTMLSlotElement): boolean {
   return slot
     .assignedNodes({ flatten: true })
-    .some((node) => node.nodeType !== Node.TEXT_NODE || (node.textContent ?? '').trim() !== '')
+    .some((node) =>
+      node.nodeType === Node.TEXT_NODE
+        ? (node.textContent ?? '').trim() !== ''
+        : !(node instanceof HTMLElement && node.hidden),
+    )
 }
 
 export class LintjeDialog extends LintjeElement {
@@ -50,6 +59,7 @@ export class LintjeDialog extends LintjeElement {
     wide: { type: Boolean, reflect: true },
     busy: { type: Boolean, reflect: true },
     footerSlotted: { state: true },
+    headerSlotted: { state: true },
   }
 
   /** The owner's: the dialog asks to be closed and never closes itself. */
@@ -68,6 +78,7 @@ export class LintjeDialog extends LintjeElement {
    */
   busy: boolean = false
   protected footerSlotted: boolean = false
+  protected headerSlotted: boolean = false
 
   readonly #mobile = new MediaController(this, MOBILE)
   readonly #hold = new DialogHold(() => this.ask('escape'))
@@ -95,6 +106,7 @@ export class LintjeDialog extends LintjeElement {
     if (changed.has('open') && this.open) {
       this.footerSlotted =
         this.querySelector(':scope > [slot="footer"], :scope > [slot="actions"]') !== null
+      this.headerSlotted = this.querySelector(':scope > [slot="header"]:not([hidden])') !== null
     }
   }
 
@@ -166,9 +178,13 @@ export class LintjeDialog extends LintjeElement {
   }
 
   private onSlotChange(): void {
-    const slots = this.renderRoot.querySelectorAll<HTMLSlotElement>('slot[name]')
+    const slots = this.renderRoot.querySelectorAll<HTMLSlotElement>('.lintje-dialog__footer slot')
     this.footerSlotted = Array.from(slots).some(filled)
     this.#holdButtons()
+  }
+
+  private onHeaderSlotChange(event: Event): void {
+    this.headerSlotted = filled(event.target as HTMLSlotElement)
   }
 
   protected override render(): TemplateResult | typeof nothing {
@@ -190,8 +206,11 @@ export class LintjeDialog extends LintjeElement {
         aria-busy=${this.busy ? 'true' : nothing}
         tabindex="-1"
       >
-        <header class="lintje-dialog__header">
+        <header class="lintje-dialog__header ${this.headerSlotted ? 'is-extended' : ''}">
           <h2 id="lintje-dialog-heading" class="lintje-dialog__heading">${this.heading}</h2>
+          <div class="lintje-dialog__extra" ?hidden=${!this.headerSlotted}>
+            <slot name="header" @slotchange=${this.onHeaderSlotChange}></slot>
+          </div>
           ${
             this.alert
               ? nothing

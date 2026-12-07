@@ -16,6 +16,9 @@
 .lintje-prose {
   font: var(--text-body);
   color: var(--color-text-primary);
+  /* A word or address longer than the column breaks at its edge, so the page never scrolls
+     sideways; `anywhere` also lets a flex or grid column shrink past it. */
+  overflow-wrap: anywhere;
 }
 .lintje-prose--muted { font: var(--text-small); color: var(--color-text-muted); }
 
@@ -117,6 +120,8 @@
 /* The small static table markdown writes; not `lintje-data-table`. A table can't scroll and
    still fill the column, so its wrapper scrolls: a wide table stays in the column. */
 .lintje-prose .lintje-prose__table { overflow-x: auto; }
+/* A code block and a wrapped table scroll in their own area, so their lines keep whole. */
+.lintje-prose :is(pre, .lintje-prose__table) { overflow-wrap: normal; }
 .lintje-prose table { border-collapse: collapse; width: 100%; font: var(--text-table); }
 .lintje-prose th,
 .lintje-prose td {

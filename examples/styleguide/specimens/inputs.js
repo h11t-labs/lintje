@@ -13,6 +13,19 @@ const KINDS = [
   { value: 'mobile', label: 'Mobiel' },
 ]
 
+const VIEWS = [
+  { value: 'tegels', label: 'Tegels', icon: 'functioneel-tegelweergave' },
+  { value: 'lijst', label: 'Lijst', icon: 'symbolen-en-abstract-opsomming' },
+  { value: 'kalender', label: 'Kalender', icon: 'functioneel-kalender' },
+  { value: 'kaart', label: 'Kaart', icon: 'functioneel-locatiemarker' },
+]
+
+const PARTS = [
+  { value: 'aanvraag', label: 'Aanvraag', sub: 'afgerond · 12 stukken', tone: 'success' },
+  { value: 'beoordeling', label: 'Beoordeling', sub: 'nog open · 4 stukken', tone: 'neutral' },
+  { value: 'besluit', label: 'Besluit', sub: 'nog open · geen stukken', tone: 'neutral' },
+]
+
 const SOURCES = [
   { value: 'balie', label: 'Balie', description: 'Aanvragen aan het loket' },
   { value: 'online', label: 'Online', description: 'Aanvragen via het portaal' },
@@ -938,6 +951,21 @@ export default {
           },
         },
         {
+          label: 'Met een optie uit',
+          note: 'Met `disabled` op een optie is alleen die optie uit: in de uitgeschakelde kleur, ook haar omschrijving, en de pijltjestoetsen slaan haar over. Een `value` die haar noemt, telt als geen waarde.',
+          html: '<lintje-radio-group name="levering-deels" label="Hoe wilt u het besluit ontvangen?"></lintje-radio-group>',
+          setup(stage) {
+            const group = stage.querySelector('lintje-radio-group')
+            group.options = [
+              { value: 'post', label: 'Per post', description: 'Binnen vijf werkdagen in de brievenbus' },
+              { value: 'online', label: 'In de berichtenbox', description: 'Tijdelijk niet beschikbaar', disabled: true },
+              { value: 'beide', label: 'Allebei' },
+            ]
+            group.value = 'post'
+            group.addEventListener('lintje-change', (event) => (group.value = event.detail.value))
+          },
+        },
+        {
           label: 'Anders niet gekozen',
           note: 'Met `other` is de laatste optie "Anders, namelijk". Gekozen blijft de focus op de optie; het veld eronder is de volgende Tab-stop.',
           html: '<lintje-radio-group name="kanaal" label="Hoe hoorde u van de regeling?" other other-placeholder="Bijvoorbeeld: op een informatieavond"></lintje-radio-group>',
@@ -1001,6 +1029,34 @@ export default {
             ]
             group.value = 'docx'
             group.addEventListener('lintje-change', (event) => (group.value = event.detail.value))
+          },
+        },
+        {
+          label: 'Kaarten met een optie uit',
+          wide: true,
+          html: '<lintje-radio-group name="p.formaat-deels" label="Formaat" variant="cards"></lintje-radio-group>',
+          setup(stage) {
+            const group = stage.querySelector('lintje-radio-group')
+            group.options = [
+              { value: 'docx', label: 'Word-document (.docx)', description: 'Om verder te bewerken' },
+              { value: 'pdf', label: 'PDF (.pdf)', description: 'Niet voor dit besluit', disabled: true },
+              { value: 'txt', label: 'Platte tekst (.txt)', description: 'Zonder opmaak' },
+            ]
+            group.value = 'docx'
+            group.addEventListener('lintje-change', (event) => (group.value = event.detail.value))
+          },
+        },
+        {
+          label: 'Kaarten uitgeschakeld',
+          wide: true,
+          html: '<lintje-radio-group name="p.formaat-uit" label="Formaat" variant="cards" disabled></lintje-radio-group>',
+          setup(stage) {
+            const group = stage.querySelector('lintje-radio-group')
+            group.options = [
+              { value: 'docx', label: 'Word-document (.docx)', description: 'Om verder te bewerken' },
+              { value: 'pdf', label: 'PDF (.pdf)', description: 'Om te delen of te bewaren' },
+            ]
+            group.value = 'docx'
           },
         },
       ],
@@ -1100,6 +1156,35 @@ export default {
             ]
             element.value = ''
           },
+        },
+        {
+          label: 'Met een icoon',
+          note: 'Een optie met `icon` toont het icoon voor het label.',
+          html: '<lintje-segmented label="Toon als"></lintje-segmented>',
+          setup: setOptions('lintje-segmented', VIEWS, 'lijst'),
+        },
+        {
+          label: 'Te smal voor de woorden',
+          note: 'Heeft elke optie een icoon, dan vallen eerst de woorden weg; het label staat in de tooltip.',
+          html: '<div style="max-width: 200px"><lintje-segmented label="Toon als"></lintje-segmented></div>',
+          setup: setOptions('lintje-segmented', VIEWS, 'lijst'),
+        },
+        {
+          label: 'Alleen het icoon',
+          note: 'Met `icon-only` staat op elke breedte alleen het icoon.',
+          html: '<lintje-segmented label="Weergave" hide-label icon-only></lintje-segmented>',
+          setup: setOptions('lintje-segmented', VIEWS.slice(0, 2), 'tegels'),
+        },
+        {
+          label: 'Met een tweede regel',
+          note: 'Een optie met `sub` toont die regel onder het label, met `tone` een stip ervoor; het kader is een regel hoger.',
+          html: '<lintje-segmented label="Onderdeel"></lintje-segmented>',
+          setup: setOptions('lintje-segmented', PARTS, 'aanvraag'),
+        },
+        {
+          label: 'Tweede regel in een kolom',
+          html: '<div style="max-width: 280px"><lintje-segmented label="Onderdeel"></lintje-segmented></div>',
+          setup: setOptions('lintje-segmented', PARTS, 'aanvraag'),
         },
         {
           label: 'Te smal voor een rij',

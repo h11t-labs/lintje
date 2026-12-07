@@ -94,11 +94,21 @@ export function releaseRoom(owner: object): void {
   }
 }
 
-/** The largest room the others claim at one edge: what an element standing on top of them clears. */
-export function roomBeside(owner: object, scroller: HTMLElement | null, side: RoomSide): number {
+/**
+ * The largest room the others claim at one edge: what an element standing on top of them clears.
+ * `under` leaves out the claims an owner stands below, so two owners never stand on each other.
+ */
+export function roomBeside(
+  owner: object,
+  scroller: HTMLElement | null,
+  side: RoomSide,
+  under?: (other: object) => boolean,
+): number {
   const claims = scroller ? edges.get(scroller)?.[side]?.claims : undefined
   let room = 0
-  for (const [other, px] of claims ?? []) if (other !== owner) room = Math.max(room, px)
+  for (const [other, px] of claims ?? []) {
+    if (other !== owner && !under?.(other)) room = Math.max(room, px)
+  }
   return room
 }
 

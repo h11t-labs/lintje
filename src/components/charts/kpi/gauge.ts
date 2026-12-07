@@ -25,6 +25,8 @@ export interface GaugeView {
   drawn: boolean
   /** The accent of the variable. */
   color: string
+  /** The figure stands above the arc, for it does not fit in the mouth. */
+  figureAbove?: boolean
 }
 
 interface Scale {
@@ -57,7 +59,16 @@ function targetText(gauge: KpiGauge): string {
   return `${gauge.targetLabel ?? 'doel'} ${formatNumber(gauge.target!)}`
 }
 
-/** The number figure goes in as `figure`: in the arc's mouth, or above the bar. */
+/**
+ * Whether a figure of `width` × `height` px fits in the mouth of an arc `arcWidth` px wide, on the
+ * arc's base line and inside the band, to `slack` px for the rounding engines differ in.
+ */
+export function fitsArc(arcWidth: number, width: number, height: number, slack = 2): boolean {
+  const mouth = ((RADIUS - BAND / 2) / (2 * HALF)) * arcWidth + slack
+  return height <= mouth && (width / 2) ** 2 + height ** 2 <= mouth ** 2
+}
+
+/** The number figure goes in as `figure`: in the arc's mouth, or above the arc or the bar. */
 export function renderGauge(view: GaugeView, figure: TemplateResult): TemplateResult {
   return view.gauge.shape === 'linear' ? linear(view, figure) : arc(view, figure)
 }
@@ -77,9 +88,10 @@ function arc(view: GaugeView, figure: TemplateResult): TemplateResult {
   // Label positions as shares of the drawing's box, so they keep their size as it narrows.
   const left = (x: number) => `${((x + HALF) / (2 * HALF)) * 100}%`
   const top = (y: number) => `${((y + HALF) / HALF) * 100}%`
-  return html`<div class="lintje-gauge__frame"><div
+  // The figure is the frame's own child, so it can stand in the mouth or above the arc.
+  return html`<div class=${classMap({ 'lintje-gauge__frame': true, 'is-figure-above': !!view.figureAbove })}>
+    ${figure}<div
     class=${classMap({ 'lintje-gauge': true, 'lintje-gauge--arc': true, 'is-drawn': view.drawn })}>
-    ${figure}
     <svg class="lintje-gauge__svg" viewBox="${-HALF} ${-HALF} ${2 * HALF} ${HALF}" role="img"
          aria-label=${description(view, scale)}>
       <desc>${description(view, scale)}</desc>

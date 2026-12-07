@@ -7,12 +7,17 @@
 import { afterEach, beforeAll, describe, expect, it } from 'vitest'
 import { page } from 'vitest/browser'
 import '../../components/charts/chart/chart'
+import '../../components/charts/kpi/kpi'
+import '../../components/charts/kpi-row/kpi-row'
+import '../../components/content/code/code'
 import '../../components/content/log-viewer/log-viewer'
+import '../../components/filters/filter-zone/filter-zone'
 import '../../components/forms/stepper/stepper'
 import '../../components/frame/shell/shell'
 import '../../components/inputs/time-input/time-input'
+import '../../components/tables/person-group/person-group'
 import '../../components/tables/sortable-list/sortable-list'
-import type { ChartData, ChartSpec } from '../../types'
+import type { ChartData, ChartSpec, KpiGauge, Person } from '../../types'
 
 const SPACING = new CSSStyleSheet()
 SPACING.replaceSync(`
@@ -123,6 +128,39 @@ function overlapping(texts: Element[]): string[] {
   })
 }
 
+/**
+ * The characters of a code block that its language label covers, at the start and at the end
+ * of the block's sideways scroll.
+ */
+function underLabel(element: HTMLElement): string[] {
+  const label = box(all(element.shadowRoot!, '.lintje-code__language')[0]!)
+  const pre = all(element.shadowRoot!, 'pre')[0] as HTMLElement
+  const covered: string[] = []
+  for (const scroll of [0, pre.scrollWidth]) {
+    pre.scrollLeft = scroll
+    const view = box(pre)
+    const walker = document.createTreeWalker(pre, NodeFilter.SHOW_TEXT)
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      const text = node as Text
+      for (let i = 0; i < text.data.length; i++) {
+        const range = document.createRange()
+        range.setStart(text, i)
+        range.setEnd(text, i + 1)
+        for (const c of range.getClientRects()) {
+          const seen = c.right > view.left && c.left < view.right
+          const under =
+            c.right > label.left &&
+            c.left < label.right &&
+            c.bottom > label.top &&
+            c.top < label.bottom
+          if (seen && under && text.data[i]!.trim()) covered.push(text.data[i]!)
+        }
+      }
+    }
+  }
+  return covered.length ? [`${covered.length} characters: ${covered.join('')}`] : []
+}
+
 /** Waits for a chart to draw inside its room: its first drawing is at a default width. */
 async function drawn(element: HTMLElement, block: HTMLElement): Promise<void> {
   await expect
@@ -177,9 +215,84 @@ async function fitStepper(element: HTMLElement, block: HTMLElement): Promise<voi
   expect(within(list.lastElementChild!, list, 'x'), 'whole without the spacing').toBe(true)
 }
 
+/** Rects that cross, past `slack` px. */
+const crossing = (a: DOMRect, b: DOMRect, slack = 0.5): boolean =>
+  a.left < b.right - slack &&
+  b.left < a.right - slack &&
+  a.top < b.bottom - slack &&
+  b.top < a.bottom - slack
+
+/** A KPI with its figure on a half arc, in a tile `width` px wide. */
+function gauged(
+  value: string,
+  gauge: KpiGauge,
+  width: number,
+  suffix?: string,
+): () => { element: HTMLElement; room: HTMLElement } {
+  return () => ({
+    element: Object.assign(document.createElement('lintje-kpi'), {
+      label: 'Behandeld',
+      value,
+      suffix,
+      gauge,
+    }),
+    room: room(width),
+  })
+}
+
+/**
+ * The figure of a gauge stands whole in the arc's mouth or clear of the arc, and touches neither
+ * the label nor the scale's numbers.
+ */
+function gaugeFaults(element: HTMLElement): string[] {
+  const root = element.shadowRoot!
+  const value = box(all(root, '.lintje-gauge__frame > .lintje-kpi__value')[0]!)
+  const svg = box(all(root, '.lintje-gauge__svg')[0]!)
+  // The mouth: the band's inner edge, 52 of the drawing's 168 units, around its base line.
+  const mouth = (52 / 168) * svg.width + DRAWN
+  const centre = svg.left + svg.width / 2
+  const inMouth =
+    value.bottom <= svg.bottom + DRAWN &&
+    [value.left, value.right].every((x) => Math.hypot(x - centre, value.top - svg.bottom) <= mouth)
+  const clear = value.bottom <= svg.top + DRAWN || value.top >= svg.bottom - DRAWN
+  return [
+    ...(inMouth || clear ? [] : ['the figure crosses the arc']),
+    ...(crossing(value, box(all(root, '.lintje-kpi__label')[0]!))
+      ? ['the figure over the label']
+      : []),
+    ...all(root, '.lintje-gauge__label')
+      .filter((label) => crossing(value, box(label)))
+      .map((label) => `the figure over "${label.textContent!.trim()}"`),
+  ]
+}
+
+/** A person group whose "+n" holds `more`, at `size`. */
+function personGroup(more: number, size: 'small' | 'medium'): Row {
+  return {
+    name: `lintje-person-group :: "+${more}" at ${size}`,
+    create: () => {
+      const people: Person[] = Array.from({ length: more + 3 }, (_, i) => ({
+        name: `Persoon ${i + 1}`,
+        initials: 'P',
+      }))
+      return {
+        element: Object.assign(document.createElement('lintje-person-group'), { people, size }),
+      }
+    },
+    faults: (element) =>
+      all(element.shadowRoot!, '.lintje-person-group__more').flatMap((circle) => {
+        const initials = all(circle, '.lintje-avatar__initials')[0]!
+        return within(initials, circle, 'x') ? [] : [`${initials.textContent} cut off`]
+      }),
+  }
+}
+
 /* Rows -------------------------------------------------------------------- */
 
 const ROWS: Row[] = [
+  personGroup(12, 'small'),
+  personGroup(123, 'small'),
+  personGroup(999, 'medium'),
   {
     name: 'lintje-sortable-list :: a row with a checkbox',
     create: () => ({
@@ -261,6 +374,29 @@ const ROWS: Row[] = [
       all(element.shadowRoot!, '.lintje-log-viewer__source').flatMap((source) =>
         cut(source) ? [source.textContent!.trim()] : [],
       ),
+  },
+  {
+    name: 'lintje-code :: a long first line beside the language',
+    create: () => ({
+      element: Object.assign(document.createElement('lintje-code'), {
+        language: 'json',
+        text: '{"omschrijving": "inclusief alle gesloten loketten en de wachttijden", "n": 1}',
+      }),
+      room: room(320),
+    }),
+    faults: underLabel,
+  },
+  {
+    name: 'lintje-code :: a long first line beside the language, wrapped',
+    create: () => ({
+      element: Object.assign(document.createElement('lintje-code'), {
+        language: 'python',
+        wrap: true,
+        text: 'wachttijden = {loket: mediaan(metingen) for loket, metingen in groepeer(per_loket).items()}',
+      }),
+      room: room(480),
+    }),
+    faults: underLabel,
   },
   {
     name: 'lintje-chart :: axes of a line chart',
@@ -405,6 +541,21 @@ const ROWS: Row[] = [
         : []
     },
   },
+  {
+    name: 'lintje-kpi :: a long figure on a half arc',
+    create: gauged('1.180', { max: 1240, target: 1240, targetLabel: 'norm' }, 320, 'van 1.240'),
+    faults: gaugeFaults,
+  },
+  {
+    name: 'lintje-kpi :: a long figure over a target in the middle of a half arc',
+    create: gauged('1.180', { max: 1240, target: 620, targetLabel: 'norm' }, 320, 'van 1.240'),
+    faults: gaugeFaults,
+  },
+  {
+    name: 'lintje-kpi :: a short figure in the mouth of a half arc',
+    create: gauged('118%', { max: 120, target: 100 }, 240),
+    faults: gaugeFaults,
+  },
 ]
 
 /* The contract ------------------------------------------------------------ */
@@ -445,6 +596,25 @@ describe('text with the reader’s spacing', () => {
   }
 })
 
+describe('the count of a person group without the spacing', () => {
+  // "+n" grows only where its number does not fit: "+12" stays a circle, "+123" is a pill.
+  for (const [more, size, circle] of [
+    [12, 'small', true],
+    [123, 'small', false],
+    [999, 'medium', false],
+  ] as const) {
+    it(`"+${more}" at ${size} is ${circle ? 'a circle' : 'a pill'}`, async () => {
+      const { element } = personGroup(more, size).create()
+      document.body.append(element)
+      await (element as HTMLElement & { updateComplete: Promise<unknown> }).updateComplete
+      await frame()
+      const { width, height } = box(all(element.shadowRoot!, '.lintje-person-group__more')[0]!)
+      if (circle) expect(width).toBeCloseTo(height, 1)
+      else expect(width).toBeGreaterThan(height)
+    })
+  }
+})
+
 describe('text at a larger default font', () => {
   it('lintje-time-input holds a time at 20 px', async () => {
     document.documentElement.style.fontSize = '20px'
@@ -465,5 +635,90 @@ describe('text at a larger default font', () => {
     context.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`
     const sizes = [box(input).width, box(control).width, ...edges.map((edge) => style[edge])]
     expect(context.measureText(control.value).width, sizes.join(' ')).toBeLessThanOrEqual(available)
+  })
+
+  it('lintje-filter-zone grows its open header around the hint at 32 px', async () => {
+    document.documentElement.style.fontSize = '32px'
+    const zone = Object.assign(document.createElement('lintje-filter-zone'), {
+      total: 4,
+      open: true,
+      modified: 1,
+      sentence: [{ text: 'Je ziet: alles', emphasis: false }],
+    })
+    const block = room(768)
+    document.body.append(block)
+    block.append(zone)
+    await zone.updateComplete
+    space()
+    await frame()
+    const header = all(zone.shadowRoot!, '.lintje-filter-bar__header')[0]!
+    const hint = all(zone.shadowRoot!, '.lintje-filter-bar__hint')[0]!
+    expect(within(hint, header, 'y')).toBe(true)
+  })
+
+  it('lintje-kpi keeps the figure of a half arc clear of the arc and its label at 32 px', async () => {
+    document.documentElement.style.fontSize = '32px'
+    for (const make of [
+      gauged('1.180', { max: 1240, target: 1240, targetLabel: 'norm' }, 480, 'van 1.240'),
+      gauged('118%', { max: 120, target: 100 }, 240),
+      gauged('118%', { max: 120, target: 60, targetLabel: 'norm' }, 320),
+    ]) {
+      const { element, room: block } = make()
+      document.body.append(block)
+      block.append(element)
+      await (element as HTMLElement & { updateComplete: Promise<unknown> }).updateComplete
+      await expect.poll(() => gaugeFaults(element), { timeout: 2000 }).toEqual([])
+    }
+    // Back at the default font the short figure returns to the mouth.
+    document.documentElement.style.fontSize = ''
+    const short = all(document.body, 'lintje-kpi')[1]!
+    await expect
+      .poll(() =>
+        all(short.shadowRoot!, '.lintje-gauge__frame')[0]!.classList.contains('is-figure-above'),
+      )
+      .toBe(false)
+    // A tile moved in the DOM keeps measuring: at 32 px its figure goes above again.
+    const moved = room(240)
+    document.body.append(moved)
+    moved.append(short)
+    document.documentElement.style.fontSize = '32px'
+    await expect
+      .poll(() =>
+        all(short.shadowRoot!, '.lintje-gauge__frame')[0]!.classList.contains('is-figure-above'),
+      )
+      .toBe(true)
+  })
+
+  it('lintje-kpi-row wraps its tiles at 32 px instead of cutting a word off', async () => {
+    document.documentElement.style.fontSize = '32px'
+    const block = room(900)
+    const row = Object.assign(document.createElement('lintje-kpi-row'), {
+      data: {
+        kpis: [
+          { label: 'Afgehandelde aanvragen', value: '148.230' },
+          { label: 'Gemiddelde wachttijd', value: '11 min' },
+          { label: 'Afwijzingen', value: 37 },
+          { label: 'Bezetting loketten', value: '92%' },
+          { label: 'Loketten met complete gegevens', value: 13, suffix: 'van 15' },
+        ],
+      },
+    })
+    document.body.append(block)
+    block.append(row)
+    await row.updateComplete
+    await frame()
+    const kpis = all(row.shadowRoot!, 'lintje-kpi')
+    const texts = kpis.map((kpi) => all(kpi.shadowRoot!, '.lintje-kpi__label, .lintje-kpi__value'))
+    expect(texts.flat()).toHaveLength(10)
+    // The row wraps: the last tile stands under the first.
+    expect(box(kpis.at(-1)!).top).toBeGreaterThan(box(kpis[0]!).bottom)
+    const faults = (): string[] =>
+      kpis.flatMap((kpi, i) => {
+        const tile = box(kpi)
+        return texts[i]!.filter((text) => box(text).right > tile.right + 0.5 || cut(text)).map(
+          (text) => text.textContent!.trim(),
+        )
+      })
+    await expect.poll(faults, { timeout: 2000 }).toEqual([])
   })
 })

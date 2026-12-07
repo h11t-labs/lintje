@@ -62,6 +62,78 @@ describe('lintje-segmented and its room', () => {
   })
 })
 
+describe('lintje-segmented with icons and a second line', () => {
+  const VIEWS = [
+    { value: 'lijst', label: 'Lijstweergave', icon: 'functioneel-kolommen' },
+    { value: 'kalender', label: 'Kalenderweergave', icon: 'functioneel-kalender' },
+    { value: 'kaart', label: 'Kaartweergave', icon: 'functioneel-locatiemarker' },
+  ]
+  const settle = async (element: LintjeSegmented): Promise<void> => {
+    await new Promise(requestAnimationFrame)
+    await new Promise(requestAnimationFrame)
+    await new Promise(requestAnimationFrame)
+    await element.updateComplete
+  }
+  const form = (element: LintjeSegmented): string =>
+    ['is-icons', 'is-column'].find((name) => frame(element).classList.contains(name)) ?? 'row'
+
+  it('drops its labels before it stands as a column, and takes them back with the room', async () => {
+    const element = await mount({ options: VIEWS, value: 'lijst' }, 800)
+    expect(form(element)).toBe('row')
+    element.style.width = '200px'
+    await settle(element)
+    expect(form(element)).toBe('is-icons')
+    const [first] = element.renderRoot.querySelectorAll<HTMLElement>('.lintje-segmented__option')
+    expect(first.title).toBe('Lijstweergave')
+    expect(first.getBoundingClientRect().width).toBeGreaterThanOrEqual(48)
+    element.style.width = '100px'
+    await settle(element)
+    expect(form(element)).toBe('is-column')
+    element.style.width = '800px'
+    await settle(element)
+    expect(form(element)).toBe('row')
+    expect(first.hasAttribute('title')).toBe(false)
+  })
+
+  it('holds its form in the control cell of a settings row, update after update', async () => {
+    const element = await mount({ layout: 'row', options: VIEWS, value: 'lijst' }, 560)
+    await settle(element)
+    expect(form(element)).toBe('is-icons')
+    for (const value of ['kalender', 'kaart']) {
+      element.value = value
+      await element.updateComplete
+      expect(form(element)).toBe('is-icons')
+    }
+    expect(frame(element).getBoundingClientRect().right).toBeLessThanOrEqual(
+      element.getBoundingClientRect().right + 0.5,
+    )
+  })
+
+  it('keeps its labels where one option has no icon', async () => {
+    const mixed = [...VIEWS.slice(0, 2), { value: 'tabel', label: 'Tabelweergave' }]
+    const element = await mount({ options: mixed, value: 'lijst' }, 200)
+    await settle(element)
+    expect(form(element)).toBe('is-column')
+  })
+
+  it('is one line higher with a second line', async () => {
+    const parts = [
+      {
+        value: 'aanvraag',
+        label: 'Aanvraag',
+        sub: 'afgerond · 12 stukken',
+        tone: 'success' as const,
+      },
+      { value: 'beoordeling', label: 'Beoordeling', sub: '4 stukken' },
+    ]
+    const element = await mount({ options: parts, value: 'aanvraag' }, 800)
+    expect(frame(element).getBoundingClientRect().height).toBe(64)
+    element.singleLine = true
+    await element.updateComplete
+    expect(frame(element).getBoundingClientRect().height).toBe(48)
+  })
+})
+
 describe('lintje-segmented and the focus ring', () => {
   const options = (element: LintjeSegmented): HTMLElement[] => [
     ...element.renderRoot.querySelectorAll<HTMLElement>('.lintje-segmented__option'),

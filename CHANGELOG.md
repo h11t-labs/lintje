@@ -11,6 +11,39 @@ hernoemen of verwijderen is een brekende wijziging en begint hier met **Brekend:
 
 ## [Unreleased]
 
+## [0.23.0] - 2026-12-07
+
+### Toegevoegd
+
+- Menuknop: een rij met `items` opent een submenu ernaast; op een telefoon komt het op de plaats van het menu, met een rij Terug. (#518)
+- Dialoog: het slot `header` zet iets kleins in de kop, zoals een toelichting, een status of een knop. Het staat tussen de titel en de sluitknop en ook in die Tab-volgorde. Op een telefoon staat het onder de titel. (#515)
+- Kaart en entiteitendiagram: met het attribuut `plain` staan ze zonder tegel op een applicatiepagina, zoals de tabel; het entiteitendiagram verbergt zijn legenda met `legend: false`. (#514)
+- Keuzerondjes: een optie kan apart uit staan met `disabled`, ook als kaart. Een waarde die haar noemt, telt als geen waarde (#513)
+
+### Gewijzigd
+
+- README: de eerste afbeelding is een website met de menubalk bovenaan, het voorbeeld meldingen in licht; het dashboard staat eronder. (#519)
+
+### Verwijderd
+
+- **Brekend:** `lintje-grid` heeft geen `variant="kpi-row"` meer; een rij kerncijfers is `lintje-kpi-row`, die ook omloopt als de lezer de tekst groter zet. (#512)
+
+### Opgelost
+
+- Twee of meer blijvende toasts (`error`, `warning` of met een actie) laten de pagina niet meer vastlopen: ze staan op elkaar in de volgorde waarin ze kwamen, de eerste onderaan. (#520)
+- Markering: een gemarkeerd woord neemt het lettertype en de grootte over van de tekst eromheen, zoals `<mark>`, en volgt de tekstzoom; in de log-viewer staat een zoektreffer in de letter van de regel. (#516)
+- Keuzerondjes: de omschrijving van een optie die uit staat, krijgt nu ook de kleur voor uitgeschakeld (#513)
+- Kerncijfer: een getal dat niet in de halve boog past, door zijn lengte of door de tekstgrootte of tekstafstand van de lezer, staat boven de boog in plaats van eroverheen. (#510)
+- Tabel, split-pane en filterbalk: wordt het venster smaller dan 768 px terwijl de focus op een knop staat die de telefoonweergave niet heeft, dan landt de focus op dezelfde knop in de nieuwe weergave of op de eerste knop van het element, niet meer op `body`. Dat geldt voor elk element dat bij het breekpunt van weergave wisselt. (#509)
+- Codeblok: het taallabel staat op een eigen rij boven de code en bedekt geen tekens van een lange eerste regel meer, ook met `wrap`, een groter lettertype of eigen tekstafstand. (#508)
+- Kaart: dubbeltikken zoomt weer in Safari op iOS. Eén vinger scrolt nog steeds de pagina. (#507)
+- Kerncijferrij: de tegels lopen om naar een volgende rij als de lezer de tekst groter zet, in plaats van een label of getal af te kappen. Bij gewone tekst verandert niets. (#506)
+- Shell: in geforceerde kleuren is de gekozen knop in het paneel "Weergave" een vlak in `Highlight`, zodat je ziet welke keuze aan staat (#505)
+- Stijlgids: de link Broncode en de links op het tabblad Referentie hebben met Tab de focusring van de huisstijl in plaats van die van de browser. (#504)
+- Rijtje personen: past het aantal verborgen personen niet in het rondje, dan groeit "+n" uit tot een pil, in plaats van afgekapt te worden. (#503)
+- Stijlgids: in Safari 18.4 zijn alle categorieën er weer, en `?element=` opent het gevraagde element in plaats van de eerste pagina. (#501)
+- De stijlgids knipt de focusring van het codeblok "Wat de host hoorde" onder een specimen niet meer af (#500)
+
 ## [0.22.0] - 2026-12-05
 
 ### Toegevoegd
@@ -1027,7 +1060,8 @@ hernoemen of verwijderen is een brekende wijziging en begint hier met **Brekend:
   (`src/categories.json`), met zes thema's in licht en donker, de styleguide, de handleidingen in
   `docs/guides/` en de voorbeeldapplicaties met fictieve data.
 
-[unreleased]: https://github.com/h11t-labs/lintje/compare/v0.22.0...HEAD
+[unreleased]: https://github.com/h11t-labs/lintje/compare/v0.23.0...HEAD
+[0.23.0]: https://github.com/h11t-labs/lintje/compare/v0.22.0...v0.23.0
 [0.22.0]: https://github.com/h11t-labs/lintje/compare/v0.21.0...v0.22.0
 [0.21.0]: https://github.com/h11t-labs/lintje/compare/v0.20.0...v0.21.0
 [0.20.0]: https://github.com/h11t-labs/lintje/compare/v0.19.0...v0.20.0

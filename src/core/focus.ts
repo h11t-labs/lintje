@@ -19,7 +19,7 @@ export function deepActiveElement(): HTMLElement | null {
  * One step up the flat tree: into the slot a node is assigned to, out of a shadow root. The slot
  * is asked of the parent's shadow root, not `assignedSlot`, so it holds in every slot-capable DOM.
  */
-function flatParent(node: Node): Node | null {
+export function flatParent(node: Node): Node | null {
   const root = node instanceof Element ? node.parentElement?.shadowRoot : null
   if (root) {
     const slot = Array.from(root.querySelectorAll('slot')).find((candidate) =>
@@ -171,6 +171,36 @@ export function passFocus(
   if (!holdsFocus(going)) return false
   for (const place of places) if (place && !standsIn(place, going) && focusOn(place)) return true
   const { before, after } = stopsAround(going)
+  const next = after ?? before
+  if (!next) return false
+  next.focus({ preventScroll: true })
+  return true
+}
+
+/**
+ * Lands the focus after a re-render took away or hid `lost`, which had it, inside `within`: on
+ * the one stop in `within` that bears the same `aria-label` (the same control in the other view),
+ * else on the first stop in `within`, else beside `within`. Only
+ * when the focus is still on `lost` or on nothing; a focus another hand already placed stays.
+ * Whether it moved.
+ */
+export function landFocus(lost: HTMLElement, within: HTMLElement): boolean {
+  const kept = holdsFocus(lost)
+  if (kept && lost.isConnected && shown(lost)) return false
+  const active = deepActiveElement()
+  if (!kept && active !== null && active !== document.body) return false
+  // A hidden control the browser has not let go of yet would count as a focus in `within`.
+  if (kept) lost.blur()
+  const name = lost.getAttribute('aria-label')
+  // Only a name that is one control's: a repeated "Verwijderen" would pick another row.
+  const named = name
+    ? tabbables(within.shadowRoot ?? within).filter(
+        (stop) => stop !== lost && stop.getAttribute('aria-label') === name,
+      )
+    : []
+  const twin = named.length === 1 ? named[0] : undefined
+  for (const place of [twin, within]) if (place && focusOn(place)) return true
+  const { before, after } = stopsAround(within)
   const next = after ?? before
   if (!next) return false
   next.focus({ preventScroll: true })

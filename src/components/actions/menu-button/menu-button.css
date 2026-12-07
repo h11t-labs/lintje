@@ -46,6 +46,10 @@
 }
 .lintje-menu-button__trigger.lintje-button--primary.is-open { background: var(--lintje-button-primary-hover, var(--color-action-primary-hover)); }
 
+/* A submenu lifts by its menu's padding and line, so its first row stands level with the row it
+   opened from. */
+.lintje-menu-button__sub { --lintje-popover-shift: calc(-1 * (var(--space-1) + 1px)); }
+
 /* Without a sentence the live region stays in the tree but takes no room, and no gap. */
 .lintje-menu-button__status { position: absolute; }
 .lintje-menu-button__status.is-busy {
