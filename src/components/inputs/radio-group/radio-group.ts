@@ -31,8 +31,15 @@ export class LintjeRadioGroup extends LintjeChoiceGroupElement {
     variant: { type: String, reflect: true },
   }
 
+  /**
+   * The chosen option's value. A value that names a `disabled` option counts as no value: no
+   * radio is checked, a form (native or `lintje-form`) takes it as empty, and no event is sent.
+   */
   value: string = ''
-  /** A `description` stands under its label, tied to its radio. */
+  /**
+   * A `description` stands under its label, tied to its radio. A `disabled` option is drawn off,
+   * and the arrow keys and clicks pass it by.
+   */
   declare options?: FilterOption[]
   /** `cards`: the options side by side as cards, each with its description. */
   variant: 'lines' | 'cards' = 'lines'
@@ -61,13 +68,15 @@ export class LintjeRadioGroup extends LintjeChoiceGroupElement {
     const cards = this.variant === 'cards'
     const described = Boolean(option.description) && !cards
     const descriptionId = `lintje-radio-group-description-${index}`
+    const disabled = this.isDisabled || Boolean(option.disabled)
+    const chosen = !option.disabled && option.value === this.value
     const row = html`<label
       class=${classMap({
         'lintje-choice': true,
         'lintje-radio-group__card': cards,
         'lintje-radio-group__other': other,
-        'is-chosen': cards && option.value === this.value,
-        'is-disabled': this.isDisabled,
+        'is-chosen': cards && chosen,
+        'is-disabled': disabled,
       })}
     >
       <input
@@ -75,9 +84,9 @@ export class LintjeRadioGroup extends LintjeChoiceGroupElement {
         class="lintje-choice__input"
         name=${this.name || 'lintje-radio-group'}
         value=${option.value}
-        .checked=${option.value === this.value}
+        .checked=${chosen}
         aria-describedby=${described ? descriptionId : nothing}
-        ?disabled=${this.isDisabled}
+        ?disabled=${disabled}
         @change=${() => this.choose(option.value)}
       />
       <span class="lintje-choice__radio" aria-hidden="true"></span>
@@ -90,7 +99,7 @@ export class LintjeRadioGroup extends LintjeChoiceGroupElement {
       >
     </label>`
     if (!described) return row
-    return html`<div class="lintje-radio-group__option">
+    return html`<div class=${classMap({ 'lintje-radio-group__option': true, 'is-disabled': disabled })}>
       ${row}<span id=${descriptionId} class="lintje-field__hint">${option.description}</span>
     </div>`
   }
