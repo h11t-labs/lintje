@@ -63,6 +63,8 @@ describe("a toast's close button", () => {
     // The buttons draw a frame after the toast arrives.
     await expect.poll(() => toast.shadowRoot!.querySelector('.lintje-toast__close')).toBeTruthy()
     const close = toast.shadowRoot!.querySelector<HTMLElement>('.lintje-toast__close')!
+    // The pointer may still lie where an earlier test left it.
+    await userEvent.unhover(close)
     const muted = getComputedStyle(close).color
     expect(muted).toBe(resolved('--color-text-muted'))
     await userEvent.hover(close)
