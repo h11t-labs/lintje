@@ -73,7 +73,6 @@
   position: absolute;
   height: var(--lintje-toast-edge);
   background: inherit;
-  border-left: inherit;
   box-shadow: var(--shadow-popover);
 }
 .lintje-toast.has-folded::before { top: 100%; left: var(--space-2); right: var(--space-2); }
