@@ -75,6 +75,29 @@
   box-shadow: none;
 }
 
+/* An icon stands before its label in the option's own colour. Without the labels (too narrow
+   for them, or `icon-only`) an option is as wide as it is high and its label is the tooltip. */
+.lintje-segmented.is-icons .has-icon,
+.lintje-segmented--icons .has-icon { justify-content: center; min-width: var(--h-control); }
+.lintje-segmented.is-icons .has-icon .lintje-segmented__label,
+.lintje-segmented--icons .has-icon .lintje-segmented__label {
+  position: absolute;
+  width: 1px; height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* A second line under every option: the frame is one line higher. */
+.lintje-segmented--lines { height: var(--h-control-lines); }
+.lintje-segmented__lines { display: flex; flex-direction: column; align-items: flex-start; }
+.lintje-segmented__main { display: flex; align-items: center; gap: var(--space-2); }
+.lintje-segmented__sub {
+  font: var(--text-small);
+  color: var(--color-text-muted);
+}
+.lintje-segmented__option:disabled .lintje-segmented__sub { color: var(--color-text-disabled); }
+
 .lintje-segmented__description {
   margin: var(--space-2) 0 0;
   padding: var(--space-2) var(--space-3);
@@ -92,9 +115,16 @@
 :host([stacked]) .lintje-segmented { width: 100%; }
 :host([stacked]) .lintje-segmented__option { flex: 1; justify-content: center; }
 
+/* Icons alone never stretch: the frame keeps hugging them where a row of words takes the width. */
+:host .lintje-segmented.is-icons,
+:host .lintje-segmented.lintje-segmented--icons:not(.is-column) { width: fit-content; }
+:host .lintje-segmented.is-icons .lintje-segmented__option,
+:host .lintje-segmented.lintje-segmented--icons:not(.is-column) .lintje-segmented__option { flex: none; }
+
 /* A row wider than its room: the options stand under each other, each the full width. */
 .lintje-segmented.is-column { flex-direction: column; width: 100%; height: auto; }
 .lintje-segmented.is-column .lintje-segmented__option { min-height: var(--h-touch); }
+.lintje-segmented--lines.is-column .lintje-segmented__option { min-height: var(--h-control-lines); }
 
 /* Forced colours drop the fill and ring: every segment has a 1 px border, so nothing moves. */
 @media (forced-colors: active) {

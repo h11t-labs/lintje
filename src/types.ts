@@ -726,6 +726,16 @@ export interface FilterOption {
    * one, e.g. `{ value: 'p:1', label: 'J. Jansen (1989)', icon: 'functioneel-user' }`.
    */
   icon?: string
+  /**
+   * A second, gray line under the label of every option, not only the chosen one, where the
+   * control draws one (`lintje-segmented`): "tot 14:00". Not drawn in a filter bar.
+   */
+  sub?: string
+  /**
+   * A status dot before `sub`, whose words say what the dot means: `{ sub: 'klaargezet', tone:
+   * 'success' }`. Without `sub` there is no dot.
+   */
+  tone?: Tone
 }
 
 /** The control a declaration draws in. `range` has two handles, `slider` one. */

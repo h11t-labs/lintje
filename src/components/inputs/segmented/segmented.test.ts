@@ -1,6 +1,7 @@
 /**
  * The segmented control's markup: which option is pressed, what a choice tells, an option's
- * count, and that an error marks the frame. Whether the row fits its room is measured in headless Chrome.
+ * count, its icon and its second line, and that an error marks the frame. Whether the row fits
+ * its room is measured in headless Chrome.
  */
 import { beforeEach, describe, expect, it } from 'vitest'
 import './segmented'
@@ -131,5 +132,64 @@ describe('lintje-segmented', () => {
     expect(frame(quiet).getAttribute('aria-describedby')).toBe(
       quiet.renderRoot.querySelector('.lintje-segmented__description')!.id,
     )
+  })
+  const ICONS = [
+    { value: 'lijst', label: 'Lijst', icon: 'functioneel-kolommen' },
+    { value: 'kalender', label: 'Kalender', icon: 'functioneel-kalender' },
+  ]
+
+  it('draws an icon before the label of an option that names one', async () => {
+    const element = await mount({
+      options: [...ICONS, { value: 'kaart', label: 'Kaart' }],
+      value: 'lijst',
+    })
+    const [list, , map] = optionButtons(element)
+    expect(list.querySelector('.lintje-icon + .lintje-segmented__label')?.textContent).toBe('Lijst')
+    expect(list.hasAttribute('title')).toBe(false)
+    expect(map.classList.contains('has-icon')).toBe(false)
+  })
+
+  it('names an option by its tooltip with `icon-only`, and keeps the label as its name', async () => {
+    const element = await mount({ options: ICONS, value: 'lijst', iconOnly: true })
+    expect(frame(element).classList.contains('lintje-segmented--icons')).toBe(true)
+    expect(optionButtons(element).map((option) => option.title)).toEqual(['Lijst', 'Kalender'])
+    expect(optionButtons(element)[0].textContent?.trim()).toBe('Lijst')
+    element.iconOnly = false
+    await element.updateComplete
+    expect(optionButtons(element)[0].hasAttribute('title')).toBe(false)
+  })
+
+  const PARTS = [
+    {
+      value: 'aanvraag',
+      label: 'Aanvraag',
+      sub: 'afgerond · 12 stukken',
+      tone: 'success' as const,
+    },
+    { value: 'beoordeling', label: 'Beoordeling', sub: '4 stukken' },
+    { value: 'besluit', label: 'Besluit' },
+  ]
+
+  it('draws the second line under every option that has one, with a dot for its tone', async () => {
+    const element = await mount({ options: PARTS, value: 'aanvraag' })
+    expect(frame(element).classList.contains('lintje-segmented--lines')).toBe(true)
+    const subs = optionButtons(element).map((option) =>
+      option.querySelector('.lintje-segmented__sub'),
+    )
+    expect(subs.map((sub) => sub?.textContent?.trim())).toEqual([
+      'afgerond · 12 stukken',
+      '4 stukken',
+      undefined,
+    ])
+    expect(subs[0]!.querySelector('.lintje-status__dot--success')).not.toBeNull()
+    expect(subs[1]!.querySelector('.lintje-status__dot')).toBeNull()
+  })
+
+  it('draws no second line with `single-line` or `icon-only`', async () => {
+    const single = await mount({ options: PARTS, value: 'aanvraag', singleLine: true })
+    expect(frame(single).classList.contains('lintje-segmented--lines')).toBe(false)
+    expect(single.renderRoot.querySelector('.lintje-segmented__sub')).toBeNull()
+    const bare = await mount({ options: PARTS, value: 'aanvraag', iconOnly: true })
+    expect(bare.renderRoot.querySelector('.lintje-segmented__sub')).toBeNull()
   })
 })
