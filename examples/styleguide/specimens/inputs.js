@@ -938,6 +938,21 @@ export default {
           },
         },
         {
+          label: 'Met een optie uitgeschakeld',
+          note: 'Met `disabled` op een optie is alleen die optie uit: in de uitgeschakelde kleur, ook haar omschrijving, en de pijltjestoetsen slaan haar over. Een `value` die haar noemt, telt als geen waarde.',
+          html: '<lintje-radio-group name="levering-deels" label="Hoe wilt u het besluit ontvangen?"></lintje-radio-group>',
+          setup(stage) {
+            const group = stage.querySelector('lintje-radio-group')
+            group.options = [
+              { value: 'post', label: 'Per post', description: 'Binnen vijf werkdagen in de brievenbus' },
+              { value: 'online', label: 'In de berichtenbox', description: 'Tijdelijk niet beschikbaar', disabled: true },
+              { value: 'beide', label: 'Allebei' },
+            ]
+            group.value = 'post'
+            group.addEventListener('lintje-change', (event) => (group.value = event.detail.value))
+          },
+        },
+        {
           label: 'Anders niet gekozen',
           note: 'Met `other` is de laatste optie "Anders, namelijk". Gekozen blijft de focus op de optie; het veld eronder is de volgende Tab-stop.',
           html: '<lintje-radio-group name="kanaal" label="Hoe hoorde u van de regeling?" other other-placeholder="Bijvoorbeeld: op een informatieavond"></lintje-radio-group>',
@@ -1001,6 +1016,34 @@ export default {
             ]
             group.value = 'docx'
             group.addEventListener('lintje-change', (event) => (group.value = event.detail.value))
+          },
+        },
+        {
+          label: 'Als kaarten, met een optie uitgeschakeld',
+          wide: true,
+          html: '<lintje-radio-group name="p.formaat-deels" label="Formaat" variant="cards"></lintje-radio-group>',
+          setup(stage) {
+            const group = stage.querySelector('lintje-radio-group')
+            group.options = [
+              { value: 'docx', label: 'Word-document (.docx)', description: 'Om verder te bewerken' },
+              { value: 'pdf', label: 'PDF (.pdf)', description: 'Niet voor dit besluit', disabled: true },
+              { value: 'txt', label: 'Platte tekst (.txt)', description: 'Zonder opmaak' },
+            ]
+            group.value = 'docx'
+            group.addEventListener('lintje-change', (event) => (group.value = event.detail.value))
+          },
+        },
+        {
+          label: 'Als kaarten, uitgeschakeld',
+          wide: true,
+          html: '<lintje-radio-group name="p.formaat-uit" label="Formaat" variant="cards" disabled></lintje-radio-group>',
+          setup(stage) {
+            const group = stage.querySelector('lintje-radio-group')
+            group.options = [
+              { value: 'docx', label: 'Word-document (.docx)', description: 'Om verder te bewerken' },
+              { value: 'pdf', label: 'PDF (.pdf)', description: 'Om te delen of te bewaren' },
+            ]
+            group.value = 'docx'
           },
         },
       ],

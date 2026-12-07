@@ -705,6 +705,11 @@ export interface FilterOption {
    */
   description?: string
   /**
+   * Cannot be chosen, where the control draws it so (`lintje-radio-group`): drawn and announced
+   * as unavailable, skipped by the arrow keys, and never the control's value.
+   */
+  disabled?: boolean
+  /**
    * The number of items with this value, as a count badge after the label where the control draws
    * one (`lintje-segmented`). `null` while it loads: the badge keeps its place, empty, so nothing
    * shifts and no zero shows; left out, there is no badge.

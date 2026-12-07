@@ -562,7 +562,9 @@ De besluiten hieronder gelden voor alle elementen.
   wint van de rand en de vulling van een fout, en de melding blijft staan. De link terug naar de
   standaard is dan gedempte tekst zonder streep. Een keuze die na het antwoord vergrendeld is,
   houdt het gekozene leesbaar en maakt de rest grijs. Een uitgeschakelde knop blijft focusbaar
-  (`aria-disabled`); een uitgeschakeld veld valt uit de tabvolgorde.
+  (`aria-disabled`); een uitgeschakeld veld valt uit de tabvolgorde. Een optie die uit is, staat
+  er net zo bij als de hele groep die uit is, met ook haar omschrijving in gedempte tekst; een
+  waarde die haar noemt, telt als geen waarde.
 - **De toelichting en de foutregel van een keuze springen in tot de tekst van haar label**, bij
   een vinkje, een schakelaar en een optie in een groep, zodat ze niet lijken op de kop van de
   optie eronder; bij een losse keuze staan ze onder haar label, want die heeft geen label erboven.
