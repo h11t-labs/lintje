@@ -1,7 +1,7 @@
 /**
- * Error width: a field with a width of its own keeps the width of its box in error. The new
- * style's error bar and its inset come on top of that width, so a typed value stays in view; a
- * fluid field takes them from its room.
+ * Error width: a field with a width of its own keeps the room for the new style's error bar and
+ * its inset at rest too. An error then changes neither its width nor where its neighbour stands,
+ * and a typed value stays in view; a fluid field takes the bar from its room.
  */
 import { afterEach, describe, expect, it } from 'vitest'
 import '../../components/inputs/multiselect/multiselect'
@@ -74,21 +74,48 @@ function look(style: (typeof STYLES)[number]): void {
 }
 
 describe.each(ROWS)('$tag', (row) => {
-  it.each(STYLES)('keeps the width of its box in error, in the %s style', async (style) => {
+  it.each(STYLES)('keeps its width in error, in the %s style', async (style) => {
     look(style)
     const rest = await mount(row.tag, row.props)
-    const restWidth = part(rest, row.box).getBoundingClientRect().width
+    const restWidth = rest.getBoundingClientRect().width
     rest.parentElement!.remove()
 
     const error = await mount(row.tag, { ...row.props, error: 'Kies een andere waarde.' })
-    const box = part(error, row.box)
     expect(error.shadowRoot!.querySelector('.lintje-field__error')).not.toBeNull()
-    expect(box.getBoundingClientRect().width).toBe(restWidth)
+    expect(error.getBoundingClientRect().width).toBe(restWidth)
     if (row.text) {
       const text = part(error, row.text)
       expect(text.scrollWidth).toBeLessThanOrEqual(text.clientWidth)
     }
   })
+})
+
+describe('two time fields on one line', () => {
+  it.each(STYLES)(
+    'the second stays put when the first shows an error, in the %s style',
+    async (style) => {
+      look(style)
+      const line = document.createElement('div')
+      line.style.cssText = 'display: flex; gap: 16px; width: 600px'
+      const from = Object.assign(document.createElement('lintje-time-input'), {
+        label: 'Van',
+        value: '19:30',
+      }) as unknown as Lit & { error?: string }
+      const to = Object.assign(document.createElement('lintje-time-input'), {
+        label: 'Tot',
+        value: '21:00',
+      }) as unknown as Lit
+      line.append(from, to)
+      document.body.append(line)
+      await to.updateComplete
+      await frame()
+      const restLeft = to.getBoundingClientRect().left
+      from.error = 'Kies uiterlijk 18:00.'
+      await from.updateComplete
+      await frame()
+      expect(to.getBoundingClientRect().left).toBe(restLeft)
+    },
+  )
 })
 
 describe('a fluid field', () => {

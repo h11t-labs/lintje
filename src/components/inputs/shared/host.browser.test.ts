@@ -58,7 +58,7 @@ const OPTIONS = [
 ]
 
 /** The widths that a host sets itself. */
-const FIXED = [120, 180, 480]
+const FIXED = [120, 180, 480, 498]
 
 /** Shrinks to 0 in a row, fills a block, narrower than a row. */
 const FIELD: Seen = { minWidth: '0px', block: 'fill', row: 'content', control: 48 }
@@ -281,8 +281,8 @@ describe('the hosts at 1440 and 390 px', () => {
     expect({ wide, phone: look() }).toEqual({ wide: host.wide, phone: host.phone })
   })
 
-  // In the new style a select fills its column, up to a field's widest: 480 in a wide block, the
-  // phone's width there.
+  // In the new style a select fills its column, up to a field's widest plus the room for the
+  // error bar: 498 in a wide block, the phone's width there.
   it('lintje-select in the new style', async () => {
     document.documentElement.dataset.styleVersion = 'new'
     try {
@@ -293,7 +293,7 @@ describe('the hosts at 1440 and 390 px', () => {
       const wide = look()
       await viewport(390, 844)
       expect({ wide, phone: look() }).toEqual({
-        wide: { block: 480, row: 480 },
+        wide: { block: 498, row: 498 },
         phone: { block: 'fill', row: 'fill' },
       })
     } finally {
