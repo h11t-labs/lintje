@@ -185,7 +185,23 @@ export class LintjePopover extends LintjeElement {
       )
     const box = { width: panel.offsetWidth, height: panel.offsetHeight }
     if (this.matchWidth) box.width = Math.max(box.width, rect.width)
-    const next = place(rect, box, viewport(), this.placement, this.gap)
+    // An owner's shift moves the box after the place is clamped: the place counts it in, so the
+    // shifted box still keeps off the viewport's edge.
+    const shift = parseFloat(getComputedStyle(panel).marginTop) || 0
+    const placed = place(
+      {
+        top: rect.top + shift,
+        bottom: rect.bottom,
+        left: rect.left,
+        right: rect.right,
+        width: rect.width,
+      },
+      box,
+      viewport(),
+      this.placement,
+      this.gap,
+    )
+    const next = placed.top === null || !shift ? placed : { ...placed, top: placed.top - shift }
     if (samePlace(this.#spot, next) && width === this.anchorWidth) return
     this.#stand(panel, next, width)
   }

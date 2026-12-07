@@ -206,6 +206,21 @@ describe('lintje-menu-button with a submenu, from 768 px', () => {
     const flipped = sub(left)!.shadowRoot!.querySelector('.lintje-popover')!
     const leftRow = parentRow(left).getBoundingClientRect()
     await expect.poll(() => flipped.getBoundingClientRect().right).toBeLessThanOrEqual(leftRow.left)
+    // Its rows' arrows point to where it stands.
+    await expect.poll(() => parentRow(left).querySelector('.lintje-icon--flip-x')).not.toBeNull()
+  })
+
+  it('keeps off the viewport’s top edge when it lifts level with its row', async () => {
+    const element = await mount('position: fixed; top: -96px; left: 8px')
+    element.open = true
+    await settle(element)
+    // The row stands closer to the edge than the lift.
+    expect(parentRow(element).getBoundingClientRect().top).toBeLessThan(13)
+    parentRow(element).click()
+    await settle(element)
+    const panel = (): number =>
+      sub(element)!.shadowRoot!.querySelector('.lintje-popover')!.getBoundingClientRect().top
+    await expect.poll(panel).toBeGreaterThanOrEqual(8)
   })
 })
 

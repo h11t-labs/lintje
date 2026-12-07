@@ -30,6 +30,7 @@ import { LintjeElement, define } from '../../../core/element'
 import { shadowCss } from '../../../core/styles'
 import { iconStyles, renderIcon } from '../../../icons/render'
 import '../../overlays/popover/popover'
+import type { LintjePopover } from '../../overlays/popover/popover'
 import '../../feedback/spinner/spinner'
 import '../../overlays/tooltip/tooltip'
 import buttonCss from '../button/button.css?inline'
@@ -278,6 +279,8 @@ export class LintjeMenuButton extends LintjeElement {
   private sub: number | null = null
   private readonly mobile = new MediaController(this, MOBILE)
   private wasMobile = false
+  /** The submenu flipped to the left of the menu: its rows' arrows point there. */
+  private subOnLeft = false
   private hoverTimer: ReturnType<typeof setTimeout> | undefined
   /** The last press on a row was a finger or a pen: a tap on an open row closes its submenu. */
   private touchPress: boolean = false
@@ -570,6 +573,17 @@ export class LintjeMenuButton extends LintjeElement {
     this.wasMobile = mobile
   }
 
+  /** Where the popover placed the submenu, known only once it stands. */
+  private readSubSide(popover: LintjePopover): void {
+    const panel = popover.shadowRoot?.querySelector('.lintje-popover')
+    const row = popover.anchor
+    if (!panel || !row) return
+    const left = panel.getBoundingClientRect().left < row.getBoundingClientRect().left
+    if (left === this.subOnLeft) return
+    this.subOnLeft = left
+    this.requestUpdate()
+  }
+
   override disconnectedCallback(): void {
     clearTimeout(this.hoverTimer)
     super.disconnectedCallback()
@@ -577,6 +591,8 @@ export class LintjeMenuButton extends LintjeElement {
 
   protected override updated(changed: PropertyValues<this>): void {
     super.updated(changed)
+    const subPopover = this.renderRoot.querySelector<LintjePopover>('.lintje-menu-button__sub')
+    if (subPopover) void subPopover.updateComplete.then(() => this.readSubSide(subPopover))
     if (this.open && this.pendingFocus !== null) {
       const { level, index } = this.pendingFocus
       // The rows are the popover's slotted content: they exist once the popover has drawn.
@@ -758,7 +774,11 @@ export class LintjeMenuButton extends LintjeElement {
     >
       ${renderMenuMark(item)}<span class="lintje-menu__label" @pointerenter=${titleWhenCut}
         >${item.label}</span
-      >${renderIcon('functioneel-delta-rechts', { size: 16, className: 'lintje-menu__icon' })}
+      >${renderIcon('functioneel-delta-rechts', {
+        size: 16,
+        className: 'lintje-menu__icon',
+        flip: this.subOnLeft && !this.mobile.matches ? 'horizontal' : undefined,
+      })}
     </button>`
     if (item.disabled && item.reason) {
       return html`<lintje-tooltip class="lintje-menu__tip" text=${item.reason}>${row}</lintje-tooltip>`
