@@ -1271,9 +1271,19 @@ describe('toasts that stay stand on each other, the first at the bottom', () => 
       await expect.poll(() => shown().length).toBe(4)
       const line = shown()[0]!
       expect(line, 'the line stands for the oldest three').toBe(toasts[2])
-      expect(find(line, '.lintje-toast__text')!.textContent).toContain('Nog 3 meldingen')
+      const more = find(line, '.lintje-toast__action')!
+      expect(more.textContent!.trim()).toBe('+3 meldingen')
+      expect(more.getAttribute('aria-label')).toBe('Toon nog 3 meldingen')
       expect(shown().slice(1)).toEqual(toasts.slice(3))
       await expect.poll(() => stacked(shown(), window.innerHeight)).toBe('stacked')
+      // The edges of the folded ones hang under the lowest open toast, above the line.
+      const lowest = find(toasts[3]!, '.lintje-toast')!
+      expect(lowest.classList.contains('has-folded')).toBe(true)
+      const edge = parseFloat(getComputedStyle(lowest).getPropertyValue('--lintje-toast-edge'))
+      const room =
+        find(line, '.lintje-toast')!.getBoundingClientRect().top -
+        lowest.getBoundingClientRect().bottom
+      expect(room).toBeGreaterThanOrEqual(2 * edge)
 
       find(line, '.lintje-toast__action')!.click()
       await expect.poll(() => shown().length, { message: 'all open' }).toBe(6)

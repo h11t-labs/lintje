@@ -6,19 +6,20 @@
 
 .lintje-toast {
   position: fixed;
-  right: var(--space-6);
-  /* Above what else sticks at the bottom, measured by `LintjeToast`. */
-  --lintje-toast-offset: var(--space-6);
+  right: var(--space-4);
+  /* Above what else sticks at the bottom, measured by `LintjeToast`; toasts stand `gap` apart. */
+  --lintje-toast-offset: var(--space-4);
+  --lintje-toast-gap: var(--space-2);
+  --lintje-toast-edge: var(--space-1);
   bottom: calc(var(--lintje-toast-offset) + var(--lintje-toast-lift, 0px));
   /* Above every window (80–83) and popover (85), under the tooltip (90). */
   z-index: 87;
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  padding: var(--space-4) var(--space-5);
-  min-width: 320px;
-  max-width: 480px;
-  font: var(--text-ui);
+  padding: var(--space-2) var(--space-3);
+  max-width: 360px;
+  font: var(--text-small);
   box-shadow: var(--shadow-popover);
   animation: lintje-rise var(--dur-toast) var(--ease-in-motion);
   /* A toast below it leaves, or what it stands on grows: it slides, so the eye follows. */
@@ -55,18 +56,35 @@
 .lintje-toast--warning .lintje-toast__icon { color: var(--color-alert-warning-line); }
 
 .lintje-toast__text { flex: 1; }
-/* The older toasts that stay, folded into one line under the open ones. */
+/* The older toasts that stay, folded: under the open ones only the way to them is left. */
 .lintje-toast--line {
-  padding-block: var(--space-2);
-  background: var(--color-bg-surface);
-  border-color: var(--color-border-strong);
-  color: var(--color-text-primary);
+  justify-content: flex-end;
+  padding: 0;
+  background: none;
+  border: 0;
+  box-shadow: none;
 }
 .lintje-toast--line .lintje-toast__action { color: var(--color-link); }
 .lintje-toast.is-folded { visibility: hidden; pointer-events: none; }
+/* Two edges under the lowest open toast: the folded ones lie under it. */
+.lintje-toast.has-folded::before,
+.lintje-toast.has-folded::after {
+  content: '';
+  position: absolute;
+  height: var(--lintje-toast-edge);
+  background: inherit;
+  border-left: inherit;
+  box-shadow: var(--shadow-popover);
+}
+.lintje-toast.has-folded::before { top: 100%; left: var(--space-2); right: var(--space-2); }
+.lintje-toast.has-folded::after {
+  top: calc(100% + var(--lintje-toast-edge));
+  left: var(--space-4);
+  right: var(--space-4);
+}
 .lintje-toast__action { position: relative; font-weight: 700; text-decoration: underline; color: var(--color-link-on-status); flex: none; }
-/* The close and the action reach the target height through a transparent hit area; the gap
-   between them keeps the hit areas apart. */
+/* The action and the small close reach the target height through a transparent hit area; the
+   gap between them keeps the hit areas apart. */
 .lintje-toast__close:hover { color: var(--color-text-primary); }
 .lintje-toast__action::after {
   content: '';
@@ -75,7 +93,7 @@
 }
 
 @media screen and (max-width: 767px) {
-  .lintje-toast { left: var(--space-4); right: var(--space-4); --lintje-toast-offset: var(--space-4); min-width: 0; max-width: none; }
+  .lintje-toast { left: var(--space-4); right: var(--space-4); max-width: none; }
 }
 
 /* Forced colours: the fill and shadow are dropped, so the toast takes a CanvasText line. */

@@ -753,8 +753,8 @@ De besluiten hieronder gelden voor alle elementen.
   smal is ze krap, breed ruim. De host kiest geen compacte vorm.
 - **Wat vanzelf verdwijnt, is een toast; wat bij een veld hoort, is de foutregel van het veld.**
 - **Blijvende toasts staan op elkaar in de volgorde waarin ze kwamen**, de eerste onderaan. Zijn
-  het er meer dan vier, dan staan de nieuwste drie open en de oudere samen in één regel eronder
-  ("Nog 3 meldingen", met "Toon alle"), zodat de stapel nooit over de pagina groeit.
+  het er meer dan vier, dan staan de nieuwste drie open en liggen de oudere eronder, te zien aan
+  twee randen en een link ("+3 meldingen") die ze opent, zodat de stapel nooit over de pagina groeit.
 - **Een statusbericht draagt het gekleurde teken van de huisstijl voor zijn soort**: de vorm
   gevuld in de lijnkleur van de status met het teken erin wit, op de tint, met in diezelfde
   kleur de balk links: een driehoek voor een waarschuwing, een cirkel met een kruis voor een

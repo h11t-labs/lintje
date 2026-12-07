@@ -18,6 +18,9 @@
   inset: min(0px, calc((100% - var(--h-target)) / 2));
 }
 
+/* In a line of small text, as in a toast: the hit area keeps the target height. */
+.lintje-dialog-close--small { width: var(--space-6); height: var(--space-6); }
+
 /* `aria-disabled` keeps its place in the tab order; the dialog ignores the press. */
 .lintje-dialog-close[aria-disabled='true'] { cursor: not-allowed; color: var(--color-text-disabled); }
 
