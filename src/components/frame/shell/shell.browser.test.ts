@@ -2,8 +2,10 @@
  * The shell in a browser: the ring in the phone's sheet of "Weergave" is the page's, not the
  * header's, the side menu draws and drags its own thumb, its foot opens the user menu above it,
  * a group in the bar opens and closes under a finger and stays open while a mouse rests elsewhere
- * on the page, and the ribbon in the logo bar grows with the reader's text size.
+ * on the page, the ribbon in the logo bar grows with the reader's text size, and every part of
+ * the shell stands in a landmark, with the skip link as the first Tab stop.
  */
+import axe from 'axe-core'
 import { afterEach, describe, expect, it } from 'vitest'
 import { cdp, page, server, userEvent } from 'vitest/browser'
 import { deepActiveElement } from '../../../core/focus'
@@ -539,4 +541,51 @@ describe('a head with tabs over a filter bar in the earlier style', () => {
     }
     expect(gaps).toEqual(gaps.map(() => 0))
   })
+})
+
+describe('the landmarks', () => {
+  const cells = (['top', 'side'] as const).flatMap((layout) =>
+    [1440, 1024, 390].map((width) => [layout, width] as const),
+  )
+
+  it.each(cells)(
+    'leave nothing outside a region in the %s layout at %i px',
+    async (layout, width) => {
+      await page.viewport(width, 900)
+      await expect.poll(() => window.innerWidth).toBe(width)
+      const shell = document.createElement('lintje-shell')
+      shell.data = {
+        ...DATA,
+        layout,
+        home: '/',
+        environment: 'Test',
+        emblem: { name: 'lintje-embleem', label: 'Logo' },
+      }
+      shell.innerHTML =
+        '<button type="button" slot="end">Hulp</button><p>Inhoud</p><footer slot="footer">Voet</footer>'
+      document.body.append(shell)
+      await shell.updateComplete
+
+      const { violations } = await axe.run(document.body, {
+        runOnly: {
+          type: 'rule',
+          values: [
+            'region',
+            'landmark-one-main',
+            'landmark-no-duplicate-banner',
+            'landmark-banner-is-top-level',
+          ],
+        },
+      })
+      expect(violations.flatMap((v) => v.nodes.map((n) => `${v.id}: ${n.html}`))).toEqual([])
+
+      // The skip link is the first Tab stop and hands the focus to the content.
+      const skip = shell.shadowRoot!.querySelector<HTMLAnchorElement>('.lintje-shell__skip')!
+      await userEvent.keyboard(TAB)
+      await expect.poll(() => deepActiveElement()).toBe(skip)
+      expect(skip.closest('header, nav')).not.toBeNull()
+      await userEvent.keyboard('{Enter}')
+      await expect.poll(() => deepActiveElement()?.localName).toBe('main')
+    },
+  )
 })

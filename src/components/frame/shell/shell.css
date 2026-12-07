@@ -99,6 +99,13 @@
   flex-direction: column;
 }
 
+/* The page's one banner around the bars; it lays them out as the shell itself did. */
+.lintje-shell__header {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+}
+
 /* "Naar de inhoud": hidden until focused. The ring is drawn inside the box (`focus-inset`):
    outside it would lie on the theme fill (1.89:1, on Defensie 1:1); inside, its neighbour is
    white. */
@@ -116,7 +123,12 @@
   font: var(--text-ui);
   text-decoration: underline;
   box-shadow: var(--shadow-popover);
+  /* Its own white box takes the standard ring, also in the side menu on the theme fill. */
+  --lintje-focus: var(--color-focus);
+  --lintje-focus-inner: var(--color-focus-inner);
 }
+/* In the side menu it escapes the menu's clipping and stands where it stood above it. */
+.lintje-nav > .lintje-shell__skip { position: fixed; }
 .lintje-shell__skip:not(:focus) {
   width: 1px;
   height: 1px;

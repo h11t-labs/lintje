@@ -146,7 +146,7 @@ export function renderMobileHeader(
     aria-label=${open ? 'Menu' : nothing}
   >
     <!-- Under the open sheet's veil the bar cannot be reached; Tab skips it too. -->
-    <header class="lintje-mobile-header" ?inert=${open}>
+    <div class="lintje-mobile-header" ?inert=${open}>
       ${renderBack(shell)} ${renderTitles(shell)}
       <div class="lintje-mobile-header__actions">
         ${tabbed.has('search') ? nothing : shell.renderSearch()}${
@@ -169,7 +169,7 @@ export function renderMobileHeader(
             </button>`
         }
       </div>
-    </header>
+    </div>
 
     ${
       sheet && (open || shell.menuLeaving)
