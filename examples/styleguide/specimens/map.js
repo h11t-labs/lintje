@@ -262,7 +262,7 @@ export default {
     {
       tag: 'lintje-map',
       wide: true,
-      title: 'Tegel met een kaart: stromen, punten, reeksen, een route, choropleet, vlakken en lagen, ook op een ondergrond (WMS)',
+      title: 'Kaart, in een tegel of op de pagina: stromen, punten, reeksen, een route, choropleet, vlakken en lagen, ook op een ondergrond (WMS)',
       specimens: [
         ...MAPS.map((map) => ({
           label: map.label,
@@ -270,6 +270,12 @@ export default {
           html: MAP_TILE,
           setup: mapSetup(map),
         })),
+        {
+          label: 'Op een applicatiepagina',
+          note: 'Het attribuut `plain` laat de tegel weg. De kop of tab van de pagina noemt de kaart.',
+          html: '<lintje-map plain></lintje-map>',
+          setup: mapSetup(MAPS.find((map) => map.id === 'map-points')),
+        },
         {
           label: 'Punten met een link',
           note: 'Elke stip heeft een `href`. Een klik of Enter gaat erheen als de host het event niet annuleert; Cmd- of Ctrl-klik opent een nieuw tabblad.',

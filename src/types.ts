@@ -332,6 +332,11 @@ export interface GraphData extends FrameSettings, TileData, ContentState {
   /** Draws each kind's icon and mark in its data colour; default true. */
   typeColors?: boolean
   /**
+   * The legend above the drawing: per kind its icon, name and count, to switch a kind off;
+   * default true. Without it every kind is drawn.
+   */
+  legend?: boolean
+  /**
    * The overview bottom right once the drawing no longer fits in view, where it has room; default
    * true.
    */
