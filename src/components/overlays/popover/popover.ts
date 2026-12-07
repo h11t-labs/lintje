@@ -18,7 +18,7 @@ import { ifDefined } from 'lit/directives/if-defined.js'
 import { LintjeElement, define } from '../../../core/element'
 import { shadowCss } from '../../../core/styles'
 import { place, samePlace, stand, viewport, type Place, type Placement } from '../../shared/place'
-import { holdsFocus, ownsEscape, standsIn } from '../../../core/focus'
+import { flatParent, holdsFocus, ownsEscape, standsIn } from '../../../core/focus'
 import { answerEscape, isFreshEscape, isTopLayer, setLayerOpen } from '../../../core/escape'
 import { FrameResizeObserver } from '../../shared/frame-resize-observer'
 import popoverCss from './popover.css?inline'
@@ -62,14 +62,32 @@ export class LintjePopover extends LintjeElement {
     return this.anchor ?? this.previousElementSibling
   }
 
-  /** Whether an event passed through the panel, its anchor or its opener. */
+  /**
+   * Whether an event passed through the panel, its anchor or its opener, or through an open
+   * popover anchored inside this one: a submenu beside its row is part of the menu.
+   */
   private fromOwn(path: EventTarget[]): boolean {
     const anchor = this.anchorElement
     return (
       path.includes(this) ||
       (anchor !== null && path.includes(anchor)) ||
-      (this.opener != null && path.includes(this.opener))
+      (this.opener != null && path.includes(this.opener)) ||
+      path.some((node) => node !== this && node instanceof LintjePopover && node.hangsIn(this))
     )
+  }
+
+  /** The popover the anchor stands in: a submenu's menu. */
+  #outer(): LintjePopover | null {
+    for (let at = this.anchorElement && flatParent(this.anchorElement); at; at = flatParent(at)) {
+      if (at instanceof LintjePopover) return at
+    }
+    return null
+  }
+
+  /** Open, and anchored inside `outer`. */
+  private hangsIn(outer: LintjePopover): boolean {
+    const anchor = this.anchorElement
+    return this.open && anchor !== null && standsIn(anchor, outer)
   }
 
   private readonly onOutsidePress = (event: MouseEvent): void => {
@@ -122,6 +140,8 @@ export class LintjePopover extends LintjeElement {
     if (!this.open || this.reflowFrame) return
     this.reflowFrame = requestAnimationFrame(() => {
       this.reflowFrame = 0
+      // A submenu's anchor moves with its menu: the menu stands first, whichever frame ran first.
+      this.#outer()?.measure()
       this.measure()
     })
   }
@@ -167,7 +187,23 @@ export class LintjePopover extends LintjeElement {
       )
     const box = { width: panel.offsetWidth, height: panel.offsetHeight }
     if (this.matchWidth) box.width = Math.max(box.width, rect.width)
-    const next = place(rect, box, viewport(), this.placement, this.gap)
+    // An owner's shift moves the box after the place is clamped: the place counts it in, so the
+    // shifted box still keeps off the viewport's edge.
+    const shift = parseFloat(getComputedStyle(panel).marginTop) || 0
+    const placed = place(
+      {
+        top: rect.top + shift,
+        bottom: rect.bottom,
+        left: rect.left,
+        right: rect.right,
+        width: rect.width,
+      },
+      box,
+      viewport(),
+      this.placement,
+      this.gap,
+    )
+    const next = placed.top === null || !shift ? placed : { ...placed, top: placed.top - shift }
     if (samePlace(this.#spot, next) && width === this.anchorWidth) return
     this.#stand(panel, next, width)
   }
@@ -189,6 +225,11 @@ export class LintjePopover extends LintjeElement {
       this.#anchorSize.disconnect()
       const anchor = this.open ? this.anchorElement : null
       if (anchor) this.#anchorSize.observe(anchor)
+      // An anchor in a popover that still slides in moves with it: placed again once it stands.
+      const sliding = this.open
+        ? (this.#outer()?.renderRoot.querySelector('.lintje-popover')?.getAnimations() ?? [])
+        : []
+      for (const animation of sliding) void animation.finished.then(this.onReflow, () => {})
     }
     if (this.open) this.measure()
     else this.#spot = null

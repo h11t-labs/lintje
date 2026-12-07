@@ -60,6 +60,7 @@ import '../../components/filters/filter-bar/filter-bar'
 import '../../components/frame/page-header/page-header'
 import '../../components/frame/shell/shell'
 import '../../components/actions/button/button'
+import '../../components/actions/menu-button/menu-button'
 import '../../components/layout/grid/grid'
 import '../../components/layout/grid-item/grid-item'
 import '../../components/layout/tile/tile'
@@ -1057,6 +1058,37 @@ const ROWS: Row[] = [
       find(element, '.lintje-breadcrumbs__back')?.textContent?.trim() === 'Aanvragen' &&
       shown(element, '.lintje-breadcrumbs__back') &&
       !shown(element, '.lintje-breadcrumbs__item'),
+  },
+  {
+    tag: 'lintje-menu-button',
+    marker: 'an open submenu takes the menu\'s place, under "Terug"',
+    mount: async () => {
+      const element = await append(
+        create('lintje-menu-button', {
+          label: 'Acties',
+          items: [
+            {
+              value: 'export',
+              label: 'Exporteren',
+              items: [{ value: 'csv', label: 'CSV' }],
+            },
+          ],
+        }),
+      )
+      const menu = element as HTMLElement & { open: boolean; updateComplete: Promise<unknown> }
+      menu.open = true
+      await menu.updateComplete
+      const row = '.lintje-menu__row[aria-haspopup="menu"]'
+      await expect.poll(() => shown(element, row)).toBe(true)
+      find(element, row)!.click()
+      await menu.updateComplete
+      return element
+    },
+    wide: (element) =>
+      shown(element, '.lintje-menu--sub .lintje-menu__row') &&
+      !shown(element, '.lintje-menu__back'),
+    phone: (element) =>
+      shown(element, '.lintje-menu__back') && !find(element, '.lintje-menu-button__sub'),
   },
   {
     tag: 'lintje-sub-nav',
