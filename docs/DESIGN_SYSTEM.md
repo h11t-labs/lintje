@@ -1524,6 +1524,12 @@ een balk, en halen hun aanwijsdoel via het klikgebied in de richting waar ze rui
 - **Het is één tekening op vier maten**, van het icoon, de lijst, de kaart, de tegel en de kop van
   een pagina; elk element kiest zijn eigen vaste maat. Een toon — gelukt, let op, mislukt — is de
   badge of de status, nooit dit vlak: vijf datakleuren zijn dezelfde als een statuskleur.
+- **Het vlak hoort op het gewone oppervlak.** Op een andere ondergrond verandert het niet: op de
+  band van de paginakop in de primaire kleur verliest een vol vlak in een kleur die op de band
+  lijkt zijn vierkant, en staat de tint als een licht blokje; in een gekozen rij is de tint iets
+  lichter dan de rij. Het icoon blijft leesbaar en de naam blijft. Een rand of een tint die met
+  de ondergrond mengt, lost het niet overal op: de rand maakt van het vlak een zegel, de gemengde
+  tint verdwijnt op de band.
 
 ## Responsief gedrag
 
