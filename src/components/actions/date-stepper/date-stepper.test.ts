@@ -188,4 +188,13 @@ describe('lintje-date-stepper', () => {
       'oktober 2026',
     )
   })
+
+  it('tells the host the day it shows when a held-back day is chosen', async () => {
+    const element = await mount({ value: '2026-12-10', max: '2026-12-07' })
+    const seen = listen(element)
+    date(element).click()
+    await element.updateComplete
+    cell(element, 7).click()
+    expect(seen).toEqual(['2026-12-07'])
+  })
 })

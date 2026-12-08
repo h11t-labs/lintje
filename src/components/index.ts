@@ -246,13 +246,13 @@ export type { SplitPaneSide } from './layout/split-pane/split-pane'
 export { LintjeDrawer } from './overlays/drawer/drawer'
 export type { DrawerCloseReason } from './overlays/drawer/drawer'
 export { LintjeMenuButton } from './actions/menu-button/menu-button'
-export { LintjeDateStepper } from './actions/date-stepper/date-stepper'
 export type {
   MenuEntry,
   MenuHeading,
   MenuItem,
   MenuButtonVariant,
 } from './actions/menu-button/menu-button'
+export { LintjeDateStepper } from './actions/date-stepper/date-stepper'
 export { LintjeBreadcrumbs } from './frame/breadcrumbs/breadcrumbs'
 export type { Crumb } from './frame/breadcrumbs/breadcrumbs'
 export { LintjeLevelMeter } from './feedback/level-meter/level-meter'

@@ -943,6 +943,21 @@ const INPUT_ROWS: Row[] = [
     },
   },
   {
+    // The key comes up on the date button, which must not take it as a press.
+    name: 'lintje-date-stepper :: a day picked with Space leaves the calendar closed',
+    run: async () => {
+      const stepper = await mount<HTMLElement & { open: boolean }>('lintje-date-stepper', {
+        value: '2026-03-12',
+      })
+      stepper.shadowRoot!.querySelector<HTMLElement>('.lintje-date-stepper__date')!.focus()
+      await userEvent.keyboard('{Enter}')
+      await expect.poll(() => active()?.classList.contains('lintje-month-grid__day')).toBe(true)
+      await userEvent.keyboard('{ArrowLeft}{ }')
+      await expect.poll(() => stepper.open).toBe(false)
+      return () => stepper.shadowRoot!.querySelector('.lintje-date-stepper__date')
+    },
+  },
+  {
     name: 'lintje-time-input :: a time picked closes the list and hands its focus to the field',
     run: async () => {
       const time = await mount<HTMLElement & { value: string | null }>('lintje-time-input', {

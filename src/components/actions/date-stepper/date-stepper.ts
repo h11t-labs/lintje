@@ -95,8 +95,10 @@ export class LintjeDateStepper extends LintjeElement {
     return !(isIso(this.min) && day < this.min) && !(isIso(this.max) && day > this.max)
   }
 
+  // A day the bounds held back is not the host's day yet: choosing it still tells the host.
   private go(day: string): void {
-    if (day === this.day || !this.allows(day)) return
+    const held = isIso(this.value) && this.value !== this.day
+    if ((day === this.day && !held) || !this.allows(day)) return
     this.value = day
     this.emit('lintje-date-change', { value: day })
   }
