@@ -17,7 +17,7 @@ server volstaat.
 | [`meldingen/`](meldingen/) | een register van meldingen: de tabel als werkblad, en een nieuwe melding in drie stappen |
 | [`transcriptie/`](transcriptie/) | een opname, live of achteraf: gestart met één druk, gelezen naast de audio, met AI-werk in een eigen tab |
 | [`vertalen/`](vertalen/) | een tekst vertalen |
-| [`catalogus/`](catalogus/) | een productcatalogus: een startpagina met een vraag, de catalogus met filters en een productpagina |
+| [`catalogus/`](catalogus/) | een productcatalogus: een startpagina met een vraag, de catalogus met filters, een productpagina en het beheer van de koppelingen die het platform vullen |
 | [`_data/`](_data/) | de fictieve cijfers die het dashboard, de chat en de styleguide delen |
 | [`_shared/`](_shared/) | de instellingen van de lezer die elke pagina deelt: thema's, emblemen, modus, wat meereist; en in `page.js` wat de applicaties op dezelfde manier doen |
 
