@@ -585,6 +585,13 @@ const COLUMN_RING_ROWS: ColumnRingRow[] = [
     ring: (target) => target.parentElement!.querySelector<HTMLElement>('.lintje-choice__box')!,
   },
   {
+    name: 'a group’s name, the button that opens and closes it',
+    data: { filters: [{ ...KIND, collapsed: true }], count: '12 producten' },
+    target: (column) =>
+      column.shadowRoot!.querySelector<HTMLElement>('.lintje-filter-column__toggle'),
+    ring: (target) => ringOf(target)!,
+  },
+  {
     name: 'a chip’s cross in the line',
     data: { filters: [{ ...KIND, value: ['data'] }], count: '5 van 12 producten' },
     target: (column) =>

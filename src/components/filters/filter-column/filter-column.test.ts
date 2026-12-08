@@ -230,7 +230,8 @@ describe('lintje-filter-column: the forms', () => {
     expect(control('soort', 'lintje-checkbox-group')).toMatchObject({
       label: 'Soort',
       variant: 'lines',
-      hideLabel: false,
+      // The group's button carries the name; the control keeps it for a screen reader.
+      hideLabel: true,
     })
     expect(control('thema', 'lintje-checkbox-group')).toMatchObject({ variant: 'tags' })
     const tree = control('directie', 'lintje-checkbox-group') as { options: unknown[] }
@@ -242,9 +243,9 @@ describe('lintje-filter-column: the forms', () => {
       count: 2,
       checked: false,
     })
-    expect(group(element, 'favoriet').querySelector('[role="group"]')?.textContent).toContain(
-      'Favorieten',
-    )
+    expect(
+      group(element, 'favoriet').querySelector('[role="group"]')?.getAttribute('aria-label'),
+    ).toBe('Favorieten')
     expect(control('minstens', 'lintje-number-input')).toMatchObject({ min: 0, step: 10 })
     expect(control('wachttijd', 'lintje-range')).toMatchObject({ single: true, value: 10 })
     expect(control('gebruikers', 'lintje-range')).toMatchObject({
@@ -263,6 +264,43 @@ describe('lintje-filter-column: the forms', () => {
     const head = root(element).querySelector('.lintje-filter-column__head')!
     expect(column.getAttribute('aria-labelledby')).toBe(head.id)
     expect(head.textContent?.trim()).toBe('Filters')
+  })
+
+  it('opens and closes a group by its name; `collapsed` starts it closed', async () => {
+    const { element } = await mount([KIND, { ...OWNER, collapsed: true }])
+    const button = (key: string) =>
+      group(element, key).querySelector<HTMLButtonElement>('.lintje-filter-column__toggle')!
+    const body = (key: string) =>
+      group(element, key).querySelector<HTMLElement>('.lintje-filter-column__body')!
+    expect(button('soort').getAttribute('aria-expanded')).toBe('true')
+    expect(button('soort').getAttribute('aria-controls')).toBe(body('soort').id)
+    expect(button('eigenaar').getAttribute('aria-expanded')).toBe('false')
+    expect(body('eigenaar').hidden).toBe(true)
+    // Closed, the control stays drawn: a search typed in it is kept.
+    expect(body('eigenaar').querySelector('lintje-checkbox-group')).not.toBeNull()
+
+    button('eigenaar').click()
+    await element.updateComplete
+    expect(button('eigenaar').getAttribute('aria-expanded')).toBe('true')
+    expect(body('eigenaar').hidden).toBe(false)
+    button('soort').click()
+    await element.updateComplete
+    expect(body('soort').hidden).toBe(true)
+
+    // New data reopens or recloses nothing the reader set.
+    element.data = { ...element.data!, count: '3 van 12 producten' }
+    await element.updateComplete
+    expect(body('soort').hidden).toBe(true)
+    expect(body('eigenaar').hidden).toBe(false)
+  })
+
+  it('names in a closed group how many of its choices stand', async () => {
+    const { element } = await mount([{ ...KIND, value: ['data', 'ai'], collapsed: true }])
+    const button = group(element, 'soort').querySelector('.lintje-filter-column__toggle')!
+    expect(button.querySelector('.lintje-filter-column__chosen')?.textContent).toBe('2 gekozen')
+    ;(button as HTMLButtonElement).click()
+    await element.updateComplete
+    expect(button.querySelector('.lintje-filter-column__chosen')).toBeNull()
   })
 
   it('leaves the word out on `heading: false`, and keeps the name and the room', async () => {
@@ -738,6 +776,16 @@ describe('lintje-filter-column: what a host relies on', () => {
     const opened = vi.spyOn(open, 'focus')
     element.focus()
     expect(opened).toHaveBeenCalled()
+  })
+
+  it("puts the focus on a closed first group's name, not on its hidden control", async () => {
+    const { element } = await mount([{ ...KIND, collapsed: true }, ACCESS])
+    const name = group(element, 'soort').querySelector<HTMLElement>(
+      '.lintje-filter-column__toggle',
+    )!
+    const focused = vi.spyOn(name, 'focus')
+    element.focus()
+    expect(focused).toHaveBeenCalled()
   })
 
   it('names "+1" in the singular, starting with what it shows', async () => {

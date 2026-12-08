@@ -111,7 +111,7 @@ function catalogueFilters(values) {
  * A live catalogue: the host keeps the values, counts, and answers each change with new data and
  * new cards. The specimen's DOM stays; only `data` and `items` change.
  */
-function catalogue(stage, values, settings = {}) {
+function catalogue(stage, values, settings = {}, collapsed = []) {
   const column = stage.querySelector('lintje-filter-column')
   const list = stage.querySelector('lintje-card-list')
   const show = (next) => {
@@ -123,7 +123,7 @@ function catalogue(stage, values, settings = {}) {
     )
     column.data = {
       ...settings,
-      filters: catalogueFilters(next),
+      filters: catalogueFilters(next).map((filter) => ({ ...filter, collapsed: collapsed.includes(filter.key) })),
       count: filtered ? `${shown.length} van ${CATALOGUE.length} producten` : `${CATALOGUE.length} producten`,
     }
     list.items = shown.map((product) => ({
@@ -347,11 +347,11 @@ export default {
     {
       tag: 'lintje-filter-column',
       wide: true,
-      title: 'De filters van een lijst als kolom ernaast, altijd open',
+      title: 'De filters van een lijst als kolom ernaast',
       specimens: [
         {
           label: 'Een catalogus in rust',
-          note: 'Een keuze werkt meteen: de kaarten en de aantallen veranderen, er klapt niets open.',
+          note: 'Een keuze werkt meteen: de kaarten en de aantallen veranderen, zonder knop ernaast.',
           html: COLUMN_HTML,
           setup(stage) {
             catalogue(stage)
@@ -371,6 +371,14 @@ export default {
           html: COLUMN_HTML,
           setup(stage) {
             catalogue(stage, {}, { heading: false })
+          },
+        },
+        {
+          label: 'Groepen die dicht beginnen',
+          note: 'Favorieten en Eigenaar hebben collapsed: hun naam opent ze. Een dichte groep noemt hoeveel van haar keuzes gelden; de chips boven de kaarten tonen ze.',
+          html: COLUMN_HTML,
+          setup(stage) {
+            catalogue(stage, { eigenaar: [OWNER_NAMES[0], OWNER_NAMES[1]] }, {}, ['favoriet', 'eigenaar'])
           },
         },
         {

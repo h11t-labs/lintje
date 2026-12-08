@@ -423,19 +423,19 @@ const FILTERS = [
     key: 'favoriet', label: 'Favorieten', kind: 'toggle', default: false,
     options: [{ value: 'ja', label: 'Alleen mijn favorieten' }],
   },
-  { key: 'thema', label: 'Thema', kind: 'tags', default: [], options: TOPIC_OPTIONS },
+  { key: 'thema', label: 'Thema', kind: 'tags', default: [], options: TOPIC_OPTIONS, collapsed: true },
   {
-    key: 'bijgewerkt', label: 'Bijgewerkt', kind: 'date-range', default: { from: null, to: null }, max: TODAY,
+    key: 'bijgewerkt', label: 'Bijgewerkt', kind: 'date-range', default: { from: null, to: null }, max: TODAY, collapsed: true,
     presets: [
       { label: 'Laatste 7 dagen', from: daysBefore(TODAY, 7), to: TODAY },
       { label: 'Laatste 14 dagen', from: daysBefore(TODAY, 14), to: TODAY },
     ],
   },
   {
-    key: 'gebruikers', label: 'Gebruikers', kind: 'range', default: [0, USER_STEPS.length - 1],
+    key: 'gebruikers', label: 'Gebruikers', kind: 'range', default: [0, USER_STEPS.length - 1], collapsed: true,
     steps: USER_STEPS.map((step) => step.toLocaleString('nl-NL')),
   },
-  { key: 'eigenaar', label: 'Eigenaar', kind: 'tree', default: [], options: OWNER_TREE },
+  { key: 'eigenaar', label: 'Eigenaar', kind: 'tree', default: [], options: OWNER_TREE, collapsed: true },
 ]
 
 /** Whether a product passes a filter's choice; asked only when the filter is not at its default. */

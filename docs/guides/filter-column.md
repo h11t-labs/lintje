@@ -1,8 +1,8 @@
 # Een lijst met filters
 
 Een pagina die dingen opsomt — kaarten, rijen, een catalogus — zet haar filters in een kolom naast
-de lijst: `lintje-filter-column`. De kolom staat altijd open, er klapt niets uit, en een keuze
-verschuift het eerste resultaat nooit. De filterbalk (`lintje-filter-bar`) is voor een pagina met
+de lijst: `lintje-filter-column`. Elke groep klapt apart in en uit, en een keuze verschuift het
+eerste resultaat nooit. De filterbalk (`lintje-filter-bar`) is voor een pagina met
 cijfers die filters vernauwen ([dashboards](dashboard.md)). De regels erachter staan in
 [`../DESIGN_SYSTEM.md`](../DESIGN_SYSTEM.md), "Pagina's met een lijst".
 [`../../examples/catalogus/`](../../examples/catalogus/index.html) is de complete pagina.
@@ -61,6 +61,18 @@ column.data = {
 
 Een multiselect zonder keuze is alles: geef hem geen optie "Alle". Een `select` geeft er wel een,
 als eerste.
+
+## Groepen die dicht beginnen
+
+De naam van elke groep is een knop die haar opent en sluit. Zet `collapsed: true` op een filter dat
+zelden gebruikt wordt, dan begint zijn groep dicht. Een dichte groep noemt hoeveel van haar keuzes
+gelden ("2 gekozen"), en de chips boven de lijst tonen ze. Wat de lezer daarna opent of sluit,
+houdt de kolom zelf vast: het verandert geen cijfer en komt niet in de URL. Nieuwe `data` zet een
+groep die de lezer opende niet weer dicht.
+
+```js
+{ key: 'owner', label: 'Eigenaar', kind: 'tree', default: [], options: owners, collapsed: true }
+```
 
 ## Tellen
 

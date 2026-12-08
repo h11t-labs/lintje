@@ -814,6 +814,11 @@ export interface FilterDefinition {
   /** The control stands inside a tile: the bar does not draw, count or reset it. */
   hidden?: boolean
   /**
+   * In the filter column: the group starts closed, its name a button that opens it. For a filter
+   * that is seldom used; the reader opens and closes groups after that, and that is not in the URL.
+   */
+  collapsed?: boolean
+  /**
    * `date-range`, in the filter column: the periods the host offers, each with its two ISO dates.
    * The column draws them as a list to choose one from, before the two date fields of a period
    * of the reader's own. The host counts the days: the element knows no "today".
@@ -849,8 +854,8 @@ export interface FilterBarData extends FrameSettings {
 }
 
 /**
- * The filters of a list as a column beside it, always open: for a page that lists things (cards,
- * rows), where the filter bar is for a page with figures. The host counts: an option's `count`
+ * The filters of a list as a column beside it, each group opening and closing by its name: for a
+ * page that lists things (cards, rows), where the filter bar is for a page with figures. The host counts: an option's `count`
  * is the number of items that would remain with it, and `count` the line above the list. A
  * `toggle` takes its switch's words and count from `options[0]`.
  *

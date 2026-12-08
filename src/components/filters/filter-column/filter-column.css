@@ -34,7 +34,38 @@
   display: flex; flex-direction: column; gap: var(--space-6);
   min-width: 0;
 }
-.lintje-filter-column__group { min-width: 0; }
+.lintje-filter-column__group {
+  display: flex; flex-direction: column; gap: var(--space-2);
+  min-width: 0;
+}
+
+/* The group's name opens and closes it: the chevron before it, as in an expander's row. */
+.lintje-filter-column__toggle {
+  display: flex; align-items: center; gap: var(--space-2);
+  width: 100%;
+  min-height: var(--h-target-text);
+  margin: 0; padding: 0;
+  border: 0;
+  background: none;
+  font: var(--field-label-font); font-size: var(--field-label-size); font-weight: 700;
+  color: var(--color-text-primary);
+  text-align: left;
+  cursor: pointer;
+}
+.lintje-filter-column__chevron {
+  flex: none;
+  color: var(--color-link);
+  transition: transform var(--dur-collapse) var(--ease-in-motion);
+}
+.lintje-filter-column__toggle[aria-expanded='true'] .lintje-filter-column__chevron { transform: rotate(180deg); }
+.lintje-filter-column__toggle-name { min-width: 0; }
+.lintje-filter-column__chosen {
+  margin-left: auto;
+  font: var(--text-small);
+  color: var(--color-text-muted);
+  white-space: nowrap;
+}
+.lintje-filter-column__body[hidden] { display: none; }
 
 /* A group whose name stands for more than one control: drawn as a field's label. */
 .lintje-filter-column__name {

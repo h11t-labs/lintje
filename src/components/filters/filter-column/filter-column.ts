@@ -1,7 +1,8 @@
 /**
- * `<lintje-filter-column>` — the filters of a list as a column beside it, always open, under the
- * word "Filters", with one line above the results: a chip per choice, "Filters wissen" and the
- * host's count.
+ * `<lintje-filter-column>` — the filters of a list as a column beside it, under the word
+ * "Filters", with one line above the results: a chip per choice, "Filters wissen" and the host's
+ * count. Each group's name opens and closes it; a filter with `collapsed` starts closed, and a
+ * closed group names how many of its choices stand.
  *
  * A choice commits at once (below 768 px in the sheet, on "Toepassen"); the host answers with the
  * next `data`, keeps the values in the URL and does all counting. Nothing in the column changes
@@ -82,6 +83,7 @@ export class LintjeFilterColumn extends LintjeElement {
     overflow: { state: true },
     queries: { state: true },
     periods: { state: true },
+    closed: { state: true },
   }
 
   declare data?: FilterColumnData | null
@@ -102,6 +104,10 @@ export class LintjeFilterColumn extends LintjeElement {
   queries: Record<string, string> = {}
   /** "Eigen periode" chosen, its two dates not yet both typed, per scope and key. */
   periods: Record<string, NonNullable<Period>> = {}
+  /** The keys of the closed groups: the reader's view, which changes no count and stays out of the URL. */
+  closed: string[] = []
+  /** Keys whose `collapsed` has been read: new data never reopens or recloses what the reader set. */
+  #placed = new Set<string>()
 
   private readonly mobile = new MediaController(this, MOBILE)
   readonly #live = new LiveMessage(this)
@@ -142,6 +148,7 @@ export class LintjeFilterColumn extends LintjeElement {
 
   protected override willUpdate(changed: PropertyValues<this>): void {
     super.willUpdate(changed)
+    if (changed.has('data')) this.#placeGroups()
     if (changed.has('data') && this.data) {
       const committed: Values = Object.fromEntries(
         this.visible.map((filter) => [filter.key, filter.value]),
@@ -351,11 +358,30 @@ export class LintjeFilterColumn extends LintjeElement {
     this.emit('lintje-values-change', next)
   }
 
-  /** Focuses the first control of a filter's group in the column. */
+  /** A filter seen for the first time starts as its `collapsed` says. */
+  #placeGroups(): void {
+    const fresh = this.visible.filter((filter) => !this.#placed.has(filter.key))
+    if (!fresh.length) return
+    for (const filter of fresh) this.#placed.add(filter.key)
+    const closing = fresh.filter((filter) => filter.collapsed).map((filter) => filter.key)
+    if (closing.length) this.closed = [...this.closed, ...closing]
+  }
+
+  #toggleGroup(key: string): void {
+    this.closed = this.closed.includes(key)
+      ? this.closed.filter((closed) => closed !== key)
+      : [...this.closed, key]
+  }
+
+  /** Focuses the first control of a filter's group in the column, or its name while it is closed. */
   #focusGroup(key: string, options?: FocusOptions): void {
     const group = this.renderRoot.querySelector(
       `.lintje-filter-column__group[data-key="${CSS.escape(key)}"]`,
     )
+    if (this.closed.includes(key)) {
+      group?.querySelector<HTMLElement>('.lintje-filter-column__toggle')?.focus(options)
+      return
+    }
     const control = group?.querySelector<HTMLElement>(
       'lintje-text-input, lintje-checkbox-group, lintje-radio-group, lintje-segmented, lintje-toggle, lintje-number-input, lintje-range, lintje-date-input',
     )
@@ -440,18 +466,21 @@ export class LintjeFilterColumn extends LintjeElement {
   ): TemplateResult | typeof nothing {
     const options = filter.options ?? []
     const steps = filter.steps ?? []
+    // In the column the group's name is drawn above the control, as the button that closes it.
+    const bare = scope === 'column'
     switch (filter.kind) {
       case 'multiselect':
         if (!options.length) return nothing
         if (options.length >= LONG_LIST_FROM) return this.longList(filter, value, scope, onChange)
-        return this.checkboxes(filter, value, onChange)
+        return this.checkboxes(filter, value, bare, onChange)
       case 'tree':
       case 'tags':
-        return options.length ? this.checkboxes(filter, value, onChange) : nothing
+        return options.length ? this.checkboxes(filter, value, bare, onChange) : nothing
       case 'select':
         if (!options.length) return nothing
         return html`<lintje-radio-group
           label=${filter.label}
+          ?hide-label=${bare}
           value=${typeof value === 'string' ? value : ''}
           .options=${options}
           @lintje-change=${(event: CustomEvent<{ value: string }>) => onChange(event.detail.value)}
@@ -461,6 +490,7 @@ export class LintjeFilterColumn extends LintjeElement {
         return html`<lintje-segmented
           stacked
           label=${filter.label}
+          ?hide-label=${bare}
           value=${typeof value === 'string' ? value : ''}
           .options=${options}
           @lintje-change=${(event: CustomEvent<{ value: string }>) => onChange(event.detail.value)}
@@ -474,6 +504,7 @@ export class LintjeFilterColumn extends LintjeElement {
           clearable
           commit="input"
           label=${filter.label}
+          ?hide-label=${bare}
           placeholder=${filter.placeholder ?? nothing}
           .value=${typeof value === 'string' ? value : ''}
           @lintje-change=${(event: CustomEvent<{ value: string }>) => onChange(event.detail.value)}
@@ -482,6 +513,7 @@ export class LintjeFilterColumn extends LintjeElement {
         return html`<lintje-number-input
           stacked
           label=${filter.label}
+          ?hide-label=${bare}
           .value=${typeof value === 'number' ? value : null}
           .min=${filter.min}
           .max=${typeof filter.max === 'number' ? filter.max : undefined}
@@ -496,6 +528,7 @@ export class LintjeFilterColumn extends LintjeElement {
           single
           stacked
           label=${filter.label}
+          ?hide-label=${bare}
           unit=${filter.unit ?? nothing}
           .steps=${steps}
           .value=${typeof value === 'number' ? value : (steps[0] ?? null)}
@@ -509,6 +542,7 @@ export class LintjeFilterColumn extends LintjeElement {
         return html`<lintje-range
           stacked
           label=${filter.label}
+          ?hide-label=${bare}
           .steps=${steps}
           .from=${from}
           .to=${to}
@@ -524,10 +558,12 @@ export class LintjeFilterColumn extends LintjeElement {
   private checkboxes(
     filter: FilterDefinition,
     value: FilterValue | undefined,
+    bare: boolean,
     onChange: (value: FilterValue) => void,
   ): TemplateResult {
     return html`<lintje-checkbox-group
       label=${filter.label}
+      ?hide-label=${bare}
       variant=${filter.kind === 'tags' ? 'tags' : 'lines'}
       .options=${filter.options ?? []}
       .selected=${chosenValues(value)}
@@ -554,7 +590,11 @@ export class LintjeFilterColumn extends LintjeElement {
       this.queries = { ...this.queries, [id]: text }
     }
     return html`<div class="lintje-filter-column__long">
-      <span class="lintje-filter-column__name" aria-hidden="true">${filter.label}</span>
+      ${
+        scope === 'column'
+          ? nothing
+          : html`<span class="lintje-filter-column__name" aria-hidden="true">${filter.label}</span>`
+      }
       <lintje-text-input
         stacked
         hide-label
@@ -602,6 +642,11 @@ export class LintjeFilterColumn extends LintjeElement {
     ></lintje-toggle>`
     // Without words of its own the switch carries the label: one name, drawn once.
     if (words === filter.label) return control
+    if (scope === 'column') {
+      return html`<div class="lintje-filter-column__set" role="group" aria-label=${filter.label}>
+        ${control}
+      </div>`
+    }
     const nameId = `${scope}-${filter.key}-name`
     return html`<div class="lintje-filter-column__set" role="group" aria-labelledby=${nameId}>
       <span class="lintje-filter-column__name" id=${nameId}>${filter.label}</span>
@@ -668,6 +713,7 @@ export class LintjeFilterColumn extends LintjeElement {
     return html`<div class="lintje-filter-column__period">
       <lintje-radio-group
         label=${filter.label}
+        ?hide-label=${scope === 'column'}
         value=${String(choice)}
         .options=${rows}
         @lintje-change=${(event: CustomEvent<{ value: string }>) => choose(event.detail.value)}
@@ -697,14 +743,34 @@ export class LintjeFilterColumn extends LintjeElement {
   }
 
   private fields(source: Values, scope: Scope, onChange: (next: Values) => void): TemplateResult {
-    return html`${this.visible.map((filter) => {
+    const chips = scope === 'column' ? this.chips : []
+    return html`${this.visible.map((filter, index) => {
       // Read when the change comes, not when drawn: two changes before a redraw both stand.
       const control = this.control(filter, source[filter.key], scope, (value) =>
         onChange({ ...(scope === 'sheet' ? this.draft : this.values), [filter.key]: value }),
       )
-      return control === nothing
-        ? nothing
-        : html`<div class="lintje-filter-column__group" data-key=${filter.key}>${control}</div>`
+      if (control === nothing) return nothing
+      if (scope === 'sheet') {
+        return html`<div class="lintje-filter-column__group" data-key=${filter.key}>${control}</div>`
+      }
+      const open = !this.closed.includes(filter.key)
+      const bodyId = `group-${index}`
+      const chosen = open ? 0 : chips.filter((chip) => chip.key === filter.key).length
+      // Closed, the control stays drawn: a long list keeps its search text, a period its dates.
+      return html`<div class="lintje-filter-column__group" data-key=${filter.key}>
+        <button
+          type="button"
+          class="lintje-filter-column__toggle"
+          aria-expanded=${open ? 'true' : 'false'}
+          aria-controls=${bodyId}
+          @click=${() => this.#toggleGroup(filter.key)}
+        >
+          ${renderIcon('functioneel-delta-omlaag', { size: 16, className: 'lintje-filter-column__chevron' })}
+          <span class="lintje-filter-column__toggle-name">${filter.label}</span>
+          ${chosen ? html`<span class="lintje-filter-column__chosen">${chosen} gekozen</span>` : nothing}
+        </button>
+        <div class="lintje-filter-column__body" id=${bodyId} ?hidden=${!open}>${control}</div>
+      </div>`
     })}`
   }
 

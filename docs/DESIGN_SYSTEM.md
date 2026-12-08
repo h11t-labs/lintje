@@ -1227,8 +1227,8 @@ breekt de lijn, en de beschrijving van de host is haar tekstalternatief, zoals b
 Deze gelden waar een pagina dingen opsomt die filters vernauwen: kaarten, rijen, een catalogus.
 
 **De filters staan in een kolom naast de lijst** (`lintje-filter-column`); de filterbalk is voor
-pagina's met cijfers. Een balk kost hoogte boven de lijst en klapt in en uit; de kolom staat altijd
-open, er klapt niets uit, en een keuze verschuift het eerste resultaat nooit. Filters zijn ook hier
+pagina's met cijfers. Een balk kost hoogte boven de lijst en klapt als geheel in en uit; in de kolom
+klapt elke groep apart, en een keuze verschuift het eerste resultaat nooit. Filters zijn ook hier
 data van de host, en alles wat de lijst vernauwt staat in de URL.
 
 - **Elke vorm is in rust even hoog als na een keuze.** Een gekozen rij wordt niet hoger en breekt
@@ -1255,11 +1255,16 @@ data van de host, en alles wat de lijst vernauwt staat in de URL.
   aantal keuzes, en het aantal. De knop opent het filterblad met dezelfde vormen onder elkaar; daar
   gelden keuzes pas bij "Toepassen", zoals bij de filterbalk, en blijven de aantallen die van wat
   geldt. Bij het sluiten gaat de focus terug naar de knop.
+- **De naam van elke groep opent en sluit haar**, met het pijltje ervoor zoals bij een uitklapper.
+  De host kiest welke groepen dicht beginnen: wat zelden gebruikt wordt. Een dichte groep noemt
+  hoeveel van haar keuzes gelden ("2 gekozen"); de chips boven de lijst blijven ze tonen. Open of
+  dicht is het zicht van de lezer en verandert geen cijfer, dus het staat niet in de URL. In het
+  filterblad op een telefoon klapt niets.
 - **De kolom blijft staan zolang hij in het venster past**: hij plakt onder de vaste kop van de
   pagina, en een kolom hoger dan het venster scrolt met de pagina mee.
 
-**Elke soort filter heeft één vorm in de kolom**, onder de naam van het filter als kop van de
-groep:
+**Elke soort filter heeft één vorm in de kolom**, onder de naam van het filter, die de groep opent
+en sluit:
 
 - een paar opties: een lijst vinkjes met hun aantallen; één uit een paar: een lijst radio's, met
   "Alle …" van de host als eerste;
