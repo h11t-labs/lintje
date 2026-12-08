@@ -1896,15 +1896,18 @@ const MEDIA_ROWS: Row[] = [
 const grip = (sortable: Element, id: string): HTMLElement | null =>
   sortable.shadowRoot!.querySelector<HTMLElement>(`.lintje-sortable-list__grip[data-id="${id}"]`)
 
-/** A lifted row, by the keyboard. */
-async function lifted(): Promise<HTMLElement> {
+/** A lifted row, by the keyboard; `opens` gives every row content, the first one open. */
+async function lifted(opens = false): Promise<HTMLElement> {
+  const items = [
+    { id: 'a', label: 'Aanvragen' },
+    { id: 'b', label: 'Besluiten' },
+    { id: 'c', label: 'Bezwaren' },
+  ]
   const sortable = await mount<HTMLElement>('lintje-sortable-list', {
     label: 'Volgorde',
-    items: [
-      { id: 'a', label: 'Aanvragen' },
-      { id: 'b', label: 'Besluiten' },
-      { id: 'c', label: 'Bezwaren' },
-    ],
+    items: opens
+      ? items.map((item, index) => ({ ...item, content: item.id, open: index === 0 }))
+      : items,
   })
   grip(sortable, 'a')!.focus()
   await userEvent.keyboard(' ')
@@ -2076,6 +2079,22 @@ const REDRAWN_ROWS: Row[] = [
     name: 'lintje-sortable-list :: a lifted row put back with Escape keeps the focus on its grip',
     run: async () => {
       const sortable = await lifted()
+      await userEvent.keyboard('{ArrowDown}{Escape}')
+      return () => grip(sortable, 'a')
+    },
+  },
+  {
+    name: 'lintje-sortable-list :: an open row, folded as it is lifted, moved and put down keeps the focus on its grip',
+    run: async () => {
+      const sortable = await lifted(true)
+      await userEvent.keyboard('{ArrowDown} ')
+      return () => grip(sortable, 'a')
+    },
+  },
+  {
+    name: 'lintje-sortable-list :: an open row, folded as it is lifted and put back with Escape keeps the focus on its grip',
+    run: async () => {
+      const sortable = await lifted(true)
       await userEvent.keyboard('{ArrowDown}{Escape}')
       return () => grip(sortable, 'a')
     },

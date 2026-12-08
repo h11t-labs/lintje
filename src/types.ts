@@ -518,7 +518,13 @@ export interface RowClickDetail {
   href?: string
 }
 
-/** What `lintje-row-action` carries, in `lintje-list` and `lintje-data-table`. */
+/** What `lintje-row-toggle` carries: a row of `lintje-sortable-list` opened (`true`) or closed. */
+export interface RowToggleDetail {
+  id: string
+  open: boolean
+}
+
+/** What `lintje-row-action` carries, in `lintje-list`, `lintje-data-table` and `lintje-sortable-list`. */
 export interface RowActionDetail {
   id: string
   /** The row's name: a list row's title, a table row's first column. */

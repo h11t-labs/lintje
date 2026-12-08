@@ -920,6 +920,17 @@ De besluiten hieronder gelden voor alle elementen.
   niet achter een kop.
 - **In een tegel is een accordeon een werklijst in een `flush`-tegel**, en op papier staat het
   open, zoals alles wat dichtklapt.
+- **Een rij die je ordent én opent, is een rij van de sorteerbare lijst**, geen nieuw element. Haar
+  kop is die van het accordeon met de greep ervoor: greep, pijl, titel. De titel met de pijl is
+  één knop; de greep en een eigen actie staan erbuiten. De kop draagt wat een rij van
+  `lintje-list` draagt, met dezelfde namen; de inhoud eronder is van de host, ingesprongen in lijn
+  met de titel, ook onder 768 px.
+- **Open is van de lijst, zoals in de boomweergave**: de host zegt hoe een rij begint, de lijst
+  houdt haar eigen kopie bij en meldt elke wissel van de lezer.
+- **Een opgetilde rij klapt dicht tot haar kop**, zonder beweging, zodat alle rijen die schuiven
+  even hoog zijn, en opent weer waar ze landt of teruggezet wordt. Dat is geen wissel van de
+  lezer en meldt niets. Het sleepvlak van de greep is zo hoog als de kop: een vinger op de inhoud
+  scrolt de pagina.
 
 ### Werklijsten
 
@@ -1590,6 +1601,12 @@ een balk, en halen hun aanwijsdoel via het klikgebied in de richting waar ze rui
 - **Het is één tekening op vier maten**, van het icoon, de lijst, de kaart, de tegel en de kop van
   een pagina; elk element kiest zijn eigen vaste maat. Een toon — gelukt, let op, mislukt — is de
   badge of de status, nooit dit vlak: vijf datakleuren zijn dezelfde als een statuskleur.
+- **Het vlak hoort op het gewone oppervlak.** Op een andere ondergrond verandert het niet: op de
+  band van de paginakop in de primaire kleur verliest een vol vlak in een kleur die op de band
+  lijkt zijn vierkant, en staat de tint als een licht blokje; in een gekozen rij is de tint iets
+  lichter dan de rij. Het icoon blijft leesbaar en de naam blijft. Een rand of een tint die met
+  de ondergrond mengt, lost het niet overal op: de rand maakt van het vlak een zegel, de gemengde
+  tint verdwijnt op de band.
 
 ## Responsief gedrag
 

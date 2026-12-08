@@ -292,4 +292,40 @@ describe('a sortable list', () => {
       expect(moving(element)).toEqual([])
     },
   )
+
+  it('opens a row that opens at once, and folds and opens it again at once when it is lifted', async () => {
+    const element = Object.assign(document.createElement('lintje-sortable-list'), {
+      items: [
+        { id: 'brief', label: 'Brief', content: 'brief' },
+        { id: 'tekening', label: 'Tekening', content: 'tekening', open: true },
+      ],
+    }) as LintjeSortableList
+    element.innerHTML = '<p slot="brief">De brief.</p><p slot="tekening">De tekening.</p>'
+    element.style.width = '400px'
+    document.body.append(element)
+    await element.updateComplete
+    const body = (id: string) =>
+      element.shadowRoot!.querySelector<HTMLElement>(`[data-id="${id}"] .lintje-disclosure__body`)!
+    const still = (id: string) =>
+      [body(id), ...body(id).querySelectorAll('*')].every((box) =>
+        box
+          .getAnimations()
+          .every((motion) => (motion as CSSTransition).transitionProperty === 'opacity'),
+      )
+    element
+      .shadowRoot!.querySelector<HTMLElement>('[data-id="brief"] .lintje-sortable-list__toggle')!
+      .click()
+    await element.updateComplete
+    expect(body('brief').getBoundingClientRect().height).toBeGreaterThan(0)
+    expect(still('brief')).toBe(true)
+    grip(element, 'tekening').focus()
+    await userEvent.keyboard(' ')
+    await element.updateComplete
+    expect(body('tekening').getBoundingClientRect().height).toBe(0)
+    expect(still('tekening')).toBe(true)
+    await userEvent.keyboard('{Escape}')
+    await element.updateComplete
+    expect(body('tekening').getBoundingClientRect().height).toBeGreaterThan(0)
+    expect(still('tekening')).toBe(true)
+  })
 })

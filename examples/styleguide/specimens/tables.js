@@ -1985,6 +1985,134 @@ export default {
           },
         },
         {
+          label: 'Rijen die openen',
+          note:
+            'Met `content` opent een rij: de greep, dan de pijl en de titel als één knop, en de ' +
+            'inhoud van de host eronder, in lijn met de titel. `open` zegt hoe ze begint.',
+          html:
+            '<lintje-sortable-list label="Agenda van het overleg">' +
+            '<div slot="opening">Welkom en vaststellen van de agenda.</div>' +
+            '<div slot="verslag">Het verslag van 12 november ligt ter vaststelling voor.</div>' +
+            '<div slot="rondvraag">Wie iets wil inbrengen, meldt dat vooraf bij de voorzitter.</div>' +
+            '</lintje-sortable-list>',
+          setup(stage) {
+            stage.querySelector('lintje-sortable-list').items = [
+              { id: 'opening', label: 'Opening', content: 'opening' },
+              { id: 'verslag', label: 'Verslag vorige vergadering', content: 'verslag', open: true },
+              { id: 'rondvraag', label: 'Rondvraag', content: 'rondvraag' },
+            ]
+          },
+        },
+        {
+          label: 'Met onderregel en status',
+          note:
+            'De kop draagt wat een rij van `lintje-list` draagt, met dezelfde namen: `sub`, ' +
+            '`status`, `action` en `actions`. Onder 768 px staat de status onder de onderregel.',
+          html:
+            '<lintje-sortable-list label="Stukken bij de aanvraag">' +
+            '<div slot="brief">De aanvraag zelf, ondertekend door de aanvrager.</div>' +
+            '<div slot="tekening">Plattegrond en gevels, schaal 1:100.</div>' +
+            '<div slot="advies">Het advies van de commissie.</div>' +
+            '</lintje-sortable-list>',
+          setup(stage) {
+            stage.querySelector('lintje-sortable-list').items = [
+              {
+                id: 'brief',
+                label: 'Aanvraagbrief',
+                content: 'brief',
+                sub: '2 pagina’s · 14 november',
+                status: { label: 'Compleet', tone: 'success' },
+                action: { label: 'Bekijken', value: 'bekijken' },
+              },
+              {
+                id: 'tekening',
+                label: 'Bouwtekening',
+                content: 'tekening',
+                open: true,
+                sub: '6 pagina’s · 15 november',
+                status: { label: 'Concept', tone: 'warning' },
+                actions: [
+                  { label: 'Vervangen', value: 'vervangen' },
+                  { label: 'Verwijderen', value: 'verwijderen' },
+                ],
+              },
+              {
+                id: 'advies',
+                label: 'Advies welstand',
+                content: 'advies',
+                sub: 'Nog niet ontvangen',
+                status: { label: 'Ontbreekt', tone: 'error' },
+              },
+            ]
+          },
+        },
+        {
+          label: 'Met velden in de inhoud',
+          note:
+            'De inhoud is van de host, ook velden. Dicht staan ze buiten de tabvolgorde; open ' +
+            'komt de Tab na de knop van de titel en de actie erin.',
+          html:
+            '<lintje-sortable-list label="Vragen in het formulier">' +
+            '<div slot="naam" style="display: grid; gap: var(--space-3)">' +
+            '<lintje-text-input label="Vraag" value="Wat is uw naam?"></lintje-text-input>' +
+            '<lintje-textarea label="Toelichting" value="Zoals in uw paspoort."></lintje-textarea>' +
+            '</div>' +
+            '<div slot="adres"><lintje-text-input label="Vraag" value="Wat is uw adres?"></lintje-text-input></div>' +
+            '</lintje-sortable-list>',
+          setup(stage) {
+            stage.querySelector('lintje-sortable-list').items = [
+              { id: 'naam', label: 'Naam', content: 'naam', open: true, sub: 'Verplicht' },
+              { id: 'adres', label: 'Adres', content: 'adres', sub: 'Verplicht' },
+            ]
+          },
+        },
+        {
+          label: 'Met een lange titel',
+          note: 'Een titel die niet op één regel past, loopt door; de pijl blijft bij de eerste regel.',
+          html:
+            '<div style="max-width: 320px"><lintje-sortable-list label="Werkvoorraad">' +
+            '<div slot="bezwaar">Ontvangen op 2 december, termijn zes weken.</div>' +
+            '<div slot="melding">Ontvangen op 4 december.</div>' +
+            '</lintje-sortable-list></div>',
+          setup(stage) {
+            stage.querySelector('lintje-sortable-list').items = [
+              {
+                id: 'bezwaar',
+                label: 'Bezwaar tegen het besluit over de omgevingsvergunning aan de Dorpsstraat',
+                content: 'bezwaar',
+                open: true,
+                status: { label: 'Spoed', tone: 'error' },
+              },
+              { id: 'melding', label: 'Melding', content: 'melding' },
+            ]
+          },
+        },
+        {
+          label: 'Opgetild',
+          note:
+            'Een open rij die je optilt, klapt dicht tot haar kop, zodat alle rijen die schuiven ' +
+            'even hoog zijn. Waar je haar neerlegt, opent ze weer. Dat is geen wissel van de lezer.',
+          html:
+            '<lintje-sortable-list label="Stappen van de beoordeling">' +
+            '<div slot="ontvankelijk">Is de aanvraag compleet en op tijd?</div>' +
+            '<div slot="inhoud">Past het plan binnen de regels?</div>' +
+            '<div slot="besluit">Het besluit en de motivering.</div>' +
+            '</lintje-sortable-list>',
+          setup(stage) {
+            const list = stage.querySelector('lintje-sortable-list')
+            list.items = [
+              { id: 'ontvankelijk', label: 'Ontvankelijkheid', content: 'ontvankelijk' },
+              { id: 'inhoud', label: 'Inhoudelijke toets', content: 'inhoud', open: true },
+              { id: 'besluit', label: 'Besluit', content: 'besluit', open: true },
+            ]
+            void list.updateComplete.then(() => {
+              list.shadowRoot
+                .querySelector('.lintje-sortable-list__grip[data-id="inhoud"]')
+                .dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true }))
+            })
+          },
+        },
+        {
           label: 'Leeg',
           note: 'Geen lege lijst: één regel, die de host meegeeft met `empty-text`.',
           html: '<lintje-sortable-list label="Kolommen" empty-text="Er zijn nog geen kolommen."></lintje-sortable-list>',
