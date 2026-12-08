@@ -845,6 +845,22 @@ export default {
           },
         },
         {
+          label: 'Met de soort op een kleurvlak',
+          note:
+            'Met `icon` staat de soort voor de titel; met `iconColor` op een vlak in een ' +
+            'datakleur, en `iconLabel` noemt de soort.',
+          html: '<lintje-page-header></lintje-page-header>',
+          setup: (stage) => {
+            stage.querySelector('lintje-page-header').data = {
+              title: 'Vergunning voor een dakkapel',
+              description: 'Kade 12 · binnengekomen op 3 maart',
+              icon: 'op-kantoor-document-blanco',
+              iconColor: 'sky-blue',
+              iconLabel: 'Aanvraag',
+            }
+          },
+        },
+        {
           label: 'Met een potlood bij de titel',
           note:
             'Het attribuut `editable` toont het potlood bij aanwijzen of focus; ' +

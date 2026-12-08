@@ -4,7 +4,7 @@
  * date and time fields share, in each state, in light and dark. A move in that sheet that
  * shifts any of it fails here.
  */
-import { afterEach, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
 import { page } from 'vitest/browser'
 import '../checkbox/checkbox'
 import '../checkbox-group/checkbox-group'
@@ -58,7 +58,7 @@ const OPTIONS = [
 ]
 
 /** The widths that a host sets itself. */
-const FIXED = [120, 180, 480]
+const FIXED = [120, 180, 480, 498]
 
 /** Shrinks to 0 in a row, fills a block, narrower than a row. */
 const FIELD: Seen = { minWidth: '0px', block: 'fill', row: 'content', control: 48 }
@@ -281,8 +281,8 @@ describe('the hosts at 1440 and 390 px', () => {
     expect({ wide, phone: look() }).toEqual({ wide: host.wide, phone: host.phone })
   })
 
-  // In the new style a select fills its column, up to a field's widest: 480 in a wide block, the
-  // phone's width there.
+  // In the new style a select fills its column, up to a field's widest plus the room for the
+  // error bar: 498 in a wide block, the phone's width there.
   it('lintje-select in the new style', async () => {
     document.documentElement.dataset.styleVersion = 'new'
     try {
@@ -293,13 +293,106 @@ describe('the hosts at 1440 and 390 px', () => {
       const wide = look()
       await viewport(390, 844)
       expect({ wide, phone: look() }).toEqual({
-        wide: { block: 480, row: 480 },
+        wide: { block: 498, row: 498 },
         phone: { block: 'fill', row: 'fill' },
       })
     } finally {
       delete document.documentElement.dataset.styleVersion
     }
   })
+
+  // A field with a width of its own keeps it beside a field that fills its column; a row too
+  // narrow for it wraps, and nothing sticks out.
+  describe.each(['classic', 'new'])(
+    'with a width of its own, in a row, in the %s style',
+    (style) => {
+      const OWN = HOSTS.filter((host) =>
+        ['lintje-time-input', 'lintje-multiselect', 'lintje-range'].includes(host.tag),
+      ).map((host) => ({
+        ...host,
+        props: host.tag === 'lintje-time-input' ? { value: '19:30' } : host.props,
+      }))
+      const select = HOSTS.find((host) => host.tag === 'lintje-select')!
+
+      /** A flex row of the given width: as the issue measured it, or as the host guide writes it. */
+      async function row(
+        kind: 'plain' | 'guide',
+        width: number,
+        ...fields: Host[]
+      ): Promise<HTMLElement> {
+        const wrapper = document.createElement('div')
+        Object.assign(wrapper.style, { display: 'flex', gap: '16px', width: `${width}px` })
+        if (kind === 'guide')
+          Object.assign(wrapper.style, { flexWrap: 'wrap', alignItems: 'flex-start' })
+        for (const field of fields)
+          wrapper.append(
+            Object.assign(document.createElement(field.tag), { label: 'Veld', ...field.props }),
+          )
+        // The guide's field that takes the rest of the line.
+        if (kind === 'guide' && fields.at(-1) === select)
+          (wrapper.lastElementChild as HTMLElement).style.flex = '1 1 10rem'
+        document.body.append(wrapper)
+        for (const element of wrapper.children) await (element as Drawn).updateComplete
+        return wrapper
+      }
+      const own = async (host: Host): Promise<number> =>
+        (await mount(host.tag, host.props)).element.getBoundingClientRect().width
+      const fits = (element: Element) => element.scrollWidth <= element.clientWidth
+
+      beforeAll(() => {
+        if (style === 'new') document.documentElement.dataset.styleVersion = 'new'
+      })
+      afterAll(() => {
+        delete document.documentElement.dataset.styleVersion
+      })
+
+      it.each(OWN.map((host) => [host.tag, host] as const))(
+        '%s beside a select',
+        async (_, host) => {
+          const width = await own(host)
+          for (const kind of ['plain', 'guide'] as const)
+            for (const room of [400, 600]) {
+              const wrapper = await row(kind, room, host, select)
+              const [field, beside] = wrapper.children
+              expect(field.getBoundingClientRect().width).toBeCloseTo(width, 1)
+              expect(beside.getBoundingClientRect().top).toBe(field.getBoundingClientRect().top)
+              expect(fits(wrapper)).toBe(true)
+              if (host.tag === 'lintje-time-input')
+                expect(fits(part(field, '.lintje-time-input__control')!)).toBe(true)
+            }
+        },
+      )
+
+      it('wraps a row narrower than its fields together', async () => {
+        const wrapper = await row('guide', 400, ...OWN)
+        const fields = [...wrapper.children]
+        const edge = wrapper.getBoundingClientRect().right + 0.5
+        expect(
+          new Set(fields.map((field) => field.getBoundingClientRect().top)).size,
+        ).toBeGreaterThan(1)
+        for (const field of fields)
+          expect(field.getBoundingClientRect().right).toBeLessThanOrEqual(edge)
+        expect(fits(wrapper)).toBe(true)
+        expect(fits(document.documentElement)).toBe(true)
+      })
+
+      // Below 768 px, stacked and as a setting's row it shrinks with its room, as before.
+      it("shrinks below 768 px, stacked and as a setting's row", async () => {
+        const shrink = (element: Element) => getComputedStyle(element).flexShrink
+        for (const host of OWN) {
+          const stacked = await mount(host.tag, host.props, 'row', { stacked: '' })
+          const setting = await mount(host.tag, host.props, 'row', { layout: 'row' })
+          const plain = await mount(host.tag, host.props, 'row')
+          expect([shrink(stacked.element), shrink(setting.element), shrink(plain.element)]).toEqual(
+            ['1', '1', '0'],
+          )
+          await viewport(390, 844)
+          expect(shrink(plain.element)).toBe('1')
+          await viewport(1440, 900)
+        }
+      })
+    },
+  )
 
   // The table adopts input.css for its rows' boxes: no host rule of a field reaches it.
   it('lintje-data-table', async () => {

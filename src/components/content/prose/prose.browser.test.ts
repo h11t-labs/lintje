@@ -22,6 +22,15 @@ const HTML = `
   <hr>`
 
 const NARROW = `<table><tbody><tr><td>Centrum</td><td>12 min</td></tr></tbody></table>`
+const WIDE_LINE = 'x'.repeat(400)
+const WIDE_WORD = 'y'.repeat(400)
+const LONG =
+  'GET /api/loketten/centrum/wachttijd?van=2026-10-01&amp;tot=2026-10-07&amp;per=kwartier'
+/** HTML whose code block and table scroll, so the element gives both their Tab stop and ring. */
+const WIDE_HTML = HTML.replace('const a = 1', WIDE_LINE).replace(
+  '<td>12</td>',
+  `<td>${WIDE_WORD}</td>`,
+)
 
 const PROPERTIES = [
   'font-family',
@@ -104,14 +113,15 @@ describe('prose on the page', () => {
       document.documentElement.dataset.styleVersion = style
       document.head.append(hostSheet, sheet)
       const element = document.createElement('lintje-prose') as LintjeProse
-      element.html = HTML
+      element.html = WIDE_HTML
       const block = document.createElement('div')
       block.className = 'lintje-prose'
-      block.innerHTML = HTML
+      block.innerHTML = WIDE_HTML
       document.body.append(element, block)
       await element.updateComplete
 
       const inner = element.shadowRoot!.querySelector('.lintje-prose')!
+      await expect.poll(() => inner.querySelector('pre')!.getAttribute('tabindex')).toBe('0')
       expect(look(block)).toEqual(look(inner))
       expect(rings(block)).toEqual(rings(inner))
     })
@@ -126,13 +136,15 @@ describe('HTML in the slot', () => {
         document.documentElement.dataset.mode = mode
         document.head.append(hostSheet, sheet)
         const element = document.createElement('lintje-prose') as LintjeProse
-        element.html = HTML
+        element.html = WIDE_HTML
         const slotted = document.createElement('lintje-prose') as LintjeProse
-        slotted.innerHTML = HTML
+        slotted.innerHTML = WIDE_HTML
         document.body.append(element, slotted)
         await Promise.all([element.updateComplete, slotted.updateComplete])
 
         const inner = element.shadowRoot!.querySelector('.lintje-prose')!
+        await expect.poll(() => slotted.querySelector('pre')!.getAttribute('tabindex')).toBe('0')
+        await expect.poll(() => inner.querySelector('pre')!.getAttribute('tabindex')).toBe('0')
         expect(look(slotted)).toEqual(look(inner))
         expect(rings(slotted)).toEqual(rings(inner))
         delete document.documentElement.dataset.mode
@@ -153,16 +165,22 @@ describe('HTML in the slot', () => {
     expect(look(slotted)).toEqual(look(element.shadowRoot!.querySelector('.lintje-prose')!))
   })
 
-  it('gives a code block and a table a Tab stop, and wraps the table once', async () => {
+  it('gives a code block and a table a Tab stop only while it scrolls, and wraps the table once', async () => {
+    document.head.append(sheet)
     const slotted = document.createElement('lintje-prose') as LintjeProse
-    slotted.innerHTML = `<pre><code>const a = 1</code></pre>${NARROW}`
+    slotted.style.width = '320px'
+    slotted.innerHTML = `<pre><code>const a = 1</code></pre>${NARROW}<pre><code>${LONG}</code></pre><pre><code>${LONG}</code></pre>`
     document.body.append(slotted)
     await slotted.updateComplete
     await expect.poll(() => slotted.querySelector('.lintje-prose__table')).toBeTruthy()
-    expect(slotted.querySelector('pre')!.getAttribute('aria-label')).toBe('Codeblok')
-    const wrapper = slotted.querySelector('.lintje-prose__table')!
-    expect(wrapper.getAttribute('aria-label')).toBe('Tabel')
-    expect(wrapper.getAttribute('tabindex')).toBe('0')
+    const [short, wide, wider] = slotted.querySelectorAll('pre')
+    await expect.poll(() => wide!.getAttribute('aria-label')).toBe('Codeblok')
+    expect(wider!.getAttribute('aria-label')).toBe('Codeblok 2')
+    for (const fits of [short!, slotted.querySelector('.lintje-prose__table')!]) {
+      expect(fits.hasAttribute('tabindex')).toBe(false)
+      expect(fits.hasAttribute('role')).toBe(false)
+      expect(fits.hasAttribute('aria-label')).toBe(false)
+    }
     slotted.tone = 'muted'
     await slotted.updateComplete
     expect(slotted.querySelectorAll('.lintje-prose__table')).toHaveLength(1)
@@ -258,4 +276,38 @@ describe('a table in prose', () => {
     expect(root!.querySelectorAll('.lintje-prose__table')).toHaveLength(1)
     expect(root!.querySelector('.lintje-prose__table > table')).not.toBeNull()
   })
+})
+
+const ADDRESS =
+  'https://www.voorbeeld.example/documenten/rapportages/2026/kwartaal-drie/bijlagen/overzicht-wachttijden-per-loket.pdf'
+const LONG_WORD = `
+  <p>De gegevens staan op ${ADDRESS} en worden elke week bijgewerkt.</p>
+  <ul><li>${ADDRESS}</li></ul>
+  <p>Zet <code>${ADDRESS}</code> in het bestand.</p>
+  <pre><code>GET ${ADDRESS}</code></pre>`
+
+describe('a long word in prose', () => {
+  for (const style of ['classic', 'new']) {
+    it(`breaks at the edge of the column at 320 px, in the ${style} house style`, async () => {
+      await page.viewport(320, 700)
+      document.documentElement.dataset.styleVersion = style
+      document.head.append(sheet)
+      const element = document.createElement('lintje-prose') as LintjeProse
+      element.html = LONG_WORD
+      const block = document.createElement('div')
+      block.className = 'lintje-prose'
+      block.innerHTML = LONG_WORD
+      document.body.append(element, block)
+      await element.updateComplete
+
+      for (const root of [element.shadowRoot!.querySelector('.lintje-prose')!, block]) {
+        for (const node of root.querySelectorAll<HTMLElement>('p, li')) {
+          expect(node.scrollWidth).toBeLessThanOrEqual(node.clientWidth)
+        }
+        const pre = root.querySelector<HTMLElement>('pre')!
+        expect(pre.scrollWidth).toBeGreaterThan(pre.clientWidth)
+      }
+      expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth)
+    })
+  }
 })

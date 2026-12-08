@@ -13,6 +13,19 @@ const KINDS = [
   { value: 'mobile', label: 'Mobiel' },
 ]
 
+const VIEWS = [
+  { value: 'tegels', label: 'Tegels', icon: 'functioneel-tegelweergave' },
+  { value: 'lijst', label: 'Lijst', icon: 'symbolen-en-abstract-opsomming' },
+  { value: 'kalender', label: 'Kalender', icon: 'functioneel-kalender' },
+  { value: 'kaart', label: 'Kaart', icon: 'functioneel-locatiemarker' },
+]
+
+const PARTS = [
+  { value: 'aanvraag', label: 'Aanvraag', sub: 'afgerond · 12 stukken', tone: 'success' },
+  { value: 'beoordeling', label: 'Beoordeling', sub: 'nog open · 4 stukken', tone: 'neutral' },
+  { value: 'besluit', label: 'Besluit', sub: 'nog open · geen stukken', tone: 'neutral' },
+]
+
 const SOURCES = [
   { value: 'balie', label: 'Balie', description: 'Aanvragen aan het loket' },
   { value: 'online', label: 'Online', description: 'Aanvragen via het portaal' },
@@ -1145,6 +1158,35 @@ export default {
           },
         },
         {
+          label: 'Met een icoon',
+          note: 'Een optie met `icon` toont het icoon voor het label.',
+          html: '<lintje-segmented label="Toon als"></lintje-segmented>',
+          setup: setOptions('lintje-segmented', VIEWS, 'lijst'),
+        },
+        {
+          label: 'Te smal voor de woorden',
+          note: 'Heeft elke optie een icoon, dan vallen eerst de woorden weg; het label staat in de tooltip.',
+          html: '<div style="max-width: 200px"><lintje-segmented label="Toon als"></lintje-segmented></div>',
+          setup: setOptions('lintje-segmented', VIEWS, 'lijst'),
+        },
+        {
+          label: 'Alleen het icoon',
+          note: 'Met `icon-only` staat op elke breedte alleen het icoon.',
+          html: '<lintje-segmented label="Weergave" hide-label icon-only></lintje-segmented>',
+          setup: setOptions('lintje-segmented', VIEWS.slice(0, 2), 'tegels'),
+        },
+        {
+          label: 'Met een tweede regel',
+          note: 'Een optie met `sub` toont die regel onder het label, met `tone` een stip ervoor; het kader is een regel hoger.',
+          html: '<lintje-segmented label="Onderdeel"></lintje-segmented>',
+          setup: setOptions('lintje-segmented', PARTS, 'aanvraag'),
+        },
+        {
+          label: 'Tweede regel in een kolom',
+          html: '<div style="max-width: 280px"><lintje-segmented label="Onderdeel"></lintje-segmented></div>',
+          setup: setOptions('lintje-segmented', PARTS, 'aanvraag'),
+        },
+        {
           label: 'Te smal voor een rij',
           note: 'Past de rij niet, dan staan de opties onder elkaar.',
           html: '<div style="max-width: 240px"><lintje-segmented label="Soort gesprek"></lintje-segmented></div>',
@@ -1310,6 +1352,15 @@ export default {
               <lintje-date-input span="7" label="Datum" value="2026-10-03"></lintje-date-input>
               <lintje-time-input span="5" label="Tijdstip" value="14:35"></lintje-time-input>
             </lintje-grid>`,
+        },
+        {
+          label: 'In een rij naast een keuzelijst',
+          note: 'Het tijdveld houdt zijn breedte; de keuzelijst neemt de rest van de regel. Past de rij niet, dan schuift de keuzelijst eronder.',
+          html: `<div style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--space-4)">
+              <lintje-time-input label="Tijdstip" value="19:30"></lintje-time-input>
+              <lintje-select label="Regio" style="flex: 1 1 10rem"></lintje-select>
+            </div>`,
+          setup: setOptions('lintje-select', REGIONS, 'alle'),
         },
       ],
     },

@@ -130,6 +130,20 @@ export default {
           </lintje-tile>`,
         },
         {
+          label: 'Met de soort op een kleurvlak',
+          note:
+            'Met `icon-color` staat het icoon van de tegel op een vlak in een datakleur, naast ' +
+            'de titel en de ondertitel; `icon-label` noemt de soort.',
+          html: `<div class="guide__row">
+            <lintje-tile heading="Vergunning aanvragen" subtitle="Voor een verbouwing of een evenement" icon="op-kantoor-document-blanco" icon-color="sky-blue" icon-label="Aanvraag">
+              <div class="guide__placeholder">Inhoud van een tegel</div>
+            </lintje-tile>
+            <lintje-tile heading="Afspraak maken" icon="functioneel-kalender" icon-color="violet" icon-variant="tint" icon-label="Afspraak">
+              <div class="guide__placeholder">Inhoud van een tegel</div>
+            </lintje-tile>
+          </div>`,
+        },
+        {
           label: 'Ingeklapt op een telefoon',
           note:
             'Met `collapsed-mobile` toont een telefoon alleen de kop en een knop Tonen; de inhoud ' +

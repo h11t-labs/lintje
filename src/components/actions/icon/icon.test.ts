@@ -94,3 +94,92 @@ describe('<lintje-icon label>', () => {
     expect(root.querySelector('svg, .visually-hidden')).toBeNull()
   })
 })
+
+describe('an icon on a surface', () => {
+  const surface = (options: Parameters<typeof renderIcon>[1]): HTMLElement | null =>
+    drawn(renderIcon('functioneel-info', options)).querySelector('.lintje-icon-surface')
+
+  it('is an image with the name of its kind, which is the tooltip too', () => {
+    const box = surface({ color: 'sky-blue', label: 'Aanvraag', size: 20 })!
+    expect(box.getAttribute('role')).toBe('img')
+    expect(box.getAttribute('aria-label')).toBe('Aanvraag')
+    expect(box.title).toBe('Aanvraag')
+    expect(box.querySelector('svg')!.getAttribute('aria-hidden')).toBe('true')
+  })
+
+  it.each([
+    [14, 16, 24],
+    [16, 16, 24],
+    [18, 20, 32],
+    [20, 20, 32],
+    [24, 24, 40],
+    [32, 32, 48],
+    [64, 32, 48],
+  ])('draws a glyph of %i as %i on a surface of %i', (size, glyph, box) => {
+    const element = surface({ color: 'sky-blue', label: 'Aanvraag', size })!
+    expect(element.style.width).toBe(`${box}px`)
+    expect(element.style.height).toBe(`${box}px`)
+    expect(element.querySelector('svg')!.getAttribute('width')).toBe(String(glyph))
+  })
+
+  it('takes white on a dark colour and near-black on a light one', () => {
+    const dark = surface({ color: 'violet', label: 'Afspraak' })!
+    expect(dark.style.getPropertyValue('--lintje-icon-fill')).toBe('var(--color-chart-violet)')
+    expect(dark.style.getPropertyValue('--lintje-icon-ink')).toBe('var(--color-text-on-fill)')
+    expect(dark.style.getPropertyValue('--lintje-icon-tint-ink')).toBe('var(--color-chart-violet)')
+    const light = surface({ color: 'yellow', label: 'Bericht' })!
+    expect(light.style.getPropertyValue('--lintje-icon-ink')).toBe(
+      'var(--color-text-on-light-fill)',
+    )
+    expect(light.style.getPropertyValue('--lintje-icon-tint-ink')).toBe(
+      'var(--color-chart-yellow-edge)',
+    )
+  })
+
+  it('is the neutral surface for `neutral` and for a colour that is no data colour', () => {
+    for (const color of ['neutral', 'magenta'] as const) {
+      const box = surface({ color: color as 'neutral', label: 'Locatie' })!
+      expect(box.classList.contains('lintje-icon-surface--neutral')).toBe(true)
+      expect(box.style.getPropertyValue('--lintje-icon-fill')).toBe('')
+    }
+  })
+
+  it('marks the tint and keeps the class of its place', () => {
+    const box = surface({
+      color: 'sky-blue',
+      variant: 'tint',
+      label: 'Aanvraag',
+      className: 'here',
+    })!
+    expect(box.classList.contains('lintje-icon-surface--tint')).toBe(true)
+    expect(box.classList.contains('here')).toBe(true)
+  })
+
+  it('draws nothing for a name without a file', async () => {
+    await absent()
+    expect(renderIcon(NAME, { color: 'sky-blue', label: 'Aanvraag' })).toBe(nothing)
+  })
+
+  it('warns once for a surface without the name of its kind', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    surface({ color: 'sky-blue', label: 'Aanvraag' })
+    expect(warn).not.toHaveBeenCalled()
+    surface({ color: 'sky-blue' })
+    surface({ color: 'sky-blue' })
+    expect(warn).toHaveBeenCalledTimes(1)
+    warn.mockRestore()
+  })
+
+  it('stands in `<lintje-icon color>`', async () => {
+    const icon = document.createElement('lintje-icon')
+    icon.name = 'functioneel-info'
+    icon.color = 'dark-green'
+    icon.variant = 'tint'
+    icon.label = 'Locatie'
+    document.body.append(icon)
+    await icon.updateComplete
+    const box = icon.shadowRoot!.querySelector('.lintje-icon-surface')!
+    expect(box.classList.contains('lintje-icon-surface--tint')).toBe(true)
+    expect(box.getAttribute('aria-label')).toBe('Locatie')
+  })
+})

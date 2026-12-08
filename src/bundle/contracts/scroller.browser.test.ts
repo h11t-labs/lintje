@@ -1,7 +1,8 @@
 /**
  * Every scroller the keyboard must reach (WCAG 2.1.1): it is a Tab stop with a role and a name,
  * and the arrow keys scroll it. Safari gives a scroller no Tab stop of its own, so an element
- * that scrolls what the host gave it takes one.
+ * that scrolls what the host gave it takes one. A block in running text takes it only while it
+ * scrolls, and gives it up when it fits.
  */
 import { afterEach, describe, expect, it } from 'vitest'
 import { server, userEvent } from 'vitest/browser'
@@ -23,6 +24,8 @@ interface Row {
   label: string
   /** The key that scrolls it. */
   key: '{ArrowRight}' | '{ArrowDown}'
+  /** A Tab stop only while it scrolls. */
+  onlyWhenScrolling?: true
 }
 
 const LONG_LINE =
@@ -56,6 +59,7 @@ const ROWS: Row[] = [
     scroller: (element) => element.shadowRoot?.querySelector('pre'),
     label: 'Codeblok',
     key: '{ArrowRight}',
+    onlyWhenScrolling: true,
   },
   {
     name: 'lintje-prose :: a wide table in its html',
@@ -67,6 +71,7 @@ const ROWS: Row[] = [
     scroller: (element) => element.shadowRoot?.querySelector('.lintje-prose__table'),
     label: 'Tabel',
     key: '{ArrowRight}',
+    onlyWhenScrolling: true,
   },
   {
     name: 'lintje-prose :: a block of code in its slot',
@@ -77,6 +82,7 @@ const ROWS: Row[] = [
     scroller: (element) => element.querySelector('pre'),
     label: 'Codeblok',
     key: '{ArrowRight}',
+    onlyWhenScrolling: true,
   },
   {
     name: 'lintje-prose :: a wide table in its slot',
@@ -87,6 +93,7 @@ const ROWS: Row[] = [
     scroller: (element) => element.querySelector('.lintje-prose__table'),
     label: 'Tabel',
     key: '{ArrowRight}',
+    onlyWhenScrolling: true,
   },
   {
     name: 'lintje-tile :: content-scroll',
@@ -155,5 +162,31 @@ describe.each(ROWS)('$name', (row) => {
     await expect
       .poll(() => (sideways ? scroller.scrollLeft : scroller.scrollTop))
       .toBeGreaterThan(0)
+  })
+})
+
+describe.each(ROWS.filter((row) => row.onlyWhenScrolling))('$name, when it fits', (row) => {
+  it('is no Tab stop and no region, and becomes one when it no longer fits', async () => {
+    const box = document.createElement('div')
+    box.style.width = '2000px'
+    const element = row.mount()
+    box.append(element)
+    document.body.append(box)
+    await (element as HTMLElement & { updateComplete?: Promise<unknown> }).updateComplete
+    await expect.poll(() => row.scroller(element)).toBeTruthy()
+    const scroller = row.scroller(element)!
+    expect(scroller.scrollWidth).toBeLessThanOrEqual(scroller.clientWidth)
+    await expect.poll(() => scroller.hasAttribute('tabindex')).toBe(false)
+    expect(scroller.hasAttribute('role')).toBe(false)
+    expect(scroller.hasAttribute('aria-label')).toBe(false)
+
+    box.style.width = '320px'
+    await expect.poll(() => scroller.getAttribute('tabindex')).toBe('0')
+    expect(scroller.getAttribute('role')).toBe('region')
+    expect(nameOf(scroller)).toBe(row.label)
+
+    box.style.width = '2000px'
+    await expect.poll(() => scroller.hasAttribute('tabindex')).toBe(false)
+    expect(scroller.hasAttribute('role')).toBe(false)
   })
 })

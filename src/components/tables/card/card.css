@@ -42,6 +42,10 @@
   object-fit: contain;
 }
 
+.lintje-card__icon { flex: none; color: var(--color-text-muted); }
+/* Beside a meta line and a title the surface starts at the top. */
+.lintje-card__mark { align-self: start; }
+
 .lintje-card__main { flex: 1 1 auto; display: flex; flex-direction: column; min-width: 0; }
 
 .lintje-card__body {

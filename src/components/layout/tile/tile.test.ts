@@ -207,3 +207,27 @@ describe('lintje-tile collapsed-mobile', () => {
     expect(toggles).toEqual(['lintje-toggletip'])
   })
 })
+
+describe('lintje-tile with the kind on a surface', () => {
+  it('draws the icon on its surface from the attributes, named', async () => {
+    const tile = document.createElement('lintje-tile')
+    tile.setAttribute('heading', 'Vergunning aanvragen')
+    tile.setAttribute('icon', 'functioneel-info')
+    tile.setAttribute('icon-color', 'violet')
+    tile.setAttribute('icon-variant', 'tint')
+    tile.setAttribute('icon-label', 'Aanvraag')
+    document.body.append(tile)
+    await tile.updateComplete
+    const mark = tile.shadowRoot!.querySelector<HTMLElement>('.lintje-tile__mark')!
+    expect(mark.classList.contains('lintje-icon-surface--tint')).toBe(true)
+    expect(mark.getAttribute('aria-label')).toBe('Aanvraag')
+    expect(mark.style.width).toBe('32px')
+    expect(tile.shadowRoot!.querySelector('.lintje-leading-icon')).toBeNull()
+  })
+
+  it('keeps the leading icon without a colour', async () => {
+    const tile = await mount({ icon: 'functioneel-info' })
+    expect(tile.shadowRoot!.querySelector('.lintje-leading-icon')).not.toBeNull()
+    expect(tile.shadowRoot!.querySelector('.lintje-icon-surface')).toBeNull()
+  })
+})

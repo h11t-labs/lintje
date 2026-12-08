@@ -26,7 +26,7 @@ import { shadowCss } from '../../../core/styles'
 import { renderHeading } from '../../shared/heading'
 import { LiveMessage } from '../../shared/live-message'
 import { TONE_ICON, type Tone } from '../../shared/tone'
-import { iconStyles, renderIcon } from '../../../icons/render'
+import { iconStyles, renderIcon, renderKindIcon, type KindIcon } from '../../../icons/render'
 import '../../actions/button/button'
 import '../../actions/icon-button/icon-button'
 import '../../feedback/skeleton/skeleton'
@@ -94,7 +94,11 @@ export interface CardMedia {
 
 export type CardLayout = 'vertical' | 'horizontal'
 
-export interface CardData {
+/**
+ * `icon` is the kind of thing the card is, beside the title; with `iconColor` on a square surface
+ * in that data colour, named by `iconLabel`. A logo takes its place.
+ */
+export interface CardData extends KindIcon {
   id: string
   title: string
   /** Makes the title a link; without actions the whole card follows it. */
@@ -353,7 +357,17 @@ export class LintjeCard extends LintjeElement {
       <div class="lintje-card__main">
         <div class="lintje-card__body">
           <div class="lintje-card__head">
-            ${media && logo && !column ? this.renderMedia(media) : nothing}
+            ${
+              media && logo && !column
+                ? this.renderMedia(media)
+                : data.media?.kind === 'logo'
+                  ? nothing
+                  : renderKindIcon(
+                      data,
+                      { size: this.compact ? 20 : 24, className: 'lintje-card__icon' },
+                      { size: this.compact ? 20 : 24, className: 'lintje-card__mark' },
+                    )
+            }
             <div class="lintje-card__heading">
               ${meta ? html`<p class="lintje-card__meta">${meta}</p>` : nothing}
               ${this.renderTitle(data)}

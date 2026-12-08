@@ -5,6 +5,7 @@
  * names come from their one list, `tokens/colors.ts`.
  */
 import type { DataColor } from './tokens/colors'
+import type { KindIcon } from './icons/render'
 import type { ContentStateKind, Tone, WorkState } from './components/shared/tone'
 import type { StatusTone } from './components/feedback/status-dot/status-dot'
 import type { AnnouncementKind } from './components/shared/announcement-block'
@@ -364,8 +365,10 @@ export interface TableColumnData {
    * The value stays on one line and a long one ends in an ellipsis: the column is as wide as its
    * longest value, up to a cap. The whole value stays in the `title` and for a screen reader, and
    * wraps under the keyboard's focus and without hover. Not below 768 px, where values wrap.
+   * `middle`: the values are file names, cut in their middle so the last letters and the
+   * extension stay; for a text column, without a `format` other than `text` and without a unit.
    */
-  truncate?: boolean
+  truncate?: boolean | 'middle'
   /**
    * How a value shows; default `number` for numbers. `change`: a signed percentage with ▲ ▼ ●.
    * `change-compact`: only the ▲ ▼ ● of `change`, its words in a tooltip (`tooltip`); a screen
@@ -673,8 +676,12 @@ export interface NoteData extends FrameSettings {
 
 /* Page header -------------------------------------------------------------- */
 
-/** The title zone of a page, with an announcement above it. Events: none. */
-export interface PageHeaderData extends FrameSettings {
+/**
+ * The title zone of a page, with an announcement above it. `icon` is the kind of thing the page
+ * is about, before the title; with `iconColor` on a square surface, named by `iconLabel`.
+ * Events: none.
+ */
+export interface PageHeaderData extends FrameSettings, KindIcon {
   /** A short line above the title below 768 px, such as the name of the application. */
   kicker?: string
   title: string
@@ -726,6 +733,16 @@ export interface FilterOption {
    * one, e.g. `{ value: 'p:1', label: 'J. Jansen (1989)', icon: 'functioneel-user' }`.
    */
   icon?: string
+  /**
+   * A second, gray line under the label of every option, not only the chosen one, where the
+   * control draws one (`lintje-segmented`): "tot 14:00". Not drawn in a filter bar.
+   */
+  sub?: string
+  /**
+   * A status dot before `sub`, whose words say what the dot means: `{ sub: 'klaargezet', tone:
+   * 'success' }`. Without `sub` there is no dot.
+   */
+  tone?: Tone
 }
 
 /** The control a declaration draws in. `range` has two handles, `slider` one. */

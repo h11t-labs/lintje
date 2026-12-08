@@ -87,16 +87,22 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* A file name is cut in its middle; wherever the title wraps, it is one text again. Its spoken
+   copy stays inside the title's clip. */
+.lintje-list__title:where(.lintje-middle-cut) { position: relative; display: flex; }
 /* A tooltip needs a pointer: with the keyboard on the title, or the focus in a row whose title is
    no stop, the whole title stands in it. */
 .lintje-list__row:has(.lintje-list__title:focus-visible) .lintje-list__title,
-.lintje-list__row.is-static:focus-within .lintje-list__title { white-space: normal; overflow-wrap: anywhere; }
+.lintje-list__row.is-static:focus-within .lintje-list__title { display: block; white-space: normal; overflow-wrap: anywhere; }
 .lintje-list__row:not(.is-static):hover .lintje-list__title,
 .lintje-list__title[href]:hover { text-decoration: underline; }
 .lintje-list__sub { font: var(--text-small); color: var(--color-text-muted); }
 .lintje-list__progress { margin-top: var(--space-1); }
 .lintje-list__icon { grid-area: icon; color: var(--color-text-muted); }
-.lintje-list__avatar { grid-area: icon; }
+.lintje-list__avatar,
+.lintje-list__mark { grid-area: icon; }
+/* A plain icon beside surfaces keeps their column, so the titles stay in one line. */
+.lintje-list--marks .lintje-list__icon { margin-inline: var(--space-1); }
 .lintje-list__facts { grid-area: facts; display: flex; align-items: center; gap: var(--space-3); }
 .lintje-list__person { font: var(--text-small); }
 .lintje-list__meta {
@@ -148,7 +154,8 @@
     grid-template-areas: 'icon main actions' 'icon facts actions';
   }
   .lintje-list__icon,
-  .lintje-list__avatar { align-self: start; }
+  .lintje-list__avatar,
+  .lintje-list__mark { align-self: start; }
   .lintje-list__facts { flex-wrap: wrap; gap: var(--space-1) var(--space-2); margin-top: var(--space-2); }
   .lintje-list__meta { white-space: normal; }
   .lintje-list__action { opacity: 1; }
@@ -165,15 +172,16 @@
     grid-template-areas: 'icon main actions' 'icon facts actions';
   }
   .lintje-list__icon,
-  .lintje-list__avatar { align-self: start; }
+  .lintje-list__avatar,
+  .lintje-list__mark { align-self: start; }
   .lintje-list__facts { flex-wrap: wrap; gap: var(--space-1) var(--space-2); margin-top: var(--space-2); }
   .lintje-list__meta { white-space: normal; }
 }
 
 /* Below 768 px (set from script) and without hover there is no tooltip: the title wraps. */
-.lintje-list__row.is-narrow .lintje-list__title { white-space: normal; overflow-wrap: anywhere; }
+.lintje-list__row.is-narrow .lintje-list__title { display: block; white-space: normal; overflow-wrap: anywhere; }
 @media (hover: none) {
-  .lintje-list__title { white-space: normal; overflow-wrap: anywhere; }
+  .lintje-list__title { display: block; white-space: normal; overflow-wrap: anywhere; }
 }
 
 @media (prefers-reduced-motion: reduce) {

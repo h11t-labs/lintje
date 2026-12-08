@@ -78,8 +78,13 @@ describe('lintje-shell', () => {
   it('has the landmarks, the skip link first, and the three slots in main', async () => {
     const element = await mount()
     const root = element.shadowRoot!
-    const first = root.querySelector('.lintje-shell--top')!.firstElementChild!
+    // One banner holds the skip link first, then the logo bar and the bar with the menu.
+    const header = root.querySelector('.lintje-shell--top > header')!
+    const first = header.firstElementChild!
     expect(first.textContent!.trim()).toBe('Naar de inhoud')
+    expect(header.querySelector('.lintje-logobar')).not.toBeNull()
+    expect(header.querySelector('nav')).not.toBeNull()
+    expect(root.querySelectorAll('header')).toHaveLength(1)
     expect(root.querySelector('.lintje-logobar lintje-logo')!.hasAttribute('full')).toBe(true)
     expect(root.querySelector('nav')!.getAttribute('aria-label')).toBe('Hoofdnavigatie')
     // The top layout has no top bar and no side menu.

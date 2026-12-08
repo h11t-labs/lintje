@@ -5,21 +5,50 @@
  * Sources in order: `src` (a mask in the text colour); the register; the loader (names from
  * data); `nothing`. A name without a file draws nothing: compare the result with `nothing` and
  * show the Dutch label instead. While the file loads, the empty box carries the `label`.
+ *
+ * With a `color` the icon stands on a surface and marks the kind of a thing; the `label` names
+ * that kind, to a screen reader and as the tooltip.
  */
 import { html, nothing, type CSSResult, type TemplateResult } from 'lit'
+import { classMap } from 'lit/directives/class-map.js'
 import { unsafeSVG } from 'lit/directives/unsafe-svg.js'
 import { styleProps } from '../core/style-props'
 import { redrawAllElements } from '../core/element'
 import { shadowCss } from '../core/styles'
+import { LIGHT_DATA_COLORS, chartToken, isDataColor, type DataColor } from '../tokens/colors'
 import { ICONS, type IconGlyph } from './register'
 import { iconIsMissing, loadedIcon, loadedIconNames, onIconChange, requestIcon } from './loader'
 import glyphCss from './glyph.css?inline'
 
 export const iconStyles: CSSResult = shadowCss(glyphCss)
 
+/** The surface under an icon: the data colour of its kind, or the neutral one. */
+export type IconColor = DataColor | 'neutral'
+/** `fill` is the colour itself with white or near-black on it; `tint` its lightest step. */
+export type IconVariant = 'fill' | 'tint'
+
+/**
+ * The icon of a kind, as an element takes it from its data: with `iconColor` it stands on a
+ * surface, and `iconLabel` names the kind.
+ */
+export interface KindIcon {
+  /** An icon file name: the kind of thing this is. */
+  icon?: string
+  /** A data colour (`sky-blue`) or `neutral`: the icon stands on a surface in that colour. */
+  iconColor?: IconColor
+  /** `tint`: the quiet surface, for a dense list. */
+  iconVariant?: IconVariant
+  /** The name of the kind ("Aanvraag"): what a screen reader hears and the tooltip shows. */
+  iconLabel?: string
+}
+
 export interface IconOptions {
+  /** The glyph. On a surface: 16, 20, 24 or 32, in a surface of 24, 32, 40 or 48. */
   size?: number
   label?: string
+  /** Draws the icon on a surface in this colour; it then needs a `label`. */
+  color?: IconColor
+  variant?: IconVariant
   /** An SVG file the host resolved, as a URL or data URI. Wins over the name. */
   src?: string
   className?: string
@@ -81,10 +110,84 @@ export function renderLeadingIcon(
   >`
 }
 
+/** The glyph and its surface, both on the 4 px scale; a size between two steps takes the next. */
+const SURFACES: readonly (readonly [glyph: number, surface: number])[] = [
+  [16, 24],
+  [20, 32],
+  [24, 40],
+  [32, 48],
+]
+
+const LIGHT = new Set<string>(LIGHT_DATA_COLORS)
+const unnamed = new Set<string>()
+
+/** The colours of one surface, as the properties `glyph.css` reads; `neutral` sets none. */
+function surfaceColours(color: IconColor): Record<string, string | null> {
+  if (!isDataColor(color)) return {}
+  const light = LIGHT.has(color)
+  return {
+    '--lintje-icon-fill': chartToken(color),
+    '--lintje-icon-ink': `var(--color-text-on-${light ? 'light-fill' : 'fill'})`,
+    // A light colour reaches 3:1 on its own tint only in its edge.
+    '--lintje-icon-tint-ink': light ? `var(--color-chart-${color}-edge)` : chartToken(color),
+  }
+}
+
+function renderSurface(
+  name: string | undefined,
+  options: IconOptions,
+): TemplateResult | typeof nothing {
+  const { size = 16, label, color = 'neutral', variant, className, ...glyph } = options
+  const [glyphSize, surface] = SURFACES.find(([step]) => size <= step) ?? SURFACES.at(-1)!
+  const icon = renderIcon(name, { ...glyph, size: glyphSize })
+  if (icon === nothing) return nothing
+  if (!label && name && import.meta.env?.DEV && !unnamed.has(name)) {
+    unnamed.add(name)
+    console.warn(`lintje-icon: "${name}" stands on a colour without a label that names its kind.`)
+  }
+  const box = `${surface}px`
+  return html`<span
+    class=${classMap({
+      'lintje-icon-surface': true,
+      'lintje-icon-surface--tint': variant === 'tint',
+      'lintje-icon-surface--neutral': !isDataColor(color),
+      ...Object.fromEntries(
+        (className ?? '')
+          .split(/\s+/)
+          .filter(Boolean)
+          .map((part) => [part, true]),
+      ),
+    })}
+    ${styleProps({ width: box, height: box, ...surfaceColours(color) })}
+    role=${label ? 'img' : nothing}
+    aria-label=${label ?? nothing}
+    aria-hidden=${label ? nothing : 'true'}
+    title=${label ?? nothing}
+    >${icon}</span
+  >`
+}
+
+/** The icon of a kind: on its surface with `iconColor`, else the plain glyph, decorative. */
+export function renderKindIcon(
+  kind: KindIcon,
+  plain: { size: number; className: string },
+  surface: { size: number; className: string },
+): TemplateResult | typeof nothing {
+  if (!kind.icon) return nothing
+  if (!kind.iconColor) return renderIcon(kind.icon, plain)
+  return renderIcon(kind.icon, {
+    ...surface,
+    color: kind.iconColor,
+    variant: kind.iconVariant,
+    label: kind.iconLabel,
+  })
+}
+
 export function renderIcon(
   name: string | undefined,
   options: IconOptions = {},
 ): TemplateResult | typeof nothing {
+  if (options.color) return renderSurface(name, options)
   const { size = 16, label, src, className, rotate, flip, defer } = options
   const role = label ? 'img' : nothing
   const ariaLabel = label ?? nothing

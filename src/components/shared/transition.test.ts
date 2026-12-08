@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { heightSettleMs, heightTransitionMs } from './transition'
+import { fadeMs, heightSettleMs, heightTransitionMs, transitionMs } from './transition'
 
 describe('heightTransitionMs', () => {
   it('is 0 when only opacity transitions', () => {
@@ -36,5 +36,19 @@ describe('heightTransitionMs', () => {
 describe('heightSettleMs', () => {
   it('is 0 without a box', () => {
     expect(heightSettleMs(null)).toBe(0)
+  })
+})
+
+describe('transitionMs', () => {
+  it('is the duration of the named property, or of all', () => {
+    expect(transitionMs('opacity', 'opacity, transform', '0.08s, 0.2s')).toBe(80)
+    expect(transitionMs('opacity', 'all', '200ms')).toBe(200)
+    expect(transitionMs('opacity', 'bottom', '0.2s')).toBe(0)
+  })
+})
+
+describe('fadeMs', () => {
+  it('is 0 without a box', () => {
+    expect(fadeMs(null)).toBe(0)
   })
 })

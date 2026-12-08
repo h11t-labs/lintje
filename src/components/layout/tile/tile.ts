@@ -17,7 +17,13 @@ import { define } from '../../../core/element'
 import { shadowCss } from '../../../core/styles'
 import { LintjeGridItemElement, spanStyles } from '../../shared/grid-item-element'
 import { length } from '../../shared/length'
-import { iconStyles, renderIcon, renderLeadingIcon } from '../../../icons/render'
+import {
+  iconStyles,
+  renderIcon,
+  renderLeadingIcon,
+  type IconColor,
+  type IconVariant,
+} from '../../../icons/render'
 import { MediaController } from '../../../core/media'
 import { uniqueId } from '../../../core/id'
 import '../../actions/button/button'
@@ -52,6 +58,9 @@ export class LintjeTile extends LintjeGridItemElement {
     heading: { type: String },
     level: { type: Number },
     icon: { type: String },
+    iconColor: { type: String, attribute: 'icon-color' },
+    iconVariant: { type: String, attribute: 'icon-variant' },
+    iconLabel: { type: String, attribute: 'icon-label' },
     subtitle: { type: String },
     intro: { type: String },
     footnote: { type: String },
@@ -76,8 +85,17 @@ export class LintjeTile extends LintjeGridItemElement {
   declare heading?: string
   /** The title's heading level, 2 to 6; `h3` when unset. It changes the element, not the look. */
   declare level?: HeadingLevel
-  /** An icon file name (`dist-icons/`), drawn before the title. Decorative. */
+  /** An icon file name (`dist-icons/`), drawn before the title. Decorative without a colour. */
   declare icon?: string
+  /**
+   * A data colour (`sky-blue`) or `neutral`: the icon stands on a square surface in that colour
+   * and marks the kind of tile. It then needs `icon-label`.
+   */
+  declare iconColor?: IconColor
+  /** `tint`: the quiet surface. */
+  declare iconVariant?: IconVariant
+  /** The name of the kind ("Aanvraag"): what a screen reader hears and the tooltip shows. */
+  declare iconLabel?: string
   declare subtitle?: string
   declare intro?: string
   /** The line under the rule at the bottom; richer content goes in `slot="footnote"`. */
@@ -233,9 +251,20 @@ export class LintjeTile extends LintjeGridItemElement {
               class=${classMap({
                 'lintje-tile__heading': true,
                 'lintje-tile__heading--icon': Boolean(this.icon),
+                'lintje-tile__heading--mark': Boolean(this.icon && this.iconColor),
               })}
             >
-              ${renderLeadingIcon(this.icon, 'lintje-tile__icon')}
+              ${
+                this.icon && this.iconColor
+                  ? renderIcon(this.icon, {
+                      size: 20,
+                      color: this.iconColor,
+                      variant: this.iconVariant,
+                      label: this.iconLabel,
+                      className: 'lintje-tile__mark',
+                    })
+                  : renderLeadingIcon(this.icon, 'lintje-tile__icon')
+              }
               ${
                 this.heading
                   ? renderHeading(

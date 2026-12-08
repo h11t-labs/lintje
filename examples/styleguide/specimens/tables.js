@@ -377,6 +377,24 @@ const compactData = {
   download: { filename: 'loketten-toelichting' },
 }
 
+const filesData = {
+  caption: 'Documenten bij het jaarverslag',
+  title: 'Documenten',
+  columns: [
+    { key: 'file', header: 'Bestand', truncate: 'middle' },
+    { key: 'pages', header: 'Pagina’s', align: 'right' },
+    { key: 'changed', header: 'Gewijzigd', format: 'date' },
+  ],
+  rows: [
+    { file: 'Jaarverslag-2025-definitief-versie-3.pdf', pages: 24, changed: '2026-11-03' },
+    { file: 'Jaarverslag-2025-definitief-versie-4.pdf', pages: 26, changed: '2026-11-10' },
+    { file: 'Jaarverslag-2025-definitief-versie-4-opmerkingen.docx', pages: 3, changed: '2026-11-11' },
+    { file: 'Begroting 2026 toelichting per onderdeel concept.xlsx', pages: 8, changed: '2026-11-18' },
+    { file: 'Leeswijzer.pdf', pages: 2, changed: '2026-11-18' },
+  ],
+  rowKey: 'file',
+}
+
 const hintedData = {
   caption: 'Loketten met soort, aanvragen, wachttijd en bezetting',
   title: 'Loketten',
@@ -789,6 +807,14 @@ const TIMELINE_BILL = [
 ]
 
 /** Products of a catalogue: every kind of card, with fictional owners and grey stand-in pictures. */
+/** A work list in which each row is a kind of thing, marked by its icon on a colour. */
+const KIND_ROWS = [
+  { id: 'k1', icon: 'op-kantoor-document-blanco', iconColor: 'sky-blue', iconLabel: 'Aanvraag', title: 'Vergunning voor een dakkapel', sub: 'Kade 12 · binnengekomen op 3 maart', status: { label: 'In behandeling', tone: 'busy' }, meta: '3 dagen' },
+  { id: 'k2', icon: 'communicatie-tekstballon-met-potlood', iconColor: 'dark-yellow', iconLabel: 'Bezwaar', title: 'Bezwaar tegen de afwijzing', sub: 'Molenweg 4 · binnengekomen op 1 maart', status: { label: 'Wacht op reactie', tone: 'warning' }, meta: '5 dagen' },
+  { id: 'k3', icon: 'functioneel-kalender', iconColor: 'violet', iconLabel: 'Afspraak', title: 'Gesprek aan het loket', sub: 'Stadskantoor · 12 maart, 10:00', meta: 'over 6 dagen' },
+  { id: 'k4', icon: 'functioneel-mail', title: 'Vraag over de leges', sub: 'Per e-mail · binnengekomen op 28 februari', meta: '1 week' },
+]
+
 const PRODUCTS = [
   {
     id: 'vertalen',
@@ -954,6 +980,14 @@ export default {
           note: 'Een lange toelichting blijft op één regel, en de trend is alleen een pijltje.',
           html: '<lintje-data-table></lintje-data-table>',
           setup: (stage) => dashboard(stage, compactData),
+        },
+        {
+          label: 'Bestandsnamen in het midden afgekapt',
+          note:
+            'Een kolom met `truncate: \'middle\'` kapt een bestandsnaam in het midden af: het einde ' +
+            'van de naam en de extensie blijven staan.',
+          html: '<lintje-data-table></lintje-data-table>',
+          setup: (stage) => table(stage, filesData),
         },
         {
           label: 'Behandelaar',
@@ -1339,6 +1373,25 @@ export default {
           },
         },
         {
+          label: 'Met de soort op een kleurvlak',
+          note:
+            'Met `iconColor` staat het icoon van de rij op een vlak in een datakleur, één kleur ' +
+            'per soort; `iconLabel` noemt de soort. Een rij zonder kleur houdt het losse icoon, ' +
+            'in dezelfde kolom.',
+          html: '<lintje-list label="Werkvoorraad"></lintje-list>',
+          setup(stage) {
+            stage.querySelector('lintje-list').items = KIND_ROWS
+          },
+        },
+        {
+          label: 'Met de soort op een tint',
+          note: 'Met `iconVariant: "tint"` is het vlak rustiger, voor een lange lijst.',
+          html: '<lintje-list label="Werkvoorraad"></lintje-list>',
+          setup(stage) {
+            stage.querySelector('lintje-list').items = KIND_ROWS.map((item) => ({ ...item, iconVariant: 'tint' }))
+          },
+        },
+        {
           label: 'Gekozen',
           note: 'Wijs een andere rij aan: onder de muis krijgt ze het vlak, de gekozen rij ook de balk.',
           html: '<lintje-list label="Opnames" selected-id="r2"></lintje-list>',
@@ -1360,6 +1413,22 @@ export default {
               { id: 'w2', icon: 'communicatie-tekstballon-met-potlood', title: 'Uw aanvraag is ontvangen. Binnen acht weken krijgt u een besluit, en bij vragen kunt u bellen.', sub: 'Nederlands → Engels · 132 tekens', meta: '10:12', actions: [{ value: 'verwijderen', label: 'Verwijderen' }], group: 'Vandaag' },
               { id: 'w3', icon: 'op-kantoor-document-blanco', title: 'Scan-formulier.pdf', sub: 'Het bestand is beveiligd; open het en sla het opnieuw op', status: { label: 'Mislukt', tone: 'error' }, meta: '09:40', action: { label: 'Opnieuw', value: 'opnieuw' }, group: 'Vandaag' },
               { id: 'w4', icon: 'beeld-en-geluid-microfoon', title: 'Spreekuur wijkteam', sub: '1:02:30 · 4 sprekers', meta: '16:05', actions: [{ value: 'verwijderen', label: 'Verwijderen' }], group: 'Gisteren' },
+            ]
+          },
+        },
+        {
+          label: 'Bestandsnamen',
+          note:
+            'Een rij met `truncate: \'middle\'` kapt haar titel in het midden af: het einde van de ' +
+            'naam en de extensie blijven staan, zodat twee versies uit elkaar blijven. De laatste ' +
+            'rij kapt aan het eind af.',
+          html: '<div style="max-width: 320px"><lintje-list label="Documenten"></lintje-list></div>',
+          setup(stage) {
+            stage.querySelector('lintje-list').items = [
+              { id: 'f1', icon: 'op-kantoor-document-blanco', title: 'Jaarverslag-2025-definitief-versie-3.pdf', truncate: 'middle', sub: '24 pagina’s', meta: '3 nov' },
+              { id: 'f2', icon: 'op-kantoor-document-blanco', title: 'Jaarverslag-2025-definitief-versie-4.pdf', truncate: 'middle', sub: '26 pagina’s', meta: '10 nov' },
+              { id: 'f3', icon: 'op-kantoor-document-blanco', title: 'Jaarverslag-2025-definitief-versie-4-opmerkingen.docx', truncate: 'middle', sub: '3 pagina’s', meta: '11 nov' },
+              { id: 'f4', icon: 'op-kantoor-document-blanco', title: 'Jaarverslag-2025-definitief-versie-5-juridisch.pdf', sub: '31 pagina’s', meta: '18 nov' },
             ]
           },
         },
@@ -1464,6 +1533,30 @@ export default {
           html: '<lintje-card></lintje-card>',
           setup(stage) {
             stage.querySelector('lintje-card').data = CASE
+            listen(stage)
+          },
+        },
+        {
+          label: 'Met de soort op een kleurvlak',
+          note:
+            'Zonder logo staat `icon` naast de titel; met `iconColor` op een vlak in een ' +
+            'datakleur, en `iconLabel` noemt de soort.',
+          html: '<div class="guide__row"><lintje-card></lintje-card><lintje-card></lintje-card><lintje-card compact></lintje-card></div>',
+          setup(stage) {
+            const [fill, tint, compact] = stage.querySelectorAll('lintje-card')
+            const data = {
+              id: 'kind',
+              title: 'Vergunningen per gemeente',
+              href: '#vergunningen',
+              meta: ['Dataset', 'Dienst Vergunningen'],
+              description: 'Alle verleende en afgewezen vergunningen, per maand en per gemeente.',
+              icon: 'op-kantoor-document-blanco',
+              iconColor: 'sky-blue',
+              iconLabel: 'Dataset',
+            }
+            fill.data = data
+            tint.data = { ...data, id: 'kind-tint', title: 'Afspraken aan het loket', icon: 'functioneel-kalender', iconColor: 'violet', iconVariant: 'tint', iconLabel: 'Agenda' }
+            compact.data = { ...data, id: 'kind-compact', iconColor: undefined, iconLabel: undefined }
             listen(stage)
           },
         },

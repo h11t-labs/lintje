@@ -823,7 +823,8 @@ describe.each([1440, 390])('a toast while a window is open, at %i px', (width) =
       await tab()
       expect(deepActiveElement()).toBe(close)
       await userEvent.keyboard('{Enter}')
-      expect(closed).toBe(1)
+      // It fades out first, and tells the host after.
+      await expect.poll(() => closed).toBe(1)
       expect(view.asked()).toBe(0)
       expect(holdsFocus(dialog)).toBe(true)
 
@@ -833,7 +834,7 @@ describe.each([1440, 390])('a toast while a window is open, at %i px', (width) =
         .poll(() => shadow(toast, '.lintje-toast__close')?.checkVisibility() ?? false)
         .toBe(true)
       await userEvent.click(shadow(toast, '.lintje-toast__close')!)
-      expect(closed).toBe(2)
+      await expect.poll(() => closed).toBe(2)
       expect(view.asked()).toBe(0)
       expect(dialogs()).toEqual([dialog])
     },

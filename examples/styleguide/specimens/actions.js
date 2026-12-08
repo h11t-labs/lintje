@@ -612,6 +612,45 @@ export default {
           html: '<lintje-icon name="functioneel-info" size="20" label="Informatie"></lintje-icon>',
         },
         {
+          label: 'Op een kleurvlak',
+          note:
+            'Met `color` staat het icoon op een vierkant vlak in een datakleur en zegt het welk ' +
+            'soort ding dit is. `label` noemt de soort, voor een schermlezer en als tooltip. Op ' +
+            'een lichte kleur is het icoon bijna zwart, op de rest wit.',
+          html: '<div class="guide__row"><lintje-icon name="op-kantoor-document-blanco" size="20" color="sky-blue" label="Aanvraag"></lintje-icon><lintje-icon name="communicatie-tekstballon-met-potlood" size="20" color="dark-yellow" label="Bezwaar"></lintje-icon><lintje-icon name="functioneel-kalender" size="20" color="violet" label="Afspraak"></lintje-icon><lintje-icon name="functioneel-mail" size="20" color="mint-green" label="Bericht"></lintje-icon><lintje-icon name="gebouwen-gemeentehuis" size="20" color="neutral" label="Locatie"></lintje-icon></div>',
+        },
+        {
+          label: 'Op een tint',
+          note:
+            'Met `variant="tint"` is het vlak de lichtste stap van de kleur: rustiger, voor waar ' +
+            'er veel bij elkaar staan. In donker neemt het icoon de tekstkleur.',
+          html: '<div class="guide__row"><lintje-icon name="op-kantoor-document-blanco" size="20" color="sky-blue" variant="tint" label="Aanvraag"></lintje-icon><lintje-icon name="communicatie-tekstballon-met-potlood" size="20" color="dark-yellow" variant="tint" label="Bezwaar"></lintje-icon><lintje-icon name="functioneel-kalender" size="20" color="violet" variant="tint" label="Afspraak"></lintje-icon><lintje-icon name="functioneel-mail" size="20" color="mint-green" variant="tint" label="Bericht"></lintje-icon><lintje-icon name="gebouwen-gemeentehuis" size="20" color="neutral" variant="tint" label="Locatie"></lintje-icon></div>',
+        },
+        {
+          label: 'Vier maten op een vlak',
+          note: 'Een icoon van 16, 20, 24 of 32 staat op een vlak van 24, 32, 40 of 48.',
+          html: '<div class="guide__row"><lintje-icon name="op-kantoor-document-blanco" size="16" color="sky-blue" label="Aanvraag"></lintje-icon><lintje-icon name="op-kantoor-document-blanco" size="20" color="sky-blue" label="Aanvraag"></lintje-icon><lintje-icon name="op-kantoor-document-blanco" size="24" color="sky-blue" label="Aanvraag"></lintje-icon><lintje-icon name="op-kantoor-document-blanco" size="32" color="sky-blue" label="Aanvraag"></lintje-icon></div>',
+        },
+        {
+          label: 'Alle datakleuren',
+          html: '<div class="guide__stack"><div class="guide__row" data-variant="fill"></div><div class="guide__row" data-variant="tint"></div></div>',
+          setup(stage) {
+            for (const row of stage.querySelectorAll('[data-variant]')) {
+              row.replaceChildren(
+                ...lintje.DATA_COLORS.map((color) => {
+                  const icon = document.createElement('lintje-icon')
+                  icon.name = 'op-kantoor-document-blanco'
+                  icon.size = 20
+                  icon.color = color
+                  icon.variant = row.dataset.variant
+                  icon.label = color
+                  return icon
+                }),
+              )
+            }
+          },
+        },
+        {
           label: 'Naam zonder bestand',
           note: 'Een naam zonder bestand tekent niets.',
           html: '<lintje-icon name="bestaat-niet" size="20"></lintje-icon>',

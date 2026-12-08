@@ -35,13 +35,22 @@
 :host(lintje-segmented) { display: block; min-width: 0; }
 :host(lintje-multiselect),
 :host(lintje-range) {
-  width: 180px;
+  width: calc(180px + var(--lintje-field-error-room));
 }
-:host(lintje-select) { width: var(--select-width); max-width: var(--select-max-width); }
+:host(lintje-select) {
+  width: var(--select-width);
+  max-width: calc(var(--select-max-width) + var(--lintje-field-error-room));
+}
 /* Stacked it is the full width, as every field. */
 :host(lintje-select[stacked]) { max-width: none; }
 /* In rem, as its button and padding are: a larger default font leaves the time its room. */
-:host(lintje-time-input) { width: 7.5rem; }
+:host(lintje-time-input) { width: calc(7.5rem + var(--lintje-field-error-room)); }
+/* In a row a field with a width of its own keeps it, as its content needs that width: the host's
+   row wraps instead. Below 768 px it shrinks with its room; stacked and as a setting's row it
+   fills it. */
+:host(lintje-multiselect),
+:host(lintje-range),
+:host(lintje-time-input) { flex-shrink: 0; max-width: 100%; }
 :host([hidden]) { display: none; }
 /* Below 768 px: the full width, as `stacked`, and the touch height. The text and number fields
    keep their own width: in a row they would grow. */
@@ -53,6 +62,9 @@
   :host(lintje-time-input) {
     width: 100%;
   }
+  :host(lintje-multiselect),
+  :host(lintje-range),
+  :host(lintje-time-input) { flex-shrink: 1; }
   :host(lintje-combobox),
   :host(lintje-date-input),
   :host(lintje-number-input),
@@ -65,6 +77,9 @@
 /* A choice's control and its gap to the label text: the hint and error under a lone choice
    indent by both, so they start where the label text does. */
 :host { --lintje-choice-control: 24px; --lintje-choice-gap: var(--space-3); }
+/* What the error bar and its inset take from a field's width; 0 in the earlier style. A field
+   with a width of its own keeps that room at rest too, so an error moves nothing beside it. */
+:host { --lintje-field-error-room: calc(var(--field-error-bar) + var(--field-error-inset)); }
 :host(lintje-toggle) { --lintje-choice-control: 40px; }
 
 /* --- */
@@ -181,7 +196,7 @@
 
 /* --- A setting's row: name and hint on the left, the control on the right ----- */
 /* A row reads its own width, not the screen's: in a drawer it stays a column. */
-:host([layout='row']) { width: 100%; container-type: inline-size; }
+:host([layout='row']) { width: 100%; flex-shrink: 1; container-type: inline-size; }
 @container (min-width: 35rem) {
   :host([layout='row']) .lintje-field {
     display: grid;
@@ -386,6 +401,7 @@
 /* --- Stacked in the filter sheet ----------------------------------------- */
 :host([stacked]) {
   width: 100%;
+  flex-shrink: 1;
   --h-control: var(--h-touch);
 }
 

@@ -271,3 +271,30 @@ describe('lintje-page-header in a shell with a light menu', () => {
     expect(block().classList.contains('lintje-page-header--band')).toBe(false)
   })
 })
+
+describe('the kind before the title', () => {
+  async function header(data: LintjePageHeader['data']): Promise<ShadowRoot> {
+    const element = document.createElement('lintje-page-header') as LintjePageHeader
+    element.data = data
+    document.body.append(element)
+    mounted.push(element)
+    await element.updateComplete
+    return element.shadowRoot!
+  }
+
+  it('stands on its surface, named, larger than on a phone', async () => {
+    const kind = { icon: 'functioneel-info', iconColor: 'sky-blue', iconLabel: 'Aanvraag' } as const
+    const mark = (await header({ title: 'Vergunning', ...kind })).querySelector<HTMLElement>(
+      '.lintje-page-header__title-row > .lintje-page-header__mark',
+    )!
+    expect(mark.getAttribute('aria-label')).toBe('Aanvraag')
+    expect(mark.style.width).toBe('48px')
+    expect(mark.nextElementSibling?.tagName).toBe('H2')
+  })
+
+  it('is the plain icon without a colour', async () => {
+    const root = await header({ title: 'Vergunning', icon: 'functioneel-info' })
+    expect(root.querySelector('.lintje-page-header__icon')).not.toBeNull()
+    expect(root.querySelector('.lintje-icon-surface')).toBeNull()
+  })
+})
