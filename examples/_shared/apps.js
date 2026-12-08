@@ -39,7 +39,15 @@ export const APPS = [
     text: 'Alle producten van een dataplatform op één plek, ook waar je nog geen toegang toe hebt: een startpagina met een vraag, de catalogus met filters en een productpagina.',
     tags: 'lintje-hero · lintje-card-list · lintje-card · lintje-filter-bar · lintje-description-list',
   },
+  {
+    href: 'zaakdossier/',
+    icon: 'op-kantoor-map-met-loep',
+    label: 'Zaakdossier',
+    action: 'Open de zaak',
+    text: 'De pagina van één zaak, een subsidieaanvraag: de gegevens en de behandelaars, het dossier in mappen met documenten in een venster, de inspectie met foto’s en een opname, een gedeelde notitie en het logboek tot het besluit.',
+    tags: 'lintje-timeline · lintje-tree-view · lintje-document-viewer · lintje-conflict-alert · lintje-photo-wall',
+  },
 ]
 
 /** The applications whose menu always stands above the page: `menu` and `layout` mean nothing there. */
-export const APP_PAGES = ['meldingen/', 'transcriptie/', 'vertalen/', 'catalogus/']
+export const APP_PAGES = ['meldingen/', 'transcriptie/', 'vertalen/', 'catalogus/', 'zaakdossier/']

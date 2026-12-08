@@ -18,6 +18,7 @@ server volstaat.
 | [`transcriptie/`](transcriptie/) | een opname, live of achteraf: gestart met één druk, gelezen naast de audio, met AI-werk in een eigen tab |
 | [`vertalen/`](vertalen/) | een tekst vertalen |
 | [`catalogus/`](catalogus/) | een productcatalogus: een startpagina met een vraag, de catalogus met filters en een productpagina |
+| [`zaakdossier/`](zaakdossier/) | de pagina van één zaak: gegevens, behandelaars, het dossier met documenten, een inspectie, een notitie en het logboek |
 | [`_data/`](_data/) | de fictieve cijfers die het dashboard, de chat en de styleguide delen |
 | [`_shared/`](_shared/) | de instellingen van de lezer die elke pagina deelt: thema's, emblemen, modus, wat meereist; en in `page.js` wat de applicaties op dezelfde manier doen |
 
