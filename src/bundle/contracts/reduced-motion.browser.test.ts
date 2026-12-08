@@ -8,6 +8,7 @@ import { cdp, page, server, userEvent } from 'vitest/browser'
 import { TAB } from '../../core/test-keys'
 import '../../components/actions/button/button'
 import type { LintjeButton } from '../../components/actions/button/button'
+import '../../components/filters/filter-column/filter-column'
 import '../../components/filters/filter-zone/filter-zone'
 import '../../components/layout/expander/expander'
 import '../../components/graph/graph/graph'
@@ -58,6 +59,9 @@ async function open(
   inner: string,
   still: boolean,
   prepare: (element: LintjeElement & { open: boolean }) => void,
+  reveal: (element: LintjeElement & { open: boolean }) => void = (element) => {
+    element.open = true
+  },
 ): Promise<{ wait: number; settled: boolean; overflow: string; root: HTMLElement }> {
   const element = document.createElement(tag) as LintjeElement & { open: boolean }
   prepare(element)
@@ -70,7 +74,7 @@ async function open(
   }
   const body = element.shadowRoot!.querySelector<HTMLElement>(box)!
   const wait = heightSettleMs(body)
-  element.open = true
+  reveal(element)
   await updated(element)
   const root = body.closest<HTMLElement>('.lintje-disclosure, .lintje-filter-bar')!
   return {
@@ -108,9 +112,39 @@ const zone = (still: boolean) =>
     },
   )
 
+const column = (still: boolean) =>
+  open(
+    'lintje-filter-column',
+    '.lintje-disclosure__body',
+    '.lintje-disclosure__body-inner',
+    still,
+    (element) => {
+      Object.assign(element, {
+        data: {
+          filters: [
+            {
+              key: 'soort',
+              label: 'Soort',
+              kind: 'multiselect',
+              value: [],
+              default: [],
+              collapsed: true,
+              options: [{ value: 'data', label: 'Dataproducten', count: 5 }],
+            },
+          ],
+          count: '5 producten',
+        },
+      })
+    },
+    (element) => {
+      element.shadowRoot!.querySelector<HTMLElement>('.lintje-filter-column__toggle')!.click()
+    },
+  )
+
 describe.each([
   ['lintje-expander', expander],
   ['lintje-filter-zone', zone],
+  ['a group of lintje-filter-column', column],
 ])('%s that opens', (_, mount) => {
   it('lets its content out at once when its height stands', async () => {
     await page.viewport(1280, 800)

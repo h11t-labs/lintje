@@ -22,6 +22,7 @@ export class LintjeEmptyState extends LintjeElement {
     text: { type: String },
     icon: { type: String },
     compact: { type: Boolean, reflect: true },
+    framed: { type: Boolean, reflect: true },
     level: { type: Number },
     status: { type: Boolean },
     slotted: { state: true },
@@ -36,6 +37,8 @@ export class LintjeEmptyState extends LintjeElement {
   declare icon?: string
   /** One muted line, with a link button after it. */
   compact: boolean = false
+  /** A square frame on the surface, for a list that the reader's filters emptied: it holds the list's place. */
+  framed: boolean = false
   level: HeadingLevel = 3
   /** Announces the state: it appeared after an action. */
   status: boolean = false

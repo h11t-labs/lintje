@@ -109,6 +109,6 @@ describe('lintje-card-list', () => {
     expect(empty.getAttribute('heading')).toBe('Geen producten gevonden')
     expect(empty.getAttribute('icon')).toBe('functioneel-zoek')
     expect(empty.getAttribute('level')).toBe('2')
-    expect(empty.parentElement!.classList.contains('lintje-card-list__empty')).toBe(true)
+    expect(empty.hasAttribute('framed')).toBe(true)
   })
 })

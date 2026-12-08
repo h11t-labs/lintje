@@ -93,15 +93,14 @@ export class LintjeCardList extends LintjeElement {
         ></lintje-empty-state>`
       }
       // The frame stands where the cards would have been, so the empty result reads as the list's.
-      return html`<div class="lintje-card-list__empty">
-        <lintje-empty-state
-          heading=${this.emptyHeading}
-          icon=${this.emptyIcon ?? nothing}
-          level=${this.headingLevel}
-          text=${this.emptyText}
-          ><slot name="empty"></slot
-        ></lintje-empty-state>
-      </div>`
+      return html`<lintje-empty-state
+        framed
+        heading=${this.emptyHeading}
+        icon=${this.emptyIcon ?? nothing}
+        level=${this.headingLevel}
+        text=${this.emptyText}
+        ><slot name="empty"></slot
+      ></lintje-empty-state>`
     }
     const cards = this.loading
       ? Array.from(

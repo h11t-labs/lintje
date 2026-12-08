@@ -86,11 +86,10 @@
 }
 /* Leading: the chevron first, the title after it, and the content in line with the title. */
 .lintje-disclosure--leading .lintje-disclosure__header { justify-content: flex-start; align-items: flex-start; padding-top: var(--space-3); }
-/* The chevron stands in line with the title's first line, not between title and subtitle. */
-.lintje-disclosure--leading .lintje-disclosure__chevron { margin-top: calc((1lh - 16px) / 2); }
+/* In line with the title's first line, not between title and subtitle; closed it points at the
+   title, open down at the content. */
+.lintje-disclosure--leading .lintje-disclosure__chevron { margin-top: calc((1lh - 16px) / 2); transform: rotate(-90deg); }
 .lintje-disclosure--leading .lintje-disclosure__label { flex: 1 1 auto; }
-/* Leading, it points at the title while closed and down at the content while open. */
-.lintje-disclosure--leading .lintje-disclosure__chevron { transform: rotate(-90deg); }
 .lintje-disclosure--leading.is-open .lintje-disclosure__chevron { transform: none; }
 .lintje-disclosure--leading .lintje-disclosure__content { margin-left: calc(16px + var(--space-3)); }
 

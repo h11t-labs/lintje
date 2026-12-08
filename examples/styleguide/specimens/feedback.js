@@ -371,6 +371,14 @@ export default {
             </lintje-empty-state>`,
         },
         {
+          label: 'In een kader',
+          note: 'Met framed: voor een lijst die de filters van de lezer leeg maakten, op de plek van de lijst.',
+          html: `<lintje-empty-state framed icon="functioneel-zoek" heading="Geen producten gevonden"
+              text="Geen product past bij je filters.">
+              <lintje-button variant="secondary">Alle filters wissen</lintje-button>
+            </lintje-empty-state>`,
+        },
+        {
           label: 'Geen toegang',
           html: `<lintje-empty-state heading="Je hebt geen toegang tot dit dossier"
               text="Vraag je leidinggevende om toegang."></lintje-empty-state>`,

@@ -271,7 +271,7 @@ describe('lintje-filter-column: the forms', () => {
     const button = (key: string) =>
       group(element, key).querySelector<HTMLButtonElement>('.lintje-filter-column__toggle')!
     const body = (key: string) =>
-      group(element, key).querySelector<HTMLElement>('.lintje-filter-column__body')!
+      group(element, key).querySelector<HTMLElement>('.lintje-disclosure__body')!
     expect(button('soort').getAttribute('aria-expanded')).toBe('true')
     expect(button('soort').getAttribute('aria-controls')).toBe(body('soort').id)
     expect(button('eigenaar').getAttribute('aria-expanded')).toBe('false')
@@ -292,6 +292,12 @@ describe('lintje-filter-column: the forms', () => {
     await element.updateComplete
     expect(group(element, 'soort').classList.contains('is-open')).toBe(false)
     expect(group(element, 'eigenaar').classList.contains('is-open')).toBe(true)
+  })
+
+  it("hides a switch's own label under the group's button when it has no words of its own", async () => {
+    const { element } = await mount([{ ...FAVOURITE, options: undefined }])
+    const control = group(element, 'favoriet').querySelector('lintje-toggle')!
+    expect(control).toMatchObject({ label: 'Favorieten', hideLabel: true })
   })
 
   it('names in a closed group how many of its choices stand', async () => {

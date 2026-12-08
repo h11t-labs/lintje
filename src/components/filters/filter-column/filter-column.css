@@ -59,7 +59,7 @@
   transform: rotate(-90deg);
   transition: transform var(--dur-collapse) var(--ease-in-motion);
 }
-.lintje-filter-column__toggle[aria-expanded='true'] .lintje-filter-column__chevron { transform: none; }
+.lintje-filter-column__group.is-open .lintje-filter-column__chevron { transform: none; }
 .lintje-filter-column__toggle-name { min-width: 0; }
 .lintje-filter-column__chosen {
   margin-left: auto;
@@ -67,35 +67,8 @@
   color: var(--color-text-muted);
   white-space: nowrap;
 }
-/* The body unfolds as an expander's does, in the chevron's time: `--dur-collapse`, 0 ms under
-   reduced motion. Closed, it leaves the tab order once the collapse is done. */
-.lintje-filter-column__body {
-  display: grid;
-  grid-template-rows: 0fr;
-  grid-template-columns: minmax(0, 1fr);
-  transition: grid-template-rows var(--dur-collapse) var(--ease-in-motion);
-}
-.lintje-filter-column__group.is-open .lintje-filter-column__body { grid-template-rows: 1fr; }
-.lintje-filter-column__body-inner {
-  /* The clip holds a visually hidden label too. */
-  position: relative;
-  min-height: 0;
-  overflow: hidden;
-  opacity: 0;
-  visibility: hidden;
-  transition:
-    opacity var(--dur-collapse) var(--ease-in-motion),
-    visibility 0s linear var(--dur-collapse);
-}
-.lintje-filter-column__group.is-open .lintje-filter-column__body-inner {
-  opacity: 1;
-  visibility: visible;
-  transition: opacity var(--dur-collapse) var(--ease-in-motion), visibility 0s;
-}
-/* Standing open, nothing clips: a focus ring at the column's edge stays whole. */
-.lintje-filter-column__group.is-open.is-settled .lintje-filter-column__body-inner { overflow: visible; }
-/* Inside the clipped box, so a closed group keeps no gap under its name. */
-.lintje-filter-column__content { padding-top: var(--space-2); }
+/* The body unfolds with the disclosure's rules (`disclosure.css`), closer under the name. */
+.lintje-filter-column__content { margin-top: var(--space-2); }
 
 /* A group whose name stands for more than one control: drawn as a field's label. */
 .lintje-filter-column__name {
