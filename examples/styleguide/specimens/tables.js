@@ -1983,9 +1983,9 @@ export default {
             'inhoud van de host eronder, in lijn met de titel. `open` zegt hoe ze begint.',
           html:
             '<lintje-sortable-list label="Agenda van het overleg">' +
-            '<div slot=\"opening\">Welkom en vaststellen van de agenda.</div>' +
-            '<div slot=\"verslag\">Het verslag van 12 november ligt ter vaststelling voor.</div>' +
-            '<div slot=\"rondvraag\">Wie iets wil inbrengen, meldt dat vooraf bij de voorzitter.</div>' +
+            '<div slot="opening">Welkom en vaststellen van de agenda.</div>' +
+            '<div slot="verslag">Het verslag van 12 november ligt ter vaststelling voor.</div>' +
+            '<div slot="rondvraag">Wie iets wil inbrengen, meldt dat vooraf bij de voorzitter.</div>' +
             '</lintje-sortable-list>',
           setup(stage) {
             stage.querySelector('lintje-sortable-list').items = [
@@ -2002,9 +2002,9 @@ export default {
             '`status`, `action` en `actions`. Onder 768 px staat de status onder de onderregel.',
           html:
             '<lintje-sortable-list label="Stukken bij de aanvraag">' +
-            '<div slot=\"brief\">De aanvraag zelf, ondertekend door de aanvrager.</div>' +
-            '<div slot=\"tekening\">Plattegrond en gevels, schaal 1:100.</div>' +
-            '<div slot=\"advies\">Het advies van de commissie.</div>' +
+            '<div slot="brief">De aanvraag zelf, ondertekend door de aanvrager.</div>' +
+            '<div slot="tekening">Plattegrond en gevels, schaal 1:100.</div>' +
+            '<div slot="advies">Het advies van de commissie.</div>' +
             '</lintje-sortable-list>',
           setup(stage) {
             stage.querySelector('lintje-sortable-list').items = [
@@ -2063,8 +2063,8 @@ export default {
           note: 'Een titel die niet op één regel past, loopt door; de pijl blijft bij de eerste regel.',
           html:
             '<div style="max-width: 320px"><lintje-sortable-list label="Werkvoorraad">' +
-            '<div slot=\"bezwaar\">Ontvangen op 2 december, termijn zes weken.</div>' +
-            '<div slot=\"melding\">Ontvangen op 4 december.</div>' +
+            '<div slot="bezwaar">Ontvangen op 2 december, termijn zes weken.</div>' +
+            '<div slot="melding">Ontvangen op 4 december.</div>' +
             '</lintje-sortable-list></div>',
           setup(stage) {
             stage.querySelector('lintje-sortable-list').items = [
@@ -2086,9 +2086,9 @@ export default {
             'even hoog zijn. Waar je haar neerlegt, opent ze weer. Dat is geen wissel van de lezer.',
           html:
             '<lintje-sortable-list label="Stappen van de beoordeling">' +
-            '<div slot=\"ontvankelijk\">Is de aanvraag compleet en op tijd?</div>' +
-            '<div slot=\"inhoud\">Past het plan binnen de regels?</div>' +
-            '<div slot=\"besluit\">Het besluit en de motivering.</div>' +
+            '<div slot="ontvankelijk">Is de aanvraag compleet en op tijd?</div>' +
+            '<div slot="inhoud">Past het plan binnen de regels?</div>' +
+            '<div slot="besluit">Het besluit en de motivering.</div>' +
             '</lintje-sortable-list>',
           setup(stage) {
             const list = stage.querySelector('lintje-sortable-list')

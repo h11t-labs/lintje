@@ -239,13 +239,17 @@ describe('lintje-sortable-list rows', () => {
 
 describe('lintje-sortable-list with a row that opens, at 390 px', () => {
   const viewport = { width: window.innerWidth, height: window.innerHeight }
+  // WebKit resizes the frame after `viewport()` resolves.
+  async function resize(width: number, height: number): Promise<void> {
+    await page.viewport(width, height)
+    await expect.poll(() => window.innerWidth).toBe(width)
+  }
   afterEach(async () => {
-    await page.viewport(viewport.width, viewport.height)
+    await resize(viewport.width, viewport.height)
     document.body.style.removeProperty('margin')
   })
 
   it('lifts the row only from the grip in its header, never from its content or the strip beside it', async () => {
-    await page.viewport(390, 800)
     const element = Object.assign(document.createElement('lintje-sortable-list'), {
       label: 'Stukken',
       items: [
@@ -259,6 +263,8 @@ describe('lintje-sortable-list with a row that opens, at 390 px', () => {
     document.body.style.margin = '0'
     document.body.append(element)
     await element.updateComplete
+    // Mounted first, then narrowed: WebKit keeps a stale media query otherwise.
+    await resize(390, 800)
     const row = rows(element)[0]!
     const head = row
       .querySelector<HTMLElement>('.lintje-sortable-list__head')!
