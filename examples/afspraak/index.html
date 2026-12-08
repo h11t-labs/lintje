@@ -48,6 +48,8 @@
 
       .done { display: flex; flex-direction: column; gap: var(--space-6); }
       .done__home { align-self: flex-start; }
+      .done__check-in { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-6); }
+      .done__check-in-text { flex: 1 1 16rem; }
 
       @media (max-width: 1023.98px) {
         .columns { grid-template-columns: minmax(0, 1fr); }
@@ -97,6 +99,7 @@
                 <lintje-radio-group name="loket" label="Bij welk loket?"></lintje-radio-group>
                 <!-- The times differ per counter, so they show once a counter is chosen. -->
                 <div class="stack" id="when" hidden>
+                  <lintje-announcement id="closed-notice"></lintje-announcement>
                   <div class="week">
                     <div class="week__label">
                       <span id="week-label" aria-live="polite"></span>
@@ -111,10 +114,10 @@
                 </div>
               </div>
               <div class="stack" data-step="3" hidden>
-                <lintje-text-input name="naam" label="Naam"></lintje-text-input>
-                <lintje-text-input name="email" type="email" label="E-mailadres"
+                <lintje-text-input name="naam" label="Naam" autocomplete="name"></lintje-text-input>
+                <lintje-text-input name="email" type="email" label="E-mailadres" autocomplete="email"
                   hint="Hier sturen we de bevestiging en een herinnering de dag ervoor."></lintje-text-input>
-                <lintje-text-input name="telefoon" type="tel" label="Telefoonnummer" optional
+                <lintje-text-input name="telefoon" type="tel" label="Telefoonnummer" autocomplete="tel" optional
                   hint="We bellen je alleen als het loket onverwacht dicht moet, en wissen je nummer na de afspraak."></lintje-text-input>
               </div>
               <div class="stack" data-step="4" hidden>
@@ -138,7 +141,16 @@
             <lintje-announcement id="done-notice"></lintje-announcement>
             <lintje-tile heading="Je afspraak">
               <lintje-description-list id="done-facts"></lintje-description-list>
+              <!-- The calendar file is made in the page; nothing is sent anywhere. -->
+              <lintje-attachment id="done-calendar"></lintje-attachment>
             </lintje-tile>
+            <lintje-tile heading="Aanmelden bij het loket">
+              <div class="done__check-in">
+                <lintje-qr-code id="done-code"></lintje-qr-code>
+                <lintje-prose class="done__check-in-text" id="done-check-in"></lintje-prose>
+              </div>
+            </lintje-tile>
+            <lintje-timeline id="done-next" heading="Wat gebeurt er nu?" level="2"></lintje-timeline>
             <lintje-button class="done__home" id="done-home" variant="secondary">Naar de startpagina</lintje-button>
           </lintje-grid-item>
         </lintje-grid>

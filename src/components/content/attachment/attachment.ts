@@ -198,7 +198,7 @@ export class LintjeAttachment extends LintjeElement {
       return html`<a
         class="lintje-attachment__main"
         href=${file.href}
-        ?download=${file.download}
+        download=${file.download ? file.name : nothing}
         @click=${this.onLink}
         >${content}</a
       >`

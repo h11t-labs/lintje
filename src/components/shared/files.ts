@@ -23,7 +23,10 @@ export interface UploadFile {
   thumbnail?: string
   /** The chip is a link to it. */
   href?: string
-  /** With `href`: the link hands over the file, and the browser keeps the click. */
+  /**
+   * With `href`: the link hands over the file under `name`, and the browser keeps the click. A
+   * `blob:` URL has no name of its own.
+   */
   download?: boolean
   /** With `state: 'error'`: the upload can be tried again. */
   retry?: boolean

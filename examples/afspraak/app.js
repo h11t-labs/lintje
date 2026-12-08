@@ -72,6 +72,7 @@ function daysOf(week, counter) {
 const longDay = (iso) =>
   new Date(`${iso}T12:00:00`).toLocaleDateString('nl-NL', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
 const shortDay = (iso) => new Date(`${iso}T12:00:00`).toLocaleDateString('nl-NL', { day: 'numeric', month: 'long' })
+const withoutYear = (iso) => longDay(iso).replace(/ \d{4}$/, '')
 const labelOf = (options, value) => options.find((option) => option.value === value)?.label
 
 /* Which page ---------------------------------------------------------------------------------- */
@@ -287,6 +288,11 @@ function renderStart() {
 /* The appointment ------------------------------------------------------------------------------- */
 
 const form = $('form')
+$('closed-notice').data = {
+  kind: 'info',
+  title: `Op ${withoutYear(CLOSED)} zijn alle loketten dicht`,
+  text: 'Die dag kun je geen afspraak maken. Kies een andere dag.',
+}
 const picker = form.querySelector('[name=tijd]')
 form.querySelector('[name=onderwerp]').options = TOPICS
 form.querySelector('[name=loket]').options = COUNTERS
@@ -325,6 +331,7 @@ function renderWeek() {
   const values = form.collect()
   $('when').hidden = blank(values.loket)
   picker.days = daysOf(week, values.loket)
+  $('closed-notice').hidden = addDays(week, 4) < CLOSED || week > CLOSED
   const at = WEEKS.indexOf(week)
   $('week-label').textContent = `Week van ${shortDay(week)} tot en met ${shortDay(addDays(week, 4))}`
   $('week-back').disabled = at === 0
@@ -446,8 +453,55 @@ function renderDone() {
     { label: 'Waarvoor', value: booked.onderwerp.map((value) => labelOf(TOPICS, value)).join(', ') },
     { label: 'Naam', value: booked.naam },
   ]
+  const minutes = booked.onderwerp.reduce((sum, value) => sum + (TOPICS.find((topic) => topic.value === value)?.minutes ?? 0), 0)
+  $('done-calendar').data = calendarFile(booked, minutes)
+  $('done-code').value = booked.number
+  $('done-code').label = `QR-code met je afspraaknummer ${booked.number}`
+  $('done-check-in').text = `Laat deze code scannen bij de zuil in de hal, of noem je afspraaknummer ${booked.number} bij de balie.`
+  $('done-next').moments = [
+    { when: 'Zojuist', title: 'Bevestiging verstuurd', text: `Naar ${booked.email}, met je afspraaknummer.` },
+    { when: withoutYear(addDays(date, -1)), title: 'Herinnering per e-mail', text: 'Met het adres en wat je meeneemt.', planned: true },
+    { when: withoutYear(date), title: `Je afspraak aan het loket, om ${time} uur`, text: `${labelOf(COUNTERS, booked.loket)}. Duurt ongeveer ${minutes} minuten.`, planned: true },
+  ]
   $('done-home').href = here('')
   document.title = 'Je afspraak is gemaakt — Rijksloket'
+}
+
+let calendarUrl = ''
+
+/** The appointment as a calendar file, made in the page: a link to a blob, nothing is sent. */
+function calendarFile(appointment, minutes) {
+  const [date, time] = appointment.tijd.split('T')
+  const stamp = (iso, clock) => `${iso.replaceAll('-', '')}T${clock.replace(':', '')}00`
+  const end = new Date(`${date}T${time}:00`)
+  end.setMinutes(end.getMinutes() + minutes)
+  const endClock = end.toTimeString().slice(0, 5)
+  const lines = [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//Rijksloket//Voorbeeld//NL',
+    'BEGIN:VEVENT',
+    `UID:${appointment.number}@rijksloket.example`,
+    `DTSTAMP:${stamp(date, '00:00')}`,
+    `DTSTART:${stamp(date, time)}`,
+    `DTEND:${stamp(date, endClock)}`,
+    `SUMMARY:Afspraak aan het loket (${appointment.number})`,
+    `LOCATION:${labelOf(COUNTERS, appointment.loket).replaceAll(',', '\\,')}`,
+    'END:VEVENT',
+    'END:VCALENDAR',
+  ]
+  const blob = new Blob([`${lines.join('\r\n')}\r\n`], { type: 'text/calendar' })
+  if (calendarUrl) URL.revokeObjectURL(calendarUrl)
+  calendarUrl = URL.createObjectURL(blob)
+  return {
+    id: 'calendar',
+    name: 'Afspraak in je agenda.ics',
+    size: blob.size,
+    type: 'text/calendar',
+    state: 'done',
+    href: calendarUrl,
+    download: true,
+  }
 }
 
 /* The page that does not exist ------------------------------------------------------------------ */
