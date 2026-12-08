@@ -83,10 +83,89 @@
 /* Beside content taller than a line the grip stands in the middle, where the eye looks for it. */
 .lintje-sortable-list__row:has(.lintje-sortable-list__slot) .lintje-sortable-list__grip { align-self: center; }
 
+/* A row that opens: the header stands where a plain row's line stands, the body under it. The
+   row's padding moves into the header and the button, so the button is the whole line high. */
+.lintje-sortable-list__row--opens { display: block; padding: 0; }
+.lintje-sortable-list__row--opens { overflow: visible; }
+.lintje-sortable-list__head {
+  --lintje-sortable-list-pad: calc((var(--h-touch) - 1lh) / 2 - var(--lintje-sortable-list-border));
+  position: relative;
+  display: flex; align-items: flex-start;
+  gap: var(--space-2);
+  padding-inline: var(--space-2);
+}
+.lintje-sortable-list__head .lintje-sortable-list__grip {
+  margin-block: calc(var(--lintje-sortable-list-pad) + (1lh - var(--h-chip-field)) / 2);
+}
+/* The grip's hit area is the header's height, never the open row's. */
+.lintje-sortable-list__head .lintje-sortable-list__grip::after {
+  inset-block: calc(var(--lintje-sortable-list-border) * -1) 0;
+  left: var(--space-2);
+}
+.lintje-sortable-list__toggle {
+  flex: 1 1 auto; min-width: 0;
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr) auto;
+  align-items: start;
+  column-gap: var(--space-2);
+  padding-block: var(--lintje-sortable-list-pad);
+  text-align: left;
+  color: var(--color-text-primary);
+}
+.lintje-sortable-list__chevron {
+  grid-column: 1; grid-row: 1;
+  margin-top: calc((1lh - 16px) / 2);
+  color: var(--color-accent-text);
+}
+.lintje-sortable-list__title { grid-column: 2; grid-row: 1; overflow-wrap: anywhere; }
+.lintje-sortable-list__sub {
+  grid-column: 2; grid-row: 2;
+  margin-top: var(--space-1);
+  font: var(--text-small); font-weight: 400;
+  color: var(--color-text-muted);
+}
+.lintje-sortable-list__status { grid-column: 3; grid-row: 1; align-self: center; }
+.lintje-sortable-list__toggle:hover .lintje-sortable-list__title { text-decoration: underline; }
+/* Inside the button, so the ring does not cover the grip beside it. */
+.lintje-sortable-list__toggle:focus-visible {
+  outline-offset: var(--focus-inset);
+  box-shadow: inset 0 0 0 var(--focus-offset) var(--lintje-focus-inner, var(--color-focus-inner));
+}
+.lintje-sortable-list__actions {
+  flex: none;
+  display: flex; align-items: center; gap: var(--space-1);
+  min-height: var(--h-touch);
+  margin-block: calc(var(--lintje-sortable-list-border) * -1);
+}
+.lintje-sortable-list__link {
+  display: inline-flex; align-items: center;
+  min-height: var(--h-target);
+  color: var(--color-link);
+}
+.lintje-sortable-list__link:hover { color: var(--color-link-hover); }
+/* In line with the title: the grip, the gap, the chevron and the gap before it. */
+.lintje-sortable-list__content.lintje-disclosure__content {
+  margin: 0;
+  padding: 0 var(--space-2) var(--space-3)
+    calc(var(--space-2) + var(--h-chip-field) + var(--space-2) + 16px + var(--space-2));
+  font: var(--text-body); font-weight: 400;
+}
+/* Only what the reader opens or closes eases: a lifted row folds and opens again at once. */
+.lintje-sortable-list__row--opens:not(.is-toggling) :is(.lintje-disclosure__body, .lintje-disclosure__body-inner, .lintje-disclosure__chevron) {
+  transition: none;
+}
+
 @media screen and (max-width: 767px) {
   .lintje-sortable-list__row { padding-left: 0; }
   .lintje-sortable-list__grip { width: var(--h-touch); }
   .lintje-sortable-list__grip::after { left: 0; width: var(--h-touch); }
+  .lintje-sortable-list__head { padding-left: 0; }
+  .lintje-sortable-list__head .lintje-sortable-list__grip::after { left: 0; }
+  .lintje-sortable-list__toggle { grid-template-columns: 16px minmax(0, 1fr); min-height: var(--h-touch); }
+  .lintje-sortable-list__status { grid-column: 2; grid-row: 3; justify-self: start; margin-top: var(--space-1); }
+  .lintje-sortable-list__content.lintje-disclosure__content {
+    padding-left: calc(var(--h-touch) + var(--space-2) + 16px + var(--space-2));
+  }
 }
 
 /* Reduced motion: nothing eases; the state still shows at once. */

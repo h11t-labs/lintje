@@ -1,6 +1,6 @@
 /** The sortable list in a browser: a row dragged by its grip with a mouse and a finger, and the focus after. */
 import { afterEach, describe, expect, it } from 'vitest'
-import { cdp, server, userEvent } from 'vitest/browser'
+import { cdp, page, server, userEvent } from 'vitest/browser'
 import { deepActiveElement } from '../../../core/focus'
 import './sortable-list'
 import type { LintjeSortableList, SortableItem } from './sortable-list'
@@ -235,4 +235,50 @@ describe('lintje-sortable-list rows', () => {
       expect(parseFloat(hit.height)).toBeCloseTo(long!.getBoundingClientRect().height, 0)
     })
   }
+})
+
+describe('lintje-sortable-list with a row that opens, at 390 px', () => {
+  it('lifts the row only from the grip in its header, never from its content or the strip beside it', async () => {
+    await page.viewport(390, 800)
+    const element = Object.assign(document.createElement('lintje-sortable-list'), {
+      label: 'Stukken',
+      items: [
+        { id: 'brief', label: 'Brief', content: 'brief', open: true, sub: '2 pagina’s' },
+        { id: 'tekening', label: 'Tekening', content: 'tekening' },
+      ],
+    })
+    element.innerHTML =
+      '<p slot="brief">De aanvraag zelf, ondertekend door de aanvrager, met de bijlagen.</p>' +
+      '<p slot="tekening">Plattegrond.</p>'
+    document.body.style.margin = '0'
+    document.body.append(element)
+    await element.updateComplete
+    const row = rows(element)[0]!
+    const head = row
+      .querySelector<HTMLElement>('.lintje-sortable-list__head')!
+      .getBoundingClientRect()
+    const body = row.querySelector<HTMLElement>('.lintje-disclosure__body')!.getBoundingClientRect()
+    const toggle = row.querySelector<HTMLElement>('.lintje-sortable-list__toggle')!
+    expect(body.height).toBeGreaterThan(0)
+    // The grip is 48 px wide against the edge, the title button at least 48 px high.
+    expect(grip(element, 'brief').getBoundingClientRect().width).toBeCloseTo(48, 0)
+    expect(toggle.getBoundingClientRect().height).toBeGreaterThanOrEqual(48)
+    // The content stays in line with the title.
+    const title = toggle.querySelector('.lintje-sortable-list__title')!.getBoundingClientRect()
+    const text = element.querySelector('p')!.getBoundingClientRect()
+    expect(text.left).toBeCloseTo(title.left, 0)
+    const at = (x: number, y: number) => element.shadowRoot!.elementFromPoint(x, y)
+    // In the grip's column: the grip down to the header's bottom, then no longer.
+    expect(at(24, head.bottom - 2)).toBe(grip(element, 'brief'))
+    expect(at(24, body.top + body.height / 2)).not.toBe(grip(element, 'brief'))
+    expect(getComputedStyle(at(24, body.top + body.height / 2)!).touchAction).not.toBe('none')
+    expect(document.elementFromPoint(text.left + 4, text.top + 4)).toBe(element.querySelector('p'))
+
+    const values = collect(element, 'lintje-values-change')
+    await userEvent.dragAndDrop(element.querySelector('p')!, rows(element)[1]!)
+    await settle(element)
+    expect(rows(element).map((entry) => entry.dataset.id)).toEqual(['brief', 'tekening'])
+    expect(values).toEqual([])
+    await page.viewport(1280, 800)
+  })
 })

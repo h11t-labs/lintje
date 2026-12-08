@@ -5,8 +5,15 @@
  * its own copy of `items` until the host sends new ones, and tells an order once, when a row is
  * put down at a new place.
  *
+ * A row with `content` opens: its header is the grip, then one button with the chevron, the
+ * label, `sub` and `status`, then its own action, and the host's slot unfolds under it. The list
+ * opens and closes its own copy of `open` and reports each change by the reader. A lifted row
+ * folds to its header and opens again where it lands, without an event.
+ *
  * Events: `lintje-change` `{ value: string[] }` (the ids in order), `lintje-values-change`
- * `{ [name]: value }` (with a `name`), `lintje-checked-change` `{ ids }` (with `checkable`).
+ * `{ [name]: value }` (with a `name`), `lintje-checked-change` `{ ids }` (with `checkable`),
+ * `lintje-row-toggle` `{ id, open }` (a row with `content` opened or closed by the reader),
+ * `lintje-row-action` `{ id, label, action }` (its own action).
  */
 import {
   html,
@@ -24,6 +31,16 @@ import { shadowCss } from '../../../core/styles'
 import { iconStyles, renderIcon } from '../../../icons/render'
 import '../../feedback/empty-state/empty-state'
 import '../../inputs/checkbox/checkbox'
+import '../../feedback/badge/badge'
+import '../../actions/button/button'
+import '../../actions/menu-button/menu-button'
+import type { MenuEntry } from '../../actions/menu-button/menu-button'
+import type { BadgeTone } from '../../feedback/badge/badge'
+import { disclosureBody } from '../../shared/disclosure'
+import disclosureCss from '../../shared/disclosure.css?inline'
+import { heightSettleMs } from '../../shared/transition'
+import { uniqueId } from '../../../core/id'
+import type { RowActionDetail, RowToggleDetail } from '../../../types'
 import { LiveMessage } from '../../shared/live-message'
 import sortableListCss from './sortable-list.css?inline'
 import { answerEscape, isFreshEscape } from '../../../core/escape'
@@ -40,6 +57,21 @@ export interface SortableItem {
    * label still names the grip. With `checkable` the box keeps its label and the slot follows it.
    */
   slot?: string
+  /**
+   * The name of a slot that opens under the row's header: the host's own content. The row then
+   * has no checkbox and no `slot`; its label is the title of the button that opens it.
+   */
+  content?: string
+  /** With `content`: whether the row starts open. The list keeps its own copy after that. */
+  open?: boolean
+  /** With `content`: the muted line under the title, as in `lintje-list`. */
+  sub?: string
+  /** With `content`: the state as a word ("Concept"), drawn as a badge in the badge's tone. */
+  status?: { label: string; tone?: BadgeTone }
+  /** With `content`: one action in plain sight, sent as `lintje-row-action`; `href` makes it a link. */
+  action?: { label: string; value: string; href?: string }
+  /** With `content`: the row's menu, the rows of a `lintje-menu-button`. */
+  actions?: MenuEntry[]
 }
 
 export function moveItem<T>(list: readonly T[], from: number, to: number): T[] {
@@ -88,7 +120,7 @@ interface Drag {
 }
 
 export class LintjeSortableList extends LintjeElement {
-  static override styles = [iconStyles, shadowCss(sortableListCss)]
+  static override styles = [iconStyles, shadowCss(disclosureCss), shadowCss(sortableListCss)]
 
   static override properties: PropertyDeclarations = {
     items: { attribute: false },
@@ -100,6 +132,7 @@ export class LintjeSortableList extends LintjeElement {
     grabbed: { state: true },
     drag: { state: true },
     landing: { state: true },
+    toggling: { state: true },
   }
 
   items: SortableItem[] = []
@@ -119,6 +152,11 @@ export class LintjeSortableList extends LintjeElement {
   /** The row that was put down, lifted until it has slid into its place. */
   protected landing: string | null = null
   #landed?: ReturnType<typeof setTimeout>
+  /** The rows the reader opened or closed whose body is still moving: only they ease. */
+  protected toggling: ReadonlySet<string> = new Set()
+  readonly #toggled = new Map<string, ReturnType<typeof setTimeout>>()
+  /** An id per row for `aria-controls`: a row's own id may hold any character. */
+  readonly #bodyIds = new Map<string, string>()
 
   protected override willUpdate(changed: PropertyValues<this>): void {
     super.willUpdate(changed)
@@ -127,6 +165,9 @@ export class LintjeSortableList extends LintjeElement {
 
   override disconnectedCallback(): void {
     clearTimeout(this.#landed)
+    for (const timer of this.#toggled.values()) clearTimeout(timer)
+    this.#toggled.clear()
+    this.toggling = new Set()
     document.removeEventListener('keydown', this.onDragKey, true)
     super.disconnectedCallback()
   }
@@ -257,10 +298,17 @@ export class LintjeSortableList extends LintjeElement {
     const rows = [...this.renderRoot.querySelectorAll<HTMLElement>('.lintje-sortable-list__row')]
     const from = this.indexOf(item.id)
     const boxes = rows.map((row) => row.getBoundingClientRect())
+    // An open row folds to its header as it is lifted: the rows under it rise by its body.
+    const body = this.isOpen(item)
+      ? (rows[from]?.querySelector('.lintje-disclosure__body')?.getBoundingClientRect().height ?? 0)
+      : 0
     const middles = boxes
+      .map((box, index) => box.top + box.height / 2 - (index > from ? body : 0))
       .filter((_, index) => index !== from)
-      .map((box) => box.top + box.height / 2)
-    const step = boxes.length > 1 ? boxes[1]!.top - boxes[0]!.top : 0
+    const bottom = boxes[from]!.bottom - body
+    // A row makes room by the lifted row's height and the gap, whatever its own height.
+    const gap = boxes.length > 1 ? boxes[1]!.top - boxes[0]!.bottom : 0
+    const step = boxes.length > 1 ? bottom - boxes[from]!.top + gap : 0
     const target = event.currentTarget as HTMLElement
     const focused = target.matches(':focus')
     target.setPointerCapture?.(event.pointerId)
@@ -272,7 +320,7 @@ export class LintjeSortableList extends LintjeElement {
       startY: event.clientY,
       dy: 0,
       top: boxes[from]!.top,
-      bottom: boxes[from]!.bottom,
+      bottom,
       middles,
       step,
       focused,
@@ -350,6 +398,113 @@ export class LintjeSortableList extends LintjeElement {
     })
   }
 
+  /* --- Rows that open ------------------------------------------------------ */
+
+  /** Open as the reader left it; folded while it is lifted, which changes nothing it reports. */
+  private isOpen(item: SortableItem): boolean {
+    const lifted = this.drag?.id === item.id || this.grabbed?.id === item.id
+    return Boolean(item.content && item.open && !lifted)
+  }
+
+  private bodyId(id: string): string {
+    let bodyId = this.#bodyIds.get(id)
+    if (!bodyId) {
+      bodyId = uniqueId('lintje-sortable-list-body')
+      this.#bodyIds.set(id, bodyId)
+    }
+    return bodyId
+  }
+
+  private async toggle(item: SortableItem): Promise<void> {
+    const open = !item.open
+    this.order = this.order.map((entry) => (entry.id === item.id ? { ...entry, open } : entry))
+    this.emit('lintje-row-toggle', { id: item.id, open } satisfies RowToggleDetail)
+    clearTimeout(this.#toggled.get(item.id))
+    this.toggling = new Set([...this.toggling, item.id])
+    await this.updateComplete
+    // The body eases only now, so the time it takes is read off it once it does.
+    const body = this.renderRoot.querySelector(`#${this.bodyId(item.id)}`)
+    this.#toggled.set(
+      item.id,
+      setTimeout(() => {
+        this.#toggled.delete(item.id)
+        this.toggling = new Set([...this.toggling].filter((id) => id !== item.id))
+      }, heightSettleMs(body)),
+    )
+  }
+
+  private rowAction(item: SortableItem, action: string): void {
+    this.emit('lintje-row-action', {
+      id: item.id,
+      label: item.label,
+      action,
+    } satisfies RowActionDetail)
+  }
+
+  private renderAction(item: SortableItem): TemplateResult | typeof nothing {
+    const action = item.action
+    if (!action) return nothing
+    const name = html`${action.label}<span class="visually-hidden"> ${item.label}</span>`
+    if (action.href) {
+      return html`<a class="lintje-sortable-list__link" href=${action.href}>${name}</a>`
+    }
+    return html`<lintje-button
+      variant="link"
+      size="compact"
+      @click=${() => this.rowAction(item, action.value)}
+      >${name}</lintje-button
+    >`
+  }
+
+  /** The header after the grip: the button that opens the row, then its actions. */
+  private renderHead(item: SortableItem): TemplateResult {
+    const open = this.isOpen(item)
+    const menu = (item.actions?.length ?? 0) > 0
+    return html`<button
+        type="button"
+        class="lintje-sortable-list__toggle"
+        aria-expanded=${open ? 'true' : 'false'}
+        aria-controls=${this.bodyId(item.id)}
+        @click=${() => void this.toggle(item)}
+      >
+        ${renderIcon('functioneel-delta-omlaag', {
+          size: 16,
+          className: 'lintje-disclosure__chevron lintje-sortable-list__chevron',
+        })}<span class="lintje-sortable-list__title">${item.label}</span>
+        ${item.sub ? html`<span class="lintje-sortable-list__sub">${item.sub}</span>` : nothing}
+        ${
+          item.status
+            ? html`<lintje-badge class="lintje-sortable-list__status" tone=${item.status.tone ?? 'neutral'}
+                >${item.status.label}</lintje-badge
+              >`
+            : nothing
+        }
+      </button>
+      ${
+        item.action || menu
+          ? html`<div class="lintje-sortable-list__actions">
+              ${this.renderAction(item)}
+              ${
+                menu
+                  ? html`<lintje-menu-button
+                      class="lintje-sortable-list__menu"
+                      icon-only
+                      size="compact"
+                      placement="bottom-end"
+                      label=${`Acties voor ${item.label}`}
+                      .items=${item.actions ?? []}
+                      @lintje-action=${(event: CustomEvent<{ value: string }>) => {
+                        event.stopPropagation()
+                        this.rowAction(item, event.detail.value)
+                      }}
+                    ></lintje-menu-button>`
+                  : nothing
+              }
+            </div>`
+          : nothing
+      }`
+  }
+
   /* --- Motion -------------------------------------------------------------- */
 
   private rows(): HTMLElement[] {
@@ -407,57 +562,80 @@ export class LintjeSortableList extends LintjeElement {
     return 0
   }
 
+  private grip(item: SortableItem, lifted: boolean): TemplateResult {
+    return html`<button
+      type="button"
+      class="lintje-sortable-list__grip"
+      data-id=${item.id}
+      aria-label=${`${item.label} verplaatsen`}
+      aria-pressed=${lifted ? 'true' : 'false'}
+      aria-describedby="lintje-sortable-list-help"
+      @keydown=${(event: KeyboardEvent) => this.onGripKeydown(event, item)}
+      @blur=${() => this.onGripBlur(item)}
+      @pointerdown=${(event: PointerEvent) => this.onPointerDown(event, item)}
+      @mousedown=${(event: MouseEvent) => {
+        // Where a browser still sends it, the grip in the hand keeps the focus here too.
+        if (this.grabbed) event.preventDefault()
+      }}
+      @pointermove=${(event: PointerEvent) => this.onPointerMove(event)}
+      @pointerup=${(event: PointerEvent) => this.onPointerUp(event, item)}
+      @pointercancel=${() => this.onPointerCancel()}
+      @click=${() => this.onGripClick(item)}
+    >
+      ${renderIcon('functioneel-sleep', { size: 16 })}
+    </button>`
+  }
+
   private row(item: SortableItem, index: number): TemplateResult {
     const dragging = this.drag?.id === item.id
     const lifted = dragging || this.grabbed?.id === item.id
     const offset = this.offset(index)
+    const opens = Boolean(item.content)
+    const open = this.isOpen(item)
+    const toggling = this.toggling.has(item.id)
     return html`<li
       data-id=${item.id}
       class=${classMap({
         'lintje-sortable-list__row': true,
+        'lintje-sortable-list__row--opens': opens,
+        'lintje-disclosure': opens,
+        'is-open': open,
+        'is-settled': open && !toggling,
+        'is-toggling': toggling,
         'is-lifted': lifted || this.landing === item.id,
         'is-dragging': dragging,
       })}
       ${styleProps({ transform: offset ? `translateY(${offset}px)` : null })}
     >
-      <button
-        type="button"
-        class="lintje-sortable-list__grip"
-        data-id=${item.id}
-        aria-label=${`${item.label} verplaatsen`}
-        aria-pressed=${lifted ? 'true' : 'false'}
-        aria-describedby="lintje-sortable-list-help"
-        @keydown=${(event: KeyboardEvent) => this.onGripKeydown(event, item)}
-        @blur=${() => this.onGripBlur(item)}
-        @pointerdown=${(event: PointerEvent) => this.onPointerDown(event, item)}
-        @mousedown=${(event: MouseEvent) => {
-          // Where a browser still sends it, the grip in the hand keeps the focus here too.
-          if (this.grabbed) event.preventDefault()
-        }}
-        @pointermove=${(event: PointerEvent) => this.onPointerMove(event)}
-        @pointerup=${(event: PointerEvent) => this.onPointerUp(event, item)}
-        @pointercancel=${() => this.onPointerCancel()}
-        @click=${() => this.onGripClick(item)}
-      >
-        ${renderIcon('functioneel-sleep', { size: 16 })}
-      </button>
       ${
-        this.checkable
-          ? html`<lintje-checkbox
-              class="lintje-sortable-list__check"
-              label=${item.label}
-              hint=${item.hint ?? nothing}
-              ?checked=${Boolean(item.checked)}
-              @lintje-change=${(event: CustomEvent<{ value: boolean }>) => this.onCheck(event, item)}
-            ></lintje-checkbox>`
-          : item.slot
-            ? nothing
-            : html`<span class="lintje-sortable-list__label">${item.label}</span>`
-      }
-      ${
-        item.slot
-          ? html`<span class="lintje-sortable-list__slot"><slot name=${item.slot}></slot></span>`
-          : nothing
+        opens
+          ? html`<div class="lintje-sortable-list__head">
+                ${this.grip(item, lifted)}${this.renderHead(item)}
+              </div>
+              ${disclosureBody(
+                this.bodyId(item.id),
+                html`<slot name=${item.content!}></slot>`,
+                'lintje-sortable-list__content',
+              )}`
+          : html`${this.grip(item, lifted)}
+            ${
+              this.checkable
+                ? html`<lintje-checkbox
+                    class="lintje-sortable-list__check"
+                    label=${item.label}
+                    hint=${item.hint ?? nothing}
+                    ?checked=${Boolean(item.checked)}
+                    @lintje-change=${(event: CustomEvent<{ value: boolean }>) => this.onCheck(event, item)}
+                  ></lintje-checkbox>`
+                : item.slot
+                  ? nothing
+                  : html`<span class="lintje-sortable-list__label">${item.label}</span>`
+            }
+            ${
+              item.slot
+                ? html`<span class="lintje-sortable-list__slot"><slot name=${item.slot}></slot></span>`
+                : nothing
+            }`
       }
     </li>`
   }

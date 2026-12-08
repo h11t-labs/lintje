@@ -353,3 +353,132 @@ describe('lintje-sortable-list with a slot', () => {
     element.remove()
   })
 })
+
+describe('lintje-sortable-list with rows that open', () => {
+  const OPENING: SortableItem[] = [
+    { id: 'brief', label: 'Brief', content: 'brief', open: true, sub: '2 pagina’s' },
+    {
+      id: 'tekening',
+      label: 'Tekening',
+      content: 'tekening',
+      status: { label: 'Concept', tone: 'warning' },
+      action: { label: 'Bekijken', value: 'view' },
+    },
+    { id: 'foto', label: 'Foto' },
+  ]
+  const toggle = (element: LintjeSortableList, id: string): HTMLButtonElement =>
+    rowOf(element, id).querySelector<HTMLButtonElement>('.lintje-sortable-list__toggle')!
+  const opened = (element: LintjeSortableList, id: string): boolean =>
+    toggle(element, id).getAttribute('aria-expanded') === 'true'
+
+  it('heads the row with the grip, then one button with chevron, title, sub and status, then the action', async () => {
+    const element = await mount({ items: OPENING, checkable: true })
+    const head = rowOf(element, 'tekening').querySelector('.lintje-sortable-list__head')!
+    expect([...head.children].map((child) => child.className.split(' ')[0])).toEqual([
+      'lintje-sortable-list__grip',
+      'lintje-sortable-list__toggle',
+      'lintje-sortable-list__actions',
+    ])
+    const button = toggle(element, 'tekening')
+    expect(button.querySelector('.lintje-disclosure__chevron')).not.toBeNull()
+    expect(button.querySelector('.lintje-sortable-list__title')!.textContent).toBe('Tekening')
+    expect(button.querySelector('lintje-badge')!.getAttribute('tone')).toBe('warning')
+    expect(toggle(element, 'brief').querySelector('.lintje-sortable-list__sub')!.textContent).toBe(
+      '2 pagina’s',
+    )
+    // A row that opens has no checkbox; a plain row keeps its own.
+    expect(rowOf(element, 'brief').querySelector('lintje-checkbox')).toBeNull()
+    expect(rowOf(element, 'foto').querySelector('lintje-checkbox')).not.toBeNull()
+    expect(rowOf(element, 'foto').querySelector('.lintje-sortable-list__toggle')).toBeNull()
+    // The button names the body it opens; the body holds the host's slot.
+    const body = element.shadowRoot!.getElementById(button.getAttribute('aria-controls')!)!
+    expect(body.querySelector('slot[name="tekening"]')).not.toBeNull()
+    expect(grip(element, 'tekening').getAttribute('aria-label')).toBe('Tekening verplaatsen')
+  })
+
+  it('opens and closes its own copy, tells each change once, and takes new data from the host', async () => {
+    const element = await mount({ items: OPENING })
+    const toggles = collect(element, 'lintje-row-toggle')
+    expect(opened(element, 'brief')).toBe(true)
+    expect(opened(element, 'tekening')).toBe(false)
+    expect(rowOf(element, 'brief').classList.contains('is-open')).toBe(true)
+    toggle(element, 'tekening').click()
+    await element.updateComplete
+    toggle(element, 'brief').click()
+    await element.updateComplete
+    expect(opened(element, 'tekening')).toBe(true)
+    expect(opened(element, 'brief')).toBe(false)
+    expect(toggles).toEqual([
+      { id: 'tekening', open: true },
+      { id: 'brief', open: false },
+    ])
+    element.items = OPENING.map((item) => ({ ...item, open: item.id === 'tekening' }))
+    await element.updateComplete
+    expect(opened(element, 'brief')).toBe(false)
+    expect(opened(element, 'tekening')).toBe(true)
+    expect(toggles).toHaveLength(2)
+  })
+
+  it('sends its own action as a row action, not as a toggle', async () => {
+    const element = await mount({ items: OPENING })
+    const actions = collect(element, 'lintje-row-action')
+    const toggles = collect(element, 'lintje-row-toggle')
+    rowOf(element, 'tekening').querySelector('lintje-button')!.click()
+    expect(actions).toEqual([{ id: 'tekening', label: 'Tekening', action: 'view' }])
+    expect(toggles).toEqual([])
+  })
+
+  it('folds a lifted row with the keyboard and opens it where it is put down or back, telling nothing', async () => {
+    const element = await mount({ items: OPENING })
+    const toggles = collect(element, 'lintje-row-toggle')
+    await press(element, 'brief', ' ')
+    expect(opened(element, 'brief')).toBe(false)
+    await press(element, 'brief', 'ArrowDown')
+    expect(opened(element, 'brief')).toBe(false)
+    await press(element, 'brief', ' ')
+    expect(labels(element)).toEqual(['Foto'])
+    expect(rowOf(element, 'brief').previousElementSibling?.getAttribute('data-id')).toBe('tekening')
+    expect(opened(element, 'brief')).toBe(true)
+    await press(element, 'brief', ' ')
+    expect(opened(element, 'brief')).toBe(false)
+    await press(element, 'brief', 'Escape')
+    expect(opened(element, 'brief')).toBe(true)
+    expect(toggles).toEqual([])
+  })
+
+  it('folds a row lifted by a tap and opens it on the tap that puts it down, telling nothing', async () => {
+    const element = await mount({ items: OPENING })
+    const toggles = collect(element, 'lintje-row-toggle')
+    await tapGrip(element, 'brief')
+    expect(opened(element, 'brief')).toBe(false)
+    await tapGrip(element, 'foto')
+    expect(rowOf(element, 'brief').nextElementSibling).toBeNull()
+    expect(opened(element, 'brief')).toBe(true)
+    expect(toggles).toEqual([])
+  })
+
+  it('folds a dragged row, makes room by its header alone, and opens it where it lands', async () => {
+    const element = await mount({ items: OPENING, name: 'stukken' })
+    const toggles = collect(element, 'lintje-row-toggle')
+    const values = collect(element, 'lintje-values-change')
+    // An open first row 148 px high, its body 100 of it; the others 48, all 4 px apart.
+    const tops = [0, 152, 204]
+    element.shadowRoot!.querySelectorAll<HTMLElement>('li').forEach((row, index) => {
+      const height = index === 0 ? 148 : 48
+      row.getBoundingClientRect = () => new DOMRect(0, tops[index]!, 300, height)
+    })
+    rowOf(element, 'brief').querySelector<HTMLElement>(
+      '.lintje-disclosure__body',
+    )!.getBoundingClientRect = () => new DOMRect(0, 48, 300, 100)
+    await drag(element, 'brief', 'pointerdown', 20)
+    expect(opened(element, 'brief')).toBe(false)
+    // Folded, the rows under it stand at 52 and 104: past the middle of the second, not the third.
+    await drag(element, 'brief', 'pointermove', 50)
+    expect(rowOf(element, 'tekening').style.transform).toBe('translateY(-52px)')
+    expect(rowOf(element, 'foto').style.transform).toBe('')
+    await drag(element, 'brief', 'pointerup', 50)
+    expect(values).toEqual([{ stukken: ['tekening', 'brief', 'foto'] }])
+    expect(opened(element, 'brief')).toBe(true)
+    expect(toggles).toEqual([])
+  })
+})
