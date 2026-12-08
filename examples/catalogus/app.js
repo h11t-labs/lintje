@@ -1,12 +1,11 @@
 /**
  * Datacatalogus — the page's half of the application. It sets `data` on the tags and answers
- * their events. Five views on one page, chosen by the URL: the start page, the catalogue with
- * its filters, one product, the page about the platform and the links that fill it
- * (`koppelingen.js`). The products, owners and figures are fictional. The reader's favourites stand in localStorage, where a real application would ask
+ * their events. Four views on one page, chosen by the URL: the start page, the catalogue with
+ * its filters, one product and the page about the platform. The products, owners and figures are
+ * fictional. The reader's favourites stand in localStorage, where a real application would ask
  * its server.
  */
 import { handOff, holdsFocus } from '../_shared/page.js'
-import { renderLinks } from './koppelingen.js'
 import { THEMES, answerLogout, applyStyle, carry, emblem, modeOf, searchWith, shellSettingsOf, themeOf } from '../_shared/settings.js'
 
 let params = new URLSearchParams(location.search)
@@ -21,15 +20,8 @@ function applySettings() {
 }
 applySettings()
 
-// The host API and the categories this page draws from, not the whole bundle: the shortcut
-// overview (`_shared/shortcuts.js`) shares the register of `core.js`.
-const { setIconSource } = await import('../../dist-elements/core.js')
-await Promise.all(
-  ['frame', 'layout', 'overlays', 'actions', 'content', 'feedback', 'inputs', 'filters', 'graph', 'tables', 'chat'].map(
-    (category) => import(`../../dist-elements/${category}.js`),
-  ),
-)
-setIconSource({ base: '../../dist-icons/' })
+const lintje = await import('../../dist-elements/lintje.js')
+lintje.setIconSource({ base: '../../dist-icons/' })
 
 const $ = (id) => document.getElementById(id)
 
@@ -174,7 +166,7 @@ function card(product) {
 const shell = $('shell')
 const productId = params.get('product')
 const product = PRODUCTS.find((item) => item.id === productId)
-const PAGES = { catalogus: 'catalogue', over: 'about', koppelingen: 'links' }
+const PAGES = { catalogus: 'catalogue', over: 'about' }
 const view = product ? 'product' : (PAGES[params.get('pagina')] ?? 'start')
 
 // "Weergave" offers the application's own purple beside Lintje's themes.
@@ -189,7 +181,6 @@ function renderShell() {
       { label: 'Start', href: here(''), active: view === 'start' },
       { label: 'Catalogus', href: here('pagina=catalogus'), active: view === 'catalogue' || view === 'product' },
       { label: 'Over het platform', href: here('pagina=over'), active: view === 'about' },
-      { label: 'Koppelingen', href: here('pagina=koppelingen'), active: view === 'links' },
     ],
     view: {
       ...settings.view,
@@ -715,23 +706,6 @@ function renderAbout() {
   ]
 }
 
-/* The links of the platform ---------------------------------------------------------------- */
-
-let drawLinks = () => {}
-
-function renderLinksView() {
-  $('page-header').data = {
-    title: 'Koppelingen',
-    description: 'De koppelingen die de producten van het platform elke nacht vullen: hoe ze van elkaar afhangen, in welke volgorde ze draaien en wat ze schreven.',
-  }
-  const write = (next) => {
-    params = next
-    const query = params.toString()
-    history.replaceState(null, '', `${location.pathname}${query ? `?${query}` : ''}`)
-  }
-  drawLinks = renderLinks({ $, params: () => params, write })
-}
-
 /* The footer, on every page ------------------------------------------------------------------- */
 
 function renderFooter() {
@@ -762,12 +736,10 @@ $('start-view').hidden = view !== 'start'
 $('catalogue-view').hidden = view !== 'catalogue'
 $('product-view').hidden = view !== 'product'
 $('about-view').hidden = view !== 'about'
-$('links-view').hidden = view !== 'links'
 
 if (view === 'start') renderStart()
 else if (view === 'catalogue') renderCatalogue()
 else if (view === 'about') renderAbout()
-else if (view === 'links') renderLinksView()
 else renderProduct(product)
 // Every view is a page of its own; the tab reads which.
 document.title = `${view === 'start' ? 'Start' : $('page-header').data.title} — Datacatalogus`
@@ -787,7 +759,6 @@ function relink() {
   if (view === 'start') drawStart()
   else if (view === 'catalogue') renderCatalogue()
   else if (view === 'product') drawCrumbs(product)
-  else if (view === 'links') drawLinks()
 }
 
 // Back and forward within the page: draw it from the URL they bring.

@@ -8,7 +8,7 @@
       Datacatalogus: every product of a data platform in one place — data products, AI services
       and dashboards — whether the reader has access or not, with the owner and the way in. A
       start page with a hero and the question box, the catalogue with its filters beside the
-      cards, a product's own page, a page about the platform and the page that runs its links. The shell's search finds a product
+      cards, a product's own page and a page about the platform. The shell's search finds a product
       from anywhere. There is no backend: `app.js` holds a fictional list of products.
 
       Serve the repository root with any static server and open /examples/catalogus/.
@@ -24,13 +24,6 @@
         ?q=…                              on the start page: the question, answered above the rest
         ?pagina=over                      the page about the platform
         ?product=vertalen                 one product's page
-        ?pagina=koppelingen               the links that fill the products, with beside it:
-          &dag=2026-10-05                 the day shown (ISO); without it the demo's today
-          &periode=2026-09-29..2026-10-05 a period instead of a day
-          &koppeling=personeel            the log of one link only, chosen in the diagram
-          &niveau=error                   the log's level: error, warning, info or debug
-          &zoek=timeout                   the term the log marks
-          &treffers=ja                    only the lines with the term
         ?mode=dark, ?theme=marechaussee   as in the other examples; without ?theme
                                           the page wears the application's own purple
     -->
@@ -79,22 +72,8 @@
       .access { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-4); }
       .access__ways { display: flex; flex-wrap: wrap; gap: var(--space-3); }
 
-      /* The links: the day or period above, the diagram beside the order, the log under both. */
-      .links__when { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-4); }
-      .links__help { display: flex; gap: var(--space-2); margin-inline-start: auto; }
-      .links { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: var(--grid-gutter); align-items: start; }
-      .link-body { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-3); }
-      .legend { display: flex; flex-direction: column; gap: var(--space-3); width: 280px; padding: var(--space-4); }
-      .legend__states { display: flex; flex-direction: column; gap: var(--space-2); }
-      .legend__keys { margin: 0; font: var(--text-ui); }
-
       @media (max-width: 1023.98px) {
-        .product, .about, .links { grid-template-columns: minmax(0, 1fr); }
-      }
-      /* On a phone the day and the period take the width, one under the other. */
-      @media (max-width: 767.98px) {
-        .links__when { flex-direction: column; align-items: stretch; }
-        .links__help { margin-inline-start: 0; }
+        .product, .about { grid-template-columns: minmax(0, 1fr); }
       }
     </style>
   </head>
@@ -199,40 +178,9 @@
           </lintje-tile>
         </div>
       </div>
-      <!-- The links: the day or period, the diagram of what waits for what, the order, the log. -->
-      <div class="view" id="links-view" hidden>
-        <div class="links__when">
-          <lintje-date-stepper id="links-day" label="Dag"></lintje-date-stepper>
-          <lintje-date-range id="links-period" label="Of een periode"></lintje-date-range>
-          <div class="links__help">
-            <lintje-button id="links-legend-button" variant="secondary" icon="functioneel-info" haspopup="dialog">Toestanden</lintje-button>
-            <lintje-popover id="links-legend" label="Toestanden van een koppeling" panel-role="dialog">
-              <div class="legend">
-                <div class="legend__states" id="links-legend-states"></div>
-                <lintje-prose text="Een koppeling die wacht of overgeslagen is, schreef niets: zij toont geen aantal."></lintje-prose>
-                <p class="legend__keys">
-                  <lintje-key>[</lintje-key> en <lintje-key>]</lintje-key> gaan een dag terug of verder,
-                  <lintje-key>?</lintje-key> toont alle sneltoetsen.
-                </p>
-              </div>
-            </lintje-popover>
-            <lintje-tooltip text="Of druk op ?">
-              <lintje-button id="links-shortcuts" variant="secondary" haspopup="dialog">Sneltoetsen</lintje-button>
-            </lintje-tooltip>
-          </div>
-        </div>
-        <div class="links">
-          <lintje-graph id="links-graph"></lintje-graph>
-          <lintje-tile heading="Verwerkingsvolgorde">
-            <lintje-sortable-list id="links-order" label="Volgorde van de nachtelijke verwerking"></lintje-sortable-list>
-          </lintje-tile>
-        </div>
-        <lintje-log-viewer id="links-log"></lintje-log-viewer>
-      </div>
       <lintje-footer slot="footer" id="footer"></lintje-footer>
     </lintje-shell>
     <lintje-app-search id="search" label="Zoeken in de catalogus"></lintje-app-search>
-    <lintje-dialog id="shortcuts" heading="Sneltoetsen"></lintje-dialog>
 
     <script type="module" src="app.js"></script>
   </body>
