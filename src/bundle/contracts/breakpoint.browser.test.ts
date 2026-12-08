@@ -1365,7 +1365,7 @@ const ROWS: Row[] = [
   },
   {
     tag: 'lintje-slot-picker',
-    marker: 'the days stand under each other',
+    marker: 'one day at a time, chosen in a row of days',
     mount: () =>
       append(
         create('lintje-slot-picker', {
@@ -1378,12 +1378,15 @@ const ROWS: Row[] = [
       ),
     wide: (element) => {
       const [monday, tuesday] = all(element.shadowRoot!, '.lintje-slot-picker__day')
-      return level(monday!, tuesday!) && beside(monday!, tuesday!)
+      return (
+        level(monday!, tuesday!) &&
+        beside(monday!, tuesday!) &&
+        !element.shadowRoot!.querySelector('lintje-segmented')
+      )
     },
-    phone: (element) => {
-      const [monday, tuesday] = all(element.shadowRoot!, '.lintje-slot-picker__day')
-      return below(monday!, tuesday!)
-    },
+    phone: (element) =>
+      all(element.shadowRoot!, '.lintje-slot-picker__day').length === 1 &&
+      Boolean(element.shadowRoot!.querySelector('lintje-segmented')),
   },
   {
     tag: 'lintje-translator',

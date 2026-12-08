@@ -149,6 +149,7 @@ export class LintjeForm extends LintjeElement {
     draftKey: { type: String, attribute: 'draft-key' },
     draftTtl: { type: Number, attribute: 'draft-ttl' },
     dirty: { type: Boolean, reflect: true },
+    hideStatus: { type: Boolean, attribute: 'hide-status' },
     phase: { state: true },
   }
 
@@ -165,6 +166,8 @@ export class LintjeForm extends LintjeElement {
   draftTtl: number = 24
   /** The draft differs from `values`. Reflected; the form sets it, a host reads it. */
   dirty: boolean = false
+  /** Its action bars draw no status line (`hide-status` on `lintje-form-actions`). */
+  hideStatus: boolean = false
 
   protected phase: Exclude<FormActionsState, 'busy'> = ''
 
@@ -737,6 +740,7 @@ export class LintjeForm extends LintjeElement {
     for (const actions of this.querySelectorAll('lintje-form-actions')) {
       actions.state = state
       actions.savedAt = at
+      actions.hideStatus = this.hideStatus || actions.hasAttribute('hide-status')
     }
   }
 

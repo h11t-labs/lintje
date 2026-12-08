@@ -1,7 +1,12 @@
 ### Toegevoegd
 
-- Een voorbeeld van een publieke website, `examples/afspraak/`: een afspraak maken aan het loket, met een hero, de taalkeuze, veelgestelde vragen in een accordeon, drie stappen met de tijdkiezer, de fouten samengevat boven het formulier, een toggletip bij een veld en een 404-pagina. (#553)
+- Een voorbeeld van een publieke website, `examples/afspraak/`: een afspraak maken aan het loket, met een hero, de taalkeuze, veelgestelde vragen in een accordeon, vier stappen met de tijdkiezer en een controlestap met "Wijzigen" per antwoord, de fouten samengevat boven het formulier, een toggletip en een 404-pagina. (#553)
+- `hide-status` op `lintje-form` en `lintje-form-actions`: een formulier dat één keer verstuurt en niets bewaart, zoals een aanvraag of een afspraak, toont in de actiebalk niets over opslaan; de knoppen volgen de stand nog. (#553)
+
+### Gewijzigd
+
+- `lintje-slot-picker` toont onder 768 px één dag tegelijk: een rij met de dagen, elk met het aantal vrije tijden, kiest welke. Hij opent op de dag van de gekozen tijd, anders op de eerste met een vrije tijd. (#553)
 
 ### Opgelost
 
-- In het mobiele menu begint de taalkeuze in het slot `end` waar de woorden van de rijen beginnen, niet tegen de rand. (#553)
+- In het mobiele menu begint de taalkeuze in het slot `end` waar de woorden van de rijen beginnen, niet tegen de rand; een tweede element in `end` staat er direct naast. (#553)

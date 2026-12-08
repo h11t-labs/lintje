@@ -741,6 +741,9 @@ De besluiten hieronder gelden voor alle elementen.
 - **Een limiet waarschuwt en blokkeert nooit**: een geplakte tekst komt er heel in.
 - **Het concept van een formulier is van de lezer zelf**: alleen in de browser bewaard als de host
   erom vraagt, en nooit in de URL.
+- **Een formulier dat één keer verstuurt, zegt niets over opslaan**: een aanvraag of een afspraak
+  op een publieke website bewaart niets tot hij verstuurd is, dus de actiebalk toont geen
+  "Wijzigingen nog niet opgeslagen" (`hide-status`). Zijn knoppen blijven de stand volgen.
 - **Een menurij kan een schakelaar zijn of één uit een keuze**: een schakelaar wordt gemarkeerd
   met een vinkje, één uit een keuze met het rondje van een radio, zoals in een formulier; een kop
   boven rijen noemt hun groep en staat aan de rand van het menu.

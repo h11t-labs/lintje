@@ -98,6 +98,17 @@ describe('lintje-form', () => {
     expect(flips).toEqual([{ dirty: true }, { dirty: false }])
   })
 
+  it('with hide-status hands it to its action bar: dirty, but no status line', async () => {
+    const form = await mount({ 'hide-status': '' })
+    await type(form, 'titel', 'Gevonden fiets')
+    await form.updateComplete
+    const actions = form.querySelector<LintjeFormActions>('lintje-form-actions')!
+    await actions.updateComplete
+    expect(actions.state).toBe('dirty')
+    expect(actions.hideStatus).toBe(true)
+    expect(actions.shadowRoot!.querySelector('[role="status"]')!.textContent!.trim()).toBe('')
+  })
+
   it('submits once, with the values, from the submit button and from Enter', async () => {
     const form = await mount()
     const submits = listen<{ values: FormValues }>(form, 'lintje-submit')

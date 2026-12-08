@@ -7,11 +7,11 @@
     <!--
       Rijksloket: a public website where a citizen makes an appointment at a counter. A start
       page with the hero, what to bring and the frequently asked questions; the appointment in
-      three steps, with the form's errors summarised above it; the confirmation; and a page that
-      does not exist. There is no backend: `app.js` holds fictional counters and times.
+      four steps, the last a check, with the form's errors summarised above it; the confirmation;
+      and a page that does not exist. There is no backend: `app.js` holds fictional counters and times.
 
       Serve the repository root with any static server and open /examples/afspraak/.
-        ?pagina=afspraak&stap=2           the appointment, at a step (1 to 3); a step ahead of
+        ?pagina=afspraak&stap=2           the appointment, at a step (1 to 4); a step ahead of
                                           what is filled in goes back to the first open one
         ?taal=en                          the start page in English
         ?pagina=…, ?stap=…, ?taal=…       anything else: the page that does not exist (404)
@@ -42,11 +42,9 @@
 
       /* The week the times are from, with a step back and on. */
       .week { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); }
+      .week__label { display: flex; align-items: center; gap: var(--space-1); }
       .week__steps { display: flex; gap: var(--space-3); }
 
-      /* An explanation that goes with the field under it. */
-      .field-tip { display: flex; flex-direction: column; gap: var(--space-2); }
-      .field-tip__line { display: flex; align-items: center; gap: var(--space-1); }
 
       .done { display: flex; flex-direction: column; gap: var(--space-6); }
       .done__home { align-self: flex-start; }
@@ -83,18 +81,22 @@
         </section>
       </div>
 
-      <!-- The appointment in three steps; one form, a part per step. -->
+      <!-- The appointment in four steps; one form, a part per step. -->
       <div class="view" id="booking-view" hidden>
         <lintje-stepper id="stepper" label="Stappen van je afspraak"></lintje-stepper>
-        <lintje-form id="form">
+        <!-- `hide-status`: nothing is saved before the appointment is made. -->
+        <lintje-form id="form" hide-status>
           <div class="stack" data-step="1">
             <lintje-checkbox-group name="onderwerp" label="Waarvoor kom je?"
               hint="Kies alles wat je wilt regelen. Dan plannen we genoeg tijd in."></lintje-checkbox-group>
-            <lintje-radio-group name="loket" label="Bij welk loket?"></lintje-radio-group>
           </div>
           <div class="stack" data-step="2" hidden>
+            <lintje-radio-group name="loket" label="Bij welk loket?"></lintje-radio-group>
             <div class="week">
-              <span id="week-label" aria-live="polite"></span>
+              <div class="week__label">
+                <span id="week-label" aria-live="polite"></span>
+                <lintje-toggletip label="Toelichting op de weken">Je kunt tot drie weken vooruit een afspraak maken. Elke maandag komt er een week bij.</lintje-toggletip>
+              </div>
               <div class="week__steps">
                 <lintje-button id="week-back" variant="secondary" size="compact">Vorige week</lintje-button>
                 <lintje-button id="week-on" variant="secondary" size="compact" icon-right="functioneel-delta-rechts">Volgende week</lintje-button>
@@ -106,13 +108,13 @@
             <lintje-text-input name="naam" label="Naam"></lintje-text-input>
             <lintje-text-input name="email" type="email" label="E-mailadres"
               hint="Hier sturen we de bevestiging en een herinnering de dag ervoor."></lintje-text-input>
-            <div class="field-tip">
-              <div class="field-tip__line">
-                Waarom vragen we je telefoonnummer?
-                <lintje-toggletip label="Toelichting op telefoonnummer">Alleen als het loket onverwacht dicht moet, bellen we je. We gebruiken je nummer voor niets anders en wissen het na je afspraak.</lintje-toggletip>
-              </div>
-              <lintje-text-input name="telefoon" type="tel" label="Telefoonnummer" optional></lintje-text-input>
-            </div>
+            <lintje-text-input name="telefoon" type="tel" label="Telefoonnummer" optional
+              hint="We bellen je alleen als het loket onverwacht dicht moet, en wissen je nummer na de afspraak."></lintje-text-input>
+          </div>
+          <div class="stack" data-step="4" hidden>
+            <lintje-tile heading="Je afspraak">
+              <lintje-description-list id="review"></lintje-description-list>
+            </lintje-tile>
           </div>
           <lintje-form-actions>
             <lintje-button variant="secondary" id="back">Vorige stap</lintje-button>

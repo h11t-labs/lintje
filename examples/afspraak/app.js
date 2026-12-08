@@ -4,6 +4,7 @@
  * page (also in English), the appointment in three steps, the confirmation and the page that does
  * not exist. The counters, times and answers are fictional; nothing is sent anywhere.
  */
+import { focusOn } from '../_shared/page.js'
 import { applyStyle, carry, emblem, modeOf, searchWith, shellSettingsOf, themeOf } from '../_shared/settings.js'
 
 let params = new URLSearchParams(location.search)
@@ -75,7 +76,7 @@ const labelOf = (options, value) => options.find((option) => option.value === va
 
 /* Which page ---------------------------------------------------------------------------------- */
 
-const STEPS = ['Onderwerp', 'Datum en tijd', 'Je gegevens']
+const STEPS = ['Onderwerp', 'Loket en tijd', 'Je gegevens', 'Controleren']
 const LANGUAGES = ['nl', 'en']
 const PAGES = ['start', 'afspraak', 'bevestiging']
 
@@ -87,18 +88,24 @@ const step = () => Number(params.get('stap') ?? 1)
 function missing() {
   if (!LANGUAGES.includes(language()) || !PAGES.includes(page())) return true
   if (language() === 'en' && page() !== 'start') return true
-  if (params.has('stap') && (page() !== 'afspraak' || ![1, 2, 3].includes(step()))) return true
+  if (params.has('stap') && (page() !== 'afspraak' || ![1, 2, 3, 4].includes(step()))) return true
   return false
 }
 
 /** Moves to another view of this page without loading it again: the form keeps what was typed. */
-function go(query, { replace = false } = {}) {
+function go(query, { replace = false, field = '' } = {}) {
   const href = here(query)
   history[replace ? 'replaceState' : 'pushState'](null, '', href)
   params = new URLSearchParams(location.search)
   render()
-  // The view that held the focus may be gone: the keyboard and a screen reader start at the content.
-  requestAnimationFrame(() => shell.focusContent())
+  // The view that held the focus may be gone: the keyboard and a screen reader start at the
+  // content, or at the field a "Wijzigen" link names.
+  const control = field ? form.querySelector(`[name="${field}"]`) : null
+  requestAnimationFrame(() => {
+    if (!control) return shell.focusContent()
+    control.scrollIntoView({ block: 'center' })
+    focusOn(control)
+  })
 }
 
 /* Words in two languages ---------------------------------------------------------------------- */
@@ -199,10 +206,11 @@ shell.addEventListener('lintje-view-change', (event) => {
 document.addEventListener('lintje-navigate', (event) => {
   event.preventDefault()
   const target = new URL(event.detail.href, location.href)
-  if (target.pathname === location.pathname && !target.hash) {
-    const query = new URLSearchParams(target.search)
+  const query = new URLSearchParams(target.search)
+  // "Wijzigen" on the check points at a step and its field: in this page, or what was typed is gone.
+  if (target.pathname === location.pathname && (!target.hash || query.get('pagina') === 'afspraak')) {
     for (const key of ['theme', 'mode', 'style', 'corner']) query.delete(key)
-    go(query.toString())
+    go(query.toString(), { field: target.hash.slice(1) })
   } else location.href = target.href
 })
 
@@ -290,11 +298,11 @@ const blank = (value) => value == null || (Array.isArray(value) ? value.length =
 /** What each step asks; the page checks it before it moves on. */
 function check(number, values) {
   const fields = {}
-  if (number === 1) {
-    if (blank(values.onderwerp)) fields.onderwerp = 'Kies waarvoor je komt'
+  if (number === 1 && blank(values.onderwerp)) fields.onderwerp = 'Kies waarvoor je komt'
+  if (number === 2) {
     if (blank(values.loket)) fields.loket = 'Kies een loket'
+    if (blank(values.tijd)) fields.tijd = 'Kies een dag en een tijd die nog vrij is'
   }
-  if (number === 2 && blank(values.tijd)) fields.tijd = 'Kies een dag en een tijd die nog vrij is'
   if (number === 3) {
     if (blank(values.naam)) fields.naam = 'Vul je naam in'
     if (blank(values.email)) fields.email = 'Vul je e-mailadres in'
@@ -308,8 +316,8 @@ function check(number, values) {
 
 /** The first step that still misses something: a reader cannot skip ahead of it. */
 function firstOpen(values) {
-  for (const number of [1, 2]) if (Object.keys(check(number, values)).length) return number
-  return 3
+  for (const number of [1, 2, 3]) if (Object.keys(check(number, values)).length) return number
+  return 4
 }
 
 /** The days of the week shown, at the chosen counter; the buttons stop at the first and last. */
@@ -358,7 +366,7 @@ form.addEventListener('lintje-submit', ({ detail }) => {
     return
   }
   form.errors = undefined
-  if (current < 3) {
+  if (current < STEPS.length) {
     go(`pagina=afspraak&stap=${current + 1}`)
     return
   }
@@ -391,7 +399,8 @@ function renderBooking() {
   })
   for (const part of form.querySelectorAll('[data-step]')) part.hidden = Number(part.dataset.step) !== current
   $('back').hidden = current === 1
-  $('next').textContent = current === 3 ? 'Afspraak maken' : 'Volgende stap'
+  $('next').textContent = current === STEPS.length ? 'Afspraak maken' : 'Volgende stap'
+  if (current === 4) renderReview(values)
   if (current === 2) {
     // The week of the chosen time, else the first.
     const chosen = picker.value?.slice(0, 10)
@@ -399,6 +408,20 @@ function renderBooking() {
     renderWeek()
   }
   document.title = `Afspraak maken, stap ${current} van ${STEPS.length}: ${STEPS[current - 1]} — Rijksloket`
+}
+
+/** The check before sending: every answer, with the way back to its field. */
+function renderReview(values) {
+  const change = (number, field) => ({ href: here(`pagina=afspraak&stap=${number}#${field}`) })
+  const [date, time] = values.tijd.split('T')
+  $('review').items = [
+    { label: 'Waarvoor', value: values.onderwerp.map((value) => labelOf(TOPICS, value)).join(', '), action: change(1, 'onderwerp') },
+    { label: 'Loket', value: labelOf(COUNTERS, values.loket), action: change(2, 'loket') },
+    { label: 'Wanneer', value: `${longDay(date)}, ${time} uur`, action: change(2, 'tijd') },
+    { label: 'Naam', value: values.naam, action: change(3, 'naam') },
+    { label: 'E-mailadres', value: values.email, action: change(3, 'email') },
+    { label: 'Telefoonnummer', value: blank(values.telefoon) ? 'Niet opgegeven' : values.telefoon, action: change(3, 'telefoon') },
+  ]
 }
 
 /* The confirmation ------------------------------------------------------------------------------- */
