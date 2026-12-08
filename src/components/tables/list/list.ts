@@ -25,13 +25,7 @@ import { LintjeElement, define } from '../../../core/element'
 import { styleProps } from '../../../core/style-props'
 import { deepActiveElement, holdsFocus } from '../../../core/focus'
 import { shadowCss } from '../../../core/styles'
-import {
-  iconDraws,
-  iconStyles,
-  renderKindIcon,
-  type IconColor,
-  type IconVariant,
-} from '../../../icons/render'
+import { iconDraws, iconStyles, renderKindIcon } from '../../../icons/render'
 import { avatarStyles, renderAvatar } from '../../shared/avatar'
 import type { SpeakerColour } from '../../content/shared/playback'
 import '../../feedback/empty-state/empty-state'
@@ -50,7 +44,13 @@ import middleCutCss from '../../shared/middle-cut.css?inline'
 import { isPlainClick } from '../../../core/links'
 import { focusTarget } from '../../shared/focus-trap'
 import { MediaController } from '../../../core/media'
-import type { Person, RowActionDetail, RowClickDetail } from '../../../types'
+import type {
+  IconColor,
+  IconVariant,
+  Person,
+  RowActionDetail,
+  RowClickDetail,
+} from '../../../types'
 import { answerEscape, isFreshEscape } from '../../../core/escape'
 
 export interface ListItem {
