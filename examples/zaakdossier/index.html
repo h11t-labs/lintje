@@ -17,7 +17,8 @@
         ?zaak=SUB-2026-01482     a case; an unknown number is the page that says it does not exist
         &tab=dossier             the part shown: overzicht (default), dossier, inspectie,
                                  notitie or logboek
-        &map=inspectie           the folder chosen in the case file
+        &zoek=offerte            the search in the case file
+        &sorteer=datum           the case file by date or name instead of by folder
         &document=inspectierapport   a document open in the window
         &demo=conflict           the note is already changed: saving it meets a colleague's change
         ?mode=dark, ?theme=…, ?style=classic   as in the other examples
@@ -41,16 +42,29 @@
       /* The overview: the facts beside the people; stacked below 1024 px. */
       .columns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--grid-gutter); align-items: start; }
 
-      /* The case file: the folders beside the documents of the chosen one, while both fit. */
-      .explorer { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--space-6); }
-      .explorer > lintje-tree-view { flex: 1 1 14rem; min-width: 0; }
-      .explorer > lintje-list { flex: 3 1 22rem; min-width: 0; }
+      /* A tab with one part: its heading and explanation above the tile, as the catalogue's sections. */
+      .view--section { gap: var(--space-4); }
+      .section-head { display: flex; flex-direction: column; gap: var(--space-2); }
+      .section-head__title { margin: 0; font: var(--text-h2); }
+      .section-head__intro { margin: 0; font: var(--text-ui); color: var(--color-text-secondary); }
+
+      /* The case file's tools: the search grows, the count beside it, sort and add at the end. */
+      .tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3) var(--space-5); margin-bottom: var(--space-5); }
+      .tools__search { flex: 1 1 12rem; max-width: 24rem; }
+      .tools__count { color: var(--color-text-secondary); }
+      .tools__sort { flex: 0 1 13rem; margin-left: auto; }
+      /* An empty folder's line stands in the list as the host's own text. */
+      .empty-folder { margin: 0; color: var(--color-text-secondary); }
 
       .stack { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-5); }
       .stack > lintje-text-editor, .stack > div { align-self: stretch; }
+      .stack > div:empty { display: none; }
 
       @media (max-width: 1023.98px) {
         .columns { grid-template-columns: minmax(0, 1fr); }
+      }
+      @media (max-width: 767.98px) {
+        .tools__search, .tools__sort { flex: 1 1 100%; max-width: none; margin-left: 0; }
       }
     </style>
   </head>
@@ -87,15 +101,23 @@
         </lintje-tile>
       </div>
 
-      <!-- The case file: folders and their documents; a document opens in the window. -->
-      <div class="view" id="dossier-view" hidden>
-        <lintje-tile heading="Dossier" level="2">
-          <div class="explorer">
-            <lintje-tree-view id="folders" label="Mappen van het dossier"></lintje-tree-view>
-            <lintje-list id="documents"></lintje-list>
+      <!-- The case file: every document under its folder; a document opens in the window. -->
+      <section class="view view--section" id="dossier-view" aria-labelledby="dossier-title" hidden>
+        <div class="section-head">
+          <h2 class="section-head__title" id="dossier-title">Dossier</h2>
+          <p class="section-head__intro">Alle documenten van de zaak, per map. Een document opent in een venster.</p>
+        </div>
+        <lintje-tile>
+          <div class="tools">
+            <lintje-text-input class="tools__search" id="search" type="search" label="Zoek in het dossier" hide-label
+              placeholder="Zoek in het dossier" commit="input" clearable></lintje-text-input>
+            <span class="tools__count" id="count" role="status"></span>
+            <lintje-select class="tools__sort" id="sort" label="Sorteren" hide-label></lintje-select>
+            <lintje-button id="add" variant="secondary">Document toevoegen</lintje-button>
           </div>
+          <lintje-list id="documents" label="Documenten" heading-level="3"></lintje-list>
         </lintje-tile>
-      </div>
+      </section>
 
       <div class="view" id="inspectie-view" hidden>
         <lintje-tile heading="Foto's" level="2">
@@ -106,22 +128,29 @@
         </lintje-tile>
       </div>
 
-      <div class="view" id="notitie-view" hidden>
-        <lintje-tile heading="Notitie" level="2"
-          intro="De notitie delen alle behandelaars van de zaak. Ze komt niet in het besluit.">
+      <section class="view view--section" id="notitie-view" aria-labelledby="notitie-title" hidden>
+        <div class="section-head">
+          <h2 class="section-head__title" id="notitie-title">Notitie</h2>
+          <p class="section-head__intro">De notitie delen alle behandelaars van de zaak. Ze komt niet in het besluit.</p>
+        </div>
+        <lintje-tile>
           <div class="stack">
             <div id="conflict-place"></div>
             <lintje-text-editor id="note" label="Notitie bij de zaak" hide-label></lintje-text-editor>
             <lintje-button id="note-save" variant="secondary">Notitie opslaan</lintje-button>
           </div>
         </lintje-tile>
-      </div>
+      </section>
 
-      <div class="view" id="logboek-view" hidden>
-        <lintje-tile heading="Logboek" level="2">
+      <section class="view view--section" id="logboek-view" aria-labelledby="logboek-title" hidden>
+        <div class="section-head">
+          <h2 class="section-head__title" id="logboek-title">Logboek</h2>
+          <p class="section-head__intro">Alles wat er met de zaak gebeurde, het oudste bovenaan, en wat nog komt.</p>
+        </div>
+        <lintje-tile>
           <lintje-timeline id="log" level="3" placement="start"></lintje-timeline>
         </lintje-tile>
-      </div>
+      </section>
 
       <lintje-error-page id="not-found" code="404" level="2" heading="Deze zaak bestaat niet" hidden></lintje-error-page>
     </lintje-shell>

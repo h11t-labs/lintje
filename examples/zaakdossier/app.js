@@ -407,50 +407,99 @@ function renderOverview(item) {
   $('to-log').href = caseHref(item, 'logboek')
 }
 
-/* Dossier: the folders and the documents of the chosen one ------------------------------------------ */
+/* Dossier: every document, under its folder unless sorted otherwise -------------------------------- */
 
-const folderOf = () => (FOLDERS.some((folder) => folder.id === params.get('map')) ? params.get('map') : 'aanvraag')
-const documentsIn = (item, folder) => item.documents.filter((entry) => entry.folder === folder)
+const SORTS = [
+  { value: 'map', label: 'Sorteren op map' },
+  { value: 'datum', label: 'Sorteren op datum' },
+  { value: 'naam', label: 'Sorteren op naam' },
+]
+const sortOf = () => (SORTS.some((sort) => sort.value === params.get('sorteer')) ? params.get('sorteer') : 'map')
 const sizeText = (bytes) =>
   bytes >= KB * KB ? `${(bytes / KB / KB).toLocaleString('nl-NL', { maximumFractionDigits: 1 })} MB` : `${Math.round(bytes / KB)} kB`
 const byText = (by) => (by ? `toegevoegd door ${by.name ?? by}` : 'van de aanvrager')
+const countText = (count) => (count === 1 ? '1 document' : `${count} documenten`)
+const MONTHS = ['jan', 'feb', 'mrt', 'apr', 'mei', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec']
+const dayOf = (text) => {
+  const [day, month, year] = text.split(' ')
+  return Number(year) * 10000 + (MONTHS.indexOf(month.slice(0, 3)) + 1) * 100 + Number(day)
+}
+// On a phone the row keeps its title: Downloaden moves into the row's menu.
+const phone = matchMedia('(max-width: 767.98px)')
+
+const EMPTY_FOLDER = {
+  aanvraag: 'Nog geen documenten.',
+  correspondentie: 'Nog geen brieven.',
+  aanvullingen: 'Nog geen documenten. Een aanvulling van de aanvrager komt hier.',
+  inspectie: 'Nog geen documenten. Het rapport komt hier na de inspectie.',
+  besluit: 'Nog geen documenten. Het besluit komt hier als het verstuurd is.',
+}
+
+function documentRow(item, entry, group) {
+  const download = { value: 'downloaden', label: 'Downloaden' }
+  return {
+    id: entry.id,
+    title: entry.name,
+    truncate: 'middle',
+    icon: 'op-kantoor-document-met-lijnen',
+    sub: `PDF · ${sizeText(entry.size)} · ${byText(entry.by)}`,
+    meta: entry.added,
+    status: item.unread?.includes(entry.folder) ? { label: 'Nieuw', tone: 'info' } : undefined,
+    group,
+    ...(phone.matches ? { actions: [{ value: 'openen', label: 'Openen' }, download] } : { action: download }),
+  }
+}
 
 function renderFile(item) {
-  const folder = folderOf()
-  Object.assign($('folders'), {
-    selectedId: folder,
-    nodes: FOLDERS.map((entry) => ({
-      id: entry.id,
-      label: `${entry.label} (${documentsIn(item, entry.id).length})`,
-      icon: 'op-kantoor-map',
-      status: item.unread?.includes(entry.id) ? { label: 'Nieuw document', tone: 'attention' } : undefined,
-    })),
-  })
-  const label = FOLDERS.find((entry) => entry.id === folder).label
+  const term = (params.get('zoek') ?? '').trim().toLowerCase()
+  const sort = sortOf()
+  const found = item.documents.filter((entry) => !term || entry.name.toLowerCase().includes(term))
+  Object.assign($('search'), { value: params.get('zoek') ?? '' })
+  Object.assign($('sort'), { options: SORTS, value: sort })
+  $('count').textContent = term ? `${countText(found.length)} gevonden` : countText(found.length)
+
+  let rows
+  if (sort === 'map') {
+    rows = FOLDERS.flatMap((folder) => {
+      const inFolder = found.filter((entry) => entry.folder === folder.id)
+      // While searching, a folder without hits stays out; otherwise an empty folder says why.
+      if (term && inFolder.length === 0) return []
+      const group = `${folder.label} · ${countText(inFolder.length)}`
+      if (inFolder.length === 0) {
+        return [{ id: `leeg-${folder.id}`, title: `${folder.label} is leeg`, text: EMPTY_FOLDER[folder.id], slot: `leeg-${folder.id}`, group }]
+      }
+      return inFolder.map((entry) => documentRow(item, entry, group))
+    })
+  } else {
+    const order =
+      sort === 'datum'
+        ? (one, two) => dayOf(two.added) - dayOf(one.added)
+        : (one, two) => one.name.localeCompare(two.name, 'nl')
+    rows = [...found].sort(order).map((entry) => documentRow(item, entry))
+  }
+  $('documents').replaceChildren(
+    ...rows
+      .filter((row) => row.slot)
+      .map((row) => Object.assign(document.createElement('p'), { slot: row.slot, className: 'empty-folder', textContent: row.text })),
+  )
   Object.assign($('documents'), {
-    label: `Documenten in ${label}`,
-    emptyText: `In ${label} staan nog geen documenten.`,
-    items: documentsIn(item, folder).map((entry) => ({
-      id: entry.id,
-      title: entry.name,
-      truncate: 'middle',
-      icon: 'op-kantoor-document-met-lijnen',
-      sub: `PDF · ${sizeText(entry.size)} · ${byText(entry.by)}`,
-      meta: entry.added,
-      actions: [
-        { value: 'openen', label: 'Openen' },
-        { value: 'downloaden', label: 'Downloaden' },
-      ],
-    })),
+    emptyText: `Geen document gevonden met "${params.get('zoek') ?? ''}".`,
+    items: rows,
   })
 }
 
-$('folders').addEventListener('lintje-change', (event) => {
-  if (event.detail.value === 'aanvraag') params.delete('map')
-  else params.set('map', event.detail.value)
+function setParam(name, value, fallback = '') {
+  if (!value || value === fallback) params.delete(name)
+  else params.set(name, value)
   writeUrl()
   renderFile(current)
-})
+}
+
+$('search').addEventListener('lintje-change', (event) => setParam('zoek', event.detail.value.trim()))
+$('sort').addEventListener('lintje-change', (event) => setParam('sorteer', event.detail.value, 'map'))
+$('add').addEventListener('click', () => toast('Een document toevoegen kan niet in dit voorbeeld.', 'info'))
+phone.addEventListener('change', () => current && tab === 'dossier' && renderFile(current))
+
 $('documents').addEventListener('lintje-row-click', (event) => {
   event.preventDefault()
   openDocument(current, event.detail.id)
