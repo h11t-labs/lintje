@@ -23,12 +23,12 @@
   --lintje-choice-height: var(--h-option);
 }
 .lintje-filter-column__filters.is-tall { position: static; }
-/* The line above the results, in the column: the first group starts level with the first result. */
+/* As high as the line above the results, so the first group starts level with the first result;
+   the word is the sheet's title. */
 .lintje-filter-column__head {
   display: flex; align-items: center;
   min-height: var(--h-button-compact);
-  font: var(--text-small);
-  color: var(--color-text-muted);
+  font: var(--text-h2);
 }
 .lintje-filter-column__groups {
   display: flex; flex-direction: column; gap: var(--space-6);
