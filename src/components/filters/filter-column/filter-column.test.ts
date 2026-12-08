@@ -275,23 +275,23 @@ describe('lintje-filter-column: the forms', () => {
     expect(button('soort').getAttribute('aria-expanded')).toBe('true')
     expect(button('soort').getAttribute('aria-controls')).toBe(body('soort').id)
     expect(button('eigenaar').getAttribute('aria-expanded')).toBe('false')
-    expect(body('eigenaar').hidden).toBe(true)
+    expect(group(element, 'eigenaar').classList.contains('is-open')).toBe(false)
     // Closed, the control stays drawn: a search typed in it is kept.
     expect(body('eigenaar').querySelector('lintje-checkbox-group')).not.toBeNull()
 
     button('eigenaar').click()
     await element.updateComplete
     expect(button('eigenaar').getAttribute('aria-expanded')).toBe('true')
-    expect(body('eigenaar').hidden).toBe(false)
+    expect(group(element, 'eigenaar').classList.contains('is-open')).toBe(true)
     button('soort').click()
     await element.updateComplete
-    expect(body('soort').hidden).toBe(true)
+    expect(group(element, 'soort').classList.contains('is-open')).toBe(false)
 
     // New data reopens or recloses nothing the reader set.
     element.data = { ...element.data!, count: '3 van 12 producten' }
     await element.updateComplete
-    expect(body('soort').hidden).toBe(true)
-    expect(body('eigenaar').hidden).toBe(false)
+    expect(group(element, 'soort').classList.contains('is-open')).toBe(false)
+    expect(group(element, 'eigenaar').classList.contains('is-open')).toBe(true)
   })
 
   it('names in a closed group how many of its choices stand', async () => {

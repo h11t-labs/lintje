@@ -1255,7 +1255,8 @@ data van de host, en alles wat de lijst vernauwt staat in de URL.
   aantal keuzes, en het aantal. De knop opent het filterblad met dezelfde vormen onder elkaar; daar
   gelden keuzes pas bij "Toepassen", zoals bij de filterbalk, en blijven de aantallen die van wat
   geldt. Bij het sluiten gaat de focus terug naar de knop.
-- **De naam van elke groep opent en sluit haar**, met het pijltje ervoor zoals bij een uitklapper.
+- **De naam van elke groep opent en sluit haar**, met het pijltje ervoor: dicht wijst het naar de
+  naam, open omlaag naar wat de groep toont, en de groep schuift open in de tijd van het pijltje.
   De host kiest welke groepen dicht beginnen: wat zelden gebruikt wordt. Een dichte groep noemt
   hoeveel van haar keuzes gelden ("2 gekozen"); de chips boven de lijst blijven ze tonen. Open of
   dicht is het zicht van de lezer en verandert geen cijfer, dus het staat niet in de URL. In het

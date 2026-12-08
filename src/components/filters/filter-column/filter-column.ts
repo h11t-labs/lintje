@@ -41,6 +41,7 @@ import '../filter-sheet/filter-sheet'
 import { LiveMessage } from '../../shared/live-message'
 import { FrameResizeObserver } from '../../shared/frame-resize-observer'
 import { overflowCount } from '../../shared/overflow'
+import { heightSettleMs } from '../../shared/transition'
 import { clearedValues, filterChips, type FilterChip } from '../shared/chips'
 import { LONG_LIST_FROM, longListOptions } from '../shared/long-list'
 import { periodChoice, type Period } from '../shared/period'
@@ -108,6 +109,8 @@ export class LintjeFilterColumn extends LintjeElement {
   closed: string[] = []
   /** Keys whose `collapsed` has been read: new data never reopens or recloses what the reader set. */
   #placed = new Set<string>()
+  /** Groups still growing open: they clip until their height has settled, then a ring may hang out. */
+  #growing = new Map<string, ReturnType<typeof setTimeout> | undefined>()
 
   private readonly mobile = new MediaController(this, MOBILE)
   readonly #live = new LiveMessage(this)
@@ -226,6 +229,8 @@ export class LintjeFilterColumn extends LintjeElement {
     this.#observed = []
     this.#columnSize.disconnect()
     this.#observedColumn = null
+    for (const timer of this.#growing.values()) clearTimeout(timer)
+    this.#growing.clear()
     super.disconnectedCallback()
   }
 
@@ -367,10 +372,27 @@ export class LintjeFilterColumn extends LintjeElement {
     if (closing.length) this.closed = [...this.closed, ...closing]
   }
 
-  #toggleGroup(key: string): void {
-    this.closed = this.closed.includes(key)
-      ? this.closed.filter((closed) => closed !== key)
-      : [...this.closed, key]
+  async #toggleGroup(key: string): Promise<void> {
+    clearTimeout(this.#growing.get(key))
+    this.#growing.delete(key)
+    if (!this.closed.includes(key)) {
+      this.closed = [...this.closed, key]
+      return
+    }
+    this.#growing.set(key, undefined)
+    this.closed = this.closed.filter((closed) => closed !== key)
+    await this.updateComplete
+    // Timed off the computed transition, so reduced motion (0 ms) lets the content out at once.
+    const body = this.renderRoot.querySelector(
+      `.lintje-filter-column__group[data-key="${CSS.escape(key)}"] .lintje-filter-column__body`,
+    )
+    const settle = () => {
+      this.#growing.delete(key)
+      this.requestUpdate()
+    }
+    const duration = heightSettleMs(body)
+    if (duration > 0) this.#growing.set(key, setTimeout(settle, duration))
+    else settle()
   }
 
   /** Focuses the first control of a filter's group in the column, or its name while it is closed. */
@@ -757,7 +779,11 @@ export class LintjeFilterColumn extends LintjeElement {
       const bodyId = `group-${index}`
       const chosen = open ? 0 : chips.filter((chip) => chip.key === filter.key).length
       // Closed, the control stays drawn: a long list keeps its search text, a period its dates.
-      return html`<div class="lintje-filter-column__group" data-key=${filter.key}>
+      const settled = !this.#growing.has(filter.key)
+      return html`<div
+        class="lintje-filter-column__group ${open ? 'is-open' : ''} ${settled ? 'is-settled' : ''}"
+        data-key=${filter.key}
+      >
         <button
           type="button"
           class="lintje-filter-column__toggle"
@@ -769,7 +795,11 @@ export class LintjeFilterColumn extends LintjeElement {
           <span class="lintje-filter-column__toggle-name">${filter.label}</span>
           ${chosen ? html`<span class="lintje-filter-column__chosen">${chosen} gekozen</span>` : nothing}
         </button>
-        <div class="lintje-filter-column__body" id=${bodyId} ?hidden=${!open}>${control}</div>
+        <div class="lintje-filter-column__body" id=${bodyId}>
+          <div class="lintje-filter-column__body-inner">
+            <div class="lintje-filter-column__content">${control}</div>
+          </div>
+        </div>
       </div>`
     })}`
   }
