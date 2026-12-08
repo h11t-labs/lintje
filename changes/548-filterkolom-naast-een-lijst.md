@@ -6,6 +6,6 @@
 
 ### Gewijzigd
 
-- Het pijltje vóór de titel van een uitklapper wijst dicht naar de titel en open omlaag (› ⌄); een pijltje aan het eind van de rij blijft ⌄ ⌃. (#548)
+- Het pijltje vóór de titel van een uitklapper en van een rij in `lintje-sortable-list` wijst dicht naar de titel en open omlaag (› ⌄); een pijltje aan het eind van de rij blijft ⌄ ⌃. (#548)
 - `lintje-checkbox-group` volgt `disabled` per optie. (#548)
 - De chip van een gekozen filter staat op één plek, voor de werkbalk van `lintje-data-table` en de regel van de filterkolom; hij tekent zoals hij deed. (#548)
