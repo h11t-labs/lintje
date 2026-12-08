@@ -25,7 +25,13 @@ import { LintjeElement, define } from '../../../core/element'
 import { styleProps } from '../../../core/style-props'
 import { deepActiveElement, holdsFocus } from '../../../core/focus'
 import { shadowCss } from '../../../core/styles'
-import { iconStyles, renderKindIcon, type IconColor, type IconVariant } from '../../../icons/render'
+import {
+  iconDraws,
+  iconStyles,
+  renderKindIcon,
+  type IconColor,
+  type IconVariant,
+} from '../../../icons/render'
 import { avatarStyles, renderAvatar } from '../../shared/avatar'
 import type { SpeakerColour } from '../../content/shared/playback'
 import '../../feedback/empty-state/empty-state'
@@ -139,7 +145,7 @@ export class LintjeList extends LintjeElement {
 
   /** One list with icons on a surface gives every icon the surface's column. */
   private get listClass(): string {
-    const marks = this.items.some((item) => item.icon && item.iconColor && !item.avatar)
+    const marks = this.items.some((item) => item.iconColor && !item.avatar && iconDraws(item.icon))
     return marks ? 'lintje-list lintje-list--marks' : 'lintje-list'
   }
 
@@ -424,7 +430,7 @@ export class LintjeList extends LintjeElement {
         'lintje-list__row': true,
         'is-selected': selected,
         'is-static': !clickable,
-        'has-icon': Boolean(item.icon || item.avatar),
+        'has-icon': Boolean(item.avatar) || iconDraws(item.icon),
         'has-swatch': Boolean(item.swatch && !item.avatar),
         'has-slot': Boolean(item.slot),
         'is-narrow': this.#mobile.matches,
