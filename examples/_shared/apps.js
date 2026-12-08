@@ -39,7 +39,15 @@ export const APPS = [
     text: 'Alle producten van een dataplatform op één plek, ook waar je nog geen toegang toe hebt: een startpagina met een vraag, de catalogus met filters en een productpagina.',
     tags: 'lintje-hero · lintje-card-list · lintje-card · lintje-filter-bar · lintje-description-list',
   },
+  {
+    href: 'koppelingen/',
+    icon: 'computer-en-internet-server',
+    label: 'Koppelingenbeheer',
+    action: 'Open de nachtelijke controle',
+    text: 'De dagelijkse controle van de nachtelijke koppelingen: wat aandacht vraagt bovenaan, het log van één koppeling in een la, en een mislukte run opnieuw starten.',
+    tags: 'lintje-date-stepper · lintje-list · lintje-log-viewer · lintje-spinner · lintje-status-dot · lintje-key',
+  },
 ]
 
 /** The applications whose menu always stands above the page: `menu` and `layout` mean nothing there. */
-export const APP_PAGES = ['meldingen/', 'transcriptie/', 'vertalen/', 'catalogus/']
+export const APP_PAGES = ['meldingen/', 'transcriptie/', 'vertalen/', 'catalogus/', 'koppelingen/']

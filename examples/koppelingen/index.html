@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="nl" data-mode="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Vannacht — Koppelingenbeheer</title>
+    <!--
+      Koppelingenbeheer: the morning check of a data platform's nightly links. What needs
+      attention stands first, with its reason; what ran as usual is folded away. A link opens in a
+      panel beside the page with its facts and its log. A failed run of last night starts again
+      from its row or its panel. There is no backend: `data.js` holds two weeks of fictional nights.
+
+      Serve the repository root with any static server and open /examples/koppelingen/.
+        ?nacht=2026-10-03                the night shown (ISO); without it last night
+        &koppeling=fin-facturen          the link open in the panel, with beside it the log's
+          &niveau=error                  level (error, warning, info or debug),
+          &zoek=timeout                  the term it marks,
+          &treffers=ja                   and only the lines with the term
+        ?mode=dark, ?theme=…, ?style=classic   as in the other examples
+    -->
+    <link rel="icon" type="image/svg+xml" href="../favicon.svg" />
+    <link rel="stylesheet" href="../../src/tokens/fonts.css" />
+    <link rel="stylesheet" href="../../dist-elements/tokens.css" />
+    <style>
+      body {
+        margin: 0;
+        background: var(--color-bg-page);
+        color: var(--color-text-primary);
+        font: var(--text-ui);
+        font-family: var(--font-ui);
+        -webkit-font-smoothing: antialiased;
+      }
+      .page { display: flex; flex-direction: column; gap: var(--space-8); }
+      .run { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-6); }
+      .run > lintje-description-list, .run > lintje-log-viewer { align-self: stretch; }
+    </style>
+  </head>
+  <body>
+    <lintje-shell id="shell">
+      <lintje-page-header slot="header" id="header">
+        <lintje-button slot="actions" id="show-shortcuts" haspopup="dialog">Sneltoetsen</lintje-button>
+      </lintje-page-header>
+      <div class="page">
+        <lintje-date-stepper id="night" label="Nacht"></lintje-date-stepper>
+        <lintje-kpi-row id="kpis"></lintje-kpi-row>
+        <lintje-tile id="attention" heading="Aandacht nodig">
+          <lintje-list id="attention-list" label="Koppelingen die aandacht nodig hebben"
+            empty-text="Niets vraagt aandacht: elke koppeling draaide zoals gewoonlijk."></lintje-list>
+        </lintje-tile>
+        <lintje-expander id="fine">
+          <lintje-list id="fine-list" label="Koppelingen die draaiden zoals gewoonlijk"></lintje-list>
+        </lintje-expander>
+      </div>
+    </lintje-shell>
+
+    <!-- One link's run: how it stands, its facts and its log. -->
+    <lintje-drawer id="drawer">
+      <div class="run">
+        <div id="state"></div>
+        <lintje-description-list id="facts"></lintje-description-list>
+        <lintje-log-viewer id="log"></lintje-log-viewer>
+      </div>
+      <lintje-button slot="footer" id="rerun" variant="primary" hidden>Opnieuw starten</lintje-button>
+    </lintje-drawer>
+    <lintje-dialog id="shortcuts" heading="Sneltoetsen"></lintje-dialog>
+
+    <script type="module" src="app.js"></script>
+  </body>
+</html>
