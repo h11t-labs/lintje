@@ -148,6 +148,11 @@ function renderSurface(
   >`
 }
 
+/** Whether `renderIcon(name)` draws a box: a glyph, or a file still on its way. */
+export function iconDraws(name: string | undefined): boolean {
+  return Boolean(name && (iconGlyph(name) || !iconIsMissing(name)))
+}
+
 /** The icon of a kind: on its surface with `iconColor`, else the plain glyph, decorative. */
 export function renderKindIcon(
   kind: KindIcon,
@@ -156,12 +161,15 @@ export function renderKindIcon(
 ): TemplateResult | typeof nothing {
   if (!kind.icon) return nothing
   if (!kind.iconColor) return renderIcon(kind.icon, plain)
-  return renderIcon(kind.icon, {
+  const icon = renderIcon(kind.icon, {
     ...surface,
     color: kind.iconColor,
     variant: kind.iconVariant,
     label: kind.iconLabel,
   })
+  // Without a file the kind keeps its name, as `<lintje-icon>` does.
+  if (icon !== nothing || !kind.iconLabel) return icon
+  return html`<span class="visually-hidden">${kind.iconLabel}</span>`
 }
 
 export function renderIcon(
