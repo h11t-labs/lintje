@@ -23,9 +23,8 @@ import {
   renderIcon,
   renderKindIcon,
   renderLeadingIcon,
-  type IconColor,
-  type IconVariant,
 } from '../../../icons/render'
+import type { IconColor, IconVariant } from '../../../types'
 import { MediaController } from '../../../core/media'
 import { uniqueId } from '../../../core/id'
 import '../../actions/button/button'
