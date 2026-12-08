@@ -17,13 +17,8 @@ import { define } from '../../../core/element'
 import { shadowCss } from '../../../core/styles'
 import { LintjeGridItemElement, spanStyles } from '../../shared/grid-item-element'
 import { length } from '../../shared/length'
-import {
-  iconStyles,
-  renderIcon,
-  renderLeadingIcon,
-  type IconColor,
-  type IconVariant,
-} from '../../../icons/render'
+import { iconStyles, renderIcon, renderLeadingIcon } from '../../../icons/render'
+import type { IconColor, IconVariant } from '../../../types'
 import { MediaController } from '../../../core/media'
 import { uniqueId } from '../../../core/id'
 import '../../actions/button/button'

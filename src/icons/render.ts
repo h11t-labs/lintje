@@ -15,32 +15,13 @@ import { unsafeSVG } from 'lit/directives/unsafe-svg.js'
 import { styleProps } from '../core/style-props'
 import { redrawAllElements } from '../core/element'
 import { shadowCss } from '../core/styles'
-import { LIGHT_DATA_COLORS, chartToken, isDataColor, type DataColor } from '../tokens/colors'
+import { LIGHT_DATA_COLORS, chartToken, isDataColor } from '../tokens/colors'
+import type { IconColor, IconVariant, KindIcon } from '../types'
 import { ICONS, type IconGlyph } from './register'
 import { iconIsMissing, loadedIcon, loadedIconNames, onIconChange, requestIcon } from './loader'
 import glyphCss from './glyph.css?inline'
 
 export const iconStyles: CSSResult = shadowCss(glyphCss)
-
-/** The surface under an icon: the data colour of its kind, or the neutral one. */
-export type IconColor = DataColor | 'neutral'
-/** `fill` is the colour itself with white or near-black on it; `tint` its lightest step. */
-export type IconVariant = 'fill' | 'tint'
-
-/**
- * The icon of a kind, as an element takes it from its data: with `iconColor` it stands on a
- * surface, and `iconLabel` names the kind.
- */
-export interface KindIcon {
-  /** An icon file name: the kind of thing this is. */
-  icon?: string
-  /** A data colour (`sky-blue`) or `neutral`: the icon stands on a surface in that colour. */
-  iconColor?: IconColor
-  /** `tint`: the quiet surface, for a dense list. */
-  iconVariant?: IconVariant
-  /** The name of the kind ("Aanvraag"): what a screen reader hears and the tooltip shows. */
-  iconLabel?: string
-}
 
 export interface IconOptions {
   /** The glyph. On a surface: 16, 20, 24 or 32, in a surface of 24, 32, 40 or 48. */
