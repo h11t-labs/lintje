@@ -8,6 +8,7 @@ import '../../forms/form/form'
 import type { LintjeCheckboxGroup } from './checkbox-group'
 import type { LintjeCheckbox } from '../checkbox/checkbox'
 import { formEntries, readControl, writeControl } from '../../shared/controls'
+import type { FilterOption } from '../../../types'
 
 const OPTIONS = [
   { value: 'id', label: 'Kopie van een identiteitsbewijs' },
@@ -131,5 +132,191 @@ describe('lintje-checkbox-group', () => {
     await element.updateComplete
     await press(element, 1)
     expect(form.collect().bijlagen).toEqual(['loon'])
+  })
+})
+
+describe('lintje-checkbox-group, counts', () => {
+  it('hands each option its count, and keeps null as no figure', async () => {
+    const element = await mount({
+      options: [
+        { value: 'data', label: 'Dataproducten', count: 5 },
+        { value: 'ai', label: 'AI-diensten', count: 0 },
+        { value: 'dash', label: 'Dashboards', count: null },
+        { value: 'api', label: 'API’s' },
+      ],
+    })
+    expect(rows(element).map((row) => row.count)).toEqual([5, 0, null, undefined])
+    await Promise.all(rows(element).map((row) => row.updateComplete))
+    const drawn = rows(element).map(
+      (row) => row.renderRoot.querySelector('.lintje-choice__count')?.textContent?.trim() ?? null,
+    )
+    expect(drawn).toEqual([', 5', ', 0', null, null])
+  })
+})
+
+const TREE = [
+  { value: 'vergunningen', label: 'Dienst Vergunningen', count: 1 },
+  {
+    value: 'bedrijfsvoering',
+    label: 'Directie Bedrijfsvoering',
+    count: 5,
+    children: [
+      { value: 'financien', label: 'Team Financiën', count: 1 },
+      { value: 'hr', label: 'Team HR-informatie', count: 3 },
+      { value: 'vastgoed', label: 'Team Vastgoed', count: 1 },
+    ],
+  },
+]
+
+const parentRow = (element: LintjeCheckboxGroup): LintjeCheckbox =>
+  element.renderRoot.querySelector<LintjeCheckbox>('.lintje-checkbox-group__parent')!
+
+async function settle(element: LintjeCheckboxGroup): Promise<void> {
+  await element.updateComplete
+  await Promise.all(rows(element).map((row) => row.updateComplete))
+}
+
+describe('lintje-checkbox-group, one level of children', () => {
+  it('draws the children under their parent, in a group named after it', async () => {
+    const element = await mount({ options: TREE })
+    expect(rows(element).map((row) => row.label)).toEqual([
+      'Dienst Vergunningen',
+      'Directie Bedrijfsvoering',
+      'Team Financiën',
+      'Team HR-informatie',
+      'Team Vastgoed',
+    ])
+    const group = element.renderRoot.querySelector('.lintje-checkbox-group__children')!
+    expect(group.getAttribute('role')).toBe('group')
+    expect(group.getAttribute('aria-label')).toBe('Directie Bedrijfsvoering')
+    expect(group.previousElementSibling).toBe(parentRow(element))
+    expect(group.querySelectorAll('lintje-checkbox')).toHaveLength(3)
+  })
+
+  it('shows the dash while only some children are checked, the tick when all are', async () => {
+    const element = await mount({ options: TREE, selected: ['hr'] })
+    await settle(element)
+    const native = parentRow(element).renderRoot.querySelector('input')!
+    expect([parentRow(element).checked, parentRow(element).indeterminate]).toEqual([false, true])
+    expect(native.indeterminate).toBe(true)
+    element.selected = ['financien', 'hr', 'vastgoed']
+    await settle(element)
+    expect([parentRow(element).checked, parentRow(element).indeterminate]).toEqual([true, false])
+  })
+
+  it('checks all children from a partly checked parent, then clears them; never itself a value', async () => {
+    const element = await mount({ options: TREE, selected: ['vergunningen', 'hr'] })
+    const changes: unknown[] = []
+    element.addEventListener('lintje-change', (event) =>
+      changes.push((event as CustomEvent).detail),
+    )
+    await press(element, 1)
+    expect(element.selected).toEqual(['vergunningen', 'financien', 'hr', 'vastgoed'])
+    await press(element, 1)
+    expect(element.selected).toEqual(['vergunningen'])
+    expect(changes).toEqual([
+      { value: ['vergunningen', 'financien', 'hr', 'vastgoed'] },
+      { value: ['vergunningen'] },
+    ])
+  })
+
+  it('keeps the order of the children and drops a parent value it was given', async () => {
+    const element = await mount({ options: TREE, selected: ['bedrijfsvoering', 'ouder'] })
+    await press(element, 4)
+    expect(element.selected).toEqual(['vastgoed', 'ouder'])
+  })
+
+  it('passes a disabled child by, and its box keeps the dash', async () => {
+    const options: FilterOption[] = structuredClone(TREE)
+    options[1].children![2] = { ...options[1].children![2], disabled: true }
+    const element = await mount({ options })
+    await settle(element)
+    expect(rows(element)[4].disabled).toBe(true)
+    await press(element, 1)
+    await settle(element)
+    expect(element.selected).toEqual(['financien', 'hr'])
+    const native = parentRow(element).renderRoot.querySelector('input')!
+    expect([native.checked, native.indeterminate]).toEqual([false, true])
+    await press(element, 1)
+    await settle(element)
+    expect(element.selected).toEqual([])
+    expect([native.checked, native.indeterminate]).toEqual([false, false])
+  })
+})
+
+describe('lintje-checkbox-group, tags', () => {
+  const WORDS = [
+    { value: 'documenten', label: 'Documenten', count: 3 },
+    { value: 'personeel', label: 'Personeel', count: 0 },
+    { value: 'taal', label: 'Taal', count: null },
+  ]
+  const tags = (element: LintjeCheckboxGroup): HTMLInputElement[] => [
+    ...element.renderRoot.querySelectorAll<HTMLInputElement>('.lintje-checkbox-group__tag input'),
+  ]
+
+  it('stays a group of checkboxes, each named by its word and count', async () => {
+    const element = await mount({ variant: 'tags', options: WORDS, selected: ['personeel'] })
+    expect(element.renderRoot.querySelector('[role="group"]')).not.toBeNull()
+    expect(rows(element)).toHaveLength(0)
+    expect(tags(element).map((input) => [input.type, input.checked])).toEqual([
+      ['checkbox', false],
+      ['checkbox', true],
+      ['checkbox', false],
+    ])
+    const names = [...element.renderRoot.querySelectorAll('.lintje-checkbox-group__tag')].map(
+      (tag) => tag.textContent!.replace(/\s+/g, ' ').trim(),
+    )
+    expect(names).toEqual([
+      expect.stringMatching(/^Documenten ?, 3$/),
+      expect.stringMatching(/^Personeel ?, 0$/),
+      'Taal',
+    ])
+  })
+
+  it('marks the chosen word, keeps its bold room and mutes a word at 0', async () => {
+    const element = await mount({ variant: 'tags', options: WORDS, selected: ['personeel'] })
+    const labels = [...element.renderRoot.querySelectorAll('.lintje-checkbox-group__tag-label')]
+    expect(labels.map((label) => label.getAttribute('data-text'))).toEqual([
+      'Documenten',
+      'Personeel',
+      'Taal',
+    ])
+    expect(labels.every((label) => label.classList.contains('bold-room'))).toBe(true)
+    expect(labels[1].classList).toContain('is-empty')
+    const chosen = [...element.renderRoot.querySelectorAll('.lintje-checkbox-group__tag')].map(
+      (tag) => tag.classList.contains('is-chosen'),
+    )
+    expect(chosen).toEqual([false, true, false])
+  })
+
+  it('commits the checked words in the order of the options', async () => {
+    const element = await mount({ variant: 'tags', options: WORDS, selected: ['taal'] })
+    const changes: unknown[] = []
+    element.addEventListener('lintje-change', (event) =>
+      changes.push((event as CustomEvent).detail),
+    )
+    tags(element)[0].click()
+    await element.updateComplete
+    expect(element.selected).toEqual(['documenten', 'taal'])
+    expect(changes).toEqual([{ value: ['documenten', 'taal'] }])
+  })
+
+  it('focuses its first word when its label is clicked, and draws no "Anders"', async () => {
+    const element = await mount({ variant: 'tags', options: WORDS, other: true })
+    expect(element.renderRoot.querySelector('.lintje-checkbox-group__other')).toBeNull()
+    element.renderRoot
+      .querySelector<HTMLElement>('.lintje-label')
+      ?.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    expect(element.shadowRoot?.activeElement).toBe(tags(element)[0])
+  })
+
+  it('hands `truncate` to every row, a parent and its children too', async () => {
+    const element = await mount({ options: TREE, truncate: true })
+    const boxes = [...element.renderRoot.querySelectorAll('lintje-checkbox')]
+    expect(boxes.length).toBeGreaterThan(2)
+    expect(boxes.every((box) => box.truncate)).toBe(true)
+    element.truncate = false
+    await element.updateComplete
+    expect(boxes.some((box) => box.truncate)).toBe(false)
   })
 })

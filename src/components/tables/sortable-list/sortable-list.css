@@ -112,11 +112,14 @@
   text-align: left;
   color: var(--color-text-primary);
 }
+/* Before the title, as an expander's: closed it points at the title, open down at the content. */
 .lintje-sortable-list__chevron {
   grid-column: 1; grid-row: 1;
   margin-top: calc((1lh - 16px) / 2);
   color: var(--color-accent-text);
+  transform: rotate(-90deg);
 }
+.lintje-sortable-list__row.is-open .lintje-sortable-list__chevron { transform: none; }
 .lintje-sortable-list__title { grid-column: 2; grid-row: 1; overflow-wrap: anywhere; }
 .lintje-sortable-list__sub {
   grid-column: 2; grid-row: 2;

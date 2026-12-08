@@ -1,0 +1,87 @@
+/** How a filter's value reads and compares: what the bar and the column both say of a filter. */
+import type { FilterDefinition, FilterOption, FilterValue } from '../../../types'
+import { leafOptions } from '../../shared/leaf-options'
+import type { Period } from './period'
+
+export const sameValue = (a: FilterValue | undefined, b: FilterValue | undefined): boolean =>
+  JSON.stringify(a ?? null) === JSON.stringify(b ?? null)
+
+// Dates: the picker writes dd-mm-yyyy, the host and the URL ISO.
+export const isoToPicker = (iso: string | null): string | null =>
+  iso ? iso.split('-').reverse().join('-') : null
+export const pickerToIso = (date: string | null): string | null =>
+  date ? date.split('-').reverse().join('-') : null
+
+export function optionLabel(filter: FilterDefinition, value: string): string {
+  return filter.options?.find((option) => option.value === value)?.label ?? value
+}
+
+/** The filter's options that are values: a parent stands for its children. */
+export const leaves = (filter: FilterDefinition): FilterOption[] =>
+  leafOptions(filter.options ?? [])
+
+/** A filter whose value is a list of chosen options. */
+export const holdsList = (filter: FilterDefinition): boolean =>
+  filter.kind === 'multiselect' || filter.kind === 'tree' || filter.kind === 'tags'
+
+/** The chosen options of such a filter; anything else is none chosen. */
+export const chosenValues = (value: FilterValue | undefined): string[] =>
+  Array.isArray(value) ? (value as string[]) : []
+
+/**
+ * What one choice reads as, for a filter that holds a single value: the option's label, the typed
+ * text, the figure with its unit, the two steps, the two dates. Null when nothing is chosen.
+ */
+export function choiceText(
+  filter: FilterDefinition,
+  value: FilterValue | undefined,
+): string | null {
+  switch (filter.kind) {
+    case 'select':
+    case 'segmented':
+      return typeof value === 'string' && value !== '' ? optionLabel(filter, value) : null
+    case 'text':
+      return typeof value === 'string' && value !== '' ? value : null
+    case 'number':
+    case 'slider':
+      return typeof value === 'number' ? `${value}${filter.unit ? ` ${filter.unit}` : ''}` : null
+    case 'range': {
+      if (!Array.isArray(value)) return null
+      const [from, to] = value as [number, number]
+      return `${filter.steps?.[from]} – ${filter.steps?.[to]}`
+    }
+    case 'date-range': {
+      const range = value as Period
+      return range?.from && range.to
+        ? `${isoToPicker(range.from)} t/m ${isoToPicker(range.to)}`
+        : null
+    }
+    default:
+      return null
+  }
+}
+
+export function valueText(filter: FilterDefinition, value: FilterValue | undefined): string {
+  switch (filter.kind) {
+    case 'multiselect':
+    case 'tree':
+    case 'tags': {
+      const options = leaves(filter)
+      const chosen = chosenValues(value)
+      return chosen.length === 0 || chosen.length === options.length
+        ? 'alle'
+        : chosen
+            .map((item) => options.find((option) => option.value === item)?.label ?? item)
+            .join(', ')
+    }
+    case 'date-range':
+      return choiceText(filter, value) ?? 'alle datums'
+    case 'range':
+      // No value is the whole scale.
+      return choiceText(filter, value ?? [0, (filter.steps?.length ?? 1) - 1])!
+    case 'toggle':
+      return value === true ? 'aan' : 'uit'
+    default:
+      return choiceText(filter, value) ?? 'alle'
+  }
+}

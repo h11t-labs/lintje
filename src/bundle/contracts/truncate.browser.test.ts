@@ -21,6 +21,7 @@ import '../../components/forms/stepper/stepper'
 import '../../components/frame/app-search/app-search'
 import '../../components/frame/shell/shell'
 import '../../components/frame/user-menu/user-menu'
+import '../../components/inputs/checkbox/checkbox'
 import '../../components/inputs/multiselect/multiselect'
 import '../../components/map/map/map'
 import '../../components/tables/data-table/data-table'
@@ -539,6 +540,23 @@ const ROWS: Row[] = [
         room(240),
       ),
     text: (element) => inShadow(element, '.lintje-tree__label'),
+    focus: tabInto,
+    room: (element) => element.parentElement!,
+  },
+  {
+    name: 'lintje-checkbox :: label with truncate',
+    title: 'measured',
+    touch: true,
+    mount: (words) =>
+      append(
+        Object.assign(document.createElement('lintje-checkbox'), {
+          label: words,
+          count: 3,
+          truncate: true,
+        }),
+        room(240),
+      ),
+    text: (element) => inShadow(element, '.lintje-choice__label'),
     focus: tabInto,
     room: (element) => element.parentElement!,
   },

@@ -23,8 +23,15 @@ import '../../components/content/log-viewer/log-viewer'
 import '../../components/frame/user-menu/user-menu'
 import '../../components/frame/language-nav/language-nav'
 import '../../components/tables/person-group/person-group'
+import '../../components/filters/filter-column/filter-column'
 import '../../components/frame/shell/shell'
-import type { DataTableData, FilterOption, LogViewerData, ShellData } from '../../types'
+import type {
+  DataTableData,
+  FilterColumnData,
+  FilterOption,
+  LogViewerData,
+  ShellData,
+} from '../../types'
 
 type Lit = HTMLElement & { updateComplete: Promise<unknown> }
 
@@ -796,6 +803,45 @@ const ROWS: Row[] = [
       return {
         anchor: trigger,
         surface: () => popoverSurface(nav),
+        returnsTo: trigger,
+        opener: trigger,
+      }
+    },
+  },
+  {
+    name: 'lintje-filter-column',
+    onScroll: 'follows',
+    // "+n" is a disclosure of the chips the line has no room for: the focus stays on it, and Tab
+    // goes on through their crosses.
+    opens: 'opener',
+    shiftTab: 'stays',
+    async open(stage) {
+      const column = create<Lit & { data: FilterColumnData }>('lintje-filter-column')
+      const owners = Array.from({ length: 10 }, (_, index) => `Team Loket ${index + 1}`)
+      column.data = {
+        count: '10 van 12 producten',
+        filters: [
+          {
+            key: 'eigenaar',
+            label: 'Eigenaar',
+            kind: 'multiselect',
+            options: owners.map((owner) => ({ value: owner, label: owner })),
+            value: owners,
+            default: [],
+          },
+        ],
+      }
+      stage.append(column)
+      await column.updateComplete
+      const trigger = part(column, '.lintje-filter-column__more')
+      await until(
+        () => trigger.classList.contains('is-spare'),
+        (spare) => !spare,
+      )
+      await press(trigger, '{Enter}')
+      return {
+        anchor: trigger,
+        surface: () => popoverSurface(column),
         returnsTo: trigger,
         opener: trigger,
       }

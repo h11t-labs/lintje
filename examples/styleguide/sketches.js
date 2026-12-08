@@ -129,6 +129,7 @@ export const SKETCHES = {
   'form-actions': { rows: 'rule / s25 sp bo20 b20' },
   // Filters
   'filter-bar': { rows: 'se se se sp bo / l60' },
+  'filter-column': { rows: 't30 chip chip s20 / cbx card card / cbx card card / cbx' },
   'filter-zone': { frame: 'tile', rows: 'se se / se se' },
   'filter-sheet': { frame: 'page', rows: 'l90 / l70 / l50 / l60', over: 'sheet', layer: 't50 / se / sp b' },
   // Figures and charts

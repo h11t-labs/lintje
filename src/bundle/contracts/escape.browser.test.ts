@@ -31,8 +31,9 @@ import '../../components/content/audio-player/audio-player'
 import '../../components/content/transcript/transcript'
 import '../../components/charts/chart/chart'
 import '../../components/map/map/map'
+import '../../components/filters/filter-column/filter-column'
 import type { ListItem } from '../../components/tables/list/list'
-import type { DataTableData, GraphData } from '../../types'
+import type { DataTableData, FilterColumnData, GraphData } from '../../types'
 
 type Updating = HTMLElement & { updateComplete: Promise<unknown> }
 
@@ -652,7 +653,58 @@ const CHART_ROWS: Row[] = [
   },
 ]
 
-const ROWS: Row[] = [...FIELD_ROWS, ...FRAME_ROWS, ...LIST_ROWS, ...CONTENT_ROWS, ...CHART_ROWS]
+/* --- The filter column ----------------------------------------------------------- */
+
+type Column = Updating & { data: FilterColumnData; moreOpen: boolean; sheetOpen: boolean }
+
+const OWNERS = ['Dienst Vergunningen', 'Directie Toezicht', 'Team AI-diensten', 'Team Vastgoed']
+
+/** A column whose line has more chips than room, its "+n" list open from the keyboard. */
+async function columnWithList(): Promise<{ column: Column; more: () => HTMLElement }> {
+  const column = document.createElement('lintje-filter-column') as unknown as Column
+  column.data = {
+    filters: [
+      {
+        key: 'eigenaar',
+        label: 'Eigenaar',
+        kind: 'multiselect',
+        value: OWNERS.map((_, index) => `o${index}`),
+        default: [],
+        options: OWNERS.map((label, index) => ({ value: `o${index}`, label })),
+      },
+    ],
+    count: '4 van 12 producten',
+  }
+  column.style.width = '600px'
+  document.body.append(column)
+  await column.updateComplete
+  const more = (): HTMLElement =>
+    column.shadowRoot!.querySelector<HTMLElement>('.lintje-filter-column__more:not(.is-spare)')!
+  await drawn(more)
+  more().focus()
+  await userEvent.keyboard('{Enter}')
+  await expect.poll(() => column.moreOpen).toBe(true)
+  return { column, more }
+}
+
+const COLUMN_ROWS: Row[] = [
+  {
+    name: 'lintje-filter-column :: the "+n" list, closed on Escape',
+    build: async () => {
+      const { column } = await columnWithList()
+      return () => column.moreOpen
+    },
+  },
+]
+
+const ROWS: Row[] = [
+  ...FIELD_ROWS,
+  ...FRAME_ROWS,
+  ...LIST_ROWS,
+  ...CONTENT_ROWS,
+  ...CHART_ROWS,
+  ...COLUMN_ROWS,
+]
 
 afterEach(async () => {
   await page.viewport(1440, 900)
@@ -897,4 +949,61 @@ describe('a floating layer’s close stays with it', () => {
       expect(heard).toEqual([modal])
     },
   )
+})
+
+describe('lintje-filter-column, one layer at a time', () => {
+  it('shuts the "+n" list on Escape and nothing else, the focus back on "+n"', async () => {
+    const { column, more } = await columnWithList()
+    const sent: unknown[] = []
+    column.addEventListener('lintje-values-change', (event) => sent.push(event))
+    const cross = (): HTMLElement | null =>
+      column.shadowRoot!.querySelector<HTMLElement>(
+        '.lintje-filter-column__more-list .lintje-filter-column__chip-clear',
+      )
+    await drawn(cross)
+    cross()!.focus()
+    await userEvent.keyboard('{Escape}')
+    await expect.poll(() => column.moreOpen).toBe(false)
+    await settle()
+    expect(active()).toBe(more())
+    expect(sent).toEqual([])
+    expect(column.data.filters[0]!.value).toHaveLength(OWNERS.length)
+  })
+
+  it("shuts a date field's calendar in the sheet first, then the sheet", async () => {
+    await phone()
+    const column = document.createElement('lintje-filter-column') as unknown as Column
+    column.data = {
+      filters: [
+        {
+          key: 'bijgewerkt',
+          label: 'Bijgewerkt',
+          kind: 'date-range',
+          value: { from: null, to: null },
+          default: { from: null, to: null },
+        },
+      ],
+      count: '12 producten',
+    }
+    document.body.append(column)
+    await column.updateComplete
+    const open = (): HTMLElement | null => inside(column, '.lintje-filter-column__open', 'button')
+    await drawn(open)
+    open()!.focus()
+    await userEvent.keyboard('{Enter}')
+    await expect.poll(() => column.sheetOpen).toBe(true)
+    const field = column.shadowRoot!.querySelector(
+      'lintje-filter-sheet lintje-date-input',
+    ) as Layer | null
+    const toggle = (): HTMLElement | null => inside(field, '.lintje-date-input__toggle')
+    await drawn(toggle)
+    toggle()!.click()
+    await expect.poll(() => field!.open).toBe(true)
+    await userEvent.keyboard('{Escape}')
+    await settle()
+    expect(field!.open, 'after Escape 1').toBe(false)
+    expect(column.sheetOpen, 'after Escape 1').toBe(true)
+    await userEvent.keyboard('{Escape}')
+    await expect.poll(() => column.sheetOpen, { message: 'after Escape 2' }).toBe(false)
+  })
 })

@@ -42,7 +42,8 @@ zijn; een tabel of kaartenlijst zegt daarna zelf hoeveel rijen er over zijn. `li
 het terug als `data.open`.
 
 Zet **één** filterbalk op een pagina: twee zouden allebei eigenaar zijn van het aantal filters, de paginanaam en de
-filters onder 768 px.
+filters onder 768 px. Somt je pagina dingen op, zoals kaarten of rijen, dan staan de filters in een
+kolom naast de lijst ([een lijst met filters](filter-column.md)).
 
 ## De shell draagt de pagina
 

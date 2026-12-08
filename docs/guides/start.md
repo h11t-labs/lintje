@@ -5,7 +5,7 @@ pagina schrijft een tag en zet de attributen ervan. Het maakt niet uit hoe de pa
 met PHP, Python, als statisch bestand of als JavaScript-applicatie.
 
 De andere handleidingen: [laden](loading.md) · [thema's](theming.md) · [eigen iconen](icons.md) · [events](events.md) ·
-[dashboards](dashboard.md). Elke tag, in zijn toestanden en met zijn eigenschappen, events en
+[dashboards](dashboard.md) · [een lijst met filters](filter-column.md). Elke tag, in zijn toestanden en met zijn eigenschappen, events en
 slots (de plekken voor eigen inhoud), staat in de stijlgids (`examples/styleguide/`).
 
 ## Wat je krijgt, en wat van jou blijft

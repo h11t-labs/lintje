@@ -3,8 +3,9 @@
  * card in a row as tall as the tallest; below 768 px one column.
  *
  * It draws a `lintje-card` for each item and adds nothing of its own: the cards' events reach the
- * host as they are. While `loading` it holds skeleton cards, so the page does not jump. The
- * `empty` slot takes the way out under the empty text, such as a link.
+ * host as they are. While `loading` it holds skeleton cards, so the page does not jump. Empty, it
+ * is one line with `empty-text`; with `empty-heading`, for a list that filters emptied, the full
+ * empty state in a frame where the cards would stand. The `empty` slot takes the way out: a link, or a button in the full one.
  */
 import {
   html,
@@ -35,6 +36,8 @@ export class LintjeCardList extends LintjeElement {
     loadingCount: { type: Number, attribute: 'loading-count' },
     maxColumns: { type: Number, attribute: 'max-columns' },
     emptyText: { type: String, attribute: 'empty-text' },
+    emptyHeading: { type: String, attribute: 'empty-heading' },
+    emptyIcon: { type: String, attribute: 'empty-icon' },
   }
 
   items: CardData[] = []
@@ -54,6 +57,13 @@ export class LintjeCardList extends LintjeElement {
   /** The most cards side by side: more than three stops reading as a row of choices. */
   maxColumns: number = 3
   emptyText: string = 'Er is hier nog niets.'
+  /**
+   * Draws the full empty state, at the cards' heading level: for a list the reader's own filters
+   * emptied, where one line under the filters is easily missed.
+   */
+  declare emptyHeading?: string
+  /** An icon file name above the empty heading, such as `functioneel-zoek`. */
+  declare emptyIcon?: string
   readonly #spoken = new LiveMessage(this)
 
   protected override willUpdate(changed: PropertyValues<this>): void {
@@ -77,7 +87,18 @@ export class LintjeCardList extends LintjeElement {
 
   private renderBody(): TemplateResult {
     if (!this.loading && !this.items.length) {
-      return html`<lintje-empty-state compact text=${this.emptyText}
+      if (!this.emptyHeading) {
+        return html`<lintje-empty-state compact text=${this.emptyText}
+          ><slot name="empty"></slot
+        ></lintje-empty-state>`
+      }
+      // The frame stands where the cards would have been, so the empty result reads as the list's.
+      return html`<lintje-empty-state
+        framed
+        heading=${this.emptyHeading}
+        icon=${this.emptyIcon ?? nothing}
+        level=${this.headingLevel}
+        text=${this.emptyText}
         ><slot name="empty"></slot
       ></lintje-empty-state>`
     }

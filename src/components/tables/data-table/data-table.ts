@@ -80,6 +80,7 @@ import type { MenuEntry } from '../../actions/menu-button/menu-button'
 import { titleWhenCut } from '../../shared/cut-text'
 import { renderMiddleCut } from '../../shared/middle-cut'
 import middleCutCss from '../../shared/middle-cut.css?inline'
+import chipCss from '../../shared/chip.css?inline'
 import { rangeIds, renderRowActions, renderSelectionBar, withRange } from './actions'
 import {
   columnsChange,
@@ -362,6 +363,7 @@ export class LintjeDataTable extends LintjeContentTileElement {
     // The states are the charts' states: they need its shimmer keyframes and `visually-hidden`.
     chartFrameStyles,
     shadowCss(middleCutCss),
+    shadowCss(chipCss),
     shadowCss(dataTableCss),
   ]
 

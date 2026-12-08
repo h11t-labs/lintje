@@ -294,10 +294,12 @@ export function renderToolbar(options: {
       ${options.sortMenu ?? nothing}
       ${active.map((column) => {
         const value = options.values[column.key] as FilterValue
-        return html`<span class="lintje-data-table__chip"
-          ><span class="lintje-data-table__chip-text">${chipText(column, value)}</span><button
+        return html`<span class="lintje-chip lintje-data-table__chip"
+          ><span class="lintje-chip__text lintje-data-table__chip-text"
+            >${chipText(column, value)}</span
+          ><button
             type="button"
-            class="lintje-data-table__chip-clear"
+            class="lintje-chip__clear lintje-data-table__chip-clear"
             aria-label=${`${funnelLabel(column, null)} wissen`}
             @click=${(event: Event) =>
               options.onClearFilter(column.key, event.currentTarget as HTMLElement)}

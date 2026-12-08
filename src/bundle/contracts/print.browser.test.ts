@@ -27,7 +27,14 @@ import '../../components/frame/shell/shell'
 import '../../components/map/map/map'
 import '../../components/tables/card/card'
 import '../../components/tables/data-table/data-table'
-import type { DataTableData, ExplainerData, MapData, ShellData } from '../../types'
+import '../../components/filters/filter-column/filter-column'
+import type {
+  DataTableData,
+  ExplainerData,
+  FilterColumnData,
+  MapData,
+  ShellData,
+} from '../../types'
 
 declare module 'vitest/browser' {
   interface BrowserCommands {
@@ -346,5 +353,76 @@ describe('a map on paper', () => {
     await commands.emulatePrint(true)
     await expect.poll(() => root.querySelector('.leaflet-container')!.clientWidth).toBeLessThan(300)
     await expect.poll(seen, { message: 'on paper' }).toBe(true)
+  })
+})
+
+describe('the filter column on paper', () => {
+  const DATA: FilterColumnData = {
+    filters: [
+      {
+        key: 'soort',
+        label: 'Soort',
+        kind: 'multiselect',
+        value: ['data', 'ai'],
+        default: [],
+        options: [
+          { value: 'data', label: 'Dataproducten', count: 5 },
+          { value: 'ai', label: 'AI-diensten', count: 4 },
+          { value: 'dash', label: 'Dashboards', count: 3 },
+        ],
+      },
+    ],
+    count: '9 van 12 producten',
+  }
+  const column = (): Promise<HTMLElement> =>
+    mount<HTMLElement & { data: FilterColumnData }>('lintje-filter-column', (element) => {
+      element.data = DATA
+      element.innerHTML = '<div class="results">Resultaten</div>'
+    })
+  const displayed = (element: Element | null): boolean =>
+    element !== null && element.getClientRects().length > 0
+
+  it('prints the line of chips and the count over the full width, without the column', async () => {
+    const element = await column()
+    const part = (selector: string) => element.shadowRoot!.querySelector(selector)
+    const read = () => ({
+      column: displayed(part('.lintje-filter-column__filters')),
+      chips: [
+        ...element.shadowRoot!.querySelectorAll(
+          '.lintje-filter-column__line > .lintje-filter-column__chip',
+        ),
+      ].filter(displayed).length,
+      count: displayed(part('.lintje-filter-column__count')),
+      results: element.querySelector('.results')!.getBoundingClientRect().width,
+      width: element.getBoundingClientRect().width,
+    })
+    const { screen, paper } = await onPaper(read)
+    expect(screen.column).toBe(true)
+    expect(screen.results).toBeLessThan(screen.width)
+    expect(paper.column).toBe(false)
+    expect(paper.chips).toBe(2)
+    expect(paper.count).toBe(true)
+    expect(paper.results).toBeCloseTo(paper.width, 0)
+  })
+
+  it('prints no "Filters" button from a phone, but the chips and the count', async () => {
+    await page.viewport(390, 844)
+    await expect.poll(() => window.innerWidth).toBe(390)
+    const element = await column()
+    const part = (selector: string) => element.shadowRoot!.querySelector(selector)
+    expect(displayed(part('.lintje-filter-column__open'))).toBe(true)
+    await commands.emulatePrint(true)
+    await expect
+      .poll(() => displayed(part('.lintje-filter-column__open')), { message: 'the button' })
+      .toBe(false)
+    await expect
+      .poll(
+        () =>
+          [...element.shadowRoot!.querySelectorAll('.lintje-filter-column__chip')].filter(displayed)
+            .length,
+        { message: 'the chips' },
+      )
+      .toBe(2)
+    expect(displayed(part('.lintje-filter-column__count'))).toBe(true)
   })
 })

@@ -42,6 +42,188 @@ function fillControls(stage, region = ALL.value) {
   segmented.value = 'alle'
 }
 
+
+/** The products of a fictional data catalogue, for the filter column. */
+const PRODUCT_KINDS = { data: 'Dataproduct', ai: 'AI-dienst', dash: 'Dashboard' }
+const PRODUCT_KIND_PLURALS = { data: 'Dataproducten', ai: 'AI-diensten', dash: 'Dashboards' }
+const CATALOGUE = [
+  ['toezicht', 'Dashboard Toezicht', 'dash', 'Directie Toezicht', false, false, 'Stuurinformatie voor toezicht: inspecties, doorlooptijden en werkvoorraad.'],
+  ['vergunningen', 'Dashboard Vergunningen', 'dash', 'Dienst Vergunningen', true, true, 'Aanvragen, wachttijden en afwijzingen bij de loketten, per regio en loket.'],
+  ['herkenning', 'Documentherkenning', 'ai', 'Team AI-diensten', false, false, 'Leest gescande documenten en formulieren uit naar doorzoekbare tekst.'],
+  ['inkoop', 'Inkooptransacties', 'data', 'Team Financiën', false, false, 'Inkooporders en facturen, per leverancier en kostenplaats.'],
+  ['locaties', 'Locaties en gebouwen', 'data', 'Team Vastgoed', true, false, 'Adressen, functies en gebruik van locaties en gebouwen.'],
+  ['organisatie', 'Organisatiestructuur', 'data', 'Team Dataplatform', true, true, 'Actuele hiërarchie van organisatieonderdelen, met codes en geldigheid.'],
+  ['personeel', 'Personeelsbestand', 'data', 'Team HR-informatie', false, false, 'Medewerkers zonder direct herleidbare gegevens, voor analyse en onderzoek.'],
+  ['bezetting', 'Personeelsbezetting', 'dash', 'Team HR-informatie', false, false, 'Bezetting en openstaande vacatures per organisatieonderdeel, per maand.'],
+  ['samenvatten', 'Samenvatten', 'ai', 'Team AI-diensten', false, false, 'Maakt een samenvatting van lange documenten, met verwijzingen naar de bron.'],
+  ['transcriptie', 'Transcriptie', 'ai', 'Team AI-diensten', true, false, 'Zet opnames van overleggen en interviews om in tekst, met sprekers en tijdcodes.'],
+  ['vertalen', 'Vertalen', 'ai', 'Team AI-diensten', true, false, 'Vertaalt teksten en documenten tussen het Nederlands en andere talen.'],
+  ['verzuim', 'Verzuim', 'data', 'Team HR-informatie', true, false, 'Verzuim per organisatieonderdeel en periode, geaggregeerd.'],
+].map(([id, title, kind, owner, access, favourite, description]) => ({
+  id, title, kind, owner, access: access ? 'met' : 'zonder', favourite, description,
+}))
+const OWNER_NAMES = [...new Set(CATALOGUE.map((product) => product.owner))].sort((a, b) =>
+  a.localeCompare(b, 'nl'),
+)
+
+/** How a product meets each filter of the catalogue; a filter left out passes all. */
+const PRODUCT_TESTS = {
+  soort: (product, value) => !value.length || value.includes(product.kind),
+  toegang: (product, value) => !value.length || value.includes(product.access),
+  favoriet: (product, value) => !value || product.favourite,
+  eigenaar: (product, value) => !value.length || value.includes(product.owner),
+}
+
+/** The catalogue's four filters, counted as a host counts: each option with the other filters. */
+function catalogueFilters(values) {
+  const passes = (product, skip) =>
+    Object.entries(PRODUCT_TESTS).every(([key, test]) => key === skip || test(product, values[key]))
+  const count = (key, keep) => CATALOGUE.filter((product) => passes(product, key) && keep(product)).length
+  return [
+    {
+      key: 'soort', label: 'Soort', kind: 'multiselect', value: values.soort, default: [],
+      options: Object.entries(PRODUCT_KIND_PLURALS).map(([value, label]) => ({
+        value, label,
+        count: count('soort', (product) => product.kind === value),
+      })),
+    },
+    {
+      key: 'toegang', label: 'Toegang', kind: 'multiselect', value: values.toegang, default: [],
+      options: [
+        { value: 'met', label: 'Met toegang', count: count('toegang', (product) => product.access === 'met') },
+        { value: 'zonder', label: 'Zonder toegang', count: count('toegang', (product) => product.access === 'zonder') },
+      ],
+    },
+    {
+      key: 'favoriet', label: 'Favorieten', kind: 'toggle', value: values.favoriet, default: false,
+      options: [{ value: 'ja', label: 'Alleen mijn favorieten', count: count('favoriet', (product) => product.favourite) }],
+    },
+    {
+      key: 'eigenaar', label: 'Eigenaar', kind: 'multiselect', value: values.eigenaar, default: [],
+      options: OWNER_NAMES.map((owner) => ({
+        value: owner, label: owner, count: count('eigenaar', (product) => product.owner === owner),
+      })),
+    },
+  ]
+}
+
+/**
+ * A live catalogue: the host keeps the values, counts, and answers each change with new data and
+ * new cards. The specimen's DOM stays; only `data` and `items` change.
+ */
+function catalogue(stage, values, settings = {}, collapsed = []) {
+  const column = stage.querySelector('lintje-filter-column')
+  const list = stage.querySelector('lintje-card-list')
+  const show = (next) => {
+    const shown = CATALOGUE.filter((product) =>
+      Object.entries(PRODUCT_TESTS).every(([key, test]) => test(product, next[key])),
+    )
+    const filtered = Object.keys(PRODUCT_TESTS).some(
+      (key) => JSON.stringify(next[key]) !== JSON.stringify(key === 'favoriet' ? false : []),
+    )
+    column.data = {
+      ...settings,
+      filters: catalogueFilters(next).map((filter) => ({ ...filter, collapsed: collapsed.includes(filter.key) })),
+      count: filtered ? `${shown.length} van ${CATALOGUE.length} producten` : `${CATALOGUE.length} producten`,
+    }
+    list.items = shown.map((product) => ({
+      id: product.id,
+      title: product.title,
+      href: '#el-filter-column',
+      meta: [PRODUCT_KINDS[product.kind], product.owner],
+      description: product.description,
+    }))
+  }
+  show({ soort: [], toegang: [], favoriet: false, eigenaar: [], ...values })
+  column.addEventListener('lintje-values-change', (event) => show(event.detail))
+}
+
+const COLUMN_HTML = `<lintje-filter-column>
+  <lintje-card-list label="Producten" max-columns="2"></lintje-card-list>
+</lintje-filter-column>`
+
+/** Every form once, for the column: the host answers with the values, the counts stay. */
+const EVERY_FORM = [
+  { key: 'zoek', label: 'Zoeken', kind: 'text', value: '', default: '', placeholder: 'Titel of beschrijving' },
+  {
+    key: 'soort', label: 'Soort', kind: 'multiselect', value: [], default: [],
+    options: [
+      { value: 'data', label: 'Dataproducten', count: 5 },
+      { value: 'ai', label: 'AI-diensten', count: 4 },
+      { value: 'dash', label: 'Dashboards', count: 3 },
+    ],
+  },
+  {
+    key: 'loket', label: 'Loket', kind: 'multiselect', value: [], default: [],
+    options: ['Almere', 'Assen', 'Den Haag', 'Groningen', 'Leeuwarden', 'Maastricht', 'Utrecht', 'Zwolle'].map(
+      (label, index) => ({ value: label.toLowerCase().replace(' ', '-'), label, count: (index * 3) % 7 }),
+    ),
+  },
+  {
+    key: 'indeling', label: 'Indeling', kind: 'tree', value: [], default: [],
+    options: [
+      { value: 'dv', label: 'Dienst Vergunningen', count: 1 },
+      {
+        value: 'bv', label: 'Directie Bedrijfsvoering', count: 5,
+        children: [
+          { value: 'fin', label: 'Team Financiën', count: 1 },
+          { value: 'hr', label: 'Team HR-informatie', count: 3 },
+          { value: 'vg', label: 'Team Vastgoed', count: 1 },
+        ],
+      },
+    ],
+  },
+  {
+    key: 'thema', label: 'Thema', kind: 'tags', value: [], default: [],
+    options: [
+      { value: 'doc', label: 'Documenten', count: 3 },
+      { value: 'pers', label: 'Personeel', count: 3 },
+      { value: 'taal', label: 'Taal', count: 3 },
+      { value: 'org', label: 'Organisatie', count: 2 },
+    ],
+  },
+  {
+    key: 'eigenaar', label: 'Eigenaar', kind: 'select', value: '', default: '',
+    options: [
+      { value: '', label: 'Alle eigenaren', count: 12 },
+      { value: 'ai', label: 'Team AI-diensten', count: 4 },
+      { value: 'hr', label: 'Team HR-informatie', count: 3 },
+    ],
+  },
+  {
+    key: 'toegang', label: 'Toegang', kind: 'segmented', value: 'alle', default: 'alle',
+    options: [
+      { value: 'alle', label: 'Alle' },
+      { value: 'met', label: 'Met' },
+      { value: 'zonder', label: 'Zonder' },
+    ],
+  },
+  {
+    key: 'favoriet', label: 'Favorieten', kind: 'toggle', value: false, default: false,
+    options: [{ value: 'ja', label: 'Mijn favorieten', count: 2 }],
+  },
+  {
+    key: 'minstens', label: 'Gebruikers, minstens', kind: 'number', value: null, default: null,
+    min: 0, step: 10,
+  },
+  {
+    key: 'wachttijd', label: 'Wachttijd, hoogstens', kind: 'slider', value: 10, default: 10,
+    steps: [1, 2, 5, 10], unit: 'werkdagen',
+  },
+  {
+    key: 'gebruikers', label: 'Gebruikers', kind: 'range', value: [0, 5], default: [0, 5],
+    steps: [0, 50, 100, 250, 500, 1000], distribution: [2, 2, 3, 2, 3],
+  },
+  {
+    key: 'bijgewerkt', label: 'Bijgewerkt', kind: 'date-range',
+    value: { from: null, to: null }, default: { from: null, to: null }, max: '2026-10-02',
+    presets: [
+      { label: 'Laatste 7 dagen', from: '2026-09-26', to: '2026-10-02', count: 8 },
+      { label: 'Laatste 14 dagen', from: '2026-09-19', to: '2026-10-02', count: 10 },
+    ],
+  },
+]
+
 export default {
   elements: [
 {
@@ -158,6 +340,77 @@ export default {
                 },
               ],
             }
+          },
+        },
+      ],
+    },
+    {
+      tag: 'lintje-filter-column',
+      wide: true,
+      title: 'De filters van een lijst als kolom ernaast',
+      specimens: [
+        {
+          label: 'Een catalogus in rust',
+          note: 'Een keuze werkt meteen: de kaarten en de aantallen veranderen, zonder knop ernaast.',
+          html: COLUMN_HTML,
+          setup(stage) {
+            catalogue(stage)
+          },
+        },
+        {
+          label: 'Na een keuze',
+          note: 'Boven de kaarten staat wat er gekozen is, met het aantal; de eerste kaart blijft op haar plek.',
+          html: COLUMN_HTML,
+          setup(stage) {
+            catalogue(stage, { soort: ['data'], toegang: ['met'] })
+          },
+        },
+        {
+          label: 'Zonder het woord “Filters”',
+          note: 'Met heading: false staat het woord er niet; de ruimte blijft, dus de eerste groep begint nog op de hoogte van de eerste kaart.',
+          html: COLUMN_HTML,
+          setup(stage) {
+            catalogue(stage, {}, { heading: false })
+          },
+        },
+        {
+          label: 'Groepen die dicht beginnen',
+          note: 'Favorieten en Eigenaar hebben collapsed: hun naam opent ze. Een dichte groep noemt hoeveel van haar keuzes gelden; de chips boven de kaarten tonen ze.',
+          html: COLUMN_HTML,
+          setup(stage) {
+            catalogue(stage, { eigenaar: [OWNER_NAMES[0], OWNER_NAMES[1]] }, {}, ['favoriet', 'eigenaar'])
+          },
+        },
+        {
+          label: 'Elke soort filter',
+          note: 'Twaalf soorten onder elkaar; een lijst van acht of meer staat achter een zoekveld.',
+          html: COLUMN_HTML,
+          setup(stage) {
+            const column = stage.querySelector('lintje-filter-column')
+            column.data = { filters: EVERY_FORM, count: '12 producten' }
+            stage.querySelector('lintje-card-list').items = CATALOGUE.slice(0, 4).map((product) => ({
+              id: product.id,
+              title: product.title,
+              meta: [PRODUCT_KINDS[product.kind], product.owner],
+              description: product.description,
+            }))
+            const say = log(stage)
+            // The host confirms what the column commits with the next `data`.
+            column.addEventListener('lintje-values-change', (event) => {
+              say(`lintje-values-change ${JSON.stringify(event.detail)}`)
+              column.data = {
+                ...column.data,
+                filters: column.data.filters.map((filter) => ({ ...filter, value: event.detail[filter.key] })),
+              }
+            })
+          },
+        },
+        {
+          label: 'Meer keuzes dan de regel past',
+          note: 'Wat niet op de regel past, staat achter “+n”; de regel blijft één regel hoog.',
+          html: COLUMN_HTML,
+          setup(stage) {
+            catalogue(stage, { soort: ['data', 'ai', 'dash'], eigenaar: OWNER_NAMES })
           },
         },
       ],

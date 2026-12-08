@@ -1,10 +1,12 @@
 /**
  * A label that turns bold when chosen keeps its bold width free (`bold-room`): choosing another
- * option, tab, page, menu item or tree row leaves every label as wide as it was, so nothing beside it moves.
+ * option, tab, page, menu item, tree row or tag leaves every label as wide as it was, so nothing
+ * beside it moves.
  */
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { page } from 'vitest/browser'
 import '../../components/frame/sub-nav/sub-nav'
+import '../../components/inputs/checkbox-group/checkbox-group'
 import '../../components/inputs/segmented/segmented'
 import '../../components/layout/tabs/tabs'
 import '../../components/tables/pagination/pagination'
@@ -37,6 +39,19 @@ const ROWS: Row[] = [
       }),
     choose: (element, index) => Object.assign(element, { value: OPTIONS[index] }),
     boxes: (element) => all(element, '.lintje-segmented, .lintje-segmented__option'),
+    count: OPTIONS.length,
+  },
+  {
+    name: 'lintje-checkbox-group :: tags',
+    mount: () =>
+      Object.assign(document.createElement('lintje-checkbox-group'), {
+        label: 'Thema',
+        variant: 'tags',
+        options: OPTIONS.map((label, index) => ({ value: label, label, count: index * 4 })),
+        selected: [OPTIONS[0]],
+      }),
+    choose: (element, index) => Object.assign(element, { selected: [OPTIONS[index]] }),
+    boxes: (element) => all(element, '.lintje-checkbox-group__tag'),
     count: OPTIONS.length,
   },
   ...(['line', 'panel'] as const).map((variant): Row => ({
