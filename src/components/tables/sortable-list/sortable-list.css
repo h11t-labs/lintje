@@ -124,7 +124,7 @@
   font: var(--text-small); font-weight: 400;
   color: var(--color-text-muted);
 }
-.lintje-sortable-list__status { grid-column: 3; grid-row: 1; align-self: center; }
+.lintje-sortable-list__status { grid-column: 3; grid-row: 1; }
 .lintje-sortable-list__toggle:hover .lintje-sortable-list__title { text-decoration: underline; }
 /* Inside the button, so the ring does not cover the grip beside it. */
 .lintje-sortable-list__toggle:focus-visible {
