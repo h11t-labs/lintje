@@ -97,7 +97,8 @@ function go(query, { replace = false } = {}) {
   history[replace ? 'replaceState' : 'pushState'](null, '', href)
   params = new URLSearchParams(location.search)
   render()
-  window.scrollTo(0, 0)
+  // The view that held the focus may be gone: the keyboard and a screen reader start at the content.
+  requestAnimationFrame(() => shell.focusContent())
 }
 
 /* Words in two languages ---------------------------------------------------------------------- */
@@ -339,11 +340,15 @@ $('week-on').addEventListener('click', () => {
 // The picker's choice is the form's; the counter changes which times are free.
 picker.addEventListener('lintje-change', (event) => (picker.value = event.detail.value))
 form.querySelector('[name=loket]').addEventListener('lintje-change', () => {
+  form.forget('tijd')
   picker.value = ''
   renderWeek()
 })
 
-$('back').addEventListener('click', () => go(`pagina=afspraak&stap=${Math.max(1, step() - 1)}`))
+$('back').addEventListener('click', () => {
+  const previous = step() - 1
+  go(`pagina=afspraak${previous > 1 ? `&stap=${previous}` : ''}`)
+})
 
 form.addEventListener('lintje-submit', ({ detail }) => {
   const current = step()
