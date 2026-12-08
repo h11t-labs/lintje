@@ -78,7 +78,7 @@ export class LintjeCombobox extends LintjeInputElement {
   emptyLabel: string = 'Niets gevonden voor'
   /** Gives the field full width and touch height, as in a filter sheet. */
   stacked: boolean = false
-  /** Set by the element as its options popup opens or closes; a host reads it. */
+  /** Whether the list is open; set it to open it, and the element sets it as the reader toggles. */
   open: boolean = false
   protected text: string | null = null
   protected active: number = -1

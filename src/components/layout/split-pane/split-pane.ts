@@ -112,7 +112,7 @@ export class LintjeSplitPane extends LintjeElement {
   declare storageKey?: string
   /** The two panels' names, for the phone's choice. */
   startLabel: string = 'Links'
-  /** Label for the end position in the size menu; defaults to `Rechts`. */
+  /** The end pane's name in the pane chooser on a phone; defaults to `Rechts`. */
   endLabel: string = 'Rechts'
   /** The panel shown below 768 px; a host that keeps it in the URL sets it back. */
   pane: SplitPaneSide = 'start'

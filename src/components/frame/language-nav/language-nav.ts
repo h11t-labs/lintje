@@ -46,7 +46,7 @@ export class LintjeLanguageNav extends LintjeElement {
   current: string = ''
   /** The name of the choice for a screen reader, before the current language. */
   label: string = 'Taal'
-  /** Set by the element as the reader opens or closes the language menu; a host reads it. */
+  /** Whether the menu is open; set it to open it, and the element sets it as the reader toggles. */
   open: boolean = false
 
   readonly #menuId = uniqueId('lintje-language-nav')

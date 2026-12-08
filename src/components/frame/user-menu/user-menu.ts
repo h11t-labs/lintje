@@ -95,7 +95,7 @@ export class LintjeUserMenu extends LintjeElement {
   variant: 'bar' | 'side' | 'tab' = 'bar'
   /** `side` in the folded rail: only the avatar shows; name and role stay for a screen reader. */
   folded: boolean = false
-  /** Set by the element as the reader opens or closes the user menu; a host reads it. */
+  /** Whether the menu is open; set it to open it, and the element sets it as the reader toggles. */
   open: boolean = false
 
   readonly #mobile = new MediaController(this, MOBILE)

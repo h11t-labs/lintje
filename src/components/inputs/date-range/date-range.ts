@@ -149,7 +149,7 @@ export class LintjeDateRange extends LintjeInputElement {
   bold: boolean = false
   /** Gives the field full width and touch height, as in a filter sheet. */
   stacked: boolean = false
-  /** Set by the element as its date range picker opens or closes; a host reads it. */
+  /** Whether the calendar is open; set it to open it, and the element sets it as the reader toggles. */
   open: boolean = false
   /** The chosen days, as `dd-mm-yyyy`. */
   range: DateRange = { from: null, to: null }

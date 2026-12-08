@@ -46,7 +46,7 @@ export class LintjeChatMessage extends LintjeElement {
   declare time?: string
   /** Shows the action to edit the question. */
   editable: boolean = false
-  /** Set by the element while the editor is open; a host reads it. */
+  /** Whether the question editor is open; set it to open it, and the element sets it as the reader edits. */
   editing: boolean = false
   /** The turn this message opens; it comes back in the events. */
   declare turnId?: string

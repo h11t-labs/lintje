@@ -40,7 +40,7 @@ export class LintjeChatStrip extends LintjeElement {
   disabled: boolean = false
   /** The turn this strip belongs to; it comes back in the event. */
   declare turnId?: string
-  /** Set by the element as the reader opens or closes the details; a host reads it. */
+  /** Whether the details are open; set it to open them, and the element sets it as the reader toggles. */
   open: boolean = false
 
   private change(key: string, value: string | boolean): void {

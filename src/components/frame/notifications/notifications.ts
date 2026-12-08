@@ -84,7 +84,7 @@ export class LintjeNotifications extends LintjeElement {
    * says the exact count.
    */
   max: number = 9
-  /** Set by the element as the reader opens or closes the notifications; a host reads it. */
+  /** Whether the panel is open; set it to open it, and the element sets it as the reader toggles. */
   open: boolean = false
   /** `tab`: the bell is a tab of the shell's tab bar below 768 px, with the word Meldingen. */
   declare variant?: 'tab'

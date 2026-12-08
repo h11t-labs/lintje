@@ -76,7 +76,7 @@ export class LintjeTagInput extends LintjeInputElement {
     suggesting: { state: true },
   }
 
-  /** Tags in display order; the element updates the array as tags are added or removed. */
+  /** Tags in display order; an added or removed tag sets a new array, the old one stays as it was. */
   value: string[] = []
   /** A chosen option enters `value` by its value and shows by its label. */
   declare options?: FilterOption[]
