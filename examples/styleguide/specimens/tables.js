@@ -1684,6 +1684,14 @@ export default {
           label: 'Leeg',
           html: '<lintje-card-list empty-text="Geen producten gevonden."></lintje-card-list>',
         },
+        {
+          label: 'Leeg door filters',
+          note: 'Met `empty-heading` het volle lege blok in het midden, met de uitweg als knop.',
+          html:
+            '<lintje-card-list empty-heading="Geen producten gevonden" empty-icon="functioneel-zoek" ' +
+            'empty-text="Geen product past bij je zoekterm en je filters. Wis een filter of zoek op een ander woord.">' +
+            '<lintje-button slot="empty" variant="secondary">Alle filters wissen</lintje-button></lintje-card-list>',
+        },
       ],
     },
     {

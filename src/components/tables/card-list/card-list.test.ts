@@ -95,4 +95,19 @@ describe('lintje-card-list', () => {
     expect(empty.getAttribute('text')).toBe('Geen producten gevonden.')
     expect(element.shadowRoot!.querySelector('ul')).toBeNull()
   })
+
+  it('draws the full empty state, at the cards heading level, when it has a heading', async () => {
+    const element = await mount({
+      items: [],
+      emptyText: 'Geen product past bij je filters.',
+      emptyHeading: 'Geen producten gevonden',
+      emptyIcon: 'functioneel-zoek',
+      headingLevel: 2,
+    })
+    const empty = element.shadowRoot!.querySelector('lintje-empty-state')!
+    expect(empty.hasAttribute('compact')).toBe(false)
+    expect(empty.getAttribute('heading')).toBe('Geen producten gevonden')
+    expect(empty.getAttribute('icon')).toBe('functioneel-zoek')
+    expect(empty.getAttribute('level')).toBe('2')
+  })
 })

@@ -822,6 +822,10 @@ De besluiten hieronder gelden voor alle elementen.
   van de host in `emptyText` (`empty-text`) en anders een eigen Nederlandse zin, in een lijst, een
   boom, een sorteerlijst, een tijdlijn en het meldingenpaneel evengoed. Nooit een lege boom, lijst
   of rail, die een lezer als gat hoort.
+- **Een lijst die de filters van de lezer leeg maakten, is het volle lege blok**, in het midden
+  waar de resultaten hadden moeten staan: icoon, kop, de zin die zegt waarom, en de uitweg als
+  knop. Eén regel onder de filters zie je dan over het hoofd. Zonder kader: het vak van de lijst is
+  het kader al. Een lijst die nog niets heeft, blijft één regel.
 - **Een pagina die er niet is, is een pagina, geen melding** (`lintje-error-page`): de code klein
   boven een titel die in woorden zegt wat er is, waarom, en de weg verder. Geen illustratie, geen
   groot getal, geen rood vlak; alleen geen toegang en een storing dragen een teken naast de code.
