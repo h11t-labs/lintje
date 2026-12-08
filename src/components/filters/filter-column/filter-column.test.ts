@@ -259,9 +259,10 @@ describe('lintje-filter-column: the forms', () => {
     ).toEqual(['Van', 'Tot en met'])
     // Every group lies in the column; the column itself is named.
     expect(root(element).querySelectorAll('.lintje-filter-column__group')).toHaveLength(12)
-    expect(
-      root(element).querySelector('.lintje-filter-column__filters')?.getAttribute('aria-label'),
-    ).toBe('Filters')
+    const column = root(element).querySelector('.lintje-filter-column__filters')!
+    const head = root(element).querySelector('.lintje-filter-column__head')!
+    expect(column.getAttribute('aria-labelledby')).toBe(head.id)
+    expect(head.textContent).toBe('Filters')
   })
 
   it('draws a toggle whose words are its label without a second name', async () => {

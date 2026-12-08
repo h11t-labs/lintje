@@ -17,12 +17,23 @@
 .lintje-filter-column__filters {
   position: sticky;
   top: calc(var(--lintje-shell-top, 0px) + var(--space-6));
-  display: flex; flex-direction: column; gap: var(--space-6);
+  display: flex; flex-direction: column; gap: var(--space-4);
   min-width: 0;
   color: var(--color-text-primary);
   --lintje-choice-height: var(--h-option);
 }
 .lintje-filter-column__filters.is-tall { position: static; }
+/* The line above the results, in the column: the first group starts level with the first result. */
+.lintje-filter-column__head {
+  display: flex; align-items: center;
+  min-height: var(--h-button-compact);
+  font: var(--text-small);
+  color: var(--color-text-muted);
+}
+.lintje-filter-column__groups {
+  display: flex; flex-direction: column; gap: var(--space-6);
+  min-width: 0;
+}
 .lintje-filter-column__group { min-width: 0; }
 
 /* A group whose name stands for more than one control: drawn as a field's label. */

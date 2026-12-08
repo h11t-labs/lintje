@@ -1,6 +1,8 @@
 /**
  * `<lintje-filter-column>` — the filters of a list as a column beside it, always open, with one
- * line above the results: a chip per choice, "Filters wissen" and the host's count.
+ * line above the results: a chip per choice, "Filters wissen" and the host's count. The column
+ * opens with the word "Filters" at that line's height, so its first group and the first result
+ * start level.
  *
  * Values cross as the canonical values the host writes to the URL, as the filter bar's. A choice
  * commits at once, in the sheet below 768 px on "Toepassen"; the host confirms with the next
@@ -816,8 +818,15 @@ export class LintjeFilterColumn extends LintjeElement {
         ${
           mobile
             ? nothing
-            : html`<div class="lintje-filter-column__filters" role="group" aria-label="Filters">
-                ${this.fields(this.values, 'column', (next) => this.commit(next))}
+            : html`<div
+                class="lintje-filter-column__filters"
+                role="group"
+                aria-labelledby="column-head"
+              >
+                <div class="lintje-filter-column__head" id="column-head">Filters</div>
+                <div class="lintje-filter-column__groups">
+                  ${this.fields(this.values, 'column', (next) => this.commit(next))}
+                </div>
               </div>`
         }
         <div class="lintje-filter-column__results">

@@ -338,6 +338,26 @@ describe('lintje-filter-column in a real layout', () => {
     expect(line(element).scrollWidth).toBeLessThanOrEqual(line(element).clientWidth + 1)
   })
 
+  it('starts its first group level with the first result, with and without chips', async () => {
+    await page.viewport(1440, 900)
+    const [, kind] = FORMS.map(([filter]) => filter)
+    const tops = (element: LintjeFilterColumn) => [
+      element
+        .shadowRoot!.querySelector<HTMLElement>('.lintje-filter-column__group')!
+        .getBoundingClientRect().top,
+      element.querySelector('.results')!.getBoundingClientRect().top,
+    ]
+    // Below the top of the page, where the sticky column still lies in its own place.
+    const rest = await mount({ filters: [kind!], count: '12 producten' })
+    rest.style.marginTop = '100px'
+    expect(tops(rest)[0]).toBeCloseTo(tops(rest)[1]!, 0)
+    rest.remove()
+    const chosen = await mount({ filters: [{ ...kind!, value: ['v0'] }], count: '5 producten' })
+    chosen.style.marginTop = '100px'
+    expect(chosen.shadowRoot!.querySelector('.lintje-filter-column__chip')).not.toBeNull()
+    expect(tops(chosen)[0]).toBeCloseTo(tops(chosen)[1]!, 0)
+  })
+
   it('sticks while it fits the window, and scrolls with the page when taller', async () => {
     await page.viewport(1440, 900)
     const [, kind] = FORMS.map(([filter]) => filter)

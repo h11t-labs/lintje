@@ -1242,6 +1242,9 @@ data van de host, en alles wat de lijst vernauwt staat in de URL.
   één knop "+n", die de rest als kleine lijst opent; "Filters wissen" vanaf twee chips; en het
   aantal in de woorden van de host ("3 van 12 producten"). Het aantal verdwijnt nooit achter "+n"
   en wordt beleefd voorgelezen als het verandert, dus de host zegt het niet nog eens.
+- **De kolom begint met het woord "Filters"**, even hoog als de regel boven de lijst en in haar
+  rustige vorm: de eerste groep begint op de hoogte van het eerste resultaat, en het woord noemt de
+  kolom voor een schermlezer.
 - **Op een telefoon staat de kolom er niet**: boven de lijst staan één knop "Filters", met het
   aantal keuzes, en het aantal. De knop opent het filterblad met dezelfde vormen onder elkaar; daar
   gelden keuzes pas bij "Toepassen", zoals bij de filterbalk, en blijven de aantallen die van wat
