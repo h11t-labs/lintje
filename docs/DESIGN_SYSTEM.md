@@ -909,6 +909,9 @@ De besluiten hieronder gelden voor alle elementen.
   titel. Open of dicht, de kop houdt dezelfde kleur. Een losse uitklapper die een eigen vlak
   nodig heeft, is de variant `card`: omlijnd op het oppervlak; in een tegel is hij `flat`, zonder
   lijnen en zonder vlak.
+- **Een pijl vóór de titel wijst dicht naar de titel en open omlaag** (› ⌄), zoals een rij in een
+  boom; een pijl aan het eind van een rij wijst omlaag en open omhoog (⌄ ⌃), want een › aan het
+  eind betekent "ga naar". De pijl draait in de tijd dat de inhoud openschuift.
 - **Een accordeon is de gestapelde uitklapper** (`lintje-accordion`), geen tweede element: de rijen
   zijn uitklappers, getekend met de lijnen van de lijst, één boven de stapel en één onder elke
   rij, zonder vlak of kaart per rij.
@@ -1255,8 +1258,7 @@ data van de host, en alles wat de lijst vernauwt staat in de URL.
   aantal keuzes, en het aantal. De knop opent het filterblad met dezelfde vormen onder elkaar; daar
   gelden keuzes pas bij "Toepassen", zoals bij de filterbalk, en blijven de aantallen die van wat
   geldt. Bij het sluiten gaat de focus terug naar de knop.
-- **De naam van elke groep opent en sluit haar**, met het pijltje ervoor: dicht wijst het naar de
-  naam, open omlaag naar wat de groep toont, en de groep schuift open in de tijd van het pijltje.
+- **De naam van elke groep opent en sluit haar**, met het pijltje ervoor zoals bij een uitklapper.
   De host kiest welke groepen dicht beginnen: wat zelden gebruikt wordt. Een dichte groep noemt
   hoeveel van haar keuzes gelden ("2 gekozen"); de chips boven de lijst blijven ze tonen. Open of
   dicht is het zicht van de lezer en verandert geen cijfer, dus het staat niet in de URL. In het
