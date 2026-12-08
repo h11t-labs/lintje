@@ -44,8 +44,8 @@ export const APPS = [
     icon: 'op-kantoor-map-met-loep',
     label: 'Zaakdossier',
     action: 'Open de zaak',
-    text: 'De zaken van een behandelaar, en per zaak een pagina met tabs: het overzicht met gegevens en behandelaars, het dossier als verkenner met documenten in een venster, de inspectie met foto’s en een opname, een gedeelde notitie en het logboek tot het besluit.',
-    tags: 'lintje-list · lintje-tabs · lintje-tree-view · lintje-document-viewer · lintje-timeline · lintje-conflict-alert',
+    text: 'De zaken van een behandelaar, en per zaak een pagina met tabs: het overzicht met gegevens en behandelaars, het dossier als één lijst per map met documenten in een venster, de inspectie met foto’s en een opname, een gedeelde notitie en het logboek tot het besluit.',
+    tags: 'lintje-list · lintje-tabs · lintje-document-viewer · lintje-timeline · lintje-conflict-alert',
   },
 ]
 
