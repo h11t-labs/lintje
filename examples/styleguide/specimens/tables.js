@@ -1686,7 +1686,7 @@ export default {
         },
         {
           label: 'Leeg door filters',
-          note: 'Met `empty-heading` het volle lege blok in het midden, met de uitweg als knop.',
+          note: 'Met `empty-heading` het volle lege blok in een kader, met de uitweg als knop.',
           html:
             '<lintje-card-list empty-heading="Geen producten gevonden" empty-icon="functioneel-zoek" ' +
             'empty-text="Geen product past bij je zoekterm en je filters. Wis een filter of zoek op een ander woord.">' +
