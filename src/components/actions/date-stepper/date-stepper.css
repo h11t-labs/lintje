@@ -29,7 +29,7 @@
   border-radius: var(--radius-control);
   background: var(--color-bg-field);
   color: var(--color-text-primary);
-  font: var(--text-h2);
+  font: var(--text-tile-title);
   transition: background var(--dur-hover) var(--ease-in-motion);
 }
 .lintje-date-stepper__date:hover { background: var(--color-bg-subtle); }
@@ -43,7 +43,7 @@
 @media screen and (max-width: 767px) {
   /* The date takes what the two steps leave. */
   .lintje-date-stepper__picker { flex: 1; }
-  .lintje-date-stepper__date { width: 100%; padding: var(--space-1) var(--space-3); font: var(--text-tile-title); }
+  .lintje-date-stepper__date { width: 100%; padding: var(--space-1) var(--space-3); }
 }
 
 /* Forced colours: an arrow with `aria-disabled` is no disabled button to the browser. */
