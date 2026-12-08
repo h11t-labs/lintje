@@ -36,18 +36,24 @@ export class LintjeChatMessage extends LintjeElement {
     sources: { attribute: false },
   }
 
+  /** The reader's question; an empty string omits the text bar. */
   text: string = ''
+  /** Ranges in the question to mark as recognised or uncertain terms. */
   declare terms?: ChatTermRange[]
   /** What was sent along with the question. */
   declare attachments?: UploadFile[]
   /** When it was sent, as the host formats it ("08:20"). */
   declare time?: string
+  /** Shows the action to edit the question. */
   editable: boolean = false
+  /** Set by the element while the editor is open; a host reads it. */
   editing: boolean = false
   /** The turn this message opens; it comes back in the events. */
   declare turnId?: string
 
+  /** Terms offered as completions in the question editor. */
   declare vocabulary?: ChatTermData[]
+  /** Sources available to the question editor. */
   declare sources?: ChatSourceData[]
 
   private async setEditing(editing: boolean): Promise<void> {

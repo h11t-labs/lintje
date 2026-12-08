@@ -98,6 +98,7 @@ export class LintjeFilterColumn extends LintjeElement {
     closed: { state: true },
   }
 
+  /** Filter definitions, result count and heading visibility (`FilterColumnData`). */
   declare data?: FilterColumnData | null
 
   protected override get dataSettings(): FrameSettings | undefined {

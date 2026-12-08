@@ -56,7 +56,9 @@ export class LintjeRange extends LintjeInputElement {
     trackWidth: { state: true },
   }
 
+  /** Index of the lower handle in `steps` in two-handle mode; defaults to `0`. */
   from: number = 0
+  /** Index of the upper handle in `steps` in two-handle mode; defaults to `0`. */
   to: number = 0
   /**
    * `single`: the chosen STEP, not its index; `null` before there is one, when the handle stands
@@ -67,7 +69,9 @@ export class LintjeRange extends LintjeInputElement {
   single: boolean = false
   /** The unit behind the value, e.g. "min". */
   declare unit?: string
+  /** Gives the slider the full width of its container. */
   stacked: boolean = false
+  /** Ordered steps along the track; their values also act as labels. */
   declare steps?: (number | string)[]
   /**
    * How many items lie in each stretch between two neighbouring steps: `steps.length - 1`

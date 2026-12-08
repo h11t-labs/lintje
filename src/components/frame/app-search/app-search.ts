@@ -95,9 +95,11 @@ export class LintjeAppSearch extends LintjeElement {
   open: boolean = false
   /** The field's accessible name. */
   label: string = 'Zoeken'
+  /** Current search text; typing sends it in `lintje-search` after a short delay. */
   query: string = ''
   /** The host is answering a search. */
   loading: boolean = false
+  /** Groups of results supplied by the host for the current query. */
   groups: SearchGroup[] = []
   /** The chosen row across all groups; -1 is none. */
   protected active: number = -1

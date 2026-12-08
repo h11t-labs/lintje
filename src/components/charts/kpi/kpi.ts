@@ -157,6 +157,7 @@ export class LintjeKpi extends LintjeGridItemElement {
     figureAbove: { state: true },
   }
 
+  /** Heading of the KPI. */
   label: string = ''
   /** The label's heading level, 2 to 6; `h3` when unset, as a tile's title. */
   declare level?: HeadingLevel
@@ -164,6 +165,7 @@ export class LintjeKpi extends LintjeGridItemElement {
   declare icon?: string
   /** A string or number with one number in it counts up when the tile comes into view. */
   declare value?: string | number
+  /** Unit or other text after a single figure. */
   declare suffix?: string
   /** One to three figures of the same variable, the current one first. Wins over `value`. */
   declare items?: KpiItem[]
@@ -173,6 +175,7 @@ export class LintjeKpi extends LintjeGridItemElement {
   emphasis: 'equal' | 'primary' = 'equal'
   /** Default `true`: bind as `.dividers=${false}`, an attribute cannot turn it off. */
   dividers: boolean = true
+  /** The trend's direction and sentence, with optional inverted meaning. */
   declare trend?: KpiTrend
   /** The figure's recent values as a line with its area, under the figure. */
   declare sparkline?: KpiSparkline
@@ -183,14 +186,17 @@ export class LintjeKpi extends LintjeGridItemElement {
   declare gauge?: KpiGauge
   /** A line without an arrow, for when there is no direction. */
   declare note?: string
+  /** Supporting text below the value or trend when ready, or below the empty message. */
   declare detail?: string
   /** A data colour's name (`DataColor`); `coverage` is the gray one. */
   variable: KpiVariable = 'sky-blue'
+  /** Content state: `ready` by default, `loading`, `empty` or `error`. */
   state: ContentStateKind = 'ready'
   /** Explains an empty or failed result instead of the default message. */
   declare message?: string
   /** The last known value and its date, shown below a failed result. */
   declare lastKnown?: string
+  /** Zero-based position used to stagger animation; defaults to `0`. */
   index: number = 0
   /** Says no state of its own: a `lintje-kpi-row` speaks once for all its KPIs. */
   quiet: boolean = false

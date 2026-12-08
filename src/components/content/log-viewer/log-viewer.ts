@@ -117,6 +117,7 @@ export class LintjeLogViewer extends LintjeContentTileElement {
     fit: { state: true },
   }
 
+  /** Log entries, filters, selected line and viewer options (`LogViewerData`). */
   declare data?: LogViewerData
   protected view: View = {
     wrap: true,

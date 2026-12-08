@@ -58,7 +58,9 @@ export abstract class LintjeInputElement extends LintjeGridItemElement {
 
   /** The filter key, e.g. `p.threshold`. Without it no `lintje-values-change` is sent. */
   name: string = ''
+  /** The field's name above the control, and the name a screen reader hears. */
   label: string = ''
+  /** Hides the label from sight only: a screen reader still hears it. For a field whose row names it. */
   hideLabel: boolean = false
   /**
    * `row`: a setting's row — the name and its hint on the left, the control on the right; stacked
@@ -66,9 +68,11 @@ export abstract class LintjeInputElement extends LintjeGridItemElement {
    * stands above the control.
    */
   declare layout?: 'row'
+  /** A line of help under the label, also read with the control. */
   declare hint?: string
   /** The Dutch error message. */
   declare error?: string
+  /** Off: the reader cannot change it, and it commits nothing. */
   disabled: boolean = false
   /** Differs from the default: draws the orange dot by the label. */
   modified: boolean = false
@@ -448,6 +452,9 @@ export abstract class LintjeFormInputElement extends LintjeInputElement {
     autocomplete: { type: String },
   }
 
+  /** The name a form submits the value under, reflected; also the key of `lintje-values-change`. */
+  declare name: string
+  /** Shown but not editable; it is submitted, and never holds a `required` form back. */
   readonly: boolean = false
   /**
    * What the field asks for, passed to the native control as is (`name`, `email`, `bday-year`),
@@ -544,6 +551,7 @@ export abstract class LintjeChoiceGroupElement extends LintjeInputElement {
    * data.
    */
   otherText: string = ''
+  /** The placeholder of the text field under "Anders". */
   declare otherPlaceholder?: string
   /**
    * The host's message under the field of "Anders", such as `OTHER_MISSING_TEXT`; `lintje-form`

@@ -83,6 +83,7 @@ export class LintjeTile extends LintjeGridItemElement {
     filled: { state: true },
   }
 
+  /** Title of the tile; also names its content when it scrolls. */
   declare heading?: string
   /** The title's heading level, 2 to 6; `h3` when unset. It changes the element, not the look. */
   declare level?: HeadingLevel
@@ -97,7 +98,9 @@ export class LintjeTile extends LintjeGridItemElement {
   declare iconVariant?: IconVariant
   /** The name of the kind ("Aanvraag"): what a screen reader hears and the tooltip shows. */
   declare iconLabel?: string
+  /** Optional text beneath the tile's title. */
   declare subtitle?: string
+  /** Introductory text above the tile's main content. */
   declare intro?: string
   /** The line under the rule at the bottom; richer content goes in `slot="footnote"`. */
   declare footnote?: string
@@ -106,7 +109,9 @@ export class LintjeTile extends LintjeGridItemElement {
   asideSlotted: boolean = false
   /** A notice or legend stands above the content: a flush tile then keeps its top padding. */
   aboveSlotted: boolean = false
+  /** Places the `legend` slot below the content; it appears above by default. */
   legendBelow: boolean = false
+  /** Shows the expand action when the tile is `ready`. */
   expandable: boolean = false
   /**
    * On a phone, below 768 px, only the head shows with a button that unfolds the rest; on a wider
@@ -116,12 +121,15 @@ export class LintjeTile extends LintjeGridItemElement {
   collapsedMobile: boolean = false
   /** On a phone, whether the reader unfolded a `collapsed-mobile` tile. */
   unfolded: boolean = false
+  /** Shows the download action when the tile is `ready`. */
   download: boolean = false
   /** `loading`, `empty` and `error` stand in for the content; the tile keeps its size. */
   state: ContentState = 'ready'
   /** The words of `empty` and `error`; without them "Geen gegevens." and "Laden mislukt.". */
   declare message?: string
+  /** The last known value, as text under the error message. */
   declare lastKnown?: string
+  /** Space reserved for loading, empty and error states. Defaults to `var(--chart-h-main)`. */
   contentHeight: string = 'var(--chart-h-main)'
   /** The tile has a height of its own: what does not fit scrolls inside it. */
   contentScroll: boolean = false

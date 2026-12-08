@@ -71,9 +71,11 @@ export class LintjeTabs extends LintjeElement {
     panelSlotted: { state: true },
   }
 
+  /** Tabs in display order. In panel mode each tab's value names its slot. */
   tabs: TabItem[] = []
   /** The chosen tab's value; the first tab when unset. */
   declare value?: string
+  /** Accessible name of the tab list or navigation. */
   label: string = ''
   /**
    * `line` (default): a row over the content. `panel`: large tabs that head a bordered panel, each

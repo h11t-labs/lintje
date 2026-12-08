@@ -47,6 +47,7 @@ export class LintjePageHeader extends LintjeElement {
     narrow: { type: Boolean, reflect: true },
   }
 
+  /** The page's head: title, breadcrumbs, actions (`PageHeaderData`). */
   declare data?: PageHeaderData | null
   /**
    * In `lintje-shell`'s `header` slot: an application's title row, flush in the content column,

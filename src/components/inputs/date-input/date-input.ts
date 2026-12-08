@@ -70,6 +70,7 @@ export class LintjeDateInput extends LintjeInputElement {
   declare max?: string
   /** The day the calendar marks as today, ISO. Defaults to the real one. */
   declare today?: string
+  /** Prompt shown in the date field when empty. */
   placeholder: string = ''
   /**
    * What the day is, passed to the native field as is (`bday`), so the browser and assistive
@@ -78,6 +79,7 @@ export class LintjeDateInput extends LintjeInputElement {
   autocomplete: string = ''
   /** Shown, focusable and posted, but not to be changed: the calendar does not open. */
   readonly: boolean = false
+  /** Gives the field full width and touch height, as in a filter sheet. */
   stacked: boolean = false
   /** Whether the calendar is open. Reflected, so a sheet can leave Escape to it. */
   open: boolean = false

@@ -28,6 +28,7 @@ export class LintjeChatSuggestions extends LintjeElement {
   declare label?: string
   /** `start`: left and side by side, outside a conversation, as examples under a question box. */
   align: ChatSuggestionsAlign = 'end'
+  /** Suggested questions shown as buttons; unset shows none. */
   declare items?: ChatSuggestion[]
   /** It comes back in the event. */
   declare turnId?: string

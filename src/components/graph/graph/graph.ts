@@ -308,6 +308,7 @@ export class LintjeGraph extends LintjeContentTileElement {
     plain: { type: Boolean, reflect: true },
   }
 
+  /** The graph's nodes, edges and display options (`GraphData`). */
   declare data?: GraphData | null
 
   /**

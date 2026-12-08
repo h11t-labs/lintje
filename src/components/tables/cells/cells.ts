@@ -132,6 +132,7 @@ export class LintjeCells extends LintjeGridItemElement {
     surface: { type: Boolean, reflect: true },
   }
 
+  /** Cells in reading order, with their contents and layout options. */
   items: CellItem[] = []
   /** An aligned grid of this many cells side by side where there is room; without, a free row. */
   declare columns?: number

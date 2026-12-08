@@ -45,8 +45,11 @@ export class LintjeNumberInput extends LintjeFormInputElement {
 
   /** `null` is an empty field; a host writes no parameter for it. */
   value: number | null = null
+  /** Lowest valid value; unset leaves the lower bound open. */
   declare min?: number
+  /** Highest valid value; unset leaves the upper bound open. */
   declare max?: number
+  /** Amount added or subtracted by the stepper buttons; defaults to `1`. */
   step: number = 1
   /** The fixed text before the value, e.g. "€", which describes the field; only without the stepper. */
   override prefix: string | null = null
@@ -54,6 +57,7 @@ export class LintjeNumberInput extends LintjeFormInputElement {
   declare unit?: string
   /** The −/+ buttons. Bind as `.stepper=${false}`, never `?stepper=`. */
   stepper: boolean = true
+  /** Gives the field full width and touch height, as in a filter sheet. */
   stacked: boolean = false
   readonly #live = new LiveMessage(this)
 

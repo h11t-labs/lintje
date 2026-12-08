@@ -53,6 +53,7 @@ export class LintjeTimeInput extends LintjeInputElement {
     focusTime: { state: true },
   }
 
+  /** Selected time in `HH:mm` format; `null` leaves the field empty. */
   value: string | null = null
   /** The earliest time, `HH:MM`; the list starts here, else at 00:00. */
   declare min?: string
@@ -60,9 +61,11 @@ export class LintjeTimeInput extends LintjeInputElement {
   declare max?: string
   /** The minutes between the times in the list, and that PageUp and PageDown move in the field. */
   step: number = 15
+  /** Prompt shown when the time field is empty. */
   placeholder: string = ''
   /** Shown, focusable and posted, but not to be changed: the list does not open. */
   readonly: boolean = false
+  /** Gives the field full width and touch height, as in a filter sheet. */
   stacked: boolean = false
   /** Whether the list is open. Reflected, so a sheet can leave Escape to it. */
   open: boolean = false

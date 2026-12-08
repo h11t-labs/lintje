@@ -46,6 +46,7 @@ export class LintjeFooter extends LintjeElement {
     variant: { type: String, reflect: true },
   }
 
+  /** The footer's tagline, link columns, bottom links and note (`FooterData`). */
   declare data?: FooterData
   /** `compact`: the tagline and the fixed links on one row on the subtle surface; `columns` are left out. */
   variant: 'default' | 'compact' = 'default'

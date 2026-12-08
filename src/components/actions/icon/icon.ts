@@ -37,6 +37,7 @@ export class LintjeIcon extends LintjeElement {
     lazy: { type: Boolean },
   }
 
+  /** Icon file name in `dist-icons/` without `.svg`; `src` takes precedence. */
   declare name?: string
   /** An SVG file the host resolved, as a URL or data URI. Wins over `name`. */
   declare src?: string

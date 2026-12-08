@@ -91,6 +91,7 @@ export class LintjeChatQuestions extends LintjeElement {
     said: { state: true },
   }
 
+  /** Questions the assistant asks before it answers, and their send state (`ChatQuestionsData`). */
   declare data?: ChatQuestionsData | null
   /** The turn whose answer asks; it comes back in the event. */
   declare turnId?: string

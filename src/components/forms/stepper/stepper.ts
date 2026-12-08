@@ -99,7 +99,9 @@ export class LintjeStepper extends LintjeElement {
     layout: { state: true },
   }
 
+  /** Steps in order, with their labels and states. */
   steps: Step[] = []
+  /** Accessible name of the step navigation; defaults to `Stappen`. */
   label: string = 'Stappen'
   /**
    * `horizontal` lays the steps in a row and stands them up when the row does not fit; on a phone

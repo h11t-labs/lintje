@@ -40,11 +40,13 @@ export class LintjeLanguageNav extends LintjeElement {
     open: { type: Boolean, reflect: true },
   }
 
+  /** Languages listed in the menu, identified by their codes. */
   languages: Language[] = []
   /** The code of the language the page is in. */
   current: string = ''
   /** The name of the choice for a screen reader, before the current language. */
   label: string = 'Taal'
+  /** Set by the element as the reader opens or closes the language menu; a host reads it. */
   open: boolean = false
 
   readonly #menuId = uniqueId('lintje-language-nav')

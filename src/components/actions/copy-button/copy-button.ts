@@ -60,6 +60,7 @@ export class LintjeCopyButton extends LintjeElement {
    * button shows.
    */
   declare description?: string
+  /** Prevents copying even when there is text to copy. */
   disabled: boolean = false
   copied: boolean = false
   failed: boolean = false

@@ -103,9 +103,11 @@ export class LintjeChatSteps extends LintjeElement {
     spoken: { state: true },
   }
 
+  /** Steps the assistant takes for one answer, in order; append new steps at the end. */
   items: ChatStep[] = []
   /** How long it took, as the host formats it ("12 s"); not drawn while a step runs. */
   declare duration?: string
+  /** Set by the element as the reader opens or closes the steps; a host reads it. */
   open: boolean = false
   /** What the status region has said, one sentence per paragraph. */
   spoken: string[] = []

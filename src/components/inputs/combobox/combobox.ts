@@ -61,17 +61,24 @@ export class LintjeCombobox extends LintjeInputElement {
     loading: { state: true },
   }
 
+  /** Selected option value; `null` means nothing is selected. */
   value: string | null = null
+  /** Choices supplied by the host, each with a value and label. */
   declare options?: FilterOption[]
+  /** Prompt shown in the empty search field. */
   placeholder: string = ''
   /**
    * The host searches: `lintje-search` goes out after typing stops, and a busy row shows until
    * the host sets new `options`.
    */
   remote: boolean = false
+  /** Message announced while options load; defaults to `Opties ophalen`. */
   loadingLabel: string = 'Opties ophalen'
+  /** Message prefix before the unmatched query; defaults to `Niets gevonden voor`. */
   emptyLabel: string = 'Niets gevonden voor'
+  /** Gives the field full width and touch height, as in a filter sheet. */
   stacked: boolean = false
+  /** Set by the element as its options popup opens or closes; a host reads it. */
   open: boolean = false
   protected text: string | null = null
   protected active: number = -1

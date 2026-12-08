@@ -104,12 +104,15 @@ export class LintjeSplitPane extends LintjeElement {
 
   /** The first panel's share, in percent. */
   value: number = SPLIT_RESET
+  /** Minimum percentage for the first pane; defaults to `20`. */
   min: number = 20
+  /** Maximum percentage for the first pane; defaults to `80`. */
   max: number = 80
   /** Where the split is remembered in `localStorage`. Without it, nothing is stored. */
   declare storageKey?: string
   /** The two panels' names, for the phone's choice. */
   startLabel: string = 'Links'
+  /** Label for the end position in the size menu; defaults to `Rechts`. */
   endLabel: string = 'Rechts'
   /** The panel shown below 768 px; a host that keeps it in the URL sets it back. */
   pane: SplitPaneSide = 'start'

@@ -152,6 +152,7 @@ export class LintjeShell extends LintjeElement {
     toastKind: { state: true },
   }
 
+  /** The application frame: layout, navigation, user and header controls (`ShellData`). */
   declare data?: ShellData | null
 
   protected override get dataSettings(): FrameSettings | undefined {

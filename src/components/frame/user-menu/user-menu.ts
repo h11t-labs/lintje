@@ -72,7 +72,9 @@ export class LintjeUserMenu extends LintjeElement {
     open: { type: Boolean, reflect: true },
   }
 
+  /** The signed-in person shown in the menu and its trigger; unset shows a generic trigger. */
   declare user?: Person | null
+  /** Menu rows, headings and separators for the user menu. */
   items: MenuEntry[] = []
   /** Shown at the bottom: "Versie 2.4.1". */
   declare version?: string
@@ -93,6 +95,7 @@ export class LintjeUserMenu extends LintjeElement {
   variant: 'bar' | 'side' | 'tab' = 'bar'
   /** `side` in the folded rail: only the avatar shows; name and role stay for a screen reader. */
   folded: boolean = false
+  /** Set by the element as the reader opens or closes the user menu; a host reads it. */
   open: boolean = false
 
   readonly #mobile = new MediaController(this, MOBILE)

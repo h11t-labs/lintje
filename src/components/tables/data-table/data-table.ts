@@ -384,6 +384,7 @@ export class LintjeDataTable extends LintjeContentTileElement {
     collapsedGroups: { state: true },
   }
 
+  /** Table columns, rows, and sort, filter and pagination state (`DataTableData`). */
   declare data?: DataTableData | null
 
   /** The table alone, for a component that already stands in a tile. */

@@ -66,9 +66,13 @@ export class LintjeButton extends LintjeElement {
     slotted: { state: true },
   }
 
+  /** Visual weight of the button; defaults to `secondary`. */
   variant: ButtonVariant = 'secondary'
+  /** Height of the button; defaults to `regular`. */
   size: ButtonSize = 'regular'
+  /** Icon file name before the label. */
   declare icon?: string
+  /** Icon file name after the label (`icon-right`). */
   declare iconRight?: string
   /** Unavailable: disabled gray and `aria-disabled`, still focusable. */
   disabled: boolean = false
@@ -88,6 +92,7 @@ export class LintjeButton extends LintjeElement {
   declare href?: string
   /** The link's browsing context; `_blank` without a `rel` gets `noopener noreferrer`. */
   declare target?: string
+  /** Link relationship; defaults to `noopener noreferrer` for `target="_blank"`. */
   declare rel?: string
   /** The link downloads its target; the value is the suggested file name. */
   declare download?: string

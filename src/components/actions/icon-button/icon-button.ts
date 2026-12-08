@@ -33,13 +33,19 @@ export class LintjeIconButton extends LintjeElement {
     rel: { type: String },
   }
 
+  /** Icon file name. If the file is missing, the button shows its Dutch label. */
   declare icon?: string
   /** The accessible name and the tooltip. Required: the button has no text. */
   label: string = ''
+  /** Visual weight of the button; defaults to `outlined`. */
   variant: IconButtonVariant = 'outlined'
+  /** Applies the active styling independently of the announced toggle state. */
   active: boolean = false
+  /** Prevents activation and keeps the button in the tab order. */
   disabled: boolean = false
+  /** Toggle state announced as `aria-pressed`; unset omits it. */
   declare pressed?: boolean
+  /** Disclosure state announced as `aria-expanded`; unset omits it. */
   declare expanded?: boolean
   /** Extra description read after the name; a wrapping `lintje-tooltip` sets its text here. */
   declare description?: string
@@ -55,6 +61,7 @@ export class LintjeIconButton extends LintjeElement {
   declare href?: string
   /** The link's browsing context; `_blank` without a `rel` gets `noopener noreferrer`. */
   declare target?: string
+  /** Link relationship; defaults to `noopener noreferrer` for `target="_blank"`. */
   declare rel?: string
 
   constructor() {

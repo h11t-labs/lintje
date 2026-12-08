@@ -156,6 +156,7 @@ export class LintjeForm extends LintjeElement {
   values: FormValues = {}
   /** The host's answer to a failed attempt. */
   declare errors?: FormErrors
+  /** Disables the form's fields and actions while a submission is pending. */
   busy: boolean = false
   /** When it was last saved ("10:42" or an ISO moment); `saved()` sets it. */
   declare savedAt?: string

@@ -52,6 +52,7 @@ export class LintjeDrawer extends LintjeElement {
   side: 'right' | 'left' = 'right'
   /** The title and the dialog's accessible name; without it the dialog is "Zijpaneel". */
   heading: string = ''
+  /** Optional secondary text beneath the drawer's heading. */
   declare subtitle?: string
   /** Saving: every way of closing is blocked. */
   busy: boolean = false

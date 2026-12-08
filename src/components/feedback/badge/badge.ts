@@ -84,9 +84,11 @@ export class LintjeBadge extends LintjeElement {
     icon: { type: String },
   }
 
+  /** Colour tone of the label badge; defaults to `neutral`. */
   tone: BadgeTone = 'neutral'
   /** `count`: the quiet counter in a tab or button; `unread`: the round counter of the menu. */
   variant: BadgeVariant = 'label'
+  /** What a screen reader hears instead of a bare number: "2 opmerkingen". */
   declare label?: string
   /** An icon file name before the word. */
   declare icon?: string
