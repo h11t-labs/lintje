@@ -13,6 +13,7 @@ import '../../components/inputs/combobox/combobox'
 import '../../components/inputs/multiselect/multiselect'
 import '../../components/inputs/date-range/date-range'
 import '../../components/inputs/date-input/date-input'
+import '../../components/actions/date-stepper/date-stepper'
 import '../../components/inputs/time-input/time-input'
 import '../../components/inputs/tag-input/tag-input'
 import '../../components/inputs/text-editor/text-editor'
@@ -583,6 +584,27 @@ const ROWS: Row[] = [
         surface: () => popoverSurface(field),
         returnsTo: toggle,
         opener: toggle,
+      }
+    },
+  },
+  {
+    name: 'lintje-date-stepper',
+    onScroll: 'follows',
+    // The calendar takes the focus to its day.
+    opens: 'in panel',
+    shiftTab: 'stays',
+    async open(stage) {
+      const stepper = create<Lit & { value: string }>('lintje-date-stepper')
+      stepper.value = '2026-10-08'
+      stage.append(stepper)
+      await stepper.updateComplete
+      const date = part(stepper, '.lintje-date-stepper__date')
+      await press(date, '{Enter}')
+      return {
+        anchor: date,
+        surface: () => popoverSurface(stepper),
+        returnsTo: date,
+        opener: date,
       }
     },
   },

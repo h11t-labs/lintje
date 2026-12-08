@@ -480,6 +480,9 @@ Besluiten die voor beide gelden:
 - **De logobalk en de mobiele header blijven onder de statusbalk van een telefoon**
   (`env(safe-area-inset-top)`): het lint begint onder de notch, zoals de huisstijl vraagt.
 - **Een skiplink naar de inhoud is de eerste tabstop.**
+- **Elk deel van de shell staat in een gebied.** Logobalk, menubalk, naam en slot `end` vormen
+  samen de ene `banner`, met de skiplink erin; in de indeling opzij staat de skiplink vooraan in
+  het menu, zodat hij de eerste tabstop blijft.
 - **De naam van de shell staat in een balk op één regel**, afgekapt met een beletselteken voordat
   hij de items eruit duwt.
 - **Een startpagina mag openen met een hero** (`lintje-hero`): één band in de waas van de
@@ -560,7 +563,14 @@ De besluiten hieronder gelden voor alle elementen.
   keuzelijst vult haar kolom zoals een tekstveld, tot `--w-field`. Het hele veld krijgt een balk links in de
   foutkleur (2 px, fijner dan de balk van een statusblok), en een invoervak een rand van 1 px in
   de foutkleur met de fouttint als vulling, zoals de huisstijl het tekent; in de eerdere huisstijl
-  een zwaardere rand van 2 px zonder balk. Uitgeschakeld is bij elk veld hetzelfde: het subtiele
+  een zwaardere rand van 2 px zonder balk. Een veld met een eigen breedte (tijd, keuzelijst,
+  meerkeuze, schuif) houdt de ruimte voor de balk en zijn inspringing ook in rust vrij: een fout
+  verandert zijn breedte niet, verschuift niets ernaast en laat de getypte waarde leesbaar. Een
+  veld dat zijn kolom vult, staat ze af van zijn ruimte. In een rij krimpt een veld met een eigen
+  breedte niet onder die breedte, want zijn inhoud moet erin passen: wat overblijft, gaat naar het
+  veld dat zijn kolom vult. Past de rij niet, dan breekt ze af naar de volgende regel en steekt
+  niets uit; dat doet de rij, want die is van de host. Onder 768 px krimpt zo'n veld mee met zijn
+  ruimte; gestapeld en als rij van een instelling vult het die. Uitgeschakeld is bij elk veld hetzelfde: het subtiele
   oppervlak, gedempte tekst, de sterke smalle rand, een cursor die weigert en volle dekking; het
   wint van de rand en de vulling van een fout, en de melding blijft staan. De link terug naar de
   standaard is dan gedempte tekst zonder streep. Een keuze die na het antwoord vergrendeld is,
@@ -626,6 +636,14 @@ De besluiten hieronder gelden voor alle elementen.
   het een gedempt getal aan het eind, in tabelcijfers; daar tekent `null` geen getal, nooit een
   nul. Een keuze waar niets bij overblijft, blijft kiesbaar en dempt haar label: ze verdwijnt niet
   en schakelt niet uit, zodat de lijst niet verspringt en de lezer ziet wat er niet is.
+- **Een tweede regel bij een keuze staat onder elke optie**, niet alleen onder de gekozen: wie
+  kiest, ziet van elke optie wat ze is. Een stand in die regel is een stip met haar woord. Het
+  kader is dan een regel hoger; in een filterbalk valt de regel weg, zodat de balk één hoogte
+  houdt.
+- **Een icoon bij een keuze staat voor het label.** Heeft elke optie een icoon, dan laat een rij
+  die niet past eerst haar labels weg, en pas daarna staat ze als kolom; een pagina mag ook op
+  elke breedte alleen de iconen tonen. Zonder label is het label de tooltip en de naam voor een
+  schermlezer, zoals bij de icoonknop.
 - **Een opname die nu loopt, is de live-badge**: de foutvulling met een stip voor het woord, het
   enige rood dat geen fout is.
 - **Wat op het punt staat te gebeuren, is een rij vakken** (`lintje-cells`): één vak per
@@ -979,6 +997,12 @@ De besluiten hieronder gelden voor alle elementen.
   Zoals elke afgekapte tekst staat de hele waarde in de tooltip en loopt ze door onder de focus
   van het toetsenbord en zonder hover; een rij zonder bediening krijgt daarvoor zelf
   toetsenbordfocus. Onder 768 px kapt niets af.
+- **Een bestandsnaam kapt af in het midden, niet aan het eind**: het begin krijgt het
+  beletselteken, de laatste letters en de extensie blijven staan, zodat twee versies van één
+  document uit elkaar blijven. Een bijlage (`lintje-attachment`) doet dat altijd; een rij van de
+  lijst, een taak in de wachtrij en een kolom van de tabel doen het waar de host zegt dat de tekst
+  een bestandsnaam is (`truncate: 'middle'`). Een element raadt dat nooit zelf: een titel met een punt erin is geen
+  bestand. Verder geldt wat voor elke afgekapte tekst geldt.
 - **Een verandering kan alleen haar pijltje tonen** (`change-compact`): ▲ ▼ ● in de kleur van de
   verandering, voor een smalle kolom. Wat het oog ziet en wat een schermlezer hoort, zijn dan twee
   kopieën: de getekende is verborgen voor de schermlezer, een visueel verborgen kopie draagt de
@@ -1537,6 +1561,18 @@ een balk, en halen hun aanwijsdoel via het klikgebied in de richting waar ze rui
   bedieningselement blijft zeggen wat het doet. Een icoon met een label houdt dat label als
   tekstalternatief, ook terwijl het bestand laadt en zonder bestand. Een gat in de set dat nog
   openstaat, is een issue op GitHub.
+- **Een icoon op een kleurvlak zegt welk soort ding dit is.** Het vlak neemt een datakleur, op
+  naam, één per soort; de pagina kiest welke. Zonder kleur is het vlak neutraal grijs. Het volle
+  vlak is de standaard, met wit of bijna zwart erop naar wat de kleur draagt; de tint is de
+  rustige variant, voor waar er veel bij elkaar staan. Op de tint heeft het icoon de kleur zelf, en
+  in donker de tekstkleur, omdat de kleur daar op haar eigen tint wegvalt. Het vlak is recht in
+  beide huisstijlen: het merkt, het is geen bedieningselement.
+- **Het vlak draagt zelf de naam van zijn soort**: een schermlezer hoort hem en de muis toont hem
+  als tooltip, dus de kleur is nooit de enige drager. Op een aanraakscherm en met het toetsenbord
+  is er geen tooltip; daar zegt het icoon het zelf. Een icoon op een vlak zonder naam is een fout van de host.
+- **Het is één tekening op vier maten**, van het icoon, de lijst, de kaart, de tegel en de kop van
+  een pagina; elk element kiest zijn eigen vaste maat. Een toon — gelukt, let op, mislukt — is de
+  badge of de status, nooit dit vlak: vijf datakleuren zijn dezelfde als een statuskleur.
 
 ## Responsief gedrag
 
@@ -1736,7 +1772,9 @@ kleinste correctie, en leg die hier vast.
 - **Een scrollvak dat het toetsenbord moet bereiken, is een Tab-stop met een rol en een naam**
   (2.1.1): Safari geeft een scroller er zelf geen. Een codeblok heet "Codeblok", ook een `pre` in
   de html van `lintje-prose`; een tabel in lopende tekst heet "Tabel"; een tegel die zelf scrolt,
-  draagt haar titel. De ring staat erbinnen.
+  draagt haar titel. De ring staat erbinnen. Een codeblok of tabel in `lintje-prose` is dat alleen
+  zolang hij zijwaarts scrolt, en volgt de breedte van het scherm: een blok dat past, is geen stop
+  en geen gebied. Twee die scrollen, heten verschillend ("Codeblok", "Codeblok 2").
 - **Een breed blok in lopende tekst scrolt in zijn eigen vlak**, nooit de pagina: een codeblok
   zelf, een tabel in een omhulsel (`lintje-prose__table`), omdat een tabel niet tegelijk de kolom
   kan vullen en kan scrollen. Het element zet het omhulsel er zelf omheen; een pagina met

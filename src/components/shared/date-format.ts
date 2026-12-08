@@ -222,8 +222,29 @@ export function shortDayLabel(iso: string): string {
   return `${WEEKDAYS_SHORT[weekdayOf(iso)]} ${day} ${MONTHS_SHORT[month - 1]}`
 }
 
+const WEEKDAYS_LONG = [
+  'maandag',
+  'dinsdag',
+  'woensdag',
+  'donderdag',
+  'vrijdag',
+  'zaterdag',
+  'zondag',
+]
+
 export function dayLabel(iso: string): string {
   const [year, month, day] = partsOf(iso)!
-  const weekday = ['maandag', 'dinsdag', 'woensdag', 'donderdag', 'vrijdag', 'zaterdag', 'zondag']
-  return `${weekday[weekdayOf(iso)]} ${day} ${MONTHS[month - 1]} ${year}`
+  return `${WEEKDAYS_LONG[weekdayOf(iso)]} ${day} ${MONTHS[month - 1]} ${year}`
+}
+
+/**
+ * The day as a page names it: "Vandaag, maandag 7 december", "Donderdag 3 december", and with the
+ * year when it is not today's ("Woensdag 31 december 2025"). `short` abbreviates: "Do 3 dec".
+ */
+export function shownDayLabel(iso: string, today: string, short: boolean = false): string {
+  const [year, month, day] = partsOf(iso)!
+  const weekday = (short ? WEEKDAYS_SHORT : WEEKDAYS_LONG)[weekdayOf(iso)]
+  const name = `${weekday} ${day} ${(short ? MONTHS_SHORT : MONTHS)[month - 1]}`
+  const dated = year === partsOf(today)?.[0] ? name : `${name} ${year}`
+  return iso === today ? `Vandaag, ${dated}` : dated.charAt(0).toUpperCase() + dated.slice(1)
 }

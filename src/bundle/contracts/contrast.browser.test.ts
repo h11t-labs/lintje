@@ -13,6 +13,13 @@ import '../../components/content/highlight/highlight'
 import '../../components/map/map/map'
 import '../../components/content/photo-wall/photo-wall'
 import type { ChatData, ChatQuestionsData, MapData, PhotoWallItem } from '../../types'
+import '../../components/actions/icon/icon'
+import '../../components/tables/list/list'
+import '../../components/tables/card/card'
+import '../../components/layout/tile/tile'
+import '../../components/frame/page-header/page-header'
+import '../../components/frame/shell/shell'
+import { DATA_COLORS } from '../../tokens/colors'
 import '../../components/inputs/range/range'
 import '../../components/content/audio-player/audio-player'
 import '../../components/content/video-player/video-player'
@@ -239,6 +246,109 @@ describe.each(ROWS)('$name', (row) => {
     const ratio = contrastOf(colour, opacityOf(element), groundOf(element))
     expect(ratio).toBeGreaterThanOrEqual(4.5)
   })
+})
+
+/** The icon's own colour against its surface; the glyph is drawn in `currentColor`. */
+function surfaceRatio(host: Element): number {
+  const surface = shadow(host, '.lintje-icon-surface')
+  return contrastOf(getComputedStyle(surface).color, opacityOf(surface), groundOf(surface))
+}
+
+const KIND = { icon: 'functioneel-info', iconColor: 'sky-blue', iconLabel: 'Aanvraag' } as const
+
+describe('an icon on a surface', () => {
+  it.each(LOOKS)(
+    'reaches 4.5:1 on every fill and 3:1 on every tint in the %s style, %s',
+    async (style, mode) => {
+      look(style, mode)
+      for (const color of [...DATA_COLORS, 'neutral'] as const) {
+        for (const variant of ['fill', 'tint'] as const) {
+          const icon = await mount<Lit>('lintje-icon', (element) => {
+            element.setAttribute('name', 'functioneel-info')
+            element.setAttribute('color', color)
+            element.setAttribute('variant', variant)
+            element.setAttribute('label', 'Aanvraag')
+          })
+          const ratio = surfaceRatio(icon)
+          expect(ratio, `${color} ${variant}`).toBeGreaterThanOrEqual(variant === 'fill' ? 4.5 : 3)
+          icon.remove()
+        }
+      }
+    },
+  )
+
+  it.each(LOOKS)(
+    'keeps its ink in a list, a tile, a card and a page header in the %s style, %s',
+    async (style, mode) => {
+      look(style, mode)
+      const hosts = [
+        await mount<Lit & { items: unknown[] }>('lintje-list', (list) => {
+          list.items = [{ id: 'a', title: 'Vergunning', ...KIND }]
+        }),
+        await mount<Lit>('lintje-tile', (tile) => {
+          tile.setAttribute('heading', 'Vergunning')
+          tile.setAttribute('icon', KIND.icon)
+          tile.setAttribute('icon-color', KIND.iconColor)
+          tile.setAttribute('icon-label', KIND.iconLabel)
+        }),
+        await mount<Lit & { data: unknown }>('lintje-card', (card) => {
+          card.data = { id: 'a', title: 'Vergunning', ...KIND }
+        }),
+        await mount<Lit & { data: unknown }>('lintje-page-header', (header) => {
+          header.data = { title: 'Vergunning', ...KIND }
+        }),
+      ]
+      for (const host of hosts) {
+        expect(surfaceRatio(host), host.localName).toBeGreaterThanOrEqual(4.5)
+      }
+    },
+  )
+})
+
+/** A page header as the band in the primary colour: in a shell with a light menu. */
+async function bandHeader(data: Record<string, unknown>): Promise<Lit> {
+  const shell = await mount<Lit & { data: unknown }>('lintje-shell', (element) => {
+    element.setAttribute('nav-tone', 'light')
+    element.data = { name: 'Vergunningen', navigation: [] }
+  })
+  const header = document.createElement('lintje-page-header') as Lit & { data: unknown }
+  header.slot = 'header'
+  header.data = data
+  shell.append(header)
+  await expect
+    .poll(() => header.shadowRoot?.querySelector('.lintje-page-header--band'))
+    .not.toBeNull()
+  return header
+}
+
+describe('a page header as band', () => {
+  it.each(LOOKS)('keeps the ink of a surface in the %s style, %s', async (style, mode) => {
+    look(style, mode)
+    const header = await bandHeader({ title: 'Vergunning', ...KIND })
+    expect(surfaceRatio(header)).toBeGreaterThanOrEqual(4.5)
+  })
+
+  it.each(LOOKS)(
+    'draws a plain icon and the title in the band’s ink in the %s style, %s',
+    async (style, mode) => {
+      look(style, mode)
+      const header = await bandHeader({ title: 'Vergunning', icon: KIND.icon })
+      await expect
+        .poll(() =>
+          header.shadowRoot!.querySelector('.lintje-page-header__icon:not(.lintje-icon--pending)'),
+        )
+        .not.toBeNull()
+      for (const part of ['.lintje-page-header__icon', '.lintje-page-header__title']) {
+        const element = shadow(header, part)
+        const ratio = contrastOf(
+          getComputedStyle(element).color,
+          opacityOf(element),
+          groundOf(element),
+        )
+        expect(ratio, part).toBeGreaterThanOrEqual(4.5)
+      }
+    },
+  )
 })
 
 describe('a search match in lintje-highlight', () => {

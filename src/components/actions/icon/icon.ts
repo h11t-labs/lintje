@@ -4,6 +4,9 @@
  * For plain HTML pages; inside a component use `renderIcon()`, which this element also draws
  * through. It takes `src`, else the register, else a loaded file. Without any it draws nothing
  * you see: with a `label` that label stays, as hidden text, so a screen reader still hears it.
+ *
+ * With a `color` the icon stands on a square surface and marks the kind of a thing; the `label`
+ * then names that kind.
  */
 import { html, nothing, type TemplateResult } from 'lit'
 import { LintjeElement, define } from '../../../core/element'
@@ -11,6 +14,7 @@ import { shadowCss } from '../../../core/styles'
 import { ICONS, type IconGlyph, type IconName } from '../../../icons/register'
 import { onIconChange } from '../../../icons/loader'
 import { iconStyles, renderIcon } from '../../../icons/render'
+import type { IconColor, IconVariant } from '../../../types'
 import { observeIcon, unobserveIcon } from '../../../icons/visible'
 import iconCss from './icon.css?inline'
 
@@ -28,16 +32,31 @@ export class LintjeIcon extends LintjeElement {
     src: { type: String },
     size: { type: Number },
     label: { type: String },
+    color: { type: String },
+    variant: { type: String },
     lazy: { type: Boolean },
   }
 
   declare name?: string
   /** An SVG file the host resolved, as a URL or data URI. Wins over `name`. */
   declare src?: string
-  /** 14 status, 16 text line, 18 button, 20 menu. */
+  /**
+   * 14 status, 16 text line, 18 button, 20 menu. On a surface 16, 20, 24 or 32: the surface is
+   * 24, 32, 40 or 48.
+   */
   size: number = 16
-  /** Makes the icon an image with this name; without it the icon is decorative. */
+  /**
+   * Makes the icon an image with this name; without it the icon is decorative. On a surface it
+   * names the kind ("Aanvraag") and is the tooltip too.
+   */
   declare label?: string
+  /**
+   * A data colour (`sky-blue`) or `neutral`: the icon stands on a square surface in that colour,
+   * white or near-black on it. The colour is the page's to give, one per kind.
+   */
+  declare color?: IconColor
+  /** `tint`: the surface in the lightest step of its colour, where many stand together. */
+  declare variant?: IconVariant
   /** Asks for the file only once the icon is near the viewport. */
   lazy: boolean = false
 
@@ -69,6 +88,8 @@ export class LintjeIcon extends LintjeElement {
     const icon = renderIcon(this.name, {
       size: this.size,
       label: this.label,
+      color: this.color,
+      variant: this.variant,
       src: this.src,
       defer: this.lazy && !this.#near,
     })

@@ -1,0 +1,52 @@
+/* The day stepper: a step back, the date as a button over its calendar, a step on. The
+   calendar is the shared month grid in a `lintje-popover`. */
+:host { display: block; min-width: 0; }
+
+/* --- */
+
+.lintje-date-stepper { display: flex; align-items: center; gap: var(--space-1); }
+.lintje-date-stepper__picker { display: flex; min-width: 0; }
+/* As high as the date beside it. */
+.lintje-date-stepper__step {
+  flex: none;
+  width: var(--h-control); height: var(--h-control);
+  display: inline-flex; align-items: center; justify-content: center;
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--color-accent-text);
+  transition: background var(--dur-hover) var(--ease-in-motion);
+}
+.lintje-date-stepper__step:hover:not(.is-unavailable) { background: var(--color-bg-subtle); }
+.lintje-date-stepper__step.is-unavailable { color: var(--color-text-disabled); cursor: not-allowed; }
+/* The box of a field, as the date opens a choice; bold, as it names what the page shows. In a
+   column too narrow for it the date wraps: it is never cut. */
+.lintje-date-stepper__date {
+  min-width: 0; min-height: var(--h-control);
+  display: inline-flex; align-items: center; gap: var(--space-3);
+  padding: var(--space-1) var(--space-4);
+  border: 1px solid var(--color-border-field);
+  border-radius: var(--radius-control);
+  background: var(--color-bg-field);
+  color: var(--color-text-primary);
+  font: var(--text-tile-title);
+  transition: background var(--dur-hover) var(--ease-in-motion);
+}
+.lintje-date-stepper__date:hover { background: var(--color-bg-subtle); }
+.lintje-date-stepper__icon { color: var(--color-accent-text); }
+.lintje-date-stepper__text { flex: 1; text-align: left; }
+.lintje-date-stepper__foot {
+  margin-top: var(--space-2); padding-top: var(--space-2);
+  border-top: 1px solid var(--color-border-default);
+}
+
+@media screen and (max-width: 767px) {
+  /* The date takes what the two steps leave. */
+  .lintje-date-stepper__picker { flex: 1; }
+  .lintje-date-stepper__date { width: 100%; padding: var(--space-1) var(--space-3); }
+}
+
+/* Forced colours: an arrow with `aria-disabled` is no disabled button to the browser. */
+@media (forced-colors: active) {
+  .lintje-date-stepper__step.is-unavailable { color: GrayText; }
+}

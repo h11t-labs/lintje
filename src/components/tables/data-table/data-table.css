@@ -143,11 +143,13 @@
    label column does the same). */
 .lintje-data-table__cell--truncate { width: 1%; }
 .lintje-data-table__cell-text { display: block; max-width: 280px; overflow: hidden; text-overflow: ellipsis; }
+/* `middle`: a file name is cut in its middle; wherever the value wraps, it is one text again. */
+.lintje-data-table__cell-text:where(.lintje-middle-cut) { display: flex; }
 /* The `title` needs a pointer: under the keyboard's focus and without hover the value wraps whole. */
 .lintje-data-table__row:focus-visible .lintje-data-table__cell-text,
-.lintje-data-table__row:has(:focus-visible) .lintje-data-table__cell-text { white-space: normal; overflow-wrap: anywhere; }
+.lintje-data-table__row:has(:focus-visible) .lintje-data-table__cell-text { display: block; white-space: normal; overflow-wrap: anywhere; }
 @media (hover: none) {
-  .lintje-data-table__cell-text { white-space: normal; overflow-wrap: anywhere; }
+  .lintje-data-table__cell-text { display: block; white-space: normal; overflow-wrap: anywhere; }
 }
 
 .lintje-data-table__row.is-clickable { cursor: pointer; }
@@ -560,7 +562,7 @@
   .lintje-data-table__frame::before,
   .lintje-data-table__frame::after { display: none; }
   .lintje-data-table__cell { white-space: normal; height: auto; padding-block: var(--space-2); }
-  .lintje-data-table__cell-text { max-width: none; white-space: normal; }
+  .lintje-data-table__cell-text { display: block; max-width: none; white-space: normal; }
   .lintje-data-table__row { break-inside: avoid; }
   /* The count belongs to the rows above it, not alone on a sheet of its own. */
   .lintje-data-table__pagination { break-before: avoid; }

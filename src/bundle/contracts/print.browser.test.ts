@@ -1,11 +1,13 @@
 /**
  * Paper: always light and white, no phone form, no controls, no motion, a tile on one sheet where
- * it fits, the shell's logo and name at the top, and what folds shut printed open.
+ * it fits, the shell's logo and name at the top, what folds shut printed open, and a fill that
+ * carries meaning printed in its colour.
  */
 import { afterEach, beforeAll, describe, expect, it } from 'vitest'
 import { commands, page } from 'vitest/browser'
 import { MOBILE } from '../../core/media'
 import '../../components/actions/button/button'
+import '../../components/actions/icon/icon'
 import '../../components/actions/icon-button/icon-button'
 import '../../components/layout/accordion/accordion'
 import '../../components/layout/expander/expander'
@@ -85,6 +87,23 @@ describe('paper is light', () => {
     const { screen, paper } = await onPaper(fill)
     expect(screen).not.toBe('rgb(255, 255, 255)')
     expect(paper).toBe('rgb(255, 255, 255)')
+  })
+})
+
+describe('a fill that carries meaning prints', () => {
+  it('keeps the colour of an icon’s surface, also with background graphics off', async () => {
+    const icon = await mount('lintje-icon', (element) => {
+      element.setAttribute('name', 'functioneel-info')
+      element.setAttribute('color', 'sky-blue')
+      element.setAttribute('label', 'Aanvraag')
+    })
+    const surface = shadow(icon, '.lintje-icon-surface')
+    const { screen, paper } = await onPaper(() => {
+      const style = getComputedStyle(surface)
+      return { fill: style.backgroundColor, adjust: style.printColorAdjust }
+    })
+    expect(paper.fill).toBe(screen.fill)
+    expect(paper.adjust).toBe('exact')
   })
 })
 

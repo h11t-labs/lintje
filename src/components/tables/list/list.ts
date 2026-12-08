@@ -25,7 +25,7 @@ import { LintjeElement, define } from '../../../core/element'
 import { styleProps } from '../../../core/style-props'
 import { deepActiveElement, holdsFocus } from '../../../core/focus'
 import { shadowCss } from '../../../core/styles'
-import { iconStyles, renderIcon } from '../../../icons/render'
+import { iconDraws, iconStyles, renderKindIcon } from '../../../icons/render'
 import { avatarStyles, renderAvatar } from '../../shared/avatar'
 import type { SpeakerColour } from '../../content/shared/playback'
 import '../../feedback/empty-state/empty-state'
@@ -39,10 +39,18 @@ import '../person/person'
 import type { MenuEntry } from '../../actions/menu-button/menu-button'
 import type { BadgeTone } from '../../feedback/badge/badge'
 import listCss from './list.css?inline'
+import { renderMiddleCut } from '../../shared/middle-cut'
+import middleCutCss from '../../shared/middle-cut.css?inline'
 import { isPlainClick } from '../../../core/links'
 import { focusTarget } from '../../shared/focus-trap'
 import { MediaController } from '../../../core/media'
-import type { Person, RowActionDetail, RowClickDetail } from '../../../types'
+import type {
+  IconColor,
+  IconVariant,
+  Person,
+  RowActionDetail,
+  RowClickDetail,
+} from '../../../types'
 import { answerEscape, isFreshEscape } from '../../../core/escape'
 
 export interface ListItem {
@@ -50,6 +58,11 @@ export interface ListItem {
   title: string
   /** The language of the title when it is not the page's (`en`), as `lang` on it. */
   lang?: string
+  /**
+   * `middle`: the title is a file name, cut in its middle where it does not fit, so its last
+   * letters and its extension stay. Without it a long title ends in the ellipsis.
+   */
+  truncate?: 'middle'
   /** Makes the title a link. */
   href?: string
   /** The muted line under the title: "47:12 · 3 sprekers". */
@@ -67,6 +80,15 @@ export interface ListItem {
   action?: { label: string; value: string; href?: string }
   /** The kind of work, as an icon file name, before the title. */
   icon?: string
+  /**
+   * A data colour (`sky-blue`) or `neutral`: the icon stands on a square surface in that colour,
+   * one colour per kind. It then needs `iconLabel`.
+   */
+  iconColor?: IconColor
+  /** `tint`: the quiet surface, for a long or dense list. */
+  iconVariant?: IconVariant
+  /** The name of the kind ("Aanvraag"): what a screen reader hears and the tooltip shows. */
+  iconLabel?: string
   /**
    * The row is a person, a speaker: their circle before the title, as `lintje-person` draws it,
    * with the host's initials or photo, else the person icon. With `swatch` the circle takes that
@@ -119,7 +141,14 @@ interface HeldFocus {
 }
 
 export class LintjeList extends LintjeElement {
-  static override styles = [iconStyles, avatarStyles, shadowCss(listCss)]
+  static override styles = [iconStyles, avatarStyles, shadowCss(middleCutCss), shadowCss(listCss)]
+
+  /** One list with icons on a surface gives every icon the surface's column. */
+  private get listClass(): string {
+    const marks = this.items.some((item) => item.iconColor && !item.avatar && iconDraws(item.icon))
+    return marks ? 'lintje-list lintje-list--marks' : 'lintje-list'
+  }
+
   /** Below 768 px the title wraps; read in script, as WebKit does not re-apply a shadow root's
       media query when the viewport narrows. */
   readonly #mobile = new MediaController(this)
@@ -325,34 +354,35 @@ export class LintjeList extends LintjeElement {
   private renderTitle(item: ListItem): TemplateResult {
     const current = item.id === this.selectedId ? 'true' : nothing
     const lang = item.lang || nothing
+    const middle = item.truncate === 'middle'
+    const classes = classMap({ 'lintje-list__title': true, 'lintje-middle-cut': middle })
+    // The halves are drawn only: the name is said whole, without a pause on the cut.
+    const words = middle
+      ? html`${renderMiddleCut(item.title)}<span class="visually-hidden">${item.title}</span>`
+      : item.title
     if (item.href) {
       return html`<a
-        class="lintje-list__title"
+        class=${classes}
         href=${item.href}
         title=${item.title}
         lang=${lang}
         aria-current=${current}
-        >${item.title}</a
+        >${words}</a
       >`
     }
     if (item.clickable === false) {
-      return html`<span
-        class="lintje-list__title"
-        title=${item.title}
-        lang=${lang}
-        aria-current=${current}
-        >${item.title}</span
+      return html`<span class=${classes} title=${item.title} lang=${lang} aria-current=${current}
+        >${words}</span
       >`
     }
     return html`<button
       type="button"
-      class="lintje-list__title"
+      class=${classes}
       title=${item.title}
       lang=${lang}
       aria-current=${current}
-    >
-      ${item.title}
-    </button>`
+      >${words}</button
+    >`
   }
 
   private renderAction(item: ListItem): TemplateResult | typeof nothing {
@@ -400,7 +430,7 @@ export class LintjeList extends LintjeElement {
         'lintje-list__row': true,
         'is-selected': selected,
         'is-static': !clickable,
-        'has-icon': Boolean(item.icon || item.avatar),
+        'has-icon': Boolean(item.avatar) || iconDraws(item.icon),
         'has-swatch': Boolean(item.swatch && !item.avatar),
         'has-slot': Boolean(item.slot),
         'is-narrow': this.#mobile.matches,
@@ -414,9 +444,11 @@ export class LintjeList extends LintjeElement {
               color: item.swatch as SpeakerColour | undefined,
               className: 'lintje-list__avatar',
             })
-          : item.icon
-            ? renderIcon(item.icon, { size: 24, className: 'lintje-list__icon' })
-            : nothing
+          : renderKindIcon(
+              item,
+              { size: 24, className: 'lintje-list__icon' },
+              { size: 20, className: 'lintje-list__mark' },
+            )
       }
       ${
         item.slot
@@ -475,7 +507,7 @@ export class LintjeList extends LintjeElement {
       (item) => this.row(item),
     )
     if (!run.label)
-      return html`<ul class="lintje-list" role="list" aria-label=${label ?? nothing}>${rows}</ul>`
+      return html`<ul class=${this.listClass} role="list" aria-label=${label ?? nothing}>${rows}</ul>`
     return html`<div
         class="lintje-list__group"
         id="lintje-list-group-${index}"
@@ -483,7 +515,7 @@ export class LintjeList extends LintjeElement {
         aria-level=${this.headingLevel}
         >${run.label}</div
       >
-      <ul class="lintje-list" role="list" aria-labelledby="lintje-list-group-${index}">${rows}</ul>`
+      <ul class=${this.listClass} role="list" aria-labelledby="lintje-list-group-${index}">${rows}</ul>`
   }
 
   protected override render(): TemplateResult {

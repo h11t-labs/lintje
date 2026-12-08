@@ -49,6 +49,26 @@ export type { SeriesShape } from './components/shared/charts/shared/series-shape
 export type { DataColor } from './tokens/colors'
 export type { Tone, WorkState, ContentStateKind } from './components/shared/tone'
 
+/** The surface under an icon: the data colour of its kind, or the neutral one. */
+export type IconColor = DataColor | 'neutral'
+/** `fill` is the colour itself with white or near-black on it; `tint` its lightest step. */
+export type IconVariant = 'fill' | 'tint'
+
+/**
+ * The icon of a kind, as an element takes it from its data: with `iconColor` it stands on a
+ * surface, and `iconLabel` names the kind.
+ */
+export interface KindIcon {
+  /** An icon file name: the kind of thing this is. */
+  icon?: string
+  /** A data colour (`sky-blue`) or `neutral`: the icon stands on a surface in that colour. */
+  iconColor?: IconColor
+  /** `tint`: the quiet surface, for a dense list. */
+  iconVariant?: IconVariant
+  /** The name of the kind ("Aanvraag"): what a screen reader hears and the tooltip shows. */
+  iconLabel?: string
+}
+
 /** Settings every view receives, taken from the URL by the host. */
 export interface FrameSettings {
   mode?: 'light' | 'dark'
@@ -364,8 +384,10 @@ export interface TableColumnData {
    * The value stays on one line and a long one ends in an ellipsis: the column is as wide as its
    * longest value, up to a cap. The whole value stays in the `title` and for a screen reader, and
    * wraps under the keyboard's focus and without hover. Not below 768 px, where values wrap.
+   * `middle`: the values are file names, cut in their middle so the last letters and the
+   * extension stay; for a text column, without a `format` other than `text` and without a unit.
    */
-  truncate?: boolean
+  truncate?: boolean | 'middle'
   /**
    * How a value shows; default `number` for numbers. `change`: a signed percentage with ▲ ▼ ●.
    * `change-compact`: only the ▲ ▼ ● of `change`, its words in a tooltip (`tooltip`); a screen
@@ -673,8 +695,12 @@ export interface NoteData extends FrameSettings {
 
 /* Page header -------------------------------------------------------------- */
 
-/** The title zone of a page, with an announcement above it. Events: none. */
-export interface PageHeaderData extends FrameSettings {
+/**
+ * The title zone of a page, with an announcement above it. `icon` is the kind of thing the page
+ * is about, before the title; with `iconColor` on a square surface, named by `iconLabel`.
+ * Events: none.
+ */
+export interface PageHeaderData extends FrameSettings, KindIcon {
   /** A short line above the title below 768 px, such as the name of the application. */
   kicker?: string
   title: string
@@ -734,6 +760,16 @@ export interface FilterOption {
    * only some are checked. A parent is not a value itself: only its children are.
    */
   children?: FilterOption[]
+  /**
+   * A second, gray line under the label of every option, not only the chosen one, where the
+   * control draws one (`lintje-segmented`): "tot 14:00". Not drawn in a filter bar.
+   */
+  sub?: string
+  /**
+   * A status dot before `sub`, whose words say what the dot means: `{ sub: 'klaargezet', tone:
+   * 'success' }`. Without `sub` there is no dot.
+   */
+  tone?: Tone
 }
 
 /**

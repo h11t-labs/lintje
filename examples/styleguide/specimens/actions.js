@@ -1,5 +1,6 @@
 // The actions category (Knoppen en iconen): the specimens of its elements.
 import * as lintje from '../../../dist-elements/lintje.js'
+import { log } from '../shared.js'
 
 const ACTIONS = [
   { value: 'dupliceren', label: 'Dupliceren', icon: 'functioneel-kopieren' },
@@ -491,6 +492,44 @@ export default {
       ],
     },
     {
+      tag: 'lintje-date-stepper',
+      title: 'De dag die een pagina toont: een dag terug, de datum met zijn kalender, een dag verder',
+      specimens: [
+        {
+          label: 'Rust',
+          note: 'Zonder `value` is de dag vandaag. Eronder staat wat de host hoort.',
+          html: '<lintje-date-stepper today="2026-12-07"></lintje-date-stepper>',
+          setup(stage) {
+            const say = log(stage, 'Nog niets verstuurd.')
+            stage.querySelector('lintje-date-stepper').addEventListener('lintje-date-change', ({ detail }) => {
+              say(`lintje-date-change: ${JSON.stringify(detail)}`)
+            })
+          },
+        },
+        {
+          label: 'Een andere dag',
+          html: '<lintje-date-stepper value="2026-12-03" today="2026-12-07"></lintje-date-stepper>',
+        },
+        {
+          label: 'Tot en met vandaag',
+          note: 'Met `max` op vandaag doet de pijl verder niets: hij blijft in de tabvolgorde.',
+          html: '<lintje-date-stepper today="2026-12-07" max="2026-12-07"></lintje-date-stepper>',
+        },
+        {
+          label: 'Kalender open',
+          note: 'Het maandraster van het datumveld (`lintje-date-input`); dagen na `max` zijn niet te kiezen. De weg terug naar vandaag staat eronder.',
+          html: '<lintje-date-stepper value="2026-12-03" today="2026-12-07" max="2026-12-07" open></lintje-date-stepper>',
+        },
+        {
+          label: 'Op een telefoon',
+          note: 'Onder 768 px is de datum afgekort en vult hij de ruimte tussen de pijlen; zijn naam blijft de volle datum. De kalender staat hier open.',
+          frame: true,
+          phone: true,
+          html: '<lintje-date-stepper value="2026-12-03" today="2026-12-07"></lintje-date-stepper>',
+        },
+      ],
+    },
+    {
       tag: 'lintje-copy-button',
       title: 'Tekst naar het klembord, met een bevestiging',
       specimens: [
@@ -571,6 +610,45 @@ export default {
         {
           label: 'Met naam voor schermlezers',
           html: '<lintje-icon name="functioneel-info" size="20" label="Informatie"></lintje-icon>',
+        },
+        {
+          label: 'Op een kleurvlak',
+          note:
+            'Met `color` staat het icoon op een vierkant vlak in een datakleur en zegt het welk ' +
+            'soort ding dit is. `label` noemt de soort, voor een schermlezer en als tooltip. Op ' +
+            'een lichte kleur is het icoon bijna zwart, op de rest wit.',
+          html: '<div class="guide__row"><lintje-icon name="op-kantoor-document-blanco" size="20" color="sky-blue" label="Aanvraag"></lintje-icon><lintje-icon name="communicatie-tekstballon-met-potlood" size="20" color="dark-yellow" label="Bezwaar"></lintje-icon><lintje-icon name="functioneel-kalender" size="20" color="violet" label="Afspraak"></lintje-icon><lintje-icon name="functioneel-mail" size="20" color="mint-green" label="Bericht"></lintje-icon><lintje-icon name="gebouwen-gemeentehuis" size="20" color="neutral" label="Locatie"></lintje-icon></div>',
+        },
+        {
+          label: 'Op een tint',
+          note:
+            'Met `variant="tint"` is het vlak de lichtste stap van de kleur: rustiger, voor waar ' +
+            'er veel bij elkaar staan. In donker neemt het icoon de tekstkleur.',
+          html: '<div class="guide__row"><lintje-icon name="op-kantoor-document-blanco" size="20" color="sky-blue" variant="tint" label="Aanvraag"></lintje-icon><lintje-icon name="communicatie-tekstballon-met-potlood" size="20" color="dark-yellow" variant="tint" label="Bezwaar"></lintje-icon><lintje-icon name="functioneel-kalender" size="20" color="violet" variant="tint" label="Afspraak"></lintje-icon><lintje-icon name="functioneel-mail" size="20" color="mint-green" variant="tint" label="Bericht"></lintje-icon><lintje-icon name="gebouwen-gemeentehuis" size="20" color="neutral" variant="tint" label="Locatie"></lintje-icon></div>',
+        },
+        {
+          label: 'Vier maten op een vlak',
+          note: 'Een icoon van 16, 20, 24 of 32 staat op een vlak van 24, 32, 40 of 48.',
+          html: '<div class="guide__row"><lintje-icon name="op-kantoor-document-blanco" size="16" color="sky-blue" label="Aanvraag"></lintje-icon><lintje-icon name="op-kantoor-document-blanco" size="20" color="sky-blue" label="Aanvraag"></lintje-icon><lintje-icon name="op-kantoor-document-blanco" size="24" color="sky-blue" label="Aanvraag"></lintje-icon><lintje-icon name="op-kantoor-document-blanco" size="32" color="sky-blue" label="Aanvraag"></lintje-icon></div>',
+        },
+        {
+          label: 'Alle datakleuren',
+          html: '<div class="guide__stack"><div class="guide__row" data-variant="fill"></div><div class="guide__row" data-variant="tint"></div></div>',
+          setup(stage) {
+            for (const row of stage.querySelectorAll('[data-variant]')) {
+              row.replaceChildren(
+                ...lintje.DATA_COLORS.map((color) => {
+                  const icon = document.createElement('lintje-icon')
+                  icon.name = 'op-kantoor-document-blanco'
+                  icon.size = 20
+                  icon.color = color
+                  icon.variant = row.dataset.variant
+                  icon.label = color
+                  return icon
+                }),
+              )
+            }
+          },
         },
         {
           label: 'Naam zonder bestand',

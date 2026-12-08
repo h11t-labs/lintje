@@ -26,6 +26,7 @@ import { shadowCss } from '../../../core/styles'
 import { lengthPx } from '../../../core/length'
 import { MOBILE, MediaController } from '../../../core/media'
 import { setTitleHidden } from '../../../core/frame-state'
+import { iconStyles, renderKindIcon } from '../../../icons/render'
 import { OverflowController } from '../../shared/overflow'
 import '../../feedback/announcement/announcement'
 import '../../actions/menu-button/menu-button'
@@ -34,7 +35,7 @@ import headerCss from './page-header.css?inline'
 import type { PageHeaderData } from '../../../types'
 
 export class LintjePageHeader extends LintjeElement {
-  static override styles = shadowCss(headerCss)
+  static override styles = [iconStyles, shadowCss(headerCss)]
 
   static override properties: PropertyDeclarations = {
     data: { attribute: false },
@@ -192,6 +193,11 @@ export class LintjePageHeader extends LintjeElement {
         <div class=${classMap({ 'lintje-page-header__row': true, 'is-described': showDescription })}>
           <div class="lintje-page-header__heading">
             <div class="lintje-page-header__title-row">
+              ${renderKindIcon(
+                data,
+                { size: isMobile ? 24 : 32, className: 'lintje-page-header__icon' },
+                { size: isMobile ? 24 : 32, className: 'lintje-page-header__mark' },
+              )}
               <h2 class="lintje-page-header__title">${data.title}</h2>
               ${
                 this.editable

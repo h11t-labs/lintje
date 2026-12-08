@@ -33,6 +33,9 @@ export { ICONS } from '../icons/register'
 export type { IconGlyph, IconName } from '../icons/register'
 export { renderIcon, iconGlyph, iconStyles } from '../icons/render'
 export type { IconOptions } from '../icons/render'
+export type { IconColor, IconVariant, KindIcon } from '../types'
+export { DATA_COLORS } from '../tokens/colors'
+export type { DataColor } from '../tokens/colors'
 export {
   setIconSource,
   iconSource,

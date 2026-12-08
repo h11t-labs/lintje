@@ -13,6 +13,30 @@
   .lintje-icon--file { forced-color-adjust: none; }
 }
 
+/* --- An icon on a surface: the kind of a thing --------------------------- */
+/* Square in both house styles: it marks, it is no control. `renderIcon()` sets the colours of
+   its kind; without them it is the neutral surface. */
+.lintje-icon-surface {
+  display: inline-flex; align-items: center; justify-content: center;
+  flex: none;
+  box-sizing: border-box;
+  border-radius: var(--radius);
+  background: var(--lintje-icon-fill, var(--color-icon-surface-bg));
+  color: var(--lintje-icon-ink, var(--color-icon-surface-text));
+}
+.lintje-icon-surface--tint {
+  background: color-mix(in srgb, var(--lintje-icon-fill) var(--tint-icon-surface), var(--color-bg-surface));
+  color: color-mix(in srgb, var(--lintje-icon-tint-ink) var(--tint-icon-ink), var(--color-text-primary));
+}
+.lintje-icon-surface--tint.lintje-icon-surface--neutral {
+  background: var(--color-bg-subtle);
+  color: var(--color-icon-surface-text);
+}
+/* Forced colours drop the fill: a CanvasText edge keeps the square. */
+@media (forced-colors: active) {
+  .lintje-icon-surface { border: 1px solid CanvasText; }
+}
+
 /* --- An icon that leads a line of text ----------------------------------- */
 /* One line high (`1lh`), so it stays on the first line of a wrapping title; centred on the line
    box, where a 20 px glyph reads as level with the title. */

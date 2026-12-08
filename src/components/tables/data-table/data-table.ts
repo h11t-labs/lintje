@@ -78,6 +78,8 @@ import type { DescriptionItem } from '../description-list/description-list'
 import type { CellItem } from '../cells/cells'
 import type { MenuEntry } from '../../actions/menu-button/menu-button'
 import { titleWhenCut } from '../../shared/cut-text'
+import { renderMiddleCut } from '../../shared/middle-cut'
+import middleCutCss from '../../shared/middle-cut.css?inline'
 import { rangeIds, renderRowActions, renderSelectionBar, withRange } from './actions'
 import {
   columnsChange,
@@ -359,6 +361,7 @@ export class LintjeDataTable extends LintjeContentTileElement {
     shadowCss(inputCss),
     // The states are the charts' states: they need its shimmer keyframes and `visually-hidden`.
     chartFrameStyles,
+    shadowCss(middleCutCss),
     shadowCss(dataTableCss),
   ]
 
@@ -1585,7 +1588,7 @@ export class LintjeDataTable extends LintjeContentTileElement {
               'lintje-data-table__cell': true,
               'lintje-data-table__name': index === 0,
               'lintje-data-table__cell--align-right': this.alignsRight(column),
-              'lintje-data-table__cell--truncate': column.truncate === true,
+              'lintje-data-table__cell--truncate': Boolean(column.truncate),
             })}
           >
             <div class="lintje-data-table__sizer-box">
@@ -1771,7 +1774,7 @@ export class LintjeDataTable extends LintjeContentTileElement {
           (column.format === 'change-compact' &&
             typeof row[column.key] === 'number' &&
             !(row[column.key] === 0 && column.zeroText != null)) ||
-          (column.truncate === true && cellText(column, row[column.key]) != null),
+          (Boolean(column.truncate) && cellText(column, row[column.key]) != null),
       )
     const selected = id === data.selectedId
     const isChecked = this.checkedIds.includes(id)
@@ -1814,7 +1817,7 @@ export class LintjeDataTable extends LintjeContentTileElement {
             : nothing
         }
         ${columns.map((column, index) => {
-          const truncate = column.truncate === true
+          const truncate = Boolean(column.truncate)
           const content = this.slotted(
             column,
             row,
@@ -2048,7 +2051,7 @@ export class LintjeDataTable extends LintjeContentTileElement {
       'lintje-data-table__cell': true,
       'lintje-data-table__name': isName,
       'lintje-data-table__cell--align-right': alignRight,
-      'lintje-data-table__cell--truncate': column.truncate === true,
+      'lintje-data-table__cell--truncate': Boolean(column.truncate),
       'focus-inset': true,
       ...editing.cellClasses(cell, value),
     })
@@ -2677,13 +2680,22 @@ export class LintjeDataTable extends LintjeContentTileElement {
 
   /**
    * A `truncate` column's cell: the drawn value on one line, cut with an ellipsis, its words in
-   * the `title` for a pointer; a reader hears them whole from the hidden copy.
+   * the `title` for a pointer; a reader hears them whole from the hidden copy. `middle` cuts a
+   * plain text in its middle; any other value keeps the ellipsis at its end.
    */
   private truncatedCell(column: TableColumnData, value: CellValue): unknown {
     const words = cellText(column, value)
     if (words == null) return missing
-    return html`<span class="lintje-data-table__cell-text" aria-hidden="true" title=${words}
-        >${this.cell(column, value)}</span
+    // Only a text drawn as it is given: a unit or a format's word is no part of a file name.
+    const middle =
+      column.truncate === 'middle' &&
+      (!column.format || column.format === 'text') &&
+      words === value
+    return html`<span
+        class=${classMap({ 'lintje-data-table__cell-text': true, 'lintje-middle-cut': middle })}
+        aria-hidden="true"
+        title=${words}
+        >${middle ? renderMiddleCut(words) : this.cell(column, value)}</span
       ><span class="visually-hidden">${words}</span>`
   }
 

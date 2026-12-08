@@ -925,6 +925,11 @@ export class LintjeShell extends LintjeElement {
     ></lintje-user-menu>`
   }
 
+  /** The page's one banner: the skip link, the logo bar and the bar under it, as one region. */
+  private renderHeader(bars: TemplateResult): TemplateResult {
+    return html`<header class="lintje-shell__header">${this.renderSkipLink()} ${bars}</header>`
+  }
+
   private renderSkipLink(): TemplateResult {
     return html`<a
       class="lintje-shell__skip focus-inset"
@@ -1081,8 +1086,8 @@ export class LintjeShell extends LintjeElement {
           ...this.phoneClasses(),
         })}
       >
-        ${this.renderSkipLink()} ${this.renderPrintHead(data)}
-        ${this.mobile.matches ? this.renderPhone(plan) : this.renderTop(data, groups)}
+        ${this.renderPrintHead(data)}
+        ${this.renderHeader(this.mobile.matches ? this.renderPhone(plan) : this.renderTop(data, groups))}
         ${this.renderMain()} <slot name="footer"></slot> ${this.renderToast()}
       </div>`
     }
@@ -1097,9 +1102,9 @@ export class LintjeShell extends LintjeElement {
         ...this.phoneClasses(),
       })}
     >
-      ${this.renderSkipLink()} ${renderNavigation(this, groups)}
+      ${renderNavigation(this, groups, this.mobile.matches ? nothing : this.renderSkipLink())}
       <div class="lintje-shell__column">
-        ${this.renderPrintHead(data)} ${this.mobile.matches ? this.renderPhone(plan) : nothing} ${renderTopBar(this)} ${this.renderMain()}
+        ${this.renderPrintHead(data)} ${this.mobile.matches ? this.renderHeader(this.renderPhone(plan)) : nothing} ${renderTopBar(this)} ${this.renderMain()}
         <slot name="footer"></slot>
       </div>
       ${this.renderToast()}

@@ -310,6 +310,8 @@
   /* A sheet on a phone at most: a strip of veil stays above it, so it reads as a sheet. */
   --h-sheet: 88dvh;
   --h-control: 3rem;
+  /* A control whose options carry a second line: the label and one small line under it. */
+  --h-control-lines: 4rem;
   --h-button: 3rem;
   --h-button-compact: 2.5rem;
   --h-button-chrome: 2.5rem;
@@ -504,6 +506,9 @@
   --color-avatar-bg: var(--neutral-3);
   /* The initials and the icon on that fill: 14.5:1 in light, 8.9:1 in dark. */
   --color-avatar-text: var(--color-text-primary);
+  /* An icon's surface that names no data colour. */
+  --color-icon-surface-bg: var(--neutral-3);
+  --color-icon-surface-text: var(--color-text-primary);
   /* The DASHED edge of the circle where nobody stands yet: neutral-5, as a dashed line has half the
      ink of a solid one and must still reach 3:1. */
   --color-avatar-empty-line: var(--neutral-5);
@@ -828,6 +833,11 @@
   --tint-speaker-ahead: 45%;
   /* A graph's mark, zoomed out: this share of its kind's colour over the surface. */
   --tint-graph-mark: 15%;
+  /* An icon's tinted surface: this share of its kind's colour over the surface. */
+  --tint-icon-surface: 15%;
+  /* The share of its own colour the glyph on that tint keeps: all of it in light, none in dark,
+     where the text colour reaches 3:1 for every data colour and the colour itself does not. */
+  --tint-icon-ink: 100%;
 
   /* These map colours stay deliberately neutral so the data is the only colour on the map. */
   --color-map-water: var(--neutral-0);
@@ -1086,6 +1096,8 @@
        (L 0.252); neutral-1 itself was too dark for the menu's step under it. */
     --color-bg-page: color-mix(in srgb, var(--neutral-0), var(--neutral-1));
     --color-bg-title: var(--color-bg-page);
+    /* The glyph on an icon's tint takes the text colour. */
+    --tint-icon-ink: 0%;
     /* The hero's wash sits halfway between the menu and the page, under the page as in light:
        a panel or tab on it is lighter than its ground. */
     --primary-wash: oklch(from var(--primary) 0.241 min(c, 0.02) h);

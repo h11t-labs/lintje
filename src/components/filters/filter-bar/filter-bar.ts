@@ -251,6 +251,7 @@ export class LintjeFilterBar extends LintjeElement {
         return html`<lintje-segmented
           ?stacked=${stacked}
           hide-label
+          single-line
           label=${filter.label}
           value=${(value as string) ?? ''}
           .options=${options}

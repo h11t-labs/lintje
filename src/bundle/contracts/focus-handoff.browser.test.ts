@@ -17,6 +17,7 @@ import '../../components/filters/filter-zone/filter-zone'
 import '../../components/forms/form/form'
 import '../../components/inputs/checkbox-group/checkbox-group'
 import '../../components/inputs/date-input/date-input'
+import '../../components/actions/date-stepper/date-stepper'
 import '../../components/inputs/radio-group/radio-group'
 import '../../components/inputs/time-input/time-input'
 import '../../components/inputs/date-range/date-range'
@@ -1051,6 +1052,32 @@ const INPUT_ROWS: Row[] = [
       await expect.poll(() => active()?.classList.contains('lintje-month-grid__day')).toBe(true)
       await userEvent.keyboard('{Enter}')
       return () => date.shadowRoot!.querySelector('.lintje-date-input__control')
+    },
+  },
+  {
+    name: 'lintje-date-stepper :: a day picked closes the calendar and hands its focus to the date',
+    run: async () => {
+      const stepper = await mount<HTMLElement>('lintje-date-stepper', { value: '2026-03-12' })
+      stepper.shadowRoot!.querySelector<HTMLElement>('.lintje-date-stepper__date')!.focus()
+      await userEvent.keyboard('{Enter}')
+      await expect.poll(() => active()?.classList.contains('lintje-month-grid__day')).toBe(true)
+      await userEvent.keyboard('{ArrowLeft}{Enter}')
+      return () => stepper.shadowRoot!.querySelector('.lintje-date-stepper__date')
+    },
+  },
+  {
+    // The key comes up on the date button, which must not take it as a press.
+    name: 'lintje-date-stepper :: a day picked with Space leaves the calendar closed',
+    run: async () => {
+      const stepper = await mount<HTMLElement & { open: boolean }>('lintje-date-stepper', {
+        value: '2026-03-12',
+      })
+      stepper.shadowRoot!.querySelector<HTMLElement>('.lintje-date-stepper__date')!.focus()
+      await userEvent.keyboard('{Enter}')
+      await expect.poll(() => active()?.classList.contains('lintje-month-grid__day')).toBe(true)
+      await userEvent.keyboard('{ArrowLeft}{ }')
+      await expect.poll(() => stepper.open).toBe(false)
+      return () => stepper.shadowRoot!.querySelector('.lintje-date-stepper__date')
     },
   },
   {
