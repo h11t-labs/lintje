@@ -5,7 +5,6 @@
  * names come from their one list, `tokens/colors.ts`.
  */
 import type { DataColor } from './tokens/colors'
-import type { KindIcon } from './icons/render'
 import type { ContentStateKind, Tone, WorkState } from './components/shared/tone'
 import type { StatusTone } from './components/feedback/status-dot/status-dot'
 import type { AnnouncementKind } from './components/shared/announcement-block'
@@ -49,6 +48,26 @@ export type {
 export type { SeriesShape } from './components/shared/charts/shared/series-shapes'
 export type { DataColor } from './tokens/colors'
 export type { Tone, WorkState, ContentStateKind } from './components/shared/tone'
+
+/** The surface under an icon: the data colour of its kind, or the neutral one. */
+export type IconColor = DataColor | 'neutral'
+/** `fill` is the colour itself with white or near-black on it; `tint` its lightest step. */
+export type IconVariant = 'fill' | 'tint'
+
+/**
+ * The icon of a kind, as an element takes it from its data: with `iconColor` it stands on a
+ * surface, and `iconLabel` names the kind.
+ */
+export interface KindIcon {
+  /** An icon file name: the kind of thing this is. */
+  icon?: string
+  /** A data colour (`sky-blue`) or `neutral`: the icon stands on a surface in that colour. */
+  iconColor?: IconColor
+  /** `tint`: the quiet surface, for a dense list. */
+  iconVariant?: IconVariant
+  /** The name of the kind ("Aanvraag"): what a screen reader hears and the tooltip shows. */
+  iconLabel?: string
+}
 
 /** Settings every view receives, taken from the URL by the host. */
 export interface FrameSettings {

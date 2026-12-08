@@ -18,12 +18,13 @@ import { shadowCss } from '../../../core/styles'
 import { LintjeGridItemElement, spanStyles } from '../../shared/grid-item-element'
 import { length } from '../../shared/length'
 import {
+  iconDraws,
   iconStyles,
   renderIcon,
+  renderKindIcon,
   renderLeadingIcon,
-  type IconColor,
-  type IconVariant,
 } from '../../../icons/render'
+import type { IconColor, IconVariant } from '../../../types'
 import { MediaController } from '../../../core/media'
 import { uniqueId } from '../../../core/id'
 import '../../actions/button/button'
@@ -250,19 +251,17 @@ export class LintjeTile extends LintjeGridItemElement {
             <div
               class=${classMap({
                 'lintje-tile__heading': true,
-                'lintje-tile__heading--icon': Boolean(this.icon),
-                'lintje-tile__heading--mark': Boolean(this.icon && this.iconColor),
+                'lintje-tile__heading--icon': iconDraws(this.icon),
+                'lintje-tile__heading--mark': Boolean(this.iconColor) && iconDraws(this.icon),
               })}
             >
               ${
-                this.icon && this.iconColor
-                  ? renderIcon(this.icon, {
-                      size: 20,
-                      color: this.iconColor,
-                      variant: this.iconVariant,
-                      label: this.iconLabel,
-                      className: 'lintje-tile__mark',
-                    })
+                this.iconColor
+                  ? renderKindIcon(
+                      this,
+                      { size: 20, className: 'lintje-tile__icon' },
+                      { size: 20, className: 'lintje-tile__mark' },
+                    )
                   : renderLeadingIcon(this.icon, 'lintje-tile__icon')
               }
               ${
