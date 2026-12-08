@@ -2,7 +2,8 @@
  * Forced colours, as a contrast theme of Windows draws them: the reader's palette replaces every
  * colour and drops fills. What a fill said is drawn again in system colours: an edge in Highlight
  * for a button that is on, a fill in Highlight where every option is bold, a left edge in Highlight
- * for a chosen log line, and the forced text colour for an icon from a file.
+ * for a chosen log line, the forced text colour for an icon from a file, and an edge in the text
+ * colour around an icon whose surface lost its fill.
  */
 import { afterEach, describe, expect, it } from 'vitest'
 import { commands } from 'vitest/browser'
@@ -180,6 +181,33 @@ const ROWS: Row[] = [
       expect(style.forcedColorAdjust).toBe('none')
       expect(style.backgroundColor).toBe(getComputedStyle(part.parentElement ?? part).color)
       expect(style.backgroundColor).not.toBe(system('Canvas'))
+    },
+  },
+  {
+    name: 'lintje-icon op een kleurvlak',
+    part: async () => {
+      const element = await mount<Lit>('lintje-icon', (icon) => {
+        icon.setAttribute('name', 'functioneel-info')
+        icon.setAttribute('color', 'sky-blue')
+        icon.setAttribute('label', 'Aanvraag')
+      })
+      await expect
+        .poll(() =>
+          element.shadowRoot!.querySelector('.lintje-icon-surface svg:not(.lintje-icon--pending)'),
+        )
+        .not.toBeNull()
+      return shadow(element, '.lintje-icon-surface')
+    },
+    // The fill is gone: an edge in the text colour keeps the square, and the glyph is drawn in
+    // that colour, not in the ground it stands on.
+    check: (part) => {
+      const style = getComputedStyle(part)
+      expect(style.borderTopStyle).toBe('solid')
+      expect(Number.parseFloat(style.borderTopWidth)).toBeGreaterThanOrEqual(1)
+      expect(style.borderTopColor).toBe(system('CanvasText'))
+      const glyph = getComputedStyle(part.querySelector('svg')!)
+      expect(glyph.color).toBe(system('CanvasText'))
+      expect(glyph.color).not.toBe(style.backgroundColor)
     },
   },
 ]
