@@ -198,6 +198,7 @@ export class LintjeSortableList extends LintjeElement {
   /* --- Keyboard ------------------------------------------------------------ */
 
   private pickUp(item: SortableItem): void {
+    this.settle(item.id)
     const from = this.indexOf(item.id)
     this.grabbed = { id: item.id, from }
     this.#message.say(`${item.label} opgepakt. ${this.place(from)}`)
@@ -310,7 +311,14 @@ export class LintjeSortableList extends LintjeElement {
     const gap = boxes.length > 1 ? boxes[1]!.top - boxes[0]!.bottom : 0
     const step = boxes.length > 1 ? bottom - boxes[from]!.top + gap : 0
     const target = event.currentTarget as HTMLElement
-    const focused = target.matches(':focus')
+    // Focus in the content would be lost as it folds away: it goes to the grip, and stays there.
+    const active = document.activeElement
+    const inside =
+      Boolean(item.content && body && active && this.contains(active)) &&
+      Boolean(active?.closest(`[slot="${item.content}"]`))
+    if (inside) target.focus()
+    const focused = inside || target.matches(':focus')
+    this.settle(item.id)
     target.setPointerCapture?.(event.pointerId)
     event.preventDefault()
     this.drag = {
@@ -416,7 +424,9 @@ export class LintjeSortableList extends LintjeElement {
   }
 
   private async toggle(item: SortableItem): Promise<void> {
-    const open = !item.open
+    // The reader answers what they see: a lifted row shows closed, and is put down where it is.
+    const open = !this.isOpen(item)
+    if (this.grabbed?.id === item.id) this.putDown(item)
     this.order = this.order.map((entry) => (entry.id === item.id ? { ...entry, open } : entry))
     this.emit('lintje-row-toggle', { id: item.id, open } satisfies RowToggleDetail)
     clearTimeout(this.#toggled.get(item.id))
@@ -431,6 +441,14 @@ export class LintjeSortableList extends LintjeElement {
         this.toggling = new Set([...this.toggling].filter((id) => id !== item.id))
       }, heightSettleMs(body)),
     )
+  }
+
+  /** Ends the reader's toggle of a row that is lifted, so it folds at once. */
+  private settle(id: string): void {
+    if (!this.toggling.has(id)) return
+    clearTimeout(this.#toggled.get(id))
+    this.#toggled.delete(id)
+    this.toggling = new Set([...this.toggling].filter((entry) => entry !== id))
   }
 
   private rowAction(item: SortableItem, action: string): void {

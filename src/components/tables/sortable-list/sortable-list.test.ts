@@ -481,4 +481,32 @@ describe('lintje-sortable-list with rows that open', () => {
     expect(opened(element, 'brief')).toBe(true)
     expect(toggles).toEqual([])
   })
+
+  it('opens a lifted row that shows closed when its title is pressed, and puts it down', async () => {
+    const element = await mount({ items: OPENING })
+    const toggles = collect(element, 'lintje-row-toggle')
+    await press(element, 'brief', ' ')
+    expect(opened(element, 'brief')).toBe(false)
+    toggle(element, 'brief').click()
+    await element.updateComplete
+    expect(grip(element, 'brief').getAttribute('aria-pressed')).toBe('false')
+    expect(opened(element, 'brief')).toBe(true)
+    expect(toggles).toEqual([{ id: 'brief', open: true }])
+  })
+
+  it('moves the focus from a field in the content to the grip when the row is dragged', async () => {
+    const element = await mount({ items: OPENING })
+    const field = Object.assign(document.createElement('input'), { ariaLabel: 'Vraag' })
+    const content = Object.assign(document.createElement('div'), { slot: 'brief' })
+    content.append(field)
+    element.append(content)
+    field.focus()
+    expect(document.activeElement).toBe(field)
+    lay(element)
+    rowOf(element, 'brief').querySelector<HTMLElement>(
+      '.lintje-disclosure__body',
+    )!.getBoundingClientRect = () => new DOMRect(0, 48, 300, 100)
+    await drag(element, 'brief', 'pointerdown', 20)
+    expect(element.shadowRoot!.activeElement).toBe(grip(element, 'brief'))
+  })
 })

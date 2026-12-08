@@ -151,7 +151,7 @@
   font: var(--text-body); font-weight: 400;
 }
 /* Only what the reader opens or closes eases: a lifted row folds and opens again at once. */
-.lintje-sortable-list__row--opens:not(.is-toggling) :is(.lintje-disclosure__body, .lintje-disclosure__body-inner, .lintje-disclosure__chevron) {
+.lintje-sortable-list__row--opens:is(:not(.is-toggling), .is-lifted) :is(.lintje-disclosure__body, .lintje-disclosure__body-inner, .lintje-disclosure__chevron) {
   transition: none;
 }
 
