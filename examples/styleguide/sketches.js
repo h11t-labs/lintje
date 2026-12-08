@@ -61,6 +61,7 @@ export const SKETCHES = {
   button: { center: true, rows: 'b28 bo28 bt14' },
   'icon-button': { center: true, rows: 'io' },
   'menu-button': { rows: 'se35 / menu' },
+  'date-stepper': { center: true, rows: 'chevl inl60 chev' },
   'copy-button': { center: true, rows: 'bo35' },
   'qr-code': { center: true, rows: 'qr / bo35' },
   icon: { center: true, rows: 'i i i i i' },

@@ -33,6 +33,7 @@ import '../../components/filters/filter-zone/filter-zone'
 import '../../components/frame/footer/footer'
 import '../../components/forms/form-actions/form-actions'
 import '../../components/forms/form/form'
+import '../../components/actions/date-stepper/date-stepper'
 import '../../components/inputs/file-upload/file-upload'
 import '../../components/inputs/find/find'
 import '../../components/content/log-viewer/log-viewer'
@@ -1769,6 +1770,21 @@ const ROWS: Row[] = [
       find(element, '.lintje-pagination__where')?.textContent === 'Pagina 3 van 10' &&
       shown(element, '.lintje-pagination__where') &&
       !shown(element, '[aria-current="page"]'),
+  },
+  {
+    tag: 'lintje-date-stepper',
+    marker: '"Do 3 dec" in place of the full date, which stays the button’s name',
+    mount: () =>
+      append(create('lintje-date-stepper', { value: '2026-12-03', today: '2026-12-07' })),
+    wide: (element) =>
+      find(element, '.lintje-date-stepper__text')?.textContent === 'Donderdag 3 december' &&
+      !find(element, '.lintje-date-stepper__text')?.hasAttribute('aria-hidden') &&
+      !find(element, '.lintje-date-stepper__date .visually-hidden'),
+    phone: (element) =>
+      find(element, '.lintje-date-stepper__text')?.textContent === 'Do 3 dec' &&
+      find(element, '.lintje-date-stepper__text')?.getAttribute('aria-hidden') === 'true' &&
+      find(element, '.lintje-date-stepper__date .visually-hidden')?.textContent ===
+        'Donderdag 3 december',
   },
   {
     tag: 'lintje-drawer',

@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 import '../../components/frame/shell/shell'
 import '../../components/frame/sub-nav/sub-nav'
+import '../../components/actions/date-stepper/date-stepper'
 import type { LintjeShell } from '../../components/frame/shell/shell'
 import type { LintjeSubNav } from '../../components/frame/sub-nav/sub-nav'
 import '../../components/overlays/dialog/dialog'
@@ -156,8 +157,31 @@ const WINDOWS: Row[] = (['lintje-dialog', 'lintje-drawer'] as const).flatMap((ta
   })),
 )
 
+/** A day stepper on its last day: the step on cannot be taken, the step back can. */
+async function dateStepper(): Promise<HTMLElement> {
+  const element = Object.assign(document.createElement('lintje-date-stepper'), {
+    today: '2026-12-07',
+    max: '2026-12-07',
+  })
+  document.body.append(element)
+  await element.updateComplete
+  return element
+}
+
+const STEPS: Row[] = [true, false].map((available) => ({
+  name: `lintje-date-stepper :: ${available ? 'dag terug' : 'dag verder op de laatste dag'}`,
+  mount: dateStepper,
+  entry: within('.lintje-date-stepper__step', available ? 0 : 1),
+  label: itself,
+  available,
+  line: 'none',
+  // The page's corner is the step back itself.
+  rest: within('.lintje-date-stepper__date', 0),
+}))
+
 const ROWS: Row[] = [
   ...WINDOWS,
+  ...STEPS,
   ...shellRows('lintje-shell :: balk', () => shell('top'), '.lintje-navbar__entry', navbarLabel, [
     'none',
     'line-through',

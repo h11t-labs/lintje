@@ -85,6 +85,7 @@ import './forms/stepper/stepper'
 import './layout/split-pane/split-pane'
 import './overlays/drawer/drawer'
 import './actions/menu-button/menu-button'
+import './actions/date-stepper/date-stepper'
 import './frame/breadcrumbs/breadcrumbs'
 import './feedback/level-meter/level-meter'
 import './frame/sub-nav/sub-nav'
@@ -251,6 +252,7 @@ export type {
   MenuItem,
   MenuButtonVariant,
 } from './actions/menu-button/menu-button'
+export { LintjeDateStepper } from './actions/date-stepper/date-stepper'
 export { LintjeBreadcrumbs } from './frame/breadcrumbs/breadcrumbs'
 export type { Crumb } from './frame/breadcrumbs/breadcrumbs'
 export { LintjeLevelMeter } from './feedback/level-meter/level-meter'

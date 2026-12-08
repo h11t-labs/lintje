@@ -13,6 +13,7 @@ import {
   instantOf,
   isIso,
   monthLabel,
+  shownDayLabel,
   monthWeeks,
   parseDate,
   startOfWeek,
@@ -177,5 +178,13 @@ describe('labels', () => {
     expect(monthLabel('2026-10-03')).toBe('oktober 2026')
     expect(dayLabel('2026-10-03')).toBe('zaterdag 3 oktober 2026')
     expect(todayIso(new Date(2026, 9, 4, 23, 30))).toBe('2026-10-04')
+  })
+
+  it('writes the day a page shows: today named, the year only when it is another', () => {
+    expect(shownDayLabel('2026-12-07', '2026-12-07')).toBe('Vandaag, maandag 7 december')
+    expect(shownDayLabel('2026-12-03', '2026-12-07')).toBe('Donderdag 3 december')
+    expect(shownDayLabel('2027-01-04', '2026-12-07')).toBe('Maandag 4 januari 2027')
+    expect(shownDayLabel('2026-12-03', '2026-12-07', true)).toBe('Do 3 dec')
+    expect(shownDayLabel('2026-12-07', '2026-12-07', true)).toBe('Vandaag, ma 7 dec')
   })
 })

@@ -1,10 +1,12 @@
 /**
- * The one month grid of the date input and the date range: the weekday heads, the weeks as day
- * cells, their states and their keys. Its owner draws it in its own root, with `monthGridCss`,
- * and says per day what it means there.
+ * The one month grid of the date input, the date range and the day stepper: the weekday heads,
+ * the weeks as day cells, their states and their keys, and the head that turns the month. Its
+ * owner draws it in its own root, with `monthGridCss` and `iconStyles`, and says per day what it
+ * means there.
  */
 import { html, nothing, type TemplateResult } from 'lit'
 import { classMap } from 'lit/directives/class-map.js'
+import { renderIcon } from '../../icons/render'
 import { DAY_MOVES, dayLabel, monthLabel, monthWeeks, startOfMonth, WEEKDAYS } from './date-format'
 
 /** What one day is to the grid's owner. */
@@ -34,6 +36,29 @@ export interface MonthGrid {
    * goes to, in any month.
    */
   onMove: (iso: string) => void
+}
+
+/** The month's name between "Vorige maand" and "Volgende maand"; `month` is any day in it, ISO. */
+export function renderMonthHead(month: string, onShift: (count: number) => void): TemplateResult {
+  return html`<div class="lintje-month-head">
+    <button
+      type="button"
+      class="lintje-month-head__nav"
+      aria-label="Vorige maand"
+      @click=${() => onShift(-1)}
+    >
+      ${renderIcon('functioneel-delta-rechts', { size: 16, flip: 'horizontal' })}
+    </button>
+    <strong class="lintje-month-head__label" aria-live="polite">${monthLabel(month)}</strong>
+    <button
+      type="button"
+      class="lintje-month-head__nav"
+      aria-label="Volgende maand"
+      @click=${() => onShift(1)}
+    >
+      ${renderIcon('functioneel-delta-rechts', { size: 16 })}
+    </button>
+  </div>`
 }
 
 export function renderMonthGrid(grid: MonthGrid): TemplateResult {
