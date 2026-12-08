@@ -861,6 +861,11 @@ export interface FilterColumnData extends FrameSettings {
   filters: FilterDefinition[]
   /** What the filters left, in the host's words: "5 van 12 producten". */
   count?: string
+  /**
+   * `false` leaves the word "Filters" above the column out. Its room stays, so the first group
+   * still starts level with the first result.
+   */
+  heading?: boolean
 }
 
 /* Shell -------------------------------------------------------------------- */

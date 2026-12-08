@@ -262,7 +262,15 @@ describe('lintje-filter-column: the forms', () => {
     const column = root(element).querySelector('.lintje-filter-column__filters')!
     const head = root(element).querySelector('.lintje-filter-column__head')!
     expect(column.getAttribute('aria-labelledby')).toBe(head.id)
-    expect(head.textContent).toBe('Filters')
+    expect(head.textContent?.trim()).toBe('Filters')
+  })
+
+  it('leaves the word out on `heading: false`, and keeps the name and the room', async () => {
+    const { element } = await mount([KIND], { heading: false })
+    const column = root(element).querySelector('.lintje-filter-column__filters')!
+    expect(root(element).querySelector('.lintje-filter-column__head')?.textContent?.trim()).toBe('')
+    expect(column.getAttribute('aria-label')).toBe('Filters')
+    expect(column.hasAttribute('aria-labelledby')).toBe(false)
   })
 
   it('draws a toggle whose words are its label without a second name', async () => {

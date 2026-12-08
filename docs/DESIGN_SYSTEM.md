@@ -1244,7 +1244,8 @@ data van de host, en alles wat de lijst vernauwt staat in de URL.
   en wordt beleefd voorgelezen als het verandert, dus de host zegt het niet nog eens.
 - **De kolom begint met het woord "Filters"**, getekend als de titel van het filterblad en even
   hoog als de regel boven de lijst: de eerste groep begint op de hoogte van het eerste resultaat,
-  en het woord noemt de kolom voor een schermlezer.
+  en het woord noemt de kolom voor een schermlezer. Een host kan het woord weglaten; de ruimte en
+  de naam blijven.
 - **Op een telefoon staat de kolom er niet**: boven de lijst staan één knop "Filters", met het
   aantal keuzes, en het aantal. De knop opent het filterblad met dezelfde vormen onder elkaar; daar
   gelden keuzes pas bij "Toepassen", zoals bij de filterbalk, en blijven de aantallen die van wat

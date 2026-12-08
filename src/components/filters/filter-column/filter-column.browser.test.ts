@@ -356,6 +356,10 @@ describe('lintje-filter-column in a real layout', () => {
     chosen.style.marginTop = '100px'
     expect(chosen.shadowRoot!.querySelector('.lintje-filter-column__chip')).not.toBeNull()
     expect(tops(chosen)[0]).toBeCloseTo(tops(chosen)[1]!, 0)
+    chosen.remove()
+    const bare = await mount({ filters: [kind!], count: '12 producten', heading: false })
+    bare.style.marginTop = '100px'
+    expect(tops(bare)[0]).toBeCloseTo(tops(bare)[1]!, 0)
   })
 
   it('sticks while it fits the window, and scrolls with the page when taller', async () => {

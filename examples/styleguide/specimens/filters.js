@@ -111,7 +111,7 @@ function catalogueFilters(values) {
  * A live catalogue: the host keeps the values, counts, and answers each change with new data and
  * new cards. The specimen's DOM stays; only `data` and `items` change.
  */
-function catalogue(stage, values) {
+function catalogue(stage, values, settings = {}) {
   const column = stage.querySelector('lintje-filter-column')
   const list = stage.querySelector('lintje-card-list')
   const show = (next) => {
@@ -122,6 +122,7 @@ function catalogue(stage, values) {
       (key) => JSON.stringify(next[key]) !== JSON.stringify(key === 'favoriet' ? false : []),
     )
     column.data = {
+      ...settings,
       filters: catalogueFilters(next),
       count: filtered ? `${shown.length} van ${CATALOGUE.length} producten` : `${CATALOGUE.length} producten`,
     }
@@ -362,6 +363,14 @@ export default {
           html: COLUMN_HTML,
           setup(stage) {
             catalogue(stage, { soort: ['data'], toegang: ['met'] })
+          },
+        },
+        {
+          label: 'Zonder het woord “Filters”',
+          note: 'Met heading: false staat het woord er niet; de ruimte blijft, dus de eerste groep begint nog op de hoogte van de eerste kaart.',
+          html: COLUMN_HTML,
+          setup(stage) {
+            catalogue(stage, {}, { heading: false })
           },
         },
         {

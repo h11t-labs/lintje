@@ -103,6 +103,10 @@ function withCounts(items, filters, values) {
 producten" met. De kolom leest hem beleefd voor als hij verandert; zeg hem dus niet nog eens vanuit
 een eigen live-regio.
 
+Boven de kolom staat het woord "Filters", even hoog als die regel, zodat de eerste groep op de
+hoogte van het eerste resultaat begint. `heading: false` laat het woord weg; de ruimte blijft, en
+de kolom houdt haar naam voor een schermlezer.
+
 ## Het event en de URL
 
 `lintje-values-change` draagt `{ key: value, … }` voor de filters die vastleggen: naast de lijst
