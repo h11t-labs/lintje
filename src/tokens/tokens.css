@@ -357,7 +357,7 @@
   /* The narrowest a card gets in a card list before the list drops a column. */
   --w-card: 320px;
   /* The same for a horizontal card, whose picture takes a column of its own. */
-  --w-card-wide: 480px;
+  --w-card-wide: 448px;
   --w-card-media: 200px;
   --w-card-logo: 3.5rem;
   --w-card-logo-wide: 5rem;
