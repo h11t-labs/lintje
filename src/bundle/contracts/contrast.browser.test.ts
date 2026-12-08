@@ -18,6 +18,7 @@ import '../../components/tables/list/list'
 import '../../components/tables/card/card'
 import '../../components/layout/tile/tile'
 import '../../components/frame/page-header/page-header'
+import '../../components/frame/shell/shell'
 import { DATA_COLORS } from '../../tokens/colors'
 import '../../components/inputs/range/range'
 import '../../components/content/audio-player/audio-player'
@@ -299,6 +300,52 @@ describe('an icon on a surface', () => {
       ]
       for (const host of hosts) {
         expect(surfaceRatio(host), host.localName).toBeGreaterThanOrEqual(4.5)
+      }
+    },
+  )
+})
+
+/** A page header as the band in the primary colour: in a shell with a light menu. */
+async function bandHeader(data: Record<string, unknown>): Promise<Lit> {
+  const shell = await mount<Lit & { data: unknown }>('lintje-shell', (element) => {
+    element.setAttribute('nav-tone', 'light')
+    element.data = { name: 'Vergunningen', navigation: [] }
+  })
+  const header = document.createElement('lintje-page-header') as Lit & { data: unknown }
+  header.slot = 'header'
+  header.data = data
+  shell.append(header)
+  await expect
+    .poll(() => header.shadowRoot?.querySelector('.lintje-page-header--band'))
+    .not.toBeNull()
+  return header
+}
+
+describe('a page header as band', () => {
+  it.each(LOOKS)('keeps the ink of a surface in the %s style, %s', async (style, mode) => {
+    look(style, mode)
+    const header = await bandHeader({ title: 'Vergunning', ...KIND })
+    expect(surfaceRatio(header)).toBeGreaterThanOrEqual(4.5)
+  })
+
+  it.each(LOOKS)(
+    'draws a plain icon and the title in the band’s ink in the %s style, %s',
+    async (style, mode) => {
+      look(style, mode)
+      const header = await bandHeader({ title: 'Vergunning', icon: KIND.icon })
+      await expect
+        .poll(() =>
+          header.shadowRoot!.querySelector('.lintje-page-header__icon:not(.lintje-icon--pending)'),
+        )
+        .not.toBeNull()
+      for (const part of ['.lintje-page-header__icon', '.lintje-page-header__title']) {
+        const element = shadow(header, part)
+        const ratio = contrastOf(
+          getComputedStyle(element).color,
+          opacityOf(element),
+          groundOf(element),
+        )
+        expect(ratio, part).toBeGreaterThanOrEqual(4.5)
       }
     },
   )
