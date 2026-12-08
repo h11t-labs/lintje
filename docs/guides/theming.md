@@ -120,7 +120,7 @@ wie dan de oude wil houden, zet `data-style-version="classic"`.
 
 | Oud (`classic`) | Nieuw (`new`) |
 |---|---|
-| ![De catalogus in de oude huisstijl: een gevuld menu in de primaire kleur, rechte hoeken.](../images/huisstijl-oud.png) | ![De catalogus in de nieuwe huisstijl: een wit menu, de paginakop als rechte band in de primaire kleur van rand tot rand, kleine ronde hoeken op knoppen en velden.](../images/huisstijl-nieuw.png) |
+| ![De catalogus, met de filters in een kolom naast de kaarten, in de oude huisstijl: een gevuld menu in de primaire kleur, rechte hoeken.](../images/huisstijl-oud.png) | ![De catalogus, met de filters in een kolom naast de kaarten, in de nieuwe huisstijl: een wit menu, de paginakop als rechte band in de primaire kleur van rand tot rand, kleine ronde hoeken op knoppen en velden.](../images/huisstijl-nieuw.png) |
 | **Oud in donker** (`data-mode="dark"`) | **Nieuw in donker** (`data-mode="dark"`) |
 | ![De oude huisstijl in donker.](../images/huisstijl-oud-donker.png) | ![De nieuwe huisstijl in donker: het oppervlak het donkerst, de band gedempt.](../images/huisstijl-nieuw-donker.png) |
 

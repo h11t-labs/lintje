@@ -1,3 +1,0 @@
-### Toegevoegd
-
-- Een icoon kan op een vierkant kleurvlak staan dat de soort van een ding aangeeft: `lintje-icon` met `color` (een datakleur op naam, of `neutral`) en `variant="tint"` voor de rustige vorm, op vier maten (24, 32, 40 en 48). `label` noemt de soort, voor een schermlezer en als tooltip. De rij van `lintje-list`, `lintje-card` en `lintje-page-header` nemen het vlak met `iconColor`, `iconVariant` en `iconLabel` naast `icon`, `lintje-tile` met `icon-color`, `icon-variant` en `icon-label`; de kaart en de kop van een pagina tekenen daarmee ook een los icoon voor de soort. De kleurnamen staan als `DATA_COLORS` in de host-API. (#536)
