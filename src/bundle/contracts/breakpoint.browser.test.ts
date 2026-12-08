@@ -926,6 +926,34 @@ const ROWS: Row[] = [
     phone: (element) => lines(find(element, '.lintje-list__title')) > 1,
   },
   {
+    tag: 'lintje-sortable-list',
+    marker: 'the status of a row that opens stands under its sub instead of beside its title',
+    mount: () =>
+      append(
+        create('lintje-sortable-list', {
+          items: [
+            {
+              id: 'brief',
+              label: 'Brief',
+              content: 'brief',
+              sub: '2 pagina’s',
+              status: { label: 'Concept', tone: 'warning' },
+            },
+          ],
+        }),
+      ),
+    wide: (element) =>
+      beside(
+        find(element, '.lintje-sortable-list__title'),
+        find(element, '.lintje-sortable-list__status'),
+      ),
+    phone: (element) =>
+      below(
+        find(element, '.lintje-sortable-list__sub'),
+        find(element, '.lintje-sortable-list__status'),
+      ),
+  },
+  {
     tag: 'lintje-page-header',
     marker: 'the dashboard’s name stands above the title, the description stays under it',
     mount: () =>

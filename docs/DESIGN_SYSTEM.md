@@ -901,6 +901,17 @@ De besluiten hieronder gelden voor alle elementen.
   niet achter een kop.
 - **In een tegel is een accordeon een werklijst in een `flush`-tegel**, en op papier staat het
   open, zoals alles wat dichtklapt.
+- **Een rij die je ordent én opent, is een rij van de sorteerbare lijst**, geen nieuw element. Haar
+  kop is die van het accordeon met de greep ervoor: greep, pijl, titel. De titel met de pijl is
+  één knop; de greep en een eigen actie staan erbuiten. De kop draagt wat een rij van
+  `lintje-list` draagt, met dezelfde namen; de inhoud eronder is van de host, ingesprongen in lijn
+  met de titel, ook onder 768 px.
+- **Open is van de lijst, zoals in de boomweergave**: de host zegt hoe een rij begint, de lijst
+  houdt haar eigen kopie bij en meldt elke wissel van de lezer.
+- **Een opgetilde rij klapt dicht tot haar kop**, zonder beweging, zodat alle rijen die schuiven
+  even hoog zijn, en opent weer waar ze landt of teruggezet wordt. Dat is geen wissel van de
+  lezer en meldt niets. Het sleepvlak van de greep is zo hoog als de kop: een vinger op de inhoud
+  scrolt de pagina.
 
 ### Werklijsten
 
