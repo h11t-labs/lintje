@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="nl" data-mode="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Start — Rijksloket</title>
+    <!--
+      Rijksloket: a public website where a citizen makes an appointment at a counter. A start
+      page with the hero, what to bring and the frequently asked questions; the appointment in
+      three steps, with the form's errors summarised above it; the confirmation; and a page that
+      does not exist. There is no backend: `app.js` holds fictional counters and times.
+
+      Serve the repository root with any static server and open /examples/afspraak/.
+        ?pagina=afspraak&stap=2           the appointment, at a step (1 to 3); a step ahead of
+                                          what is filled in goes back to the first open one
+        ?taal=en                          the start page in English
+        ?pagina=…, ?stap=…, ?taal=…       anything else: the page that does not exist (404)
+        ?mode=dark, ?theme=defensie, ?style=classic   as in the other examples
+    -->
+    <link rel="icon" type="image/svg+xml" href="../favicon.svg" />
+    <link rel="stylesheet" href="../../src/tokens/fonts.css" />
+    <link rel="stylesheet" href="../../dist-elements/tokens.css" />
+    <style>
+      body {
+        margin: 0;
+        background: var(--color-bg-page);
+        color: var(--color-text-primary);
+        font: var(--text-ui);
+        font-family: var(--font-ui);
+        -webkit-font-smoothing: antialiased;
+      }
+      .view { display: flex; flex-direction: column; gap: var(--space-10); }
+      .view[hidden] { display: none; }
+      .section { display: flex; flex-direction: column; gap: var(--space-4); }
+      .section[hidden] { display: none; }
+      .section__title { margin: 0; font: var(--text-h2); }
+
+      /* Text in a readable column, the facts beside it. */
+      .columns { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: var(--grid-gutter); align-items: start; }
+      .stack { display: flex; flex-direction: column; gap: var(--space-6); min-width: 0; }
+      .stack[hidden] { display: none; }
+
+      /* The week the times are from, with a step back and on. */
+      .week { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); }
+      .week__steps { display: flex; gap: var(--space-3); }
+
+      /* An explanation that goes with the field under it. */
+      .field-tip { display: flex; flex-direction: column; gap: var(--space-2); }
+      .field-tip__line { display: flex; align-items: center; gap: var(--space-1); }
+
+      .done { display: flex; flex-direction: column; gap: var(--space-6); }
+      .done__home { align-self: flex-start; }
+
+      @media (max-width: 1023.98px) {
+        .columns { grid-template-columns: minmax(0, 1fr); }
+      }
+    </style>
+  </head>
+  <body>
+    <lintje-shell id="shell">
+      <lintje-language-nav slot="end" id="language"></lintje-language-nav>
+
+      <lintje-hero slot="full" id="hero"></lintje-hero>
+
+      <lintje-page-header slot="header" id="page-header" hidden>
+        <lintje-breadcrumbs slot="breadcrumbs" id="crumbs"></lintje-breadcrumbs>
+      </lintje-page-header>
+
+      <!-- The start page: what to bring, and the questions asked most. -->
+      <div class="view" id="start-view">
+        <div class="columns">
+          <section class="section" aria-labelledby="bring-title">
+            <h2 class="section__title" id="bring-title">Wat neem je mee?</h2>
+            <lintje-prose id="bring"></lintje-prose>
+          </section>
+          <lintje-tile id="hours-tile" heading="Openingstijden">
+            <lintje-description-list id="hours" layout="column"></lintje-description-list>
+          </lintje-tile>
+        </div>
+        <section class="section" id="faq-section" aria-labelledby="faq-title">
+          <h2 class="section__title" id="faq-title">Veelgestelde vragen</h2>
+          <lintje-accordion id="faq" level="3" toggle-all></lintje-accordion>
+        </section>
+      </div>
+
+      <!-- The appointment in three steps; one form, a part per step. -->
+      <div class="view" id="booking-view" hidden>
+        <lintje-stepper id="stepper" label="Stappen van je afspraak"></lintje-stepper>
+        <lintje-form id="form">
+          <div class="stack" data-step="1">
+            <lintje-checkbox-group name="onderwerp" label="Waarvoor kom je?"
+              hint="Kies alles wat je wilt regelen. Dan plannen we genoeg tijd in."></lintje-checkbox-group>
+            <lintje-radio-group name="loket" label="Bij welk loket?"></lintje-radio-group>
+          </div>
+          <div class="stack" data-step="2" hidden>
+            <div class="week">
+              <span id="week-label" aria-live="polite"></span>
+              <div class="week__steps">
+                <lintje-button id="week-back" variant="secondary" size="compact">Vorige week</lintje-button>
+                <lintje-button id="week-on" variant="secondary" size="compact" icon-right="functioneel-delta-rechts">Volgende week</lintje-button>
+              </div>
+            </div>
+            <lintje-slot-picker name="tijd" label="Kies een tijd"></lintje-slot-picker>
+          </div>
+          <div class="stack" data-step="3" hidden>
+            <lintje-text-input name="naam" label="Naam"></lintje-text-input>
+            <lintje-text-input name="email" type="email" label="E-mailadres"
+              hint="Hier sturen we de bevestiging en een herinnering de dag ervoor."></lintje-text-input>
+            <div class="field-tip">
+              <div class="field-tip__line">
+                Waarom vragen we je telefoonnummer?
+                <lintje-toggletip label="Toelichting op telefoonnummer">Alleen als het loket onverwacht dicht moet, bellen we je. We gebruiken je nummer voor niets anders en wissen het na je afspraak.</lintje-toggletip>
+              </div>
+              <lintje-text-input name="telefoon" type="tel" label="Telefoonnummer" optional></lintje-text-input>
+            </div>
+          </div>
+          <lintje-form-actions>
+            <lintje-button variant="secondary" id="back">Vorige stap</lintje-button>
+            <lintje-button variant="primary" type="submit" id="next">Volgende stap</lintje-button>
+          </lintje-form-actions>
+        </lintje-form>
+      </div>
+
+      <!-- The appointment is made. -->
+      <div class="view" id="done-view" hidden>
+        <div class="done">
+          <lintje-announcement id="done-notice"></lintje-announcement>
+          <lintje-tile heading="Je afspraak">
+            <lintje-description-list id="done-facts"></lintje-description-list>
+          </lintje-tile>
+          <lintje-button class="done__home" id="done-home" variant="secondary">Naar de startpagina</lintje-button>
+        </div>
+      </div>
+
+      <!-- An address that leads nowhere. -->
+      <div class="view" id="missing-view" hidden>
+        <lintje-error-page id="missing" code="404" level="2"></lintje-error-page>
+      </div>
+
+      <lintje-footer slot="footer" id="footer"></lintje-footer>
+    </lintje-shell>
+
+    <script type="module" src="app.js"></script>
+  </body>
+</html>
