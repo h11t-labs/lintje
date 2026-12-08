@@ -3,12 +3,9 @@
  *
  * With two handles `from` and `to` are indexes into `steps`, and a change is `[from, to]`; with
  * `single`, `value` is the step itself, and a change is that step. A drag or a press on the track
- * commits when the pointer is let go, a key press at once.
- *
- * With `distribution`, one figure per stretch between two neighbouring steps, it draws a small
- * bar chart above the track: where the items lie, before a handle moves. The bars in the chosen
- * stretches take the fill's colour, the others the comparison grey; the figure stands above each
- * bar. `null` is a stretch without a figure and draws nothing, 0 draws only its figure.
+ * commits when the pointer is let go, a key press at once. With `distribution` a small bar chart
+ * above the track shows where the items lie: the chosen stretches in the fill's colour, the others
+ * in the comparison grey, each with its figure; `null` draws nothing, 0 only its figure.
  *
  * Events: `lintje-change` `{ value: [number, number] | number | string }`, `lintje-values-change`
  * `{ [name]: value }` (with a `name`), `lintje-reset` (the reset link was pressed).
@@ -26,6 +23,7 @@ import { classMap } from 'lit/directives/class-map.js'
 import { styleProps } from '../../../core/style-props'
 import { define } from '../../../core/element'
 import { formatNumber } from '../../../core/format'
+import { lengthPx } from '../../../core/length'
 import { shadowCss } from '../../../core/styles'
 import { LintjeInputElement } from '../shared/input'
 import { planTicks } from './range-ticks'
@@ -35,15 +33,8 @@ import rangeCss from './range.css?inline'
 /** One character of `--text-axis` (~6.5 px), rounded up. */
 const AXIS_CHARACTER = 7
 
-/** The distribution's tallest bar and the room above it for its figure, on the 4 px scale. */
-const BAR_HEIGHT = 24
-const FIGURE_ROOM = 16
-/** The figure's baseline above its bar. */
-const FIGURE_GAP = 4
 /** A figure above 0 never rounds down to nothing. */
 const BAR_MIN = 2
-/** The gap between two bars, as `--space-1` in the sheet. */
-const BAR_GAP = 4
 
 const pageStep = (count: number): number => Math.max(1, Math.round((count - 1) / 10))
 
@@ -282,21 +273,25 @@ export class LintjeRange extends LintjeInputElement {
     // A short name and the figures as the description (`<desc>`): the same text in both would
     // be read twice.
     const text = this.distributionText(figures)
+    // From the space scale: the tallest bar, the room above it for its figure, and the gap that
+    // is both the figure's baseline above its bar and the air between two figures.
+    const barHeight = lengthPx(this, '--space-6', 24)
+    const figureRoom = lengthPx(this, '--space-4', 16)
+    const gap = lengthPx(this, '--space-1', 4)
     const pitch = this.trackWidth / figures.length
     // Figures that do not fit their stretch would run into each other: then none is drawn, and
     // the description still says them.
     const labelled =
       !this.trackWidth ||
       figures.every(
-        (figure) =>
-          figure === null || formatNumber(figure).length * AXIS_CHARACTER <= pitch - BAR_GAP,
+        (figure) => figure === null || formatNumber(figure).length * AXIS_CHARACTER <= pitch - gap,
       )
-    const height = FIGURE_ROOM + BAR_HEIGHT
+    const height = figureRoom + barHeight
     const bars = figures.map((figure, index): SVGTemplateResult | typeof nothing => {
       if (figure === null) return nothing
       const bar =
         figure > 0 && largest > 0
-          ? Math.max(BAR_MIN, Math.round((figure / largest) * BAR_HEIGHT))
+          ? Math.max(BAR_MIN, Math.round((figure / largest) * barHeight))
           : 0
       const left = this.percent(index)
       const width = this.percent(index + 1) - left
@@ -310,7 +305,7 @@ export class LintjeRange extends LintjeInputElement {
         labelled
           ? // Hidden: Chrome still exposes the text of a role="img" svg, and the description says it.
             svg`<text class="lintje-range__figure" aria-hidden="true" x="${left + width / 2}%"
-              y=${height - bar - FIGURE_GAP} text-anchor="middle">${formatNumber(figure)}</text>`
+              y=${height - bar - gap} text-anchor="middle">${formatNumber(figure)}</text>`
           : nothing
       }`
     })

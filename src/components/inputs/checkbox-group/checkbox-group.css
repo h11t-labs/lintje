@@ -58,8 +58,8 @@
 .lintje-checkbox-group__tag.is-disabled.is-chosen { box-shadow: inset 0 0 0 1px var(--color-border-strong); }
 .lintje-checkbox-group__tag.is-disabled .lintje-checkbox-group__tag-label { color: var(--color-text-disabled); }
 
-/* Forced colours drop the inset edge: an outline inside the border keeps the chosen edge two
-   pixels thick, beside the bold word. */
+/* Forced colours drop the inset edge: an outline just inside the 1 px border (so its offset is the
+   border plus its own pixel) keeps the chosen edge two pixels thick, beside the bold word. */
 @media (forced-colors: active) {
   .lintje-checkbox-group__tag { border-color: CanvasText; }
   .lintje-checkbox-group__tag.is-chosen { border-color: Highlight; outline: 1px solid Highlight; outline-offset: -2px; }

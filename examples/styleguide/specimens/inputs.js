@@ -917,8 +917,8 @@ export default {
         },
         {
           label: 'Met aantallen',
-          note: 'Een `count` op een optie staat aan het eind van haar rij en wordt met het label voorgelezen. Bij 0 is het label gedempt en werkt de rij gewoon; `null` tekent niets. Hier 232 px breed, met `--lintje-choice-height: var(--h-option)` voor de lagere rijen van een filterkolom: een lang label loopt door, het aantal blijft aan het eind.',
-          html: '<div style="max-width: 232px; --lintje-choice-height: var(--h-option)"><lintje-checkbox-group name="p.soort-aantal" label="Soort"></lintje-checkbox-group></div>',
+          note: 'Een `count` op een optie staat aan het eind van haar rij en wordt met het label voorgelezen. Bij 0 is het label gedempt en werkt de rij gewoon; `null` tekent niets. Hier zo breed als de filterkolom, met `--lintje-choice-height: var(--h-option)` voor de lagere rijen van een filterkolom: een lang label loopt door, het aantal blijft aan het eind.',
+          html: '<div style="max-width: var(--w-filter-column); --lintje-choice-height: var(--h-option)"><lintje-checkbox-group name="p.soort-aantal" label="Soort"></lintje-checkbox-group></div>',
           setup(stage) {
             const group = stage.querySelector('lintje-checkbox-group')
             group.options = [
@@ -933,9 +933,21 @@ export default {
           },
         },
         {
+          label: 'Op één regel',
+          note: 'Met `truncate` staat elk label op één regel, afgekapt met een beletselteken: voor een lijst die haar hoogte houdt, zoals de lange lijst in de filterkolom. Het hele label staat in de tooltip, onder de focus van het toetsenbord en op een telefoon.',
+          html: '<div style="max-width: var(--w-filter-column); --lintje-choice-height: var(--h-option)"><lintje-checkbox-group name="p.eigenaar-regel" label="Eigenaar" truncate></lintje-checkbox-group></div>',
+          setup(stage) {
+            stage.querySelector('lintje-checkbox-group').options = [
+              { value: 'loketten', label: 'Team Loketten', count: 4 },
+              { value: 'bedrijfsvoering', label: 'Directie Bedrijfsvoering en Informatievoorziening Rijk', count: 2 },
+              { value: 'toezicht', label: 'Directie Toezicht', count: 1 },
+            ]
+          },
+        },
+        {
           label: 'Met een indeling',
           note: 'Een optie met `children` is een ouder: haar kinderen staan ingesprongen eronder, altijd open, in een groep met haar naam. Het vakje van de ouder vinkt alle kinderen aan of uit en toont een streepje als er maar een paar aan staan. Een ouder is nooit zelf een waarde.',
-          html: '<div style="max-width: 232px; --lintje-choice-height: var(--h-option)"><lintje-checkbox-group name="p.eigenaar" label="Eigenaar"></lintje-checkbox-group></div>',
+          html: '<div style="max-width: var(--w-filter-column); --lintje-choice-height: var(--h-option)"><lintje-checkbox-group name="p.eigenaar" label="Eigenaar"></lintje-checkbox-group></div>',
           setup(stage) {
             const group = stage.querySelector('lintje-checkbox-group')
             group.options = [
@@ -968,7 +980,7 @@ export default {
         {
           label: 'Als trefwoorden',
           note: 'Met `variant="tags"` staan korte woorden als knoppen naast elkaar, met hun aantal erin; het blijven selectievakjes. Gekozen krijgt een rand in de accentlijn en een vet woord in de accenttekst; het woord houdt de ruimte van zijn vette vorm, dus er verschuift niets.',
-          html: '<div style="max-width: 232px"><lintje-checkbox-group name="p.thema" label="Thema" variant="tags"></lintje-checkbox-group></div>',
+          html: '<div style="max-width: var(--w-filter-column)"><lintje-checkbox-group name="p.thema" label="Thema" variant="tags"></lintje-checkbox-group></div>',
           setup(stage) {
             const group = stage.querySelector('lintje-checkbox-group')
             group.options = [
@@ -986,7 +998,7 @@ export default {
         },
         {
           label: 'Trefwoorden uitgeschakeld',
-          html: '<div style="max-width: 232px"><lintje-checkbox-group name="p.thema-uit" label="Thema" variant="tags" disabled></lintje-checkbox-group></div>',
+          html: '<div style="max-width: var(--w-filter-column)"><lintje-checkbox-group name="p.thema-uit" label="Thema" variant="tags" disabled></lintje-checkbox-group></div>',
           setup(stage) {
             const group = stage.querySelector('lintje-checkbox-group')
             group.options = [
@@ -1144,7 +1156,7 @@ export default {
         {
           label: 'Met aantallen',
           note: 'Een `count` op een optie staat aan het eind van haar rij en wordt met het label voorgelezen; bij 0 is het label gedempt en blijft de optie te kiezen.',
-          html: '<div style="max-width: 232px; --lintje-choice-height: var(--h-option)"><lintje-radio-group name="p.eigenaar-een" label="Eigenaar"></lintje-radio-group></div>',
+          html: '<div style="max-width: var(--w-filter-column); --lintje-choice-height: var(--h-option)"><lintje-radio-group name="p.eigenaar-een" label="Eigenaar"></lintje-radio-group></div>',
           setup(stage) {
             const group = stage.querySelector('lintje-radio-group')
             group.options = [
@@ -1196,7 +1208,7 @@ export default {
         {
           label: 'Met aantal',
           note: 'Met `count` staat aan het eind van de rij hoeveel er overblijft; het wordt met het label voorgelezen.',
-          html: '<div style="max-width: 232px"><lintje-toggle name="p.favorieten" label="Mijn favorieten" count="2"></lintje-toggle></div>',
+          html: '<div style="max-width: var(--w-filter-column)"><lintje-toggle name="p.favorieten" label="Mijn favorieten" count="2"></lintje-toggle></div>',
         },
       ],
     },
@@ -1359,8 +1371,8 @@ export default {
         },
         {
           label: 'Met verdeling',
-          note: 'Boven de schaal staat hoeveel producten in elk stuk zitten. Zes stappen in een kolom van 232 px.',
-          html: '<lintje-range label="Gebruikers" from="2" to="4" stacked distribution-label="Aantal producten" style="width: 232px; max-width: 100%"></lintje-range>',
+          note: 'Boven de schaal staat hoeveel producten in elk stuk zitten. Zes stappen in de breedte van de filterkolom.',
+          html: '<lintje-range label="Gebruikers" from="2" to="4" stacked distribution-label="Aantal producten" style="width: var(--w-filter-column); max-width: 100%"></lintje-range>',
           setup(stage) {
             setSteps('lintje-range', [0, 50, 100, 250, 500, 1000])(stage)
             stage.querySelector('lintje-range').distribution = [2, 2, 3, 2, 3]

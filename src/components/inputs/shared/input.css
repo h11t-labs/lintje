@@ -258,6 +258,13 @@
 }
 /* Beside its control, never on a line of its own: the room that is left, up to its text. */
 .lintje-choice__label { flex: 1 1 0; min-width: 0; max-width: max-content; }
+/* One line, for a list that keeps its height. As every cut text: whole in its tooltip, under the
+   keyboard's focus and where nothing hovers. */
+.lintje-choice--truncate > .lintje-choice__label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lintje-choice--truncate:has(> .lintje-choice__input:focus-visible) > .lintje-choice__label { white-space: normal; overflow-wrap: anywhere; }
+@media (hover: none), screen and (max-width: 767px) {
+  .lintje-choice--truncate > .lintje-choice__label { white-space: normal; overflow-wrap: anywhere; }
+}
 /* Under its label, and drawn up into the row's own air, so it reads with its option and not with
    the next one in a group. */
 .lintje-choice ~ .lintje-field__hint,

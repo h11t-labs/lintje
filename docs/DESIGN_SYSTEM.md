@@ -1228,8 +1228,9 @@ open, er klapt niets uit, en een keuze verschuift het eerste resultaat nooit. Fi
 data van de host, en alles wat de lijst vernauwt staat in de URL.
 
 - **Elke vorm is in rust even hoog als na een keuze.** Een gekozen rij wordt niet hoger en breekt
-  niet anders af, een lange lijst houdt de ruimte van haar rijen ook bij minder treffers, en de
-  datumvelden van een eigen periode staan er ook leeg. Over de pagina zweven alleen de lijst
+  niet anders af, een lange lijst houdt de ruimte van haar rijen ook bij minder treffers en zet
+  elke naam op één regel, afgekapt zoals elke afgekapte tekst (in het filterblad, dat scrolt,
+  breekt hij af), en de datumvelden van een eigen periode staan er ook leeg. Over de pagina zweven alleen de lijst
   achter "+n" en de kalender van een datumveld.
 - **Elke optie draagt een aantal, en de host telt het**: wat er over zou blijven met die optie als
   enige keuze van haar groep, met de keuzes van de andere groepen. Een groep telt nooit tegen haar

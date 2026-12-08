@@ -1,20 +1,14 @@
 /**
- * `<lintje-filter-column>` — the filters of a list as a column beside it, always open, with one
- * line above the results: a chip per choice, "Filters wissen" and the host's count. The column
- * opens with the word "Filters" at that line's height, so its first group and the first result
- * start level; `heading: false` leaves the word out and keeps its room.
+ * `<lintje-filter-column>` — the filters of a list as a column beside it, always open, under the
+ * word "Filters", with one line above the results: a chip per choice, "Filters wissen" and the
+ * host's count.
  *
- * Values cross as the canonical values the host writes to the URL, as the filter bar's. A choice
- * commits at once, in the sheet below 768 px on "Toepassen"; the host confirms with the next
- * `data` and does the counting: each option's `count`, and `count` for the line. The element
- * keeps only the sheet's draft, a long list's search text and a period half typed. Nothing in
- * the column changes its height; what floats over the page, moving nothing, is the "+n" list of
- * the chips the line has no room for and a date field's calendar. Put the results in the default
- * slot; the host writes no layout of its own. `focus()` puts the focus on the first filter's
- * control (below 768 px on "Filters"), for a host's "Alle filters wissen" in an empty result.
+ * A choice commits at once (below 768 px in the sheet, on "Toepassen"); the host answers with the
+ * next `data`, keeps the values in the URL and does all counting. Nothing in the column changes
+ * its height: only the "+n" list and a date field's calendar float over the page.
  *
- * Events: `lintje-values-change` `{ [key]: value }` (the value of every filter the column draws,
- * so not of a `hidden` one; sent only when one changes).
+ * Events: `lintje-values-change` `{ [key]: value }` (every filter that is not `hidden`; sent only
+ * when one changes).
  */
 import {
   html,
@@ -49,16 +43,20 @@ import { overflowCount } from '../../shared/overflow'
 import { clearedValues, filterChips, type FilterChip } from '../shared/chips'
 import { LONG_LIST_FROM, longListOptions } from '../shared/long-list'
 import { periodChoice, type Period } from '../shared/period'
-import { leaves, same } from '../shared/values'
+import { chosenValues, leaves, sameValue } from '../shared/values'
 import type { FilterColumnData, FilterDefinition, FilterOption, FilterValue } from '../../../types'
+import chipCss from '../../shared/chip.css?inline'
 import columnCss from './filter-column.css?inline'
 
 type Values = Record<string, FilterValue>
 /** The column and the sheet each draw the forms: their half-typed state stays apart. */
 type Scope = 'column' | 'sheet'
 
-const list = (value: FilterValue | undefined): string[] =>
-  Array.isArray(value) ? (value as string[]) : []
+/** A record without the entries whose key `drop` names. */
+const without = <T>(
+  entries: Record<string, T>,
+  drop: (key: string) => boolean,
+): Record<string, T> => Object.fromEntries(Object.entries(entries).filter(([key]) => !drop(key)))
 
 /** The chosen values in the order of the filter's options, so the URL does not depend on a search. */
 function ordered(filter: FilterDefinition, chosen: string[]): string[] {
@@ -69,10 +67,11 @@ function ordered(filter: FilterDefinition, chosen: string[]): string[] {
   ]
 }
 
-const frame = (): Promise<void> => new Promise((resolve) => requestAnimationFrame(() => resolve()))
+const nextFrame = (): Promise<void> =>
+  new Promise((resolve) => requestAnimationFrame(() => resolve()))
 
 export class LintjeFilterColumn extends LintjeElement {
-  static override styles = [iconStyles, shadowCss(columnCss)]
+  static override styles = [iconStyles, shadowCss(chipCss), shadowCss(columnCss)]
 
   static override properties: PropertyDeclarations = {
     data: { attribute: false },
@@ -102,7 +101,7 @@ export class LintjeFilterColumn extends LintjeElement {
   /** A long list's search text, per scope and key. */
   queries: Record<string, string> = {}
   /** "Eigen periode" chosen, its two dates not yet both typed, per scope and key. */
-  periods: Record<string, { from: string | null; to: string | null }> = {}
+  periods: Record<string, NonNullable<Period>> = {}
 
   private readonly mobile = new MediaController(this, MOBILE)
   readonly #live = new LiveMessage(this)
@@ -155,7 +154,7 @@ export class LintjeFilterColumn extends LintjeElement {
         // A period half typed belongs to the value it was typed over: a value from elsewhere
         // (Back, a link) drops it; the column's own commit, heard back, keeps it.
         const moved = Object.keys(committed).filter(
-          (key) => !same(committed[key], this.values[key]),
+          (key) => !sameValue(committed[key], this.values[key]),
         )
         this.#forgetPeriods(moved)
         this.values = committed
@@ -183,16 +182,14 @@ export class LintjeFilterColumn extends LintjeElement {
   }
 
   #withoutScope<T>(entries: Record<string, T>, scope: Scope): Record<string, T> {
-    return Object.fromEntries(Object.entries(entries).filter(([id]) => !id.startsWith(`${scope}:`)))
+    return without(entries, (id) => id.startsWith(`${scope}:`))
   }
 
   /** Drops the column's half-typed periods of these filters. */
   #forgetPeriods(keys: string[]): void {
     const ids = keys.map((key) => `column:${key}`)
     if (!ids.some((id) => id in this.periods)) return
-    this.periods = Object.fromEntries(
-      Object.entries(this.periods).filter(([id]) => !ids.includes(id)),
-    )
+    this.periods = without(this.periods, (id) => ids.includes(id))
   }
 
   /** The first filter's control in the column, below 768 px the "Filters" button. */
@@ -243,7 +240,7 @@ export class LintjeFilterColumn extends LintjeElement {
   }
 
   async #focusColumn(): Promise<void> {
-    await frame()
+    await nextFrame()
     await this.updateComplete
     const first = this.visible[0]
     if (first && !this.mobile.matches) this.#focusGroup(first.key)
@@ -349,7 +346,7 @@ export class LintjeFilterColumn extends LintjeElement {
   private commit(next: Values): void {
     // A choice that changes nothing sends nothing: the host would write a history entry for it.
     const keys = new Set([...Object.keys(next), ...Object.keys(this.values)])
-    if ([...keys].every((key) => same(next[key], this.values[key]))) return
+    if ([...keys].every((key) => sameValue(next[key], this.values[key]))) return
     this.values = next
     this.emit('lintje-values-change', next)
   }
@@ -533,7 +530,7 @@ export class LintjeFilterColumn extends LintjeElement {
       label=${filter.label}
       variant=${filter.kind === 'tags' ? 'tags' : 'lines'}
       .options=${filter.options ?? []}
-      .selected=${list(value)}
+      .selected=${chosenValues(value)}
       @lintje-change=${(event: CustomEvent<{ value: string[] }>) =>
         onChange(ordered(filter, event.detail.value))}
     ></lintje-checkbox-group>`
@@ -551,7 +548,7 @@ export class LintjeFilterColumn extends LintjeElement {
   ): TemplateResult {
     const id = `${scope}:${filter.key}`
     const query = this.queries[id] ?? ''
-    const selected = list(value)
+    const selected = chosenValues(value)
     const shown = longListOptions(filter.options ?? [], selected, query)
     const search = (text: string): void => {
       this.queries = { ...this.queries, [id]: text }
@@ -575,6 +572,7 @@ export class LintjeFilterColumn extends LintjeElement {
             ? html`<lintje-checkbox-group
                 hide-label
                 label=${filter.label}
+                ?truncate=${scope === 'column'}
                 .options=${shown}
                 .selected=${selected}
                 @lintje-change=${(event: CustomEvent<{ value: string[] }>) =>
@@ -638,7 +636,7 @@ export class LintjeFilterColumn extends LintjeElement {
       { value: 'own', label: 'Eigen periode' },
     ]
     const forget = (): void => {
-      this.periods = Object.fromEntries(Object.entries(this.periods).filter(([at]) => at !== id))
+      this.periods = without(this.periods, (at) => at === id)
     }
     const choose = (row: string): void => {
       if (row === 'own') {
@@ -714,12 +712,12 @@ export class LintjeFilterColumn extends LintjeElement {
 
   private renderChip(chip: FilterChip, index: number, behind: boolean): TemplateResult {
     return html`<span
-      class="lintje-filter-column__chip ${behind ? 'is-overflow' : ''}"
+      class="lintje-chip lintje-filter-column__chip ${behind ? 'is-overflow' : ''}"
       ?inert=${behind}
-      ><span class="lintje-filter-column__chip-text">${chip.text}</span
+      ><span class="lintje-chip__text lintje-filter-column__chip-text">${chip.text}</span
       ><button
         type="button"
-        class="lintje-filter-column__chip-clear"
+        class="lintje-chip__clear lintje-filter-column__chip-clear"
         data-chip=${chip.id}
         aria-label=${`${chip.text} wissen`}
         @click=${() => void this.#removeChip(chip, index)}
@@ -745,7 +743,7 @@ export class LintjeFilterColumn extends LintjeElement {
       )}
       <button
         type="button"
-        class="lintje-filter-column__more ${overflow ? '' : 'is-spare'}"
+        class="lintje-chip lintje-chip--button lintje-filter-column__more ${overflow ? '' : 'is-spare'}"
         aria-label=${`+${more}, nog ${more} ${word}`}
         aria-expanded=${this.moreOpen ? 'true' : 'false'}
         ?inert=${!overflow}
@@ -843,7 +841,7 @@ export class LintjeFilterColumn extends LintjeElement {
         hint=""
         reset-label="Wissen"
         .restoreFocus=${!this.#toColumn}
-        ?reset-disabled=${this.visible.every((filter) => same(this.draft[filter.key], filter.default))}
+        ?reset-disabled=${this.visible.every((filter) => sameValue(this.draft[filter.key], filter.default))}
         @lintje-sheet-close=${() => (this.sheetOpen = false)}
         @lintje-filters-reset=${() => {
           this.draft = this.defaults

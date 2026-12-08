@@ -59,4 +59,14 @@ describe('lintje-checkbox, count', () => {
     await element.updateComplete
     expect(element.count).toBe(5)
   })
+
+  it('marks the row for one line on `truncate`, and not without it', async () => {
+    const plain = await mount({ count: 5 })
+    expect(plain.shadowRoot!.querySelector('.lintje-choice--truncate')).toBeNull()
+    const cut = await mount({ count: 5, truncate: true })
+    expect(cut.hasAttribute('truncate')).toBe(true)
+    expect(
+      cut.shadowRoot!.querySelector('.lintje-choice--truncate > .lintje-choice__label'),
+    ).not.toBeNull()
+  })
 })

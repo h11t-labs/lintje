@@ -1,6 +1,6 @@
 /** How a date-range value relates to the periods a filter offers. */
 import type { FilterDefinition, FilterPreset } from '../../../types'
-import { same } from './values'
+import { sameValue } from './values'
 
 export type Period = { from: string | null; to: string | null } | null
 
@@ -15,7 +15,7 @@ export function matchPreset(
 
 /** Which row of the period list is the chosen one: "all", a preset by index, or "own". */
 export function periodChoice(filter: FilterDefinition, value: Period): 'all' | 'own' | number {
-  if (same(value, filter.default) || (!value?.from && !value?.to)) return 'all'
+  if (sameValue(value, filter.default) || (!value?.from && !value?.to)) return 'all'
   const preset = matchPreset(filter.presets, value)
   return preset ? (filter.presets?.indexOf(preset) ?? 'own') : 'own'
 }

@@ -309,4 +309,14 @@ describe('lintje-checkbox-group, tags', () => {
       ?.dispatchEvent(new MouseEvent('click', { bubbles: true }))
     expect(element.shadowRoot?.activeElement).toBe(tags(element)[0])
   })
+
+  it('hands `truncate` to every row, a parent and its children too', async () => {
+    const element = await mount({ options: TREE, truncate: true })
+    const boxes = [...element.renderRoot.querySelectorAll('lintje-checkbox')]
+    expect(boxes.length).toBeGreaterThan(2)
+    expect(boxes.every((box) => box.truncate)).toBe(true)
+    element.truncate = false
+    await element.updateComplete
+    expect(boxes.some((box) => box.truncate)).toBe(false)
+  })
 })

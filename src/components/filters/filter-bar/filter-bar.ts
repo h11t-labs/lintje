@@ -39,7 +39,15 @@ import {
 import { sentenceText, type SentencePart } from '../shared/sentence'
 import { LiveMessage } from '../../shared/live-message'
 import type { DateRange } from '../../inputs/date-range/date-range'
-import { isoToPicker, leaves, pickerToIso, same, valueText } from '../shared/values'
+import type { Period } from '../shared/period'
+import {
+  chosenValues,
+  isoToPicker,
+  leaves,
+  pickerToIso,
+  sameValue,
+  valueText,
+} from '../shared/values'
 import type { FilterBarData, FilterDefinition, FilterValue } from '../../../types'
 import layoutCss from '../shared/filter-layout.css?inline'
 
@@ -223,7 +231,7 @@ export class LintjeFilterBar extends LintjeElement {
   }
 
   private isModified(source: Values, filter: FilterDefinition): boolean {
-    return !same(source[filter.key], filter.default)
+    return !sameValue(source[filter.key], filter.default)
   }
 
   private get modifiedCount(): number {
@@ -277,11 +285,11 @@ export class LintjeFilterBar extends LintjeElement {
           hide-label
           label=${filter.label}
           .options=${filter.kind === 'tree' ? leaves(filter) : options}
-          .selected=${Array.isArray(value) ? (value as string[]) : []}
+          .selected=${chosenValues(value)}
           @lintje-change=${(event: CustomEvent<{ value: string[] }>) => onChange(event.detail.value)}
         ></lintje-multiselect>`
       case 'date-range': {
-        const range = value as { from: string | null; to: string | null } | null
+        const range = value as Period
         return html`<lintje-date-range
           ?stacked=${stacked}
           hide-label

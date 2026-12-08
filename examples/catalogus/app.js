@@ -538,8 +538,10 @@ function valueOf(filter) {
       return !rest.length && isDate(from) && isDate(to) && from <= to ? { from, to } : filter.default
     }
     case 'range': {
-      const [from, to, ...rest] = (text ?? '').split('-').map((step) => USER_STEPS.indexOf(Number(step)))
-      return !rest.length && from >= 0 && to > from ? [from, to] : filter.default
+      // Both grips on one step is a choice too, an empty one: read it as it was written.
+      if (!/^\d+-\d+$/.test(text ?? '')) return filter.default
+      const [from, to] = text.split('-').map((step) => USER_STEPS.indexOf(Number(step)))
+      return from >= 0 && to >= from ? [from, to] : filter.default
     }
     default: {
       const texts = params.getAll(filter.key)

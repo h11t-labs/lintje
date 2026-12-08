@@ -305,32 +305,8 @@
 }
 /* A chip has no ellipsis, so no tooltip: a long one wraps, never wider than its row. The text
    holds the room above and below a second line; the × stays at the right, in the middle. */
-.lintje-data-table__chip {
-  display: inline-flex; align-items: center; gap: var(--space-1);
-  min-height: var(--h-chip);
-  max-width: 100%; min-width: 0;
-  padding: 0 var(--space-1) 0 var(--space-2);
-  background: var(--color-bg-subtle);
-  border: 1px solid var(--color-border-default);
-  border-radius: var(--radius-control);
-  color: var(--color-text-primary);
-}
-.lintje-data-table__chip-text { min-width: 0; padding-block: var(--space-1); overflow-wrap: anywhere; }
-/* A transparent hit area reaches the target height up and down; sideways stands other content. */
-.lintje-data-table__chip-clear {
-  position: relative;
-  flex: none;
-  width: var(--h-chip-field); height: var(--h-chip-field);
-  display: flex; align-items: center; justify-content: center;
-  color: var(--color-text-muted);
-  transition: color var(--dur-hover) var(--ease-in-motion);
-}
-.lintje-data-table__chip-clear::after {
-  content: '';
-  position: absolute;
-  inset: min(0px, calc((100% - var(--h-target)) / 2)) 0;
-}
-.lintje-data-table__chip-clear:hover { color: var(--color-text-primary); }
+.lintje-data-table__chip { max-width: 100%; min-width: 0; }
+.lintje-data-table__chip-text { min-width: 0; overflow-wrap: anywhere; }
 .lintje-data-table__filter-total { color: var(--color-text-muted); }
 /* The table's own controls, at the toolbar's end, each with its word. */
 .lintje-data-table__tools { display: flex; align-items: center; gap: var(--space-2); margin-left: auto; }

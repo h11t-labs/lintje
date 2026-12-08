@@ -854,8 +854,8 @@ export interface FilterBarData extends FrameSettings {
  * is the number of items that would remain with it, and `count` the line above the list. A
  * `toggle` takes its switch's words and count from `options[0]`.
  *
- * Events: `lintje-values-change` with `{key: value, …}`, every drawn filter's value, when a filter
- * commits (at once in the column, on "Toepassen" in the sheet below 768 px).
+ * Events: `lintje-values-change` with `{key: value, …}`, the value of every filter that is not
+ * `hidden`, when a filter commits (at once in the column, on "Toepassen" in the sheet below 768 px).
  */
 export interface FilterColumnData extends FrameSettings {
   filters: FilterDefinition[]

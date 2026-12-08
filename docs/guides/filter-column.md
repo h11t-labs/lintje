@@ -111,7 +111,10 @@ de kolom houdt haar naam voor een schermlezer.
 
 `lintje-values-change` draagt `{ key: value, … }` voor de filters die vastleggen: naast de lijst
 meteen, op een telefoon bij "Toepassen". Schrijf de waarden in de URL, teken opnieuw en zet `data`
-terug; de kolom houdt zelf geen keuze vast. Een standaardwaarde komt niet in de URL. Een lijst van
+terug; de kolom houdt zelf geen keuze vast. Neem je een keuze niet over, zet dan de waarde die wel
+geldt: een antwoord met dezelfde filters als het vorige leest de kolom als "nog geen antwoord", net
+als de filterbalk, en dan blijft de keuze van de lezer staan. Wat je in de URL schrijft, lees je
+dus ook weer terug. Een standaardwaarde komt niet in de URL. Een lijst van
 waarden schrijf je als dezelfde sleutel per gekozen optie (`?kind=data&kind=ai`), zoals een
 formulier met vinkjes hem verstuurt, en lees je met `getAll`.
 

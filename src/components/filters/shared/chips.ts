@@ -1,9 +1,7 @@
 /** What the line above the results says of the filters: one chip per choice. */
 import type { FilterDefinition, FilterOption, FilterValue } from '../../../types'
 import { matchPreset, type Period } from './period'
-import { isoToPicker, optionLabel, same } from './values'
-
-export { matchPreset }
+import { choiceText, chosenValues, holdsList, sameValue } from './values'
 
 export interface FilterChip {
   /** The filter's key. */
@@ -16,12 +14,9 @@ export interface FilterChip {
   without: FilterValue
 }
 
-const chosenList = (value: FilterValue): string[] =>
-  Array.isArray(value) ? (value as string[]) : []
-
 /** One chip per chosen option, in option order; values the options lack follow with their raw text. */
 function listChips(filter: FilterDefinition): FilterChip[] {
-  const chosen = chosenList(filter.value)
+  const chosen = chosenValues(filter.value)
   const options = filter.options ?? []
   const known = new Set<string>()
   const chip = (id: string, label: string, drop: string[]): FilterChip => ({
@@ -55,44 +50,18 @@ function listChips(filter: FilterDefinition): FilterChip[] {
 
 /** The text of a single-value filter's chip, or null when there is nothing to say. */
 function singleText(filter: FilterDefinition): string | null {
-  const { value } = filter
-  const label = filter.label
-  const withUnit = (text: string) => (filter.unit ? `${text} ${filter.unit}` : text)
-  switch (filter.kind) {
-    case 'select':
-    case 'segmented':
-      return typeof value === 'string' && value !== ''
-        ? `${label}: ${optionLabel(filter, value)}`
-        : null
-    case 'toggle':
-      return filter.options?.[0]?.label ?? label
-    case 'text':
-      return typeof value === 'string' && value !== '' ? `${label}: ${value}` : null
-    case 'number':
-    case 'slider':
-      return typeof value === 'number' ? `${label}: ${withUnit(String(value))}` : null
-    case 'range': {
-      if (!Array.isArray(value)) return null
-      const [from, to] = value as [number, number]
-      return `${label}: ${filter.steps?.[from]} – ${filter.steps?.[to]}`
-    }
-    case 'date-range': {
-      const range = value as Period
-      if (!range?.from || !range.to) return null
-      const preset = matchPreset(filter.presets, range)
-      return `${label}: ${preset ? preset.label : `${isoToPicker(range.from)} t/m ${isoToPicker(range.to)}`}`
-    }
-    default:
-      return null
-  }
+  // A switch says its own words; a period that is one of the filter's own says that one's name.
+  if (filter.kind === 'toggle') return filter.options?.[0]?.label ?? filter.label
+  const preset =
+    filter.kind === 'date-range' ? matchPreset(filter.presets, filter.value as Period) : undefined
+  const text = preset?.label ?? choiceText(filter, filter.value)
+  return text === null ? null : `${filter.label}: ${text}`
 }
 
 export function filterChips(filters: FilterDefinition[]): FilterChip[] {
   return filters.flatMap((filter) => {
-    if (filter.hidden || same(filter.value, filter.default)) return []
-    if (filter.kind === 'multiselect' || filter.kind === 'tags' || filter.kind === 'tree') {
-      return listChips(filter)
-    }
+    if (filter.hidden || sameValue(filter.value, filter.default)) return []
+    if (holdsList(filter)) return listChips(filter)
     const text = singleText(filter)
     return text === null ? [] : [{ key: filter.key, id: filter.key, text, without: filter.default }]
   })

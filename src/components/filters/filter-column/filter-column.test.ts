@@ -356,6 +356,29 @@ describe('lintje-filter-column: a change', () => {
   })
 })
 
+describe("lintje-filter-column: the host's answer", () => {
+  it("keeps the reader's choice until the host answers with other filters, as the bar does", async () => {
+    const { element } = await mount([KIND], {}, false)
+    change(group(element, 'soort').querySelector('lintje-checkbox-group')!, ['ai'])
+    await element.updateComplete
+    // The same filters again are no answer: a rerun before the host has heard the change.
+    element.data = { ...element.data!, count: '12 producten' }
+    await element.updateComplete
+    expect(root(element).querySelector('.lintje-filter-column__chip-text')?.textContent).toBe(
+      'Soort: AI-diensten',
+    )
+    // Another value is the answer, also when the host refuses the choice.
+    element.data = {
+      ...element.data!,
+      filters: [{ ...KIND, value: ['data'] }],
+    }
+    await element.updateComplete
+    expect(root(element).querySelector('.lintje-filter-column__chip-text')?.textContent).toBe(
+      'Soort: Dataproducten',
+    )
+  })
+})
+
 describe('lintje-filter-column: the long list', () => {
   const rows = (element: LintjeFilterColumn) =>
     group(element, 'eigenaar').querySelector('lintje-checkbox-group')
@@ -374,7 +397,8 @@ describe('lintje-filter-column: the long list', () => {
       label: 'Zoek in eigenaar',
       placeholder: 'Zoek in eigenaar',
     })
-    expect(rows(element)).toMatchObject({ hideLabel: true, label: 'Eigenaar' })
+    // One line per name in the column, so the five rows keep their height.
+    expect(rows(element)).toMatchObject({ hideLabel: true, label: 'Eigenaar', truncate: true })
     expect(labels(element)).toEqual([
       'Team Loketten',
       'Team Vastgoed',
@@ -578,6 +602,17 @@ describe('lintje-filter-column: below 768 px', () => {
     await element.updateComplete
     expect(sent).toEqual([{ soort: ['ai'], toegang: '' }])
     expect(sheet.open).toBe(false)
+  })
+
+  it("lets a long list's names wrap in the sheet, which scrolls", async () => {
+    const { element } = await mount([OWNER])
+    await phone(element)
+    root(element).querySelector<HTMLElement>('.lintje-filter-column__open')!.click()
+    await element.updateComplete
+    const rows = root(element)
+      .querySelector('lintje-filter-sheet')!
+      .querySelector<LintjeCheckboxGroup>('lintje-checkbox-group')!
+    expect(rows.truncate).toBe(false)
   })
 
   it('sets the draft back with "Wissen" and drops it when the sheet closes', async () => {

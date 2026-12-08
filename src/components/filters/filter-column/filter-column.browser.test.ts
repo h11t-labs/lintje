@@ -338,6 +338,36 @@ describe('lintje-filter-column in a real layout', () => {
     expect(line(element).scrollWidth).toBeLessThanOrEqual(line(element).clientWidth + 1)
   })
 
+  it('keeps a long list as high with a name too long for its row', async () => {
+    await page.viewport(1440, 900)
+    const long = 'Directie Bedrijfsvoering en Informatievoorziening Rijk'
+    const owners = (value: string[]): FilterDefinition => ({
+      key: 'eigenaar',
+      label: 'Eigenaar',
+      kind: 'multiselect',
+      value,
+      default: [],
+      // The long name counts least: it stands in the five rows only once it is chosen.
+      options: [...OWNERS.slice(0, 7), long].map((label, index) => ({
+        value: label,
+        label,
+        count: 8 - index,
+      })),
+    })
+    const [, kind] = FORMS.map(([filter]) => filter)
+    const element = await mount({ filters: [owners([]), kind!], count: '12 producten' })
+    const rest = heights(element).eigenaar!
+    element.data = { filters: [owners([long]), kind!], count: '1 van 12 producten' }
+    await settled(element)
+    const label = element
+      .shadowRoot!.querySelector('lintje-checkbox-group')!
+      .shadowRoot!.querySelector('lintje-checkbox')!
+      .shadowRoot!.querySelector<HTMLElement>('.lintje-choice__label')!
+    expect(label.textContent).toContain(long)
+    expect(label.scrollWidth).toBeGreaterThan(label.clientWidth)
+    expect(heights(element).eigenaar).toBeCloseTo(rest, 0)
+  })
+
   it('starts its first group level with the first result, with and without chips', async () => {
     await page.viewport(1440, 900)
     const [, kind] = FORMS.map(([filter]) => filter)

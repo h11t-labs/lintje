@@ -1,21 +1,10 @@
 /**
  * `<lintje-checkbox-group>` — several options under one label, a checkbox per line, with one hint
- * and one message for the group.
+ * and one message for the group; `variant="tags"` draws them as short words beside each other.
  *
- * Only the group tells the host: its rows carry no `name`. `required` draws nothing and sets no
- * ARIA, since a group cannot carry `aria-required`: Lintje's message in a form says what is
- * missing. With `other` the last row is "Anders", value `other`,
- * with a text field under it while it is checked: the focus stays on the row, and the field is
- * the next Tab stop. The host sets `other-error` for an empty one.
- *
- * An option's `count` stands at the end of its row, muted, and is read with its label; a count of
- * 0 mutes the label, and the row keeps working. An option with `children` is a parent: its
- * children stand indented under it, always open, in a group named after it. The parent's box
- * checks or clears all its enabled children and shows the dash while only some are checked; a
- * parent is never a value. `variant="tags"` draws the options as short words beside each other,
- * still checkboxes; it draws no "Anders" and no descriptions. A container sets the rows' height
- * with `--lintje-choice-height` (inherited; `--h-target` by default); tags keep
- * their own height.
+ * Only the group tells the host: its rows carry no `name`. `required` sets no ARIA, since a group
+ * cannot carry `aria-required`: Lintje's message says what is missing. A container sets the rows'
+ * height with `--lintje-choice-height` (inherited; tags keep their own).
  *
  * Events: `lintje-change` `{ value: string[] }` (the checked values), `lintje-other-change`
  * `{ text }` (the field's text, on leaving it or Enter), `lintje-values-change`
@@ -29,6 +18,7 @@ import { define } from '../../../core/element'
 import { shadowCss } from '../../../core/styles'
 import { iconStyles } from '../../../icons/render'
 import { OTHER_VALUE } from '../../shared/controls'
+import { leafOptions } from '../../shared/leaf-options'
 import { renderOtherField } from '../../shared/other'
 import { LintjeChoiceGroupElement } from '../shared/input'
 import '../text-input/text-input'
@@ -38,10 +28,6 @@ import inputCss from '../shared/input.css?inline'
 import checkboxGroupCss from './checkbox-group.css?inline'
 import type { FilterOption } from '../../../types'
 
-/** The options that can be values: a parent stands for its children. */
-const leavesOf = (options: FilterOption[]): FilterOption[] =>
-  options.flatMap((option) => (option.children?.length ? option.children : [option]))
-
 export class LintjeCheckboxGroup extends LintjeChoiceGroupElement {
   static override styles = [iconStyles, shadowCss(inputCss), shadowCss(checkboxGroupCss)]
 
@@ -49,12 +35,15 @@ export class LintjeCheckboxGroup extends LintjeChoiceGroupElement {
     options: { attribute: false },
     selected: { attribute: false },
     variant: { type: String, reflect: true },
+    truncate: { type: Boolean, reflect: true },
   }
 
   /**
    * A `description` stands under its option, a `count` at the end of its row (`null` draws
-   * nothing). A `disabled` option is drawn off. An option with `children` (one level) is a parent:
-   * never a value itself, it checks or clears its children.
+   * nothing; 0 mutes the label, and the row keeps working). A `disabled` option is drawn off. An
+   * option with `children` (one level) is a parent, its children indented under it and always
+   * open: never a value itself, its box checks or clears its enabled children and shows the dash
+   * while only some are checked.
    */
   declare options?: FilterOption[]
   /**
@@ -63,8 +52,13 @@ export class LintjeCheckboxGroup extends LintjeChoiceGroupElement {
    * server-rendered page sets it as data.
    */
   selected: string[] = []
-  /** `tags`: short words as buttons beside each other, wrapping; for a filter of keywords. */
+  /**
+   * `tags`: short words as buttons beside each other, wrapping, for a filter of keywords; without
+   * "Anders" and without descriptions.
+   */
   variant: 'lines' | 'tags' = 'lines'
+  /** Every row's label on one line, cut with an ellipsis: for a list that keeps its height. */
+  truncate: boolean = false
 
   protected override get otherChosen(): boolean {
     return (this.selected ?? []).includes(OTHER_VALUE)
@@ -92,7 +86,7 @@ export class LintjeCheckboxGroup extends LintjeChoiceGroupElement {
       .filter((option) => option.children?.length)
       .map((option) => option.value)
     const known = [
-      ...leavesOf(options).map((option) => option.value),
+      ...leafOptions(options).map((option) => option.value),
       ...(this.drawsOther ? [OTHER_VALUE] : []),
     ]
     const next = [
@@ -124,6 +118,7 @@ export class LintjeCheckboxGroup extends LintjeChoiceGroupElement {
       hint=${option.description ?? nothing}
       .count=${option.count}
       .checked=${selected.includes(option.value)}
+      ?truncate=${this.truncate}
       ?disabled=${this.isDisabled || Boolean(option.disabled)}
       @lintje-change=${this.onRow([option.value])}
     ></lintje-checkbox>`
@@ -147,6 +142,7 @@ export class LintjeCheckboxGroup extends LintjeChoiceGroupElement {
         .count=${option.count}
         .checked=${live(all)}
         .indeterminate=${live(on.length > 0 && !all)}
+        ?truncate=${this.truncate}
         ?disabled=${!enabled.length}
         @lintje-change=${(event: CustomEvent<{ value: boolean }>) => {
           event.stopPropagation()
@@ -215,7 +211,7 @@ export class LintjeCheckboxGroup extends LintjeChoiceGroupElement {
       >
         ${
           tags
-            ? leavesOf(this.options ?? []).map((option) => this.renderTag(option, selected))
+            ? leafOptions(this.options ?? []).map((option) => this.renderTag(option, selected))
             : (this.options ?? []).map((option) =>
                 option.children?.length
                   ? this.renderParent(option, selected)
