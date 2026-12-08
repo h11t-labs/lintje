@@ -92,7 +92,7 @@
   position: relative;
   display: flex; align-items: flex-start;
   gap: var(--space-2);
-  padding-inline: var(--space-2);
+  padding-inline: var(--space-2) var(--space-3);
 }
 .lintje-sortable-list__head .lintje-sortable-list__grip {
   margin-block: calc(var(--lintje-sortable-list-pad) + (1lh - var(--h-chip-field)) / 2);
@@ -146,7 +146,7 @@
 /* In line with the title: the grip, the gap, the chevron and the gap before it. */
 .lintje-sortable-list__content.lintje-disclosure__content {
   margin: 0;
-  padding: 0 var(--space-2) var(--space-3)
+  padding: 0 var(--space-3) var(--space-3)
     calc(var(--space-2) + var(--h-chip-field) + var(--space-2) + 16px + var(--space-2));
   font: var(--text-body); font-weight: 400;
 }

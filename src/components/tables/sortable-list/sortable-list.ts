@@ -506,6 +506,7 @@ export class LintjeSortableList extends LintjeElement {
                 menu
                   ? html`<lintje-menu-button
                       class="lintje-sortable-list__menu"
+                      variant="tertiary"
                       icon-only
                       size="compact"
                       placement="bottom-end"
