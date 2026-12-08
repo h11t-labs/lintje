@@ -238,6 +238,12 @@ describe('lintje-sortable-list rows', () => {
 })
 
 describe('lintje-sortable-list with a row that opens, at 390 px', () => {
+  const viewport = { width: window.innerWidth, height: window.innerHeight }
+  afterEach(async () => {
+    await page.viewport(viewport.width, viewport.height)
+    document.body.style.removeProperty('margin')
+  })
+
   it('lifts the row only from the grip in its header, never from its content or the strip beside it', async () => {
     await page.viewport(390, 800)
     const element = Object.assign(document.createElement('lintje-sortable-list'), {
@@ -279,6 +285,5 @@ describe('lintje-sortable-list with a row that opens, at 390 px', () => {
     await settle(element)
     expect(rows(element).map((entry) => entry.dataset.id)).toEqual(['brief', 'tekening'])
     expect(values).toEqual([])
-    await page.viewport(1280, 800)
   })
 })
