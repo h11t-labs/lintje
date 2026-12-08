@@ -85,6 +85,7 @@ export const STATES = {
   running: { label: 'Bezig', tone: 'busy' },
   waiting: { label: 'Wacht', tone: 'neutral' },
   none: { label: 'Geen run', tone: 'subtle' },
+  unknown: { label: 'Niet bewaard', tone: 'subtle' },
 }
 
 /** What one link did on one day: its state and, once it wrote anything, how many records. */
@@ -170,8 +171,9 @@ export function renderLinks({ $, params, write }) {
   /** The day, or the period, the URL asks for; what it holds wrongly is today. */
   function windowOf() {
     const [from, to, ...rest] = (params().get('periode') ?? '').split('..')
-    if (!rest.length && isDay(from) && isDay(to) && from <= to) {
-      return { from: from < FIRST_DAY ? FIRST_DAY : from, to: to > TODAY ? TODAY : to, period: true }
+    if (!rest.length && isDay(from) && isDay(to) && from <= to && from <= TODAY) {
+      // A period wholly before the kept days stays as asked: it shows that nothing was kept.
+      return { from: from < FIRST_DAY && to >= FIRST_DAY ? FIRST_DAY : from, to: to > TODAY ? TODAY : to, period: true }
     }
     const day = params().get('dag')
     const chosen = isDay(day) && day >= FIRST_DAY && day <= TODAY ? day : TODAY
@@ -189,15 +191,16 @@ export function renderLinks({ $, params, write }) {
 
   const chosenLink = () => linkOf(params().get('koppeling'))?.id ?? null
 
-  /** Changes the URL and draws again; a default writes nothing. */
-  function change(values) {
+  /** Changes the URL and draws again, only the log when only its filter changed; a default writes nothing. */
+  function change(values, { logOnly = false } = {}) {
     const next = new URLSearchParams(params())
     for (const [key, value] of Object.entries(values)) {
       if (value === null || value === '' || value === false) next.delete(key)
       else next.set(key, value === true ? 'ja' : value)
     }
     write(next)
-    draw()
+    if (logOnly) drawLog()
+    else draw()
   }
 
   /** One day: the period goes, and today is never written. */
@@ -286,11 +289,11 @@ export function renderLinks({ $, params, write }) {
   const log = $('links-log')
   log.addEventListener('lintje-log-filter-change', (event) => {
     const { level, search, onlyHits } = event.detail
-    change({ niveau: level === 'all' ? null : level, zoek: search, treffers: onlyHits })
+    change({ niveau: level === 'all' ? null : level, zoek: search, treffers: onlyHits }, { logOnly: true })
   })
   log.addEventListener('lintje-log-select', (event) => {
     chosenLine = event.detail.id
-    draw()
+    drawLog()
   })
   log.addEventListener('lintje-log-action', (event) => {
     if (event.detail.value === 'alle') change({ koppeling: null })
@@ -298,22 +301,23 @@ export function renderLinks({ $, params, write }) {
 
   /* Drawing --------------------------------------------------------------------------------- */
 
-  /** A link's state in the window: its run on the last day, and how often it failed before. */
-  function stateOf(link, window) {
-    const run = runOf(link, window.to)
-    const failed = daysOf(window).filter((day) => runOf(link, day)?.state === 'failed').length
+  /** A link's state in the span: its run on the last day, and how often it failed before. */
+  function stateOf(link, span) {
+    const run = runOf(link, span.to) ?? { state: 'unknown', records: null }
+    const failed = daysOf(span).filter((day) => runOf(link, day)?.state === 'failed').length
     return { run, failed }
   }
 
   /** The line in a link's body: the spinner while it runs, else the delivery as a dot. */
   function drawState(holder, link, run) {
+    // The same spinner and dot stay in place: a spinner put back starts its turn again.
+    const kind = run.state === 'running' ? 'lintje-spinner' : 'lintje-status-dot'
+    const shown = holder.firstElementChild?.localName === kind ? holder.firstElementChild : document.createElement(kind)
+    if (shown.parentNode !== holder) holder.replaceChildren(shown)
     if (run.state === 'running') {
-      const spinner = holder.querySelector('lintje-spinner') ?? document.createElement('lintje-spinner')
-      Object.assign(spinner, { label: `Bezig: batch ${run.step} van ${run.steps}`, stacked: false })
-      holder.replaceChildren(spinner)
+      shown.label = `Bezig: batch ${run.step} van ${run.steps}`
       return
     }
-    const dot = holder.querySelector('lintje-status-dot') ?? document.createElement('lintje-status-dot')
     // The product's data: up to date, still yesterday's, or missing after a failure.
     const delivery = {
       done: ['complete', 'Gegevens bijgewerkt'],
@@ -322,26 +326,26 @@ export function renderLinks({ $, params, write }) {
       waiting: ['delayed', 'Nog de gegevens van gisteren'],
       failed: ['outage', 'Niet bijgewerkt'],
       skipped: ['outage', 'Niet bijgewerkt'],
+      unknown: ['subtle', 'Niet bewaard'],
     }[run.state]
-    Object.assign(dot, { tone: delivery[0], label: delivery[1] })
-    holder.replaceChildren(dot)
+    Object.assign(shown, { tone: delivery[0], label: delivery[1] })
   }
 
+  const whenText = (span) => (span.period ? `${dayText(span.from)} tot en met ${dayText(span.to)}` : dayText(span.to))
+
   function draw() {
-    const window = windowOf()
-    const filter = filterOf()
+    const span = windowOf()
     const focus = chosenLink()
-    const whenText = window.period ? `${dayText(window.from)} tot en met ${dayText(window.to)}` : dayText(window.to)
 
-    stepper.value = window.to
-    range.range = window.period ? { from: toPicker(window.from), to: toPicker(window.to) } : { from: null, to: null }
-    range.bold = window.period
+    stepper.value = span.to
+    range.range = span.period ? { from: toPicker(span.from), to: toPicker(span.to) } : { from: null, to: null }
+    range.bold = span.period
 
-    const states = new Map(LINKS.map((link) => [link.id, stateOf(link, window)]))
+    const states = new Map(LINKS.map((link) => [link.id, stateOf(link, span)]))
 
     graph.data = {
       title: 'Afhankelijkheden',
-      subtitle: window.period ? `Stand op ${dayText(window.to)}` : whenText,
+      subtitle: span.period ? `Stand op ${dayText(span.to)}` : whenText(span),
       types: KINDS,
       nodes: LINKS.map((link) => {
         const state = STATES[states.get(link.id).run.state]
@@ -351,7 +355,7 @@ export function renderLinks({ $, params, write }) {
       edges: LINKS.flatMap((link) =>
         link.after.map((id) => {
           const records = states.get(id).run.records
-          return { id: `${id}>${link.id}`, from: id, to: link.id, ...(records === null ? {} : { value: records, unit: 'records' }) }
+          return { from: id, to: link.id, ...(records === null ? {} : { value: records, unit: 'records' }) }
         }),
       ),
       layout: 'layered-right',
@@ -374,9 +378,9 @@ export function renderLinks({ $, params, write }) {
         { label: 'Naar', value: link.to },
         { label: 'Start', value: link.weekly ? `Maandag ${link.start}` : `Elke nacht ${link.start}` },
         { label: 'Wacht op', value: link.after.map((other) => linkOf(other).title).join(', ') || 'Niets' },
-        // A run that wrote nothing has no count: a dash, never a nought.
-        { label: 'Records', value: run.records === null ? '—' : run.records.toLocaleString('nl-NL') },
-        ...(window.period ? [{ label: 'Mislukt in de periode', value: failed ? `${failed} keer` : 'Geen keer' }] : []),
+        // A run that wrote nothing has no count, never a nought: the list draws what is missing.
+        { label: 'Records', value: run.records === null ? null : run.records.toLocaleString('nl-NL') },
+        ...(span.period ? [{ label: 'Mislukt in de periode', value: failed ? `${failed} keer` : 'Geen keer' }] : []),
       ]
       return {
         id,
@@ -384,11 +388,20 @@ export function renderLinks({ $, params, write }) {
         sub: `${KINDS.find((kind) => kind.key === link.kind).label} · ${link.weekly ? 'maandag' : 'elke nacht'} ${link.start}`,
         status: { label: state.label, tone: state.tone },
         content: body.slot,
+        // The run in progress opens, so its spinner shows without a click.
+        open: run.state === 'running',
       }
     })
 
-    const entries = daysOf(window)
-      .flatMap((day) => LINKS.flatMap((link) => (focus && link.id !== focus ? [] : linesOf(link, day, window.period))))
+    drawLog()
+  }
+
+  function drawLog() {
+    const span = windowOf()
+    const filter = filterOf()
+    const focus = chosenLink()
+    const entries = daysOf(span)
+      .flatMap((day) => LINKS.flatMap((link) => (focus && link.id !== focus ? [] : linesOf(link, day, span.period))))
       .sort((a, b) => a.at.localeCompare(b.at))
     const term = filter.search.trim().toLocaleLowerCase('nl')
     const shown = entries.filter(
@@ -397,25 +410,35 @@ export function renderLinks({ $, params, write }) {
         (!filter.onlyHits || !term || entry.message.toLocaleLowerCase('nl').includes(term)),
     )
     const counts = { all: entries.length, ...Object.fromEntries(LEVELS.map((level) => [level, entries.filter((entry) => entry.level === level).length])) }
-    const running = !window.period && window.to === TODAY && (!focus || focus === RUNNING)
+    const running = !span.period && span.to === TODAY && (!focus || focus === RUNNING)
     log.data = {
       title: focus ? `Log van ${linkOf(focus).title}` : 'Log van alle koppelingen',
-      subtitle: whenText,
+      subtitle: whenText(span),
       entries: shown,
       counts,
       filter,
       live: running,
       selected: shown.some((entry) => entry.id === chosenLine) ? chosenLine : null,
       actions: focus ? [{ value: 'alle', label: 'Alle koppelingen tonen' }] : [],
-      ...(entries.length ? {} : { state: 'empty', message: 'Op deze dag schreef deze koppeling niets.' }),
+      ...(entries.length ? {} : { state: 'empty', message: emptyText(span, focus) }),
     }
   }
 
+  /** Why the log is empty: nothing kept that long ago, or nothing written. */
+  function emptyText(span, focus) {
+    if (span.to < FIRST_DAY) return `De log gaat terug tot ${dayText(FIRST_DAY)}; van eerder is niets bewaard.`
+    const when = span.period ? 'In deze periode' : 'Op deze dag'
+    return focus ? `${when} schreef deze koppeling niets.` : `${when} schreven de koppelingen niets.`
+  }
+
   // A batch every few seconds, never the last: tonight's run stays busy while the page is open.
+  // Only its spinner and the log change; the diagram and the order are left as the reader has them.
   setInterval(() => {
     if (progress >= STEPS - 1) return
     progress += 1
-    if (windowOf().to === TODAY) draw()
+    if (windowOf().to !== TODAY) return
+    drawState(bodies.get(RUNNING).querySelector('.link-body__state'), linkOf(RUNNING), runOf(linkOf(RUNNING), TODAY))
+    drawLog()
   }, 6000)
 
   draw()
