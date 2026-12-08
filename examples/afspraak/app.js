@@ -301,7 +301,7 @@ function check(number, values) {
   if (number === 1 && blank(values.onderwerp)) fields.onderwerp = 'Kies waarvoor je komt'
   if (number === 2) {
     if (blank(values.loket)) fields.loket = 'Kies een loket'
-    if (blank(values.tijd)) fields.tijd = 'Kies een dag en een tijd die nog vrij is'
+    else if (blank(values.tijd)) fields.tijd = 'Kies een dag en een tijd die nog vrij is'
   }
   if (number === 3) {
     if (blank(values.naam)) fields.naam = 'Vul je naam in'
@@ -323,6 +323,7 @@ function firstOpen(values) {
 /** The days of the week shown, at the chosen counter; the buttons stop at the first and last. */
 function renderWeek() {
   const values = form.collect()
+  $('when').hidden = blank(values.loket)
   picker.days = daysOf(week, values.loket)
   const at = WEEKS.indexOf(week)
   $('week-label').textContent = `Week van ${shortDay(week)} tot en met ${shortDay(addDays(week, 4))}`

@@ -95,17 +95,20 @@
               </div>
               <div class="stack" data-step="2" hidden>
                 <lintje-radio-group name="loket" label="Bij welk loket?"></lintje-radio-group>
-                <div class="week">
-                  <div class="week__label">
-                    <span id="week-label" aria-live="polite"></span>
-                    <lintje-toggletip label="Toelichting op de weken">Je kunt tot drie weken vooruit een afspraak maken. Elke maandag komt er een week bij.</lintje-toggletip>
+                <!-- The times differ per counter, so they show once a counter is chosen. -->
+                <div class="stack" id="when" hidden>
+                  <div class="week">
+                    <div class="week__label">
+                      <span id="week-label" aria-live="polite"></span>
+                      <lintje-toggletip label="Toelichting op de weken">Je kunt tot drie weken vooruit een afspraak maken. Elke maandag komt er een week bij.</lintje-toggletip>
+                    </div>
+                    <div class="week__steps">
+                      <lintje-button id="week-back" variant="secondary" size="compact">Vorige week</lintje-button>
+                      <lintje-button id="week-on" variant="secondary" size="compact" icon-right="functioneel-delta-rechts">Volgende week</lintje-button>
+                    </div>
                   </div>
-                  <div class="week__steps">
-                    <lintje-button id="week-back" variant="secondary" size="compact">Vorige week</lintje-button>
-                    <lintje-button id="week-on" variant="secondary" size="compact" icon-right="functioneel-delta-rechts">Volgende week</lintje-button>
-                  </div>
+                  <lintje-slot-picker name="tijd" label="Kies een tijd"></lintje-slot-picker>
                 </div>
-                <lintje-slot-picker name="tijd" label="Kies een tijd"></lintje-slot-picker>
               </div>
               <div class="stack" data-step="3" hidden>
                 <lintje-text-input name="naam" label="Naam"></lintje-text-input>
