@@ -3,18 +3,20 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Zaak — Subsidies</title>
+    <title>Mijn zaken — Subsidies</title>
     <!--
-      Zaakdossier: the page of one case, a subsidy application, as a case worker opens it. The
-      facts and the people beside the work: the case file in folders, each document opened in a
-      window; the inspection on site with its photos and recording; the note the case workers
-      share; and the log of everything that happened, up to the decision still to come. There is
-      no backend: `app.js` holds one fictional case and plays the server. The documents, photos
-      and recording are stand-ins drawn in the browser: page images on a canvas, the grey photo
-      of the style guide and a silent recording.
+      Zaakdossier: the cases a case worker handles, and each case on a page of its own, one part
+      per tab: the overview with the facts and the people, the case file in folders with each
+      document in a window, the inspection on site, the note the case workers share and the log
+      up to the decision still to come. There is no backend: `app.js` holds fictional cases and
+      plays the server. The documents, photos and recording are stand-ins drawn in the browser:
+      page images on a canvas, the grey photo of the style guide and a silent recording.
 
       Serve the repository root with any static server and open /examples/zaakdossier/.
-        ?zaak=SUB-2026-01482     the case; another number is the page that says it does not exist
+        (no query)               Mijn zaken: the list of cases
+        ?zaak=SUB-2026-01482     a case; an unknown number is the page that says it does not exist
+        &tab=dossier             the part shown: overzicht (default), dossier, inspectie,
+                                 notitie or logboek
         &map=inspectie           the folder chosen in the case file
         &document=inspectierapport   a document open in the window
         &demo=conflict           the note is already changed: saving it meets a colleague's change
@@ -34,39 +36,39 @@
       }
       [hidden] { display: none !important; }
 
-      /* The work beside the facts; below 1024 px the facts come first, above the work. */
-      .case { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: var(--grid-gutter); align-items: start; }
-      .case__main { grid-column: 1; grid-row: 1; }
-      .case__aside { grid-column: 2; grid-row: 1; }
-      .case__main, .case__aside { display: flex; flex-direction: column; gap: var(--grid-gutter); min-width: 0; }
+      .view { display: flex; flex-direction: column; gap: var(--grid-gutter); }
 
-      /* The case file: the folders beside the documents of the chosen one. */
-      /* The folders beside the documents while both fit; the documents under them when not. */
-      .file { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--space-6); }
-      .file > lintje-tree-view { flex: 1 1 14rem; min-width: 0; }
-      .file__documents { flex: 2 1 16rem; display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
-      .file__list { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
-      .file__item { max-width: 100%; }
+      /* The overview: the facts beside the people; stacked below 1024 px. */
+      .columns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--grid-gutter); align-items: start; }
 
-      .stack { display: flex; flex-direction: column; gap: var(--space-5); }
-      .stack--start { align-items: flex-start; }
-      .stack--start > lintje-text-editor, .stack--start > div { align-self: stretch; }
+      /* The case file: the folders beside the documents of the chosen one, while both fit. */
+      .explorer { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--space-6); }
+      .explorer > lintje-tree-view { flex: 1 1 14rem; min-width: 0; }
+      .explorer > lintje-list { flex: 3 1 22rem; min-width: 0; }
+
+      .stack { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-5); }
+      .stack > lintje-text-editor, .stack > div { align-self: stretch; }
 
       @media (max-width: 1023.98px) {
-        .case { grid-template-columns: minmax(0, 1fr); }
-        .case__main { grid-row: 2; }
-        .case__main, .case__aside { grid-column: 1; }
+        .columns { grid-template-columns: minmax(0, 1fr); }
       }
     </style>
   </head>
   <body>
     <lintje-shell id="shell">
       <lintje-page-header slot="header" id="page-header">
-        <lintje-breadcrumbs slot="breadcrumbs" id="crumbs"></lintje-breadcrumbs>
+        <lintje-breadcrumbs slot="breadcrumbs" id="crumbs" hidden></lintje-breadcrumbs>
+        <lintje-tabs slot="tabs" id="tabs" label="Delen van de zaak" hidden></lintje-tabs>
       </lintje-page-header>
 
-      <div class="case" id="case">
-        <div class="case__aside">
+      <!-- Mijn zaken: every case, grouped by what it asks of the reader. -->
+      <div class="view" id="cases-view" hidden>
+        <lintje-list id="cases" label="Zaken" heading-level="2"></lintje-list>
+      </div>
+
+      <!-- A case's overview: the facts, the people and the latest moments. -->
+      <div class="view" id="overzicht-view" hidden>
+        <div class="columns">
           <lintje-tile heading="Gegevens" level="2">
             <lintje-description-list id="facts" layout="column">
               <lintje-status-dot slot="status" id="status"></lintje-status-dot>
@@ -74,44 +76,51 @@
           </lintje-tile>
           <lintje-tile heading="Behandeling" level="2">
             <lintje-description-list id="handling" layout="column">
-              <lintje-person slot="handler" id="handler" size="large"></lintje-person>
-              <lintje-person-group slot="readers" id="readers" label="Meelezers"></lintje-person-group>
+              <lintje-person slot="handler" id="handler" size="large" empty="Nog niet toegewezen"></lintje-person>
+              <lintje-person-group slot="readers" id="readers" label="Meelezers" empty="Nog niemand"></lintje-person-group>
             </lintje-description-list>
           </lintje-tile>
         </div>
+        <lintje-tile heading="Laatste momenten" level="2">
+          <lintje-button slot="actions" id="to-log" variant="link" size="compact" icon-right="functioneel-delta-rechts">Hele logboek</lintje-button>
+          <lintje-timeline id="recent" level="3" placement="start"></lintje-timeline>
+        </lintje-tile>
+      </div>
 
-        <div class="case__main">
-          <lintje-tile heading="Dossier" level="2" id="dossier">
-            <div class="file">
-              <lintje-tree-view id="folders" label="Mappen van het dossier"></lintje-tree-view>
-              <div class="file__documents">
-                <ul class="file__list" id="documents" role="list"></ul>
-                <lintje-empty-state id="no-documents" compact hidden></lintje-empty-state>
-              </div>
-            </div>
-          </lintje-tile>
+      <!-- The case file: folders and their documents; a document opens in the window. -->
+      <div class="view" id="dossier-view" hidden>
+        <lintje-tile heading="Dossier" level="2">
+          <div class="explorer">
+            <lintje-tree-view id="folders" label="Mappen van het dossier"></lintje-tree-view>
+            <lintje-list id="documents"></lintje-list>
+          </div>
+        </lintje-tile>
+      </div>
 
-          <lintje-tile heading="Inspectie ter plaatse" level="2" id="inspectie"
-            subtitle="18 november 2026 · Dorpsstraat 12, Voorbeeldstad">
-            <div class="stack">
-              <lintje-photo-wall id="photos"></lintje-photo-wall>
-              <lintje-video-player id="recording" name="Rondgang inspectie, 18 november 2026"></lintje-video-player>
-            </div>
-          </lintje-tile>
+      <div class="view" id="inspectie-view" hidden>
+        <lintje-tile heading="Foto's" level="2">
+          <lintje-photo-wall id="photos"></lintje-photo-wall>
+        </lintje-tile>
+        <lintje-tile heading="Opname van de rondgang" level="2">
+          <lintje-video-player id="recording"></lintje-video-player>
+        </lintje-tile>
+      </div>
 
-          <lintje-tile heading="Notitie" level="2" id="note-tile"
-            intro="De notitie delen alle behandelaars van de zaak. Ze komt niet in het besluit.">
-            <div class="stack stack--start">
-              <div id="conflict-place"></div>
-              <lintje-text-editor id="note" label="Notitie bij de zaak" hide-label></lintje-text-editor>
-              <lintje-button id="note-save" variant="secondary">Notitie opslaan</lintje-button>
-            </div>
-          </lintje-tile>
+      <div class="view" id="notitie-view" hidden>
+        <lintje-tile heading="Notitie" level="2"
+          intro="De notitie delen alle behandelaars van de zaak. Ze komt niet in het besluit.">
+          <div class="stack">
+            <div id="conflict-place"></div>
+            <lintje-text-editor id="note" label="Notitie bij de zaak" hide-label></lintje-text-editor>
+            <lintje-button id="note-save" variant="secondary">Notitie opslaan</lintje-button>
+          </div>
+        </lintje-tile>
+      </div>
 
-          <lintje-tile heading="Logboek" level="2">
-            <lintje-timeline id="log" level="3" placement="start" limit="6"></lintje-timeline>
-          </lintje-tile>
-        </div>
+      <div class="view" id="logboek-view" hidden>
+        <lintje-tile heading="Logboek" level="2">
+          <lintje-timeline id="log" level="3" placement="start"></lintje-timeline>
+        </lintje-tile>
       </div>
 
       <lintje-error-page id="not-found" code="404" level="2" heading="Deze zaak bestaat niet" hidden></lintje-error-page>
