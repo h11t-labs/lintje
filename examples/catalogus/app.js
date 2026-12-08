@@ -5,7 +5,7 @@
  * fictional. The reader's favourites stand in localStorage, where a real application would ask
  * its server.
  */
-import { focusOn, handOff } from '../_shared/page.js'
+import { handOff, holdsFocus } from '../_shared/page.js'
 import { THEMES, answerLogout, applyStyle, carry, emblem, modeOf, searchWith, shellSettingsOf, themeOf } from '../_shared/settings.js'
 
 let params = new URLSearchParams(location.search)
@@ -37,43 +37,58 @@ const KINDS = {
 }
 
 // `access`: whether this reader may use it. Requests go by mail or the owner's own system.
+// `updated` is an ISO date, `users` the number of people who use it, `topics` keys of TOPICS.
 const PRODUCTS = [
-  { id: 'vertalen', kind: 'ai', title: 'Vertalen', owner: 'Team AI-diensten', contact: 'M. Bakker', access: true, updated: '1 okt 2026', popular: 3,
+  { id: 'vertalen', kind: 'ai', title: 'Vertalen', owner: 'Team AI-diensten', contact: 'M. Bakker', access: true, updated: '2026-10-01', users: 840, topics: ['taal', 'documenten'], popular: 3,
     words: 'vertalen vertaling vertaal taal talen engels document documenten',
     screens: [{ src: 'media/vertalen.jpg', alt: 'Het scherm Tekst vertalen', caption: 'Brontekst en vertaling naast elkaar, met wat je eerder vertaalde ernaast.' }],
     description: 'Vertaalt teksten en documenten tussen het Nederlands en andere talen, met behoud van opmaak.' },
-  { id: 'transcriptie', kind: 'ai', title: 'Transcriptie', owner: 'Team AI-diensten', contact: 'M. Bakker', access: true, updated: '28 sep 2026', popular: 1,
+  { id: 'transcriptie', kind: 'ai', title: 'Transcriptie', owner: 'Team AI-diensten', contact: 'M. Bakker', access: true, updated: '2026-09-28', users: 960, topics: ['taal'], popular: 1,
     words: 'audio spraak opname opnames omzetten uitschrijven transcriberen geluid gesprek overleg',
     screens: [{ src: 'media/transcriptie.jpg', alt: 'Het scherm van een opname met transcript', caption: 'Een opname met de sprekers, de speler en het transcript.' }],
     description: 'Zet opnames van overleggen en interviews om in tekst, met sprekers en tijdcodes.' },
-  { id: 'samenvatten', kind: 'ai', title: 'Samenvatten', owner: 'Team AI-diensten', contact: 'M. Bakker', access: false, updated: '22 sep 2026',
+  { id: 'samenvatten', kind: 'ai', title: 'Samenvatten', owner: 'Team AI-diensten', contact: 'M. Bakker', access: false, updated: '2026-09-22', users: 310, topics: ['taal', 'documenten'],
     words: 'samenvatten samenvatting kort korter lang document documenten',
     description: 'Maakt een samenvatting van lange documenten, met verwijzingen naar de bron.' },
-  { id: 'documentherkenning', kind: 'ai', title: 'Documentherkenning', owner: 'Team AI-diensten', contact: 'S. Yilmaz', access: false, updated: '15 sep 2026',
+  { id: 'documentherkenning', kind: 'ai', title: 'Documentherkenning', owner: 'Team AI-diensten', contact: 'S. Yilmaz', access: false, updated: '2026-09-15', users: 95, topics: ['documenten'],
     words: 'scan scannen ocr formulier formulieren uitlezen',
     description: 'Leest gescande documenten en formulieren uit naar doorzoekbare tekst.' },
-  { id: 'vergunningen', kind: 'dashboard', title: 'Dashboard Vergunningen', owner: 'Dienst Vergunningen', contact: 'R. Visser', access: true, updated: '5 okt 2026', popular: 2,
+  { id: 'vergunningen', kind: 'dashboard', title: 'Dashboard Vergunningen', owner: 'Dienst Vergunningen', contact: 'R. Visser', access: true, updated: '2026-10-05', users: 420, topics: ['toezicht'], popular: 2,
     screens: [
       { src: 'media/dashboard.jpg', alt: 'Het overzicht van het dashboard', caption: 'Het overzicht: kerncijfers en meldingen bovenaan.' },
       { src: 'media/dashboard-2.jpg', alt: 'Grafieken en de tabel per loket', caption: 'Het verloop per uur, de afwijzingen en de tabel per loket.' },
       { src: 'media/dashboard-3.jpg', alt: 'De kaart en de duiding van de analist', caption: 'De aanvragen uit het buitenland op de kaart en de duiding van de analist.' },
     ],
     description: 'Aanvragen, wachttijden en afwijzingen bij de loketten, per regio en loket.' },
-  { id: 'toezicht', kind: 'dashboard', title: 'Dashboard Toezicht', owner: 'Directie Toezicht', contact: 'A. de Groot', access: false, updated: '4 okt 2026', popular: 4,
+  { id: 'toezicht', kind: 'dashboard', title: 'Dashboard Toezicht', owner: 'Directie Toezicht', contact: 'A. de Groot', access: false, updated: '2026-10-04', users: 180, topics: ['toezicht'], popular: 4,
     description: 'Stuurinformatie voor toezicht: inspecties, doorlooptijden en werkvoorraad.' },
-  { id: 'bezetting', kind: 'dashboard', title: 'Personeelsbezetting', owner: 'Team HR-informatie', contact: 'L. Jansen', access: false, updated: '2 okt 2026',
+  { id: 'bezetting', kind: 'dashboard', title: 'Personeelsbezetting', owner: 'Team HR-informatie', contact: 'L. Jansen', access: false, updated: '2026-10-02', users: 64, topics: ['personeel', 'organisatie'],
     description: 'Bezetting en openstaande vacatures per organisatieonderdeel, per maand.' },
-  { id: 'organisatie', kind: 'data', title: 'Organisatiestructuur', owner: 'Team Dataplatform', contact: 'K. Smit', access: true, updated: '6 okt 2026',
+  { id: 'organisatie', kind: 'data', title: 'Organisatiestructuur', owner: 'Team Dataplatform', contact: 'K. Smit', access: true, updated: '2026-10-06', users: 530, topics: ['organisatie'],
     refresh: 'Dagelijks', rows: '1.240', description: 'Actuele hiërarchie van organisatieonderdelen, met codes en geldigheid.' },
-  { id: 'locaties', kind: 'data', title: 'Locaties en gebouwen', owner: 'Team Vastgoed', contact: 'P. Mulder', access: true, updated: '30 sep 2026',
+  { id: 'locaties', kind: 'data', title: 'Locaties en gebouwen', owner: 'Team Vastgoed', contact: 'P. Mulder', access: true, updated: '2026-09-30', users: 140, topics: ['vastgoed'],
     refresh: 'Wekelijks', rows: '3.815', description: 'Adressen, functies en gebruik van locaties en gebouwen.' },
-  { id: 'inkoop', kind: 'data', title: 'Inkooptransacties', owner: 'Team Financiën', contact: 'E. de Boer', access: false, updated: '3 okt 2026',
+  { id: 'inkoop', kind: 'data', title: 'Inkooptransacties', owner: 'Team Financiën', contact: 'E. de Boer', access: false, updated: '2026-10-03', users: 38, topics: ['financien'],
     refresh: 'Dagelijks', rows: null, description: 'Inkooporders en facturen, per leverancier en kostenplaats.' },
-  { id: 'personeel', kind: 'data', title: 'Personeelsbestand (gepseudonimiseerd)', owner: 'Team HR-informatie', contact: 'L. Jansen', access: false, updated: '1 okt 2026',
+  { id: 'personeel', kind: 'data', title: 'Personeelsbestand (gepseudonimiseerd)', owner: 'Team HR-informatie', contact: 'L. Jansen', access: false, updated: '2026-10-01', users: 22, topics: ['personeel'],
     refresh: 'Maandelijks', rows: null, description: 'Medewerkers zonder direct herleidbare gegevens, voor analyse en onderzoek.' },
-  { id: 'verzuim', kind: 'data', title: 'Verzuim', owner: 'Team HR-informatie', contact: 'L. Jansen', access: true, updated: '29 sep 2026',
+  { id: 'verzuim', kind: 'data', title: 'Verzuim', owner: 'Team HR-informatie', contact: 'L. Jansen', access: true, updated: '2026-09-29', users: 210, topics: ['personeel'],
     refresh: 'Maandelijks', rows: '9.600', description: 'Verzuim per organisatieonderdeel en periode, geaggregeerd.' },
 ]
+
+// The topics a product is about; the catalogue filters on them.
+const TOPICS = {
+  documenten: 'Documenten',
+  personeel: 'Personeel',
+  taal: 'Taal',
+  organisatie: 'Organisatie',
+  toezicht: 'Toezicht',
+  financien: 'Financiën',
+  vastgoed: 'Vastgoed',
+}
+
+/** An ISO date as a reader reads it: "1 okt 2026". */
+const dateText = (iso) => new Date(`${iso}T00:00:00`).toLocaleDateString('nl-NL', { day: 'numeric', month: 'short', year: 'numeric' })
 
 const productHref = (product) => here(`product=${product.id}`)
 
@@ -360,42 +375,200 @@ function drawStartCards() {
 
 /* The catalogue ------------------------------------------------------------------------------ */
 
-const OWNERS = [...new Set(PRODUCTS.map((item) => item.owner))].sort((a, b) => a.localeCompare(b, 'nl'))
+// The demo's own today: the fictional dates must keep falling in the same periods.
+const TODAY = '2026-10-07'
+
+/** An ISO date a number of days earlier. */
+function daysBefore(iso, days) {
+  const date = new Date(`${iso}T00:00:00Z`)
+  date.setUTCDate(date.getUTCDate() - days)
+  return date.toISOString().slice(0, 10)
+}
+
+const isDate = (text) => /^\d{4}-\d{2}-\d{2}$/.test(text ?? '') && daysBefore(text, 0) === text
+
+// The scale of users, and the stretch between two steps a product falls in; the last step
+// belongs to the last stretch.
+const USER_STEPS = [0, 50, 100, 250, 500, 1000]
+const stretchOf = (users) => Math.min(USER_STEPS.length - 2, USER_STEPS.findLastIndex((step) => users >= step))
+
+const team = (name) => ({ value: name, label: name })
+// The owners as the organisation hangs together; a directorate with teams is never a value.
+const OWNER_TREE = [
+  team('Dienst Vergunningen'),
+  { ...team('Directie Bedrijfsvoering'), children: ['Team Financiën', 'Team HR-informatie', 'Team Vastgoed'].map(team) },
+  { ...team('Directie Informatie'), children: ['Team AI-diensten', 'Team Dataplatform'].map(team) },
+  team('Directie Toezicht'),
+]
+
+// The topics, the most used first: a fixed order, so choosing never moves a word.
+const topicCount = (topic) => PRODUCTS.filter((item) => item.topics.includes(topic)).length
+const TOPIC_OPTIONS = Object.entries(TOPICS)
+  .map(([value, label]) => ({ value, label }))
+  .sort((a, b) => topicCount(b.value) - topicCount(a.value) || a.label.localeCompare(b.label, 'nl'))
 
 // The question is not a filter: it comes from the hero or the shell's search and stands above
-// the results, with the way to clear it.
+// the results, with the way to clear it. Nothing checked is everything, so no list says "Alle".
 const FILTERS = [
+  { key: 'zoek', label: 'Zoeken', kind: 'text', default: '', placeholder: 'Titel of beschrijving' },
   {
-    key: 'soort', label: 'Soort', kind: 'segmented', default: 'alle',
-    options: [{ value: 'alle', label: 'Alle' }, ...Object.entries(KINDS).map(([value, info]) => ({ value, label: info.plural }))],
+    key: 'soort', label: 'Soort', kind: 'multiselect', default: [],
+    options: Object.entries(KINDS).map(([value, info]) => ({ value, label: info.plural })),
   },
   {
     key: 'toegang', label: 'Toegang', kind: 'segmented', default: 'alle',
-    options: [{ value: 'alle', label: 'Alle' }, { value: 'ja', label: 'Met toegang' }, { value: 'nee', label: 'Zonder toegang' }],
+    options: [{ value: 'alle', label: 'Alle' }, { value: 'ja', label: 'Met' }, { value: 'nee', label: 'Zonder' }],
   },
   {
-    key: 'favoriet', label: 'Favorieten', kind: 'segmented', default: 'alle',
-    options: [{ value: 'alle', label: 'Alle' }, { value: 'ja', label: 'Mijn favorieten' }],
+    key: 'favoriet', label: 'Favorieten', kind: 'toggle', default: false,
+    options: [{ value: 'ja', label: 'Alleen mijn favorieten' }],
+  },
+  { key: 'thema', label: 'Thema', kind: 'tags', default: [], options: TOPIC_OPTIONS },
+  {
+    key: 'bijgewerkt', label: 'Bijgewerkt', kind: 'date-range', default: { from: null, to: null }, max: TODAY,
+    presets: [
+      { label: 'Laatste 7 dagen', from: daysBefore(TODAY, 7), to: TODAY },
+      { label: 'Laatste 14 dagen', from: daysBefore(TODAY, 14), to: TODAY },
+    ],
   },
   {
-    key: 'eigenaar', label: 'Eigenaar', kind: 'select', default: 'alle',
-    options: [{ value: 'alle', label: 'Alle eigenaren' }, ...OWNERS.map((owner) => ({ value: owner, label: owner }))],
+    key: 'gebruikers', label: 'Gebruikers', kind: 'range', default: [0, USER_STEPS.length - 1],
+    steps: USER_STEPS.map((step) => step.toLocaleString('nl-NL')),
   },
+  { key: 'eigenaar', label: 'Eigenaar', kind: 'tree', default: [], options: OWNER_TREE },
 ]
 
-/** A filter's value as the URL holds it; an unknown option is the default. */
-function valueOf(filter) {
-  const text = params.get(filter.key)
-  return filter.options.some((option) => option.value === text) ? text : filter.default
+/** Whether a product passes a filter's choice; asked only when the filter is not at its default. */
+const TESTS = {
+  zoek: (item, text) => `${item.title} ${item.description}`.toLocaleLowerCase('nl').includes(text.trim().toLocaleLowerCase('nl')),
+  soort: (item, kinds) => kinds.includes(item.kind),
+  toegang: (item, access) => item.access === (access === 'ja'),
+  favoriet: (item) => isFavourite(item),
+  thema: (item, topics) => topics.some((topic) => item.topics.includes(topic)),
+  bijgewerkt: (item, period) => item.updated >= period.from && item.updated <= period.to,
+  gebruikers: (item, [from, to]) => stretchOf(item.users) >= from && stretchOf(item.users) < to,
+  eigenaar: (item, owners) => owners.includes(item.owner),
 }
 
-function matches(item, values) {
-  return (
-    (values.soort === 'alle' || item.kind === values.soort) &&
-    (values.toegang === 'alle' || item.access === (values.toegang === 'ja')) &&
-    (values.favoriet === 'alle' || isFavourite(item)) &&
-    (values.eigenaar === 'alle' || item.owner === values.eigenaar)
+/** The options that can be a value: a parent's children instead of the parent. */
+const leaves = (filter) => (filter.options ?? []).flatMap((option) => option.children ?? [option])
+
+/** Whether a filter lets everything through. */
+function atDefault(filter, value) {
+  switch (filter.kind) {
+    case 'text':
+      return !value.trim()
+    case 'toggle':
+      return !value
+    case 'segmented':
+      return value === filter.default
+    case 'date-range':
+      return !value.from || !value.to
+    case 'range':
+      return value[0] === filter.default[0] && value[1] === filter.default[1]
+    default:
+      return !value.length
+  }
+}
+
+/**
+ * The products the filters and the question leave. Within a filter any chosen option will do,
+ * between filters every one must hold, and a filter at its default holds for all.
+ */
+function remaining(items, values, question) {
+  const found = items.filter((item) =>
+    FILTERS.every((filter) => atDefault(filter, values[filter.key]) || TESTS[filter.key](item, values[filter.key])),
   )
+  return question ? answering(question, found) : found
+}
+
+/**
+ * The filters with their counts: per option, period and stretch, how many products would remain
+ * with it as its filter's only choice, the other filters keeping theirs. A filter is never counted
+ * against its own choice, so choosing in it leaves its own counts as they were. A parent counts
+ * the products of its children.
+ */
+function withCounts(items, values, question) {
+  const countWith = (filter, value) => remaining(items, { ...values, [filter.key]: value }, question).length
+  const counted = (filter, option) => {
+    if (option.children) {
+      const children = option.children.map((child) => counted(filter, child))
+      return { ...option, children, count: countWith(filter, option.children.map((child) => child.value)) }
+    }
+    const only = filter.kind === 'toggle' ? true : [option.value]
+    return { ...option, count: countWith(filter, only) }
+  }
+  return FILTERS.map((filter) => {
+    const shown = { ...filter, value: values[filter.key] }
+    // A segment's words stand beside each other in the column: there is no room for counts.
+    if (filter.options && filter.kind !== 'segmented') shown.options = filter.options.map((option) => counted(filter, option))
+    if (filter.presets) {
+      shown.presets = filter.presets.map((preset) => ({ ...preset, count: countWith(filter, { from: preset.from, to: preset.to }) }))
+    }
+    if (filter.kind === 'range') {
+      const others = remaining(items, { ...values, [filter.key]: filter.default }, question)
+      shown.distribution = USER_STEPS.slice(1).map((_, stretch) => others.filter((item) => stretchOf(item.users) === stretch).length)
+    }
+    return shown
+  })
+}
+
+/** "12 producten" while nothing narrows them, else "3 van 12 producten". */
+function countText(shown, total, narrowed) {
+  const noun = total === 1 ? 'product' : 'producten'
+  return narrowed ? `${shown} van ${total} ${noun}` : `${total} ${noun}`
+}
+
+/**
+ * A filter's value as the URL holds it: a key once per chosen option (`soort=data&soort=ai`),
+ * `favoriet=ja`, a period as `bijgewerkt=2026-09-30..2026-10-07`, the users as two steps of the
+ * scale (`gebruikers=100-500`). What the URL holds wrongly is the default.
+ */
+function valueOf(filter) {
+  const text = params.get(filter.key)
+  switch (filter.kind) {
+    case 'text':
+      return text ?? ''
+    case 'toggle':
+      return params.getAll(filter.key).includes('ja')
+    case 'segmented':
+      return filter.options.some((option) => option.value === text) ? text : filter.default
+    case 'date-range': {
+      const [from, to, ...rest] = (text ?? '').split('..')
+      return !rest.length && isDate(from) && isDate(to) && from <= to ? { from, to } : filter.default
+    }
+    case 'range': {
+      const [from, to, ...rest] = (text ?? '').split('-').map((step) => USER_STEPS.indexOf(Number(step)))
+      return !rest.length && from >= 0 && to > from ? [from, to] : filter.default
+    }
+    default: {
+      const texts = params.getAll(filter.key)
+      return leaves(filter).filter((option) => texts.includes(option.value)).map((option) => option.value)
+    }
+  }
+}
+
+/** A value into the URL; a default writes nothing, so a link without the key follows it. */
+function writeValue(filter, value = filter.default) {
+  params.delete(filter.key)
+  if (filter.kind === 'text') {
+    // As typed, so the field keeps its spaces while the reader types on.
+    if (value) params.set(filter.key, value)
+    return
+  }
+  if (atDefault(filter, value)) return
+  switch (filter.kind) {
+    case 'toggle':
+      return params.set(filter.key, 'ja')
+    case 'segmented':
+      return params.set(filter.key, value)
+    case 'date-range':
+      return params.set(filter.key, `${value.from}..${value.to}`)
+    case 'range':
+      return params.set(filter.key, `${USER_STEPS[value[0]]}-${USER_STEPS[value[1]]}`)
+    default:
+      for (const option of leaves(filter)) if (value.includes(option.value)) params.append(filter.key, option.value)
+  }
 }
 
 function withoutQuestion() {
@@ -404,67 +577,50 @@ function withoutQuestion() {
   return `${location.pathname}?${next}`
 }
 
-/**
- * What the reader's filter left, said from a region that stands there: the cards change out of
- * the focus's sight. Emptied first and filled a frame later, so the same count twice is heard.
- */
-function sayCount(count) {
-  const status = $('catalogue-status')
-  status.textContent = ''
-  requestAnimationFrame(() => {
-    status.textContent =
-      count === 0
-        ? 'Geen product past bij je zoekterm en filters.'
-        : count === 1
-          ? '1 product'
-          : `${count} producten`
-  })
-}
-
 function renderCatalogue() {
   const values = Object.fromEntries(FILTERS.map((filter) => [filter.key, valueOf(filter)]))
   const question = (params.get('q') ?? '').trim()
-  let found = PRODUCTS.filter((item) => matches(item, values)).sort((a, b) => a.title.localeCompare(b.title, 'nl'))
-  if (question) found = answering(question, found)
-  const count = found.length === 1 ? '1 product' : `${found.length} producten`
-  $('filters').data = { filters: FILTERS.map((filter) => ({ ...filter, value: values[filter.key] })) }
+  const found = remaining(PRODUCTS, values, question).sort((a, b) => a.title.localeCompare(b.title, 'nl'))
+  const narrowed = Boolean(question) || FILTERS.some((filter) => !atDefault(filter, values[filter.key]))
+  // The column says the count above the cards, and says it again to a reader when it changes.
+  $('filters').data = {
+    filters: withCounts(PRODUCTS, values, question),
+    count: countText(found.length, PRODUCTS.length, narrowed),
+  }
   $('page-header').data = {
     title: 'Productcatalogus',
     description: question
-      ? `${count} bij je vraag “${question}”.`
-      : `${count}. Toegang vraag je aan bij de eigenaar van een product.`,
+      ? `Producten bij je vraag “${question}”.`
+      : 'Toegang vraag je aan bij de eigenaar van een product.',
   }
   $('clear-question').hidden = !question
   $('clear-question').href = withoutQuestion()
   $('catalogue').items = found.map(card)
-  return found.length
+}
+
+/** The filters stand in the URL, so the page can be shared and reloaded as it is. */
+function writeFilters() {
+  const query = params.toString()
+  history.replaceState(null, '', `${location.pathname}${query ? `?${query}` : ''}`)
+  renderCatalogue()
 }
 
 // The filters live in the URL (rule 14): write it, then draw again from it.
 $('filters').addEventListener('lintje-values-change', (event) => {
-  for (const filter of FILTERS) {
-    if (!(filter.key in event.detail)) continue
-    const value = event.detail[filter.key] ?? filter.default
-    if (value === filter.default) params.delete(filter.key)
-    else params.set(filter.key, value)
-  }
-  history.replaceState(null, '', `${location.pathname}?${params}`)
-  sayCount(renderCatalogue())
+  for (const filter of FILTERS) if (filter.key in event.detail) writeValue(filter, event.detail[filter.key])
+  writeFilters()
 })
-/** The bar's first filter, or what unfolds the filters while they are folded away. */
-function focusFirstFilter() {
-  const bar = $('filters').shadowRoot
-  const first = bar?.querySelector('lintje-filter-zone lintje-field > *')
-  const shown = first?.checkVisibility?.({ visibilityProperty: true })
-  focusOn(shown ? first : bar?.querySelector('lintje-filter-zone'))
-}
 
-$('reset').addEventListener('click', () => {
-  // "Alle filters wissen" goes with the empty result: the focus goes to the filters it cleared.
-  handOff($('reset'), focusFirstFilter)
+$('reset').addEventListener('click', async () => {
+  // "Alle filters wissen" goes with the empty result: the focus goes to the filters it cleared,
+  // once the column has drawn them without the chips it held; else to the content.
+  const hadFocus = holdsFocus($('reset'))
   for (const key of ['q', ...FILTERS.map((filter) => filter.key)]) params.delete(key)
-  history.replaceState(null, '', `${location.pathname}?${params}`)
-  sayCount(renderCatalogue())
+  writeFilters()
+  if (!hadFocus) return
+  await $('filters').updateComplete
+  $('filters').focus()
+  if (!holdsFocus($('filters'))) shell.focusContent()
 })
 
 /* A product's page ---------------------------------------------------------------------------- */
@@ -492,7 +648,9 @@ function renderProduct(item) {
     { label: 'Soort', value: kind.label },
     { label: 'Eigenaar', value: item.owner },
     { label: 'Contactpersoon', value: item.contact },
-    { label: 'Laatst bijgewerkt', value: item.updated },
+    { label: 'Thema', value: item.topics.map((topic) => TOPICS[topic]).join(', ') },
+    { label: 'Laatst bijgewerkt', value: dateText(item.updated) },
+    { label: 'Gebruikers', value: item.users.toLocaleString('nl-NL') },
     ...(item.refresh ? [{ label: 'Verversing', value: item.refresh }, { label: 'Rijen', value: item.rows }] : []),
   ]
 
@@ -571,9 +729,6 @@ renderFooter()
 /* The view the URL asks for ----------------------------------------------------------------------- */
 
 $('hero').hidden = view !== 'start'
-if (view === 'catalogue') $('filters').hidden = false
-// Elsewhere the bar is gone, not hidden: the shell offers Filters on a phone wherever one stands.
-else $('filters').remove()
 $('page-header').hidden = view === 'start'
 $('start-view').hidden = view !== 'start'
 $('catalogue-view').hidden = view !== 'catalogue'
@@ -603,3 +758,10 @@ function relink() {
   else if (view === 'catalogue') renderCatalogue()
   else if (view === 'product') drawCrumbs(product)
 }
+
+// Back and forward within the page: draw it from the URL they bring.
+addEventListener('popstate', () => {
+  params = new URLSearchParams(location.search)
+  applySettings()
+  relink()
+})
