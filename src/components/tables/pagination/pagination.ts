@@ -107,6 +107,7 @@ export class LintjePagination extends LintjeElement {
     quiet: { type: Boolean },
   }
 
+  /** Current page, counted from `1`; defaults to the first page. */
   page: number = 1
   /** Without it the pages follow from `total` and `page-size`. */
   declare pageCount?: number
@@ -114,17 +115,20 @@ export class LintjePagination extends LintjeElement {
   declare total?: number
   /** The rows before a filter narrowed them to `total`; the count then says it was filtered. */
   declare filteredFrom?: number
+  /** Rows per page, used for the row count and to calculate pages when needed. */
   declare pageSize?: number
   /** `"10, 20, 50"`: draws the choice how many stand on a page. */
   declare pageSizes?: number[]
   /** What is counted, plural and singular: `unit="documenten" unit-one="document"`. */
   declare unit?: string
+  /** Singular form of `unit`; defaults to the same word as `unit` when supplied. */
   declare unitOne?: string
   /** `?pagina={page}`: every page becomes a link with that href. */
   declare hrefTemplate?: string
   /** Says no page itself: the element around it says the page when its content has come. */
   quiet: boolean = false
   readonly #live = new LiveMessage(this)
+  /** Accessible name of the pagination navigation; defaults to `Paginering`. */
   label: string = 'Paginering'
 
   /** Only the chevrons: "Vorige" and "Volgende" do not fit beside the numbers. */

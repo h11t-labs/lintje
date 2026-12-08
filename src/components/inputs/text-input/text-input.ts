@@ -53,11 +53,15 @@ export class LintjeTextInput extends LintjeFormInputElement {
     revealed: { state: true },
   }
 
+  /** Current text of the field; defaults to an empty string. */
   value: string = ''
+  /** Prompt shown when the text field is empty. */
   placeholder: string = ''
   /** Shows the clear button once there is text. A search always has it. */
   clearable: boolean = false
+  /** Gives the field full width and touch height, as in a filter sheet. */
   stacked: boolean = false
+  /** Field type: `text` (default), `search`, `password` or `email`. */
   type: TextInputType = 'text'
   /**
    * The attribute `commit`; `commit()` is the method every input commits through. `input`

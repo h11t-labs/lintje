@@ -153,6 +153,7 @@ export class LintjeTranscript extends LintjeElement {
     hasNote: { state: true },
   }
 
+  /** The recording's fragments with their speakers and timecodes, in playback order. */
   segments: TranscriptSegment[] = []
   /**
    * Every speaker, in the order of their colours: the menu offers them, and a filtered list keeps
@@ -175,6 +176,7 @@ export class LintjeTranscript extends LintjeElement {
   declare currentTime?: number | null
   /** The segment in editing; the host sets it after `lintje-segment-edit`. */
   declare editingId?: string | null
+  /** ID of the segment whose edit is being saved; unset leaves no segment busy. */
   declare busyId?: string | null
   /** A save that failed: the message under the field, per segment id. */
   errors: Record<string, string> = {}

@@ -69,11 +69,15 @@ export class LintjeChatAnswer extends LintjeElement {
     spoken: { state: true },
   }
 
+  /** The answer's state; defaults to `ready`, which shows the finished answer's actions. */
   state: ChatAnswerState = 'ready'
   /** The first sentence, drawn bold. */
   declare lead?: string
+  /** The answer's main prose, after the lead and before any blocks. */
   declare text?: string
+  /** Additional blocks of the answer, in display order. */
   declare blocks?: ChatBlock[]
+  /** The strip of values, choices and expandable details shown when the answer is `ready`. */
   declare strip?: ChatStripData
   /** `streaming`: the step that is running; not drawn when `steps` has one. */
   declare status?: string

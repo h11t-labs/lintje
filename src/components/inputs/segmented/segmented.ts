@@ -55,17 +55,20 @@ export class LintjeSegmented extends LintjeInputElement {
     options: { attribute: false },
   }
 
+  /** Value of the selected segment. */
   value: string = ''
   /**
    * Bold the chosen option, as a modified filter does. The chosen option is bold already, so it
    * shows nothing: `modified` draws the dot at the label.
    */
   bold: boolean = false
+  /** Spreads the options evenly across the full width and uses touch height. */
   stacked: boolean = false
   /** Only the icon of every option, its label as the tooltip; an option without an icon keeps its label. */
   iconOnly: boolean = false
   /** No second line under the options, where the control stands in a row of one height. */
   singleLine: boolean = false
+  /** Segments in display order, each with a value and label. */
   declare options?: FilterOption[]
   /** How the options stand, set by the measurement: `is-icons` or `is-column` on the frame. */
   #form: 'row' | 'icons' | 'column' = 'row'

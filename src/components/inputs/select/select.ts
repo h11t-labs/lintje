@@ -31,10 +31,13 @@ export class LintjeSelect extends LintjeInputElement {
     options: { attribute: false },
   }
 
+  /** Value of the selected option; defaults to an empty string. */
   value: string = ''
   /** Bold the value, as a modified filter does. */
   bold: boolean = false
+  /** Gives the field full width and touch height, as in a filter sheet. */
   stacked: boolean = false
+  /** Options in display order, each with a value and label. */
   declare options?: FilterOption[]
 
   private choose(event: Event): void {

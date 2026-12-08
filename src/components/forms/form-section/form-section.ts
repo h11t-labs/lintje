@@ -29,6 +29,7 @@ export class LintjeFormSection extends LintjeElement {
 
   /** The legend; as a tile, the tile title. */
   heading: string = ''
+  /** Help text below the section heading, read with the group. */
   declare description?: string
   /** `plain`: bare, inside a tile; `tile`: a tile itself. */
   variant: FormSectionVariant = 'plain'

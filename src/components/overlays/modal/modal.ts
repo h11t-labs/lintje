@@ -37,9 +37,11 @@ export class LintjeModal extends LintjeElement {
   open: boolean = false
   /** The dialog's accessible name and its title line; without it the dialog is "Venster". */
   heading: string = ''
+  /** Optional secondary text beneath the modal's heading. */
   declare subtitle?: string
   /** The footer's CSV and PNG buttons, for content that can be downloaded. */
   csv: boolean = false
+  /** Shows the PNG action, which sends `lintje-download-png` for the host to handle. */
   png: boolean = false
 
   // The footer is hidden, not unrendered, when empty: an unrendered slot never reports again.

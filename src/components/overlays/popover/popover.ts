@@ -39,10 +39,13 @@ export class LintjePopover extends LintjeElement {
 
   /** The owner's; the popover never opens or closes itself. */
   open: boolean = false
+  /** Preferred position relative to the anchor; defaults to `bottom-start`. */
   placement: Placement = 'bottom-start'
+  /** Accessible name of the popup panel. */
   declare label?: string
   /** `dialog`, `menu` or `listbox`, when the slotted content has no role itself. */
   declare panelRole?: string
+  /** Sets the panel's minimum width to the width of its anchor. */
   matchWidth: boolean = false
   /** The room between the anchor and the panel, in px; 0 sets the panel against it. */
   gap: number = 4

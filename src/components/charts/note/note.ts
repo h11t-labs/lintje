@@ -13,6 +13,7 @@ export class LintjeNote extends LintjeGridItemElement {
     data: { attribute: false },
   }
 
+  /** The analyst's note: title, date, text and author (`NoteData`). */
   declare data?: NoteData | null
 
   protected override get dataSettings(): FrameSettings | undefined {

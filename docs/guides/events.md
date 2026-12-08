@@ -111,6 +111,7 @@ Een *toestand* is iets wat je bewaart en terugzet op het element (en in de URL m
 | `lintje-values-change` | een invoer met een `name` buiten een `lintje-form`, `lintje-filter-bar`, `lintje-filter-column`, `lintje-tree-view` en `lintje-sortable-list` met een `name` | toestand |
 | `lintje-sort-change`, `lintje-filter-change`, `lintje-columns-change` | `lintje-data-table` | toestand |
 | `lintje-checked-change` | `lintje-data-table`, `lintje-sortable-list` | toestand |
+| `lintje-row-toggle` | `lintje-sortable-list`: een rij met `content` die de lezer open- of dichtklapt | actie (niets te beantwoorden) |
 | `lintje-row-click` | `lintje-data-table`, `lintje-list` | actie |
 | `lintje-row-open`, `lintje-cell-edit`, `lintje-row-action`, `lintje-bulk-action` | `lintje-data-table` (`lintje-row-action` ook `lintje-list`) | actie |
 | `lintje-row-rename`, `lintje-row-rename-cancel` | `lintje-list` | actie |
@@ -121,13 +122,16 @@ Een *toestand* is iets wat je bewaart en terugzet op het element (en in de URL m
 | `lintje-node-select`, `lintje-node-toggle`, `lintje-node-expand`, `lintje-edge-select`, `lintje-edge-open` | `lintje-graph` | toestand, toestand, actie, toestand, actie |
 | `lintje-filters-open-change` | `lintje-filter-bar` | toestand |
 | `lintje-retry` | `lintje-error-summary`, `lintje-streaming-text`, `lintje-audio-player`, `lintje-video-player` | actie |
-| `lintje-files-add`, `lintje-file-remove`, `lintje-file-cancel` | `lintje-file-upload` | actie |
+| `lintje-files-add`, `lintje-file-remove`, `lintje-file-cancel` | `lintje-file-upload` (`lintje-file-remove` en `lintje-file-cancel` ook `lintje-attachment`) | actie |
+| `lintje-file-open`, `lintje-file-retry` | `lintje-attachment` | actie |
 | `lintje-search` | `lintje-combobox` (`remote`), `lintje-app-search` | actie |
+| `lintje-find-step` | `lintje-find`: naar de volgende of vorige treffer; je antwoordt met `current` | actie |
 | `lintje-open` | `lintje-app-search` | actie |
 | `lintje-row-add`, `lintje-row-remove` | `lintje-repeater`, `lintje-repeater-row` | actie |
 | `lintje-tab-change` | `lintje-tabs` | toestand |
 | `lintje-page-change` | `lintje-pagination`, `lintje-document-viewer`, `lintje-data-table` (met `paging: 'host'`) | toestand |
 | `lintje-page-size-change` | `lintje-pagination` | toestand |
+| `lintje-date-change` | `lintje-date-stepper` | toestand |
 | `lintje-zoom-change`, `lintje-download` | `lintje-document-viewer` | toestand, actie |
 | `lintje-gallery-change` | `lintje-gallery` | toestand |
 | `lintje-split-change`, `lintje-pane-change` | `lintje-split-pane` | toestand |
@@ -139,9 +143,11 @@ Een *toestand* is iets wat je bewaart en terugzet op het element (en in de URL m
 | `lintje-job-cancel`, `lintje-job-resume`, `lintje-job-retry`, `lintje-job-remove` | `lintje-job-list` | actie |
 | `lintje-jobs-empty` | `lintje-job-list`: de laatste taak ging met de focus erin; annuleer het en zet de focus zelf op een zichtbaar doel | actie |
 | `lintje-stop` | `lintje-streaming-text` | actie |
+| `lintje-log-filter-change`, `lintje-log-select`, `lintje-log-action`, `lintje-log-retry` | `lintje-log-viewer` | toestand, toestand, actie, actie |
 | `lintje-text-change`, `lintje-languages-swap` | `lintje-translator` | toestand, actie |
 | `lintje-segment-edit`, `lintje-segment-save`, `lintje-segment-cancel`, `lintje-segment-speaker`, `lintje-speaker-new`, `lintje-speaker-rename` | `lintje-transcript` | actie |
 | `lintje-action` | `lintje-menu-button`, `lintje-user-menu`, `lintje-app-search`, `lintje-sub-nav` | actie |
+| `lintje-language-change` | `lintje-language-nav` | toestand |
 | `lintje-search-open`, `lintje-logout`, `lintje-notification-open`, `lintje-notifications-read` | de shell: `lintje-shell`, `lintje-user-menu`, `lintje-notifications` | actie |
 | `lintje-conflict-keep-mine`, `lintje-conflict-take-theirs`, `lintje-conflict-compare` | `lintje-conflict-alert` | actie |
 | `lintje-message-send`, `lintje-questions-answer`, `lintje-message-edit`, `lintje-suggestion-select`, `lintje-answer-retry`, `lintje-answer-rate`, `lintje-answer-stop` | de chat | actie |

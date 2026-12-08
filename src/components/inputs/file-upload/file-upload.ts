@@ -66,6 +66,7 @@ export class LintjeFileUpload extends LintjeInputElement {
   accept: string = ''
   /** The largest file, in bytes. */
   declare maxSize?: number
+  /** Accepts a single file per pick or drop; by default the reader can pick several. */
   single: boolean = false
   /** The zone takes the height it is given, its content stacked in the middle: beside a taller block. */
   fill: boolean = false

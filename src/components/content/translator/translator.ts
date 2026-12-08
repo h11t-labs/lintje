@@ -47,9 +47,11 @@ export class LintjeTranslator extends LintjeElement {
     spoken: { state: true },
   }
 
+  /** Source text for the editable half; defaults to an empty string. */
   value: string = ''
   /** The limit the source's counter counts to. */
   declare maxlength?: number
+  /** Prompt shown in the source field when empty; defaults to `Typ of plak hier je tekst`. */
   placeholder: string = 'Typ of plak hier je tekst'
   /** The source's accessible name, and its half's. */
   sourceLabel: string = 'Tekst om te vertalen'

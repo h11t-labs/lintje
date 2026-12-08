@@ -57,10 +57,13 @@ export class LintjeFilterZone extends LintjeElement {
     settled: { state: true },
   }
 
+  /** Total number of filters, used in the filter count and to wrap the filter row. */
   total: number = 0
+  /** Number of filters that differ from their defaults. */
   modified: number = 0
   /** The reader's choice to show the controls, held in the owner's URL. */
   open: boolean = false
+  /** Signals that the page has scrolled into the sticky filter state. */
   scrolled: boolean = false
   /** Below 768 px, whether the owner's sheet is open: the sentence that opens it says so. */
   sheetOpen: boolean = false
@@ -69,6 +72,7 @@ export class LintjeFilterZone extends LintjeElement {
   private settleTimer: ReturnType<typeof setTimeout> | undefined
   /** `fixed` where the zone's own box is too small to stick in (a component mount). */
   stick: 'sticky' | 'fixed' = 'sticky'
+  /** Parts of the “Je ziet” sentence that describes the active filters. */
   sentence: SentencePart[] = []
 
   private readonly mobile = new MediaController(this, MOBILE)

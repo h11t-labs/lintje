@@ -349,6 +349,7 @@ export class LintjeTimeline extends LintjeElement {
 
   /** The moments, in the order they stand: the oldest first, or the newest. */
   moments: TimelineMoment[] = []
+  /** Optional heading that names the timeline. */
   declare heading?: string
   /** The heading's level on the page. */
   level: HeadingLevel = 3

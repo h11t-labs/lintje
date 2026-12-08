@@ -80,6 +80,7 @@ export class LintjeFilterBar extends LintjeElement {
     ownSheetOpen: { state: true },
   }
 
+  /** Filter definitions, expanded state and standalone mode (`FilterBarData`). */
   declare data?: FilterBarData | null
 
   protected override get dataSettings(): FrameSettings | undefined {

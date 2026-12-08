@@ -105,9 +105,11 @@ export class LintjeTreeView extends LintjeElement {
     focusId: { state: true },
   }
 
+  /** Root nodes, with each node's descendants nested under it. */
   nodes: TreeNode[] = []
   /** The host's open branches. The element folds its own copy. */
   expanded: string[] = []
+  /** ID of the selected node; unset starts with no selection. */
   declare selectedId?: string
   /** The filter key. Without it a choice is only told to the component that drew the tree. */
   name: string = ''

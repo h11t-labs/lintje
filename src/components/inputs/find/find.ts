@@ -45,6 +45,7 @@ export class LintjeFind extends LintjeInputElement {
     busy: { type: Boolean, reflect: true },
   }
 
+  /** Search text in the find field; the empty string clears the search. */
   value: string = ''
   /** Without one, the field shows its label. */
   placeholder: string = ''

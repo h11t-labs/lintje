@@ -62,9 +62,13 @@ export class LintjeRepeaterRow extends LintjeElement {
   }
 
   // The repeater sets these three.
+  /** Zero-based row position set by the repeater and returned in `lintje-row-remove`. */
   index: number = 0
+  /** Row name set by the repeater; also names the group and its remove button. */
   label: string = ''
+  /** Whether the row can be removed; the repeater clears it at the minimum row count. */
   removable: boolean = true
+  /** Disables the row's remove button while the repeater is disabled. */
   disabled: boolean = false
 
   focusRemove(): void {
@@ -116,8 +120,11 @@ export class LintjeRepeater extends LintjeElement {
   itemLabel: string = ''
   /** The add button's text. Default: "<item-label> toevoegen", or "Rij toevoegen". */
   declare addLabel?: string
+  /** Minimum number of rows the reader may leave; defaults to `0`. */
   min: number = 0
+  /** Row limit for adding new rows; unset allows any number. */
   declare max?: number
+  /** Disables the fields in all rows and the add and remove buttons. */
   disabled: boolean = false
 
   protected count: number = 0

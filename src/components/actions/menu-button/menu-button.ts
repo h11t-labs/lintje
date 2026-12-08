@@ -216,6 +216,7 @@ export class LintjeMenuButton extends LintjeElement {
     iconOnly: { type: Boolean, attribute: 'icon-only', reflect: true },
   }
 
+  /** Trigger text, or the accessible name of an icon-only trigger. */
   label: string = ''
   /**
    * The trigger's and the menu's name when `label` alone does not say what it chooses ("1×").
@@ -224,6 +225,7 @@ export class LintjeMenuButton extends LintjeElement {
   accessibleName: string = ''
   /** @deprecated The old name of `accessibleName` (`accessible-name`); it works until 1.0.0. */
   declare accessibleLabel?: string
+  /** Trigger style; defaults to `secondary`. `ellipsis` draws a compact “…” trigger. */
   variant: MenuButtonVariant = 'secondary'
   /**
    * `compact` where the trigger stands in a table row, a list or a toolbar among icon buttons; the
@@ -240,6 +242,7 @@ export class LintjeMenuButton extends LintjeElement {
    * With `icon-only` the trigger is this icon alone.
    */
   leadingIcon: string = ''
+  /** Prevents activation of the trigger and, in a split button, the main action. */
   disabled: boolean = false
   /**
    * An action is under way: the trigger is disabled and this sentence stands beside the spinner,
@@ -247,7 +250,9 @@ export class LintjeMenuButton extends LintjeElement {
    * the spinner, and the sentence is for the screen reader. Empty when none is.
    */
   busyLabel: string = ''
+  /** Preferred menu position relative to the trigger; defaults to `bottom-start`. */
   placement: 'bottom-start' | 'bottom-end' | 'top-end' = 'bottom-start'
+  /** Menu rows, headings and separators. An empty array opens the slotted panel. */
   items: MenuEntry[] = []
   /** Reflected, so a sheet around it can see a menu is open and leave Escape to it. */
   open: boolean = false

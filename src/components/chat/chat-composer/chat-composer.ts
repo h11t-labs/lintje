@@ -233,6 +233,7 @@ export class LintjeChatComposer extends LintjeElement {
   busy: boolean = false
   /** The last question, which ↑ brings back into an empty field. */
   declare recall?: string
+  /** Shortcut to send: `enter` or `ctrl-enter`; starts with the saved choice or `enter`. */
   sendKey: ChatSendKey = storedSendKey()
   /** What kind of answer the reader asks for; it goes out with the question. */
   form: ChatAnswerForm = 'auto'

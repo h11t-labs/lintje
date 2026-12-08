@@ -29,6 +29,7 @@ export class LintjeToggle extends LintjeInputElement {
     count: { type: Number },
   }
 
+  /** Whether the switch is on; defaults to `false`. */
   checked: boolean = false
   /**
    * How many items would remain with the switch on, as the host counts. `undefined` draws nothing;

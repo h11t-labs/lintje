@@ -29,6 +29,7 @@ export class LintjeKpiRow extends LintjeGridItemElement {
     level: { type: Number },
   }
 
+  /** The KPIs and the maximum number of columns (`KpiRowData`). */
   declare data?: KpiRowData | null
   /** The heading level of every label, 2 to 6; `h3` when unset, for a row that stands deeper. */
   declare level?: HeadingLevel

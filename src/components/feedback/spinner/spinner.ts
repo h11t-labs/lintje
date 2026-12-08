@@ -27,9 +27,11 @@ export class LintjeSpinner extends LintjeElement {
     filled: { state: true },
   }
 
+  /** Diameter in pixels: `16` (default), `24` or `40`. */
   size: SpinnerSize = 16
   /** What is loading, in Dutch. Without it the ring says nothing. */
   declare label?: string
+  /** Places the label below the ring instead of beside it. */
   stacked: boolean = false
   /** Draws in `currentColor`, for a ring on a fill. */
   current: boolean = false

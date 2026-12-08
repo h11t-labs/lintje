@@ -30,13 +30,17 @@ export class LintjeChatStrip extends LintjeElement {
     open: { type: Boolean, reflect: true },
   }
 
+  /** Fixed values, choices or suggestions to switch on. */
   declare items?: ChatStripItem[]
+  /** Term and description pairs in the expandable details; unset omits the disclosure. */
   declare details?: { term: string; description: string }[]
+  /** Label of the details disclosure; defaults to `Berekening`. */
   detailsLabel: string = 'Berekening'
   /** Every value is plain text and untaken suggestions are left out: the answer is a record. */
   disabled: boolean = false
   /** The turn this strip belongs to; it comes back in the event. */
   declare turnId?: string
+  /** Whether the details are open; set it to open them, and the element sets it as the reader toggles. */
   open: boolean = false
 
   private change(key: string, value: string | boolean): void {

@@ -31,6 +31,7 @@ export class LintjeGallery extends LintjeElement {
     spoken: { state: true },
   }
 
+  /** Pictures of one thing, each with its alternative text and optional caption. */
   items: GalleryItem[] = []
   /** The picture that stands large, from 0. */
   selected: number = 0

@@ -40,6 +40,7 @@ export class LintjeCardList extends LintjeElement {
     emptyIcon: { type: String, attribute: 'empty-icon' },
   }
 
+  /** Cards shown in list order once loading finishes. */
   items: CardData[] = []
   /** Names the list for a screen reader when no heading right above it does. */
   declare label?: string
@@ -50,12 +51,15 @@ export class LintjeCardList extends LintjeElement {
   layout: CardLayout = 'vertical'
   /** The level of every card's title, 2 to 4. */
   headingLevel: 2 | 3 | 4 = 3
+  /** Draws the cards in their compact form. */
   compact: boolean = false
+  /** Shows placeholder cards while the list loads. */
   loading: boolean = false
   /** How many skeleton cards stand in while loading. */
   loadingCount: number = 3
   /** The most cards side by side: more than three stops reading as a row of choices. */
   maxColumns: number = 3
+  /** Message for an empty list; defaults to `Er is hier nog niets.`. */
   emptyText: string = 'Er is hier nog niets.'
   /**
    * Draws the full empty state, at the cards' heading level: for a list the reader's own filters

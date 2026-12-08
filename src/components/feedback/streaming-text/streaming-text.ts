@@ -44,10 +44,13 @@ export class LintjeStreamingText extends LintjeElement {
     spoken: { state: true },
   }
 
+  /** Text received so far; append to it as more text arrives. */
   text: string = ''
+  /** Stream state: `waiting` (default), `streaming`, `done`, `stopped` or `error`. */
   state: StreamState = 'waiting'
   /** What happened, for `error`. Without it: the connection dropped and the text is not done. */
   declare message?: string
+  /** Waiting message shown and announced; defaults to `Bezig met schrijven`. */
   label: string = 'Bezig met schrijven'
   /**
    * `box` (default): the text in a framed box. `plain`: no box and the type of where it stands, for

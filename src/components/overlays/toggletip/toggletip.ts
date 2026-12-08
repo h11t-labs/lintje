@@ -40,7 +40,9 @@ export class LintjeToggletip extends LintjeElement {
 
   /** The trigger's accessible name and tooltip. */
   label: string = 'Toelichting'
+  /** Preferred alignment below the trigger: `bottom-start` (default) or `bottom-end`. */
   placement: ToggletipPlacement = 'bottom-start'
+  /** Whether the tip is open; the element updates it and sends `lintje-toggle`. */
   open: boolean = false
   /** Where the explanation stands, written onto it; `null` while closed. */
   #spot: Place | null = null

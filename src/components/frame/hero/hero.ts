@@ -37,6 +37,7 @@ export class LintjeHero extends LintjeElement {
     hasBackdrop: { state: true },
   }
 
+  /** Heading of the hero. */
   heading: string = ''
   /**
    * `wash`: the start page's band in the primary's wash. `primary`: the page's head in the
@@ -71,9 +72,11 @@ export class LintjeHero extends LintjeElement {
     this.#tone = null
     super.disconnectedCallback()
   }
+  /** Optional text below the heading. */
   declare description?: string
   /** The one link onward under the introduction; drawn only with `href`. */
   declare action?: string
+  /** Destination for the hero action; the link appears when `action` is also set. */
   declare href?: string
   protected hasOverlap: boolean = false
   protected hasAside: boolean = false
