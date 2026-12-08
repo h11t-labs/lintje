@@ -359,6 +359,8 @@
   --w-card-media: 200px;
   --w-card-logo: 3.5rem;
   --w-card-logo-wide: 5rem;
+  /* The column of filters beside a list of cards or rows: a choice and its count on one line. */
+  --w-filter-column: 232px;
   /* The narrowest thumbnail under a gallery's large picture. */
   --w-gallery-thumb: 120px;
   /* The narrowest column of links in a footer before the columns stand under each other. */

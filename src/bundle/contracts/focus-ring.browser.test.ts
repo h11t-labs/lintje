@@ -25,6 +25,8 @@ import '../../components/forms/error-summary/error-summary'
 import '../../components/inputs/range/range'
 import '../../components/inputs/select/select'
 import '../../components/overlays/dialog/dialog'
+import '../../components/filters/filter-column/filter-column'
+import type { FilterColumnData, FilterDefinition } from '../../types'
 
 type Updating = HTMLElement & { updateComplete?: Promise<unknown> }
 
@@ -476,5 +478,157 @@ describe.each(RING_ROWS)('the ring of $name', (row) => {
       inset: inside,
     })
     if (row.name.includes('primary band')) expect(token('--lintje-focus-inner')).not.toBe('')
+  })
+})
+
+/* --- In the filter column ------------------------------------------------------ */
+
+/**
+ * Which sides of the ring a picture of `stage` shows in the ring's colour: one sample across the
+ * band the outline takes, at the middle of each side. A side cut by a box or covered by a
+ * neighbour has none.
+ */
+async function ringSides(stage: HTMLElement, ring: HTMLElement): Promise<Record<string, boolean>> {
+  const base64 = await page.screenshot({ element: stage, save: false })
+  const blob = await (await fetch(`data:image/png;base64,${base64}`)).blob()
+  const picture = await createImageBitmap(blob)
+  const canvas = document.createElement('canvas')
+  canvas.width = picture.width
+  canvas.height = picture.height
+  const context = canvas.getContext('2d', { willReadFrequently: true })!
+  context.drawImage(picture, 0, 0)
+  const frame = stage.getBoundingClientRect()
+  const scale = picture.width / frame.width
+  const rgb = rgbOf(getComputedStyle(ring).outlineColor)
+  const style = getComputedStyle(ring)
+  const offset = parseFloat(style.outlineOffset)
+  const width = parseFloat(style.outlineWidth)
+  const box = ring.getBoundingClientRect()
+  const hit = (x: number, y: number): boolean => {
+    const [r, g, b] = context.getImageData(
+      Math.round((x - frame.left) * scale),
+      Math.round((y - frame.top) * scale),
+      1,
+      1,
+    ).data
+    return [r, g, b].every((value, channel) => Math.abs(value! - rgb[channel]!) < 40)
+  }
+  const across = (at: (step: number) => [number, number]): boolean => {
+    for (let step = offset; step <= offset + width; step += 0.5) if (hit(...at(step))) return true
+    return false
+  }
+  const midX = box.left + box.width / 2
+  const midY = box.top + box.height / 2
+  return {
+    top: across((step) => [midX, box.top - step - 0.5]),
+    bottom: across((step) => [midX, box.bottom + step - 0.5]),
+    left: across((step) => [box.left - step - 0.5, midY]),
+    right: across((step) => [box.right + step - 0.5, midY]),
+  }
+}
+
+const KIND: FilterDefinition = {
+  key: 'soort',
+  label: 'Soort',
+  kind: 'multiselect',
+  value: [],
+  default: [],
+  options: [
+    { value: 'data', label: 'Dataproducten', count: 5 },
+    { value: 'ai', label: 'AI-diensten', count: 4 },
+    { value: 'dash', label: 'Dashboards', count: 3 },
+  ],
+}
+
+interface ColumnRingRow {
+  name: string
+  data: FilterColumnData
+  width?: number
+  /** What takes the focus from the keyboard, and what draws its ring. */
+  target: (column: HTMLElement) => HTMLElement | null
+  ring: (target: HTMLElement) => HTMLElement
+}
+
+const deep = (column: HTMLElement, ...selectors: string[]): HTMLElement | null => {
+  let at: Element | null | undefined = column
+  for (const selector of selectors) at = (at?.shadowRoot ?? at)?.querySelector(selector)
+  return (at as HTMLElement | null) ?? null
+}
+
+const COLUMN_RING_ROWS: ColumnRingRow[] = [
+  {
+    name: 'a tag of the tags variant, at the column’s left edge',
+    data: {
+      filters: [
+        {
+          key: 'thema',
+          label: 'Thema',
+          kind: 'tags',
+          value: [],
+          default: [],
+          options: [
+            { value: 'doc', label: 'Documenten', count: 3 },
+            { value: 'taal', label: 'Taal', count: 3 },
+          ],
+        },
+      ],
+      count: '12 producten',
+    },
+    target: (column) => deep(column, 'lintje-checkbox-group', '.lintje-choice__input'),
+    ring: (target) => target.closest<HTMLElement>('.lintje-checkbox-group__tag')!,
+  },
+  {
+    name: 'the first checkbox row in the column',
+    data: { filters: [KIND], count: '12 producten' },
+    target: (column) =>
+      deep(column, 'lintje-checkbox-group', 'lintje-checkbox', '.lintje-choice__input'),
+    ring: (target) => target.parentElement!.querySelector<HTMLElement>('.lintje-choice__box')!,
+  },
+  {
+    name: 'a chip’s cross in the line',
+    data: { filters: [{ ...KIND, value: ['data'] }], count: '5 van 12 producten' },
+    target: (column) =>
+      column.shadowRoot!.querySelector<HTMLElement>('.lintje-filter-column__chip-clear'),
+    ring: (target) => ringOf(target)!,
+  },
+  {
+    name: 'the "+n" button in the line',
+    data: {
+      filters: [{ ...KIND, value: ['data', 'ai', 'dash'] }],
+      count: '10 van 12 producten',
+    },
+    width: 560,
+    target: (column) =>
+      column.shadowRoot!.querySelector<HTMLElement>('.lintje-filter-column__more:not(.is-spare)'),
+    ring: (target) => ringOf(target)!,
+  },
+]
+
+describe.each(COLUMN_RING_ROWS)('the ring in lintje-filter-column: $name', (row) => {
+  it('is whole: no box cuts it and nothing covers it', async () => {
+    await start()
+    const stage = document.createElement('div')
+    stage.style.cssText = 'padding: 16px'
+    const column = document.createElement('lintje-filter-column') as HTMLElement & {
+      data: FilterColumnData
+    }
+    column.data = row.data
+    if (row.width) column.style.width = `${row.width}px`
+    column.innerHTML = '<div style="height: 200px">Resultaten</div>'
+    stage.append(column)
+    await append(stage)
+    await expect.poll(() => row.target(column)).not.toBeNull()
+    const target = row.target(column)!
+    for (let step = 0; step < 12 && deepActiveElement() !== target; step++)
+      await userEvent.keyboard(TAB)
+    expect(deepActiveElement()).toBe(target)
+    const ring = row.ring(target)
+    expect(getComputedStyle(ring).outlineStyle).toBe('solid')
+    expect(await ringSides(stage, ring)).toEqual({
+      top: true,
+      bottom: true,
+      left: true,
+      right: true,
+    })
   })
 })

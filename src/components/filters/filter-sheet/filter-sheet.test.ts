@@ -123,3 +123,27 @@ describe('lintje-filter-sheet scroll lock', () => {
     expect(document.body.style.overflow).toBe('')
   })
 })
+
+describe('lintje-filter-sheet words', () => {
+  const text = (selector: string): string | undefined =>
+    sheet.shadowRoot!.querySelector(selector)?.textContent?.trim()
+
+  it('says what it applies to, the sentence and "Herstel standaard" by default', async () => {
+    await open()
+    sheet.sentence = [{ text: 'Je ziet: alles.', emphasis: false }]
+    await sheet.updateComplete
+    expect(text('.lintje-filter-sheet__hint')).toBe('gelden voor alle cijfers')
+    expect(text('.lintje-filter-sheet__summary')).toBe('Je ziet: alles.')
+    expect(text('.lintje-filter-sheet__action')).toBe('Herstel standaard')
+  })
+
+  it('leaves out the hint and the summary without them, and takes other reset words', async () => {
+    await open()
+    sheet.hint = ''
+    sheet.resetLabel = 'Wissen'
+    await sheet.updateComplete
+    expect(text('.lintje-filter-sheet__hint')).toBeUndefined()
+    expect(text('.lintje-filter-sheet__summary')).toBeUndefined()
+    expect(text('.lintje-filter-sheet__action')).toBe('Wissen')
+  })
+})

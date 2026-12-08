@@ -710,14 +710,16 @@ export interface FilterOption {
    */
   description?: string
   /**
-   * Cannot be chosen, where the control draws it so (`lintje-radio-group`): drawn and announced
-   * as unavailable, skipped by the arrow keys, and never the control's value.
+   * Cannot be chosen, where the control draws it so (`lintje-radio-group`,
+   * `lintje-checkbox-group`): drawn and announced as unavailable, skipped by the arrow keys, and
+   * never the control's value.
    */
   disabled?: boolean
   /**
-   * The number of items with this value, as a count badge after the label where the control draws
-   * one (`lintje-segmented`). `null` while it loads: the badge keeps its place, empty, so nothing
-   * shifts and no zero shows; left out, there is no badge.
+   * The number of items with this value, where the control draws one: a count badge after the
+   * label in `lintje-segmented`, a figure at the end of the row in `lintje-radio-group` and
+   * `lintje-checkbox-group`. `null` while it loads: the badge keeps its place, empty, and a row
+   * draws no figure, so no zero shows; left out, there is none.
    */
   count?: number | null
   /**
@@ -726,13 +728,25 @@ export interface FilterOption {
    * one, e.g. `{ value: 'p:1', label: 'J. Jansen (1989)', icon: 'functioneel-user' }`.
    */
   icon?: string
+  /**
+   * The options under this one, one level deep, where the control draws them
+   * (`lintje-checkbox-group`): the parent's row checks and clears them all and shows a dash while
+   * only some are checked. A parent is not a value itself: only its children are.
+   */
+  children?: FilterOption[]
 }
 
-/** The control a declaration draws in. `range` has two handles, `slider` one. */
+/**
+ * The control a declaration draws in. `range` has two handles, `slider` one. `tree` is a
+ * `multiselect` whose options hold `children`; `tags` is a `multiselect` of short words drawn as
+ * buttons beside each other. The filter bar draws both as a `multiselect`.
+ */
 export type FilterKind =
   | 'select'
   | 'segmented'
   | 'multiselect'
+  | 'tree'
+  | 'tags'
   | 'date-range'
   | 'range'
   | 'slider'
@@ -747,9 +761,9 @@ export interface FilterDefinition {
   options?: FilterOption[]
   steps?: (string | number)[]
   /**
-   * `select`/`segmented`: the chosen option; `multiselect`: the options; `date-range`: two ISO
-   * dates; `range`: two indexes into `steps`; `slider`: the chosen step itself, not its index;
-   * `number`: the number, `null` when empty.
+   * `select`/`segmented`: the chosen option; `multiselect`/`tags`: the options; `tree`: the chosen
+   * children, never a parent; `date-range`: two ISO dates; `range`: two indexes into `steps`;
+   * `slider`: the chosen step itself, not its index; `number`: the number, `null` when empty.
    */
   value: FilterValue
   default: FilterValue
@@ -763,6 +777,27 @@ export interface FilterDefinition {
   placeholder?: string
   /** The control stands inside a tile: the bar does not draw, count or reset it. */
   hidden?: boolean
+  /**
+   * `date-range`, in the filter column: the periods the host offers, each with its two ISO dates.
+   * The column draws them as a list to choose one from, before the two date fields of a period
+   * of the reader's own. The host counts the days: the element knows no "today".
+   */
+  presets?: FilterPreset[]
+  /**
+   * `range`, in the filter column: how many items lie in each stretch between two `steps`
+   * (`steps.length - 1` figures), drawn as bars above the scale. `null` is a stretch the host has
+   * no figure for: it draws no bar, never a nought.
+   */
+  distribution?: (number | null)[]
+}
+
+/** A period a `date-range` filter offers. */
+export interface FilterPreset {
+  label: string
+  from: string
+  to: string
+  /** The number of items in the period, as an option's `count`. */
+  count?: number | null
 }
 
 /**
@@ -775,6 +810,21 @@ export interface FilterBarData extends FrameSettings {
   open?: boolean
   /** A bar in the page's content: its own sentence and sheet, never the shell's state. */
   standalone?: boolean
+}
+
+/**
+ * The filters of a list as a column beside it, always open: for a page that lists things (cards,
+ * rows), where the filter bar is for a page with figures. The host counts: an option's `count`
+ * is the number of items that would remain with it, and `count` the line above the list. A
+ * `toggle` takes its switch's words and count from `options[0]`.
+ *
+ * Events: `lintje-values-change` with `{key: value, …}`, every drawn filter's value, when a filter
+ * commits (at once in the column, on "Toepassen" in the sheet below 768 px).
+ */
+export interface FilterColumnData extends FrameSettings {
+  filters: FilterDefinition[]
+  /** What the filters left, in the host's words: "5 van 12 producten". */
+  count?: string
 }
 
 /* Shell -------------------------------------------------------------------- */

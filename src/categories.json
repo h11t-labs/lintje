@@ -160,9 +160,9 @@
     "heading": "Invoer",
     "label": "Filters",
     "icon": "functioneel-filters",
-    "intro": "De filterbalk met de “Je ziet”-zin, en de onderdelen waaruit hij bestaat: de zone en het blad op een telefoon.",
-    "elements": ["filter-bar", "filter-zone", "filter-sheet"],
-    "composite": ["filter-bar", "filter-zone", "filter-sheet"]
+    "intro": "De filterbalk met de “Je ziet”-zin, de kolom met filters naast een lijst, en de onderdelen waaruit ze bestaan: de zone en het blad op een telefoon.",
+    "elements": ["filter-bar", "filter-column", "filter-zone", "filter-sheet"],
+    "composite": ["filter-bar", "filter-column", "filter-zone", "filter-sheet"]
   },
   {
     "name": "charts",

@@ -2,7 +2,7 @@
  * `<lintje-filter-sheet>` — the filters below 768 px, in a sheet that traps the focus while open.
  *
  * Nothing applies before "Toepassen": the owner keeps the draft and supplies the controls. Escape
- * in an open popover closes only that popover.
+ * in an open popover closes only that popover. Without a `sentence` it draws no summary.
  *
  * Events: `lintje-filters-apply`, `lintje-sheet-close`, `lintje-filters-reset`.
  */
@@ -31,6 +31,8 @@ export class LintjeFilterSheet extends LintjeElement {
   static override properties: PropertyDeclarations = {
     open: { type: Boolean, reflect: true },
     resetDisabled: { type: Boolean, attribute: 'reset-disabled' },
+    resetLabel: { type: String, attribute: 'reset-label' },
+    hint: { type: String },
     applyDisabled: { type: Boolean, attribute: 'apply-disabled' },
     sentence: { attribute: false },
     scrollLock: { attribute: false },
@@ -40,6 +42,10 @@ export class LintjeFilterSheet extends LintjeElement {
   open: boolean = false
   resetDisabled: boolean = false
   applyDisabled: boolean = false
+  /** The words of the button that sets the draft back. */
+  resetLabel: string = 'Herstel standaard'
+  /** What the filters apply to, beside the title; empty draws nothing. */
+  hint: string = 'gelden voor alle cijfers'
   /** The sentence for the draft. */
   sentence: SentencePart[] = []
   /** The element that scrolls the page; without it the sheet uses `lockScroll`. */
@@ -108,13 +114,19 @@ export class LintjeFilterSheet extends LintjeElement {
           title: 'Filters',
           className: 'lintje-filter-sheet__header',
           closeClass: 'lintje-filter-sheet__close',
-          extra: html`<span class="lintje-filter-sheet__hint">gelden voor alle cijfers</span>`,
+          extra: this.hint
+            ? html`<span class="lintje-filter-sheet__hint">${this.hint}</span>`
+            : nothing,
           onClose: () => this.close(),
         })}
 
         <div class="lintje-filter-sheet__body">
           <slot></slot>
-          <p class="lintje-filter-sheet__summary">${filterSentence(this.sentence)}</p>
+          ${
+            this.sentence.length
+              ? html`<p class="lintje-filter-sheet__summary">${filterSentence(this.sentence)}</p>`
+              : nothing
+          }
         </div>
 
         <div class="lintje-filter-sheet__footer">
@@ -124,7 +136,7 @@ export class LintjeFilterSheet extends LintjeElement {
             class="lintje-filter-sheet__action"
             ?disabled=${this.resetDisabled}
             @click=${() => this.emitLocal('lintje-filters-reset')}
-            >Herstel standaard</lintje-button
+            >${this.resetLabel}</lintje-button
           >
           <lintje-button
             variant="primary"

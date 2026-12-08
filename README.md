@@ -98,7 +98,7 @@ De elementen staan in groepen, dezelfde als in de stijlgids:
 | Meldingen en status | een mededeling, een korte bevestiging, een lege toestand, een foutpagina, een status, laden en voortgang |
 | Invoervelden | elk veld om iets in te vullen of te kiezen: tekst, getal, keuzelijst, datum, tijd, bestand en een teksteditor |
 | Formulier | secties, stappen, een groep velden die zich herhaalt, het overzicht van fouten en de knoppen onderaan |
-| Filters | de filterbalk met de zin die zegt wat je ziet, en op een telefoon een blad |
+| Filters | de filterbalk met de zin die zegt wat je ziet, de kolom naast een lijst, en op een telefoon een blad |
 | Kerncijfers en grafieken | de cijfers bovenaan een pagina, de grafieken en de tekst die ze uitlegt |
 | Kaart | een kaart met stromen, punten of gebieden in kleur |
 | Netwerk | een diagram van dingen en hun relaties, dat zichzelf indeelt |
@@ -168,7 +168,8 @@ Verder lezen:
   nieuw.
 - [De indeling van een pagina](docs/guides/start.md#de-indeling-van-een-pagina): het grid van 12
   kolommen, `span` en `span-mobile`, en wat er op een telefoon verandert.
-- [Eigen iconen](docs/guides/icons.md), [een dashboard](docs/guides/dashboard.md) en
+- [Eigen iconen](docs/guides/icons.md), [een dashboard](docs/guides/dashboard.md),
+  [een lijst met filters](docs/guides/filter-column.md) en
   [een inhoudsopgave op de pagina](docs/guides/page-contents.md).
 - De [stijlgids](https://h11t-labs.github.io/lintje/) (in deze repository
   [`examples/styleguide/`](examples/styleguide/)): per element zijn voorbeelden, hun code en wat

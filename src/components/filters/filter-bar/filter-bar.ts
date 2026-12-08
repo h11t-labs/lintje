@@ -39,58 +39,15 @@ import {
 import { sentenceText, type SentencePart } from '../shared/sentence'
 import { LiveMessage } from '../../shared/live-message'
 import type { DateRange } from '../../inputs/date-range/date-range'
+import { isoToPicker, leaves, pickerToIso, same, valueText } from '../shared/values'
 import type { FilterBarData, FilterDefinition, FilterValue } from '../../../types'
 import layoutCss from '../shared/filter-layout.css?inline'
 
 type Values = Record<string, FilterValue>
 
-const same = (a: FilterValue | undefined, b: FilterValue | undefined): boolean =>
-  JSON.stringify(a ?? null) === JSON.stringify(b ?? null)
-
-// Dates: the picker writes dd-mm-yyyy, the host and the URL ISO.
-const isoToPicker = (iso: string | null): string | null =>
-  iso ? iso.split('-').reverse().join('-') : null
-const pickerToIso = (date: string | null): string | null =>
-  date ? date.split('-').reverse().join('-') : null
 const isoToDate = (iso: string): Date => {
   const [year, month, day] = iso.split('-').map(Number)
   return new Date(year, month - 1, day)
-}
-
-function optionLabel(filter: FilterDefinition, value: string): string {
-  return filter.options?.find((option) => option.value === value)?.label ?? value
-}
-
-function valueText(filter: FilterDefinition, value: FilterValue | undefined): string {
-  switch (filter.kind) {
-    case 'select':
-    case 'segmented':
-      return typeof value === 'string' && value !== '' ? optionLabel(filter, value) : 'alle'
-    case 'multiselect': {
-      const list = Array.isArray(value) ? (value as string[]) : []
-      return list.length === 0 || list.length === filter.options?.length
-        ? 'alle'
-        : list.map((item) => optionLabel(filter, item)).join(', ')
-    }
-    case 'date-range': {
-      const range = value as { from: string | null; to: string | null } | null
-      return range?.from && range.to
-        ? `${isoToPicker(range.from)} t/m ${isoToPicker(range.to)}`
-        : 'alle datums'
-    }
-    case 'range': {
-      const [from, to] = (value as [number, number] | null) ?? [0, (filter.steps?.length ?? 1) - 1]
-      return `${filter.steps?.[from]} – ${filter.steps?.[to]}`
-    }
-    case 'slider':
-      return typeof value === 'number' ? `${value}${filter.unit ? ` ${filter.unit}` : ''}` : 'alle'
-    case 'toggle':
-      return value === true ? 'aan' : 'uit'
-    case 'text':
-      return typeof value === 'string' && value !== '' ? value : 'alle'
-    case 'number':
-      return typeof value === 'number' ? `${value}${filter.unit ? ` ${filter.unit}` : ''}` : 'alle'
-  }
 }
 
 function sentence(filters: FilterDefinition[], values: Values): SentencePart[] {
@@ -312,11 +269,13 @@ export class LintjeFilterBar extends LintjeElement {
           @lintje-change=${(event: CustomEvent<{ value: string }>) => onChange(event.detail.value)}
         ></lintje-select>`
       case 'multiselect':
+      case 'tree':
+      case 'tags':
         return html`<lintje-multiselect
           ?stacked=${stacked}
           hide-label
           label=${filter.label}
-          .options=${options}
+          .options=${filter.kind === 'tree' ? leaves(filter) : options}
           .selected=${Array.isArray(value) ? (value as string[]) : []}
           @lintje-change=${(event: CustomEvent<{ value: string[] }>) => onChange(event.detail.value)}
         ></lintje-multiselect>`

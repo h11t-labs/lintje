@@ -77,10 +77,39 @@
 :host(:disabled) .lintje-range__values,
 :host(:disabled) .lintje-range__step { color: var(--color-text-disabled); }
 
+/* The distribution above the track. Its foot comes down to the top of the handle's 24 px target,
+   into the empty half of the track's box, so the bars stand on the handles' line. */
+.lintje-range__distribution {
+  display: block; overflow: visible; pointer-events: none;
+  margin-bottom: calc((var(--h-target-text) - var(--h-target)) / 2);
+}
+:host([hide-label]) .lintje-range__distribution {
+  margin-bottom: calc((var(--h-target-text) - var(--h-control)) / 2);
+}
+/* Each bar spans its stretch less half the gap at either end. */
+.lintje-range__bar {
+  fill: var(--color-chart-secondary);
+  clip-path: inset(0 calc(var(--space-1) / 2));
+}
+.lintje-range__bar.is-chosen { fill: var(--color-accent-line); }
+.lintje-range__figure {
+  font: var(--text-axis); font-variant-numeric: tabular-nums;
+  fill: var(--color-text-muted);
+}
+:host(:disabled) .lintje-range__bar { fill: var(--color-border-default); }
+:host(:disabled) .lintje-range__bar.is-chosen { fill: var(--color-border-strong); }
+:host(:disabled) .lintje-range__figure { fill: var(--color-text-disabled); }
+
 /* Forced colours drop the 4 px fills: they keep their drawing in system colours. */
 @media (forced-colors: active) {
   .lintje-range__track,
-  .lintje-range__fill { forced-color-adjust: none; }
+  .lintje-range__fill,
+  .lintje-range__distribution { forced-color-adjust: none; }
+  .lintje-range__bar { fill: CanvasText; }
+  .lintje-range__bar.is-chosen { fill: Highlight; }
+  .lintje-range__figure { fill: CanvasText; }
+  :host(:disabled) .lintje-range__bar,
+  :host(:disabled) .lintje-range__figure { fill: GrayText; }
   .lintje-range__track { background: CanvasText; }
   .lintje-range__fill { background: Highlight; }
   :host(:disabled) .lintje-range__track,

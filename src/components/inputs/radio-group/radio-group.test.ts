@@ -104,3 +104,37 @@ describe('lintje-radio-group, an option off', () => {
     expect(form.collect().levering).toBe('beide')
   })
 })
+
+describe('lintje-radio-group, counts', () => {
+  const COUNTED = [
+    { value: 'alle', label: 'Alle eigenaren', count: 12 },
+    { value: 'toezicht', label: 'Directie Toezicht', count: 0 },
+    { value: 'vastgoed', label: 'Team Vastgoed', count: null },
+    { value: 'financien', label: 'Team Financiën' },
+  ]
+  const labels = (element: LintjeRadioGroup): string[] =>
+    [...element.renderRoot.querySelectorAll('label.lintje-choice')].map((label) =>
+      label.textContent!.replace(/\s+/g, ' ').trim(),
+    )
+
+  it('reads each count with its label, and draws nothing for null or none', async () => {
+    const element = await mount({ options: COUNTED })
+    expect(labels(element)).toEqual([
+      expect.stringMatching(/^Alle eigenaren ?, 12$/),
+      expect.stringMatching(/^Directie Toezicht ?, 0$/),
+      'Team Vastgoed',
+      'Team Financiën',
+    ])
+  })
+
+  it('mutes the label at 0, and the option can still be chosen', async () => {
+    const element = await mount({ options: COUNTED })
+    const changes = listen(element)
+    const muted = [...element.renderRoot.querySelectorAll('.lintje-choice__label')].map((label) =>
+      label.classList.contains('is-empty'),
+    )
+    expect(muted).toEqual([false, true, false, false])
+    radios(element)[1].click()
+    expect(changes).toEqual(['toezicht'])
+  })
+})

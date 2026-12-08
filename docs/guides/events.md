@@ -108,7 +108,7 @@ Een *toestand* is iets wat je bewaart en terugzet op het element (en in de URL m
 | `lintje-view-change` | `lintje-shell`: "Weergave" en de punaise van het menu | toestand |
 | `lintje-title-edit` | `lintje-page-header` | actie |
 | `lintje-submit`, `lintje-dirty-change` | `lintje-form` | actie, toestand |
-| `lintje-values-change` | een invoer met een `name` buiten een `lintje-form`, `lintje-filter-bar`, `lintje-tree-view` en `lintje-sortable-list` met een `name` | toestand |
+| `lintje-values-change` | een invoer met een `name` buiten een `lintje-form`, `lintje-filter-bar`, `lintje-filter-column`, `lintje-tree-view` en `lintje-sortable-list` met een `name` | toestand |
 | `lintje-sort-change`, `lintje-filter-change`, `lintje-columns-change` | `lintje-data-table` | toestand |
 | `lintje-checked-change` | `lintje-data-table`, `lintje-sortable-list` | toestand |
 | `lintje-row-click` | `lintje-data-table`, `lintje-list` | actie |

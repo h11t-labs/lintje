@@ -230,12 +230,14 @@
 /* --- Checkbox, radio, toggle ---------------------------------------------- */
 /* The control stands on the first line of its label: each control takes one line's height,
    centred on it, at the top of the row's one flex line, which is centred in the target. A label
-   that wraps grows the row as tall as its text, no more. */
+   that wraps grows the row as tall as its text, no more. A container sets the rows' height with
+   `--lintje-choice-height` (inherited, never declared here, so it reaches through every shadow
+   root). */
 .lintje-choice {
   position: relative;
   display: flex; flex-wrap: wrap; align-content: center; align-items: flex-start;
   gap: var(--lintje-choice-gap);
-  min-height: var(--h-target);
+  min-height: var(--lintje-choice-height, var(--h-target));
   font-size: 1rem;
   cursor: pointer;
 }
@@ -264,6 +266,21 @@
    also in a list that scrolls, and the row takes the clicks as before. */
 .lintje-choice > .lintje-choice__input { inset-block: 0; inset-inline-start: 0; height: auto; margin: 0; }
 .lintje-choice__label.is-modified { color: var(--color-accent-text); font-weight: 700; }
+/* The count at the row's end, on the label's first line. A count of 0 mutes the label, unless the
+   label already says more (changed, chosen); off, the row's disabled colour wins over both. */
+.lintje-choice__count {
+  flex: none;
+  margin-inline-start: auto;
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.lintje-choice:not(.is-disabled, .is-chosen) > .lintje-choice__label.is-empty:not(.is-modified) { color: var(--color-text-muted); }
+.lintje-choice.is-disabled > .lintje-choice__count { color: inherit; }
+/* A setting's row puts the control at its right edge: the count stands just before it. */
+@container (min-width: 35rem) {
+  :host([layout='row']) .lintje-field > .lintje-choice > :is(.lintje-choice__box, .lintje-choice__switch) { order: -2; }
+  :host([layout='row']) .lintje-field > .lintje-choice > .lintje-choice__count { order: -1; }
+}
 /* The field of a group's "Anders": indented to the labels' line (the box or radio plus the row's
    gap), so it reads as the rest of its choice. */
 .lintje-choice__other {

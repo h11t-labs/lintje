@@ -11,7 +11,10 @@ import '../../components/actions/icon-button/icon-button'
 import '../../components/content/log-viewer/log-viewer'
 import '../../components/frame/shell/shell'
 import '../../components/map/map/map'
-import type { LogViewerData, MapData, ShellData } from '../../types'
+import '../../components/inputs/checkbox-group/checkbox-group'
+import '../../components/inputs/range/range'
+import '../../components/filters/filter-column/filter-column'
+import type { FilterColumnData, LogViewerData, MapData, ShellData } from '../../types'
 
 declare module 'vitest/browser' {
   interface BrowserCommands {
@@ -180,6 +183,110 @@ const ROWS: Row[] = [
       expect(style.forcedColorAdjust).toBe('none')
       expect(style.backgroundColor).toBe(getComputedStyle(part.parentElement ?? part).color)
       expect(style.backgroundColor).not.toBe(system('Canvas'))
+    },
+  },
+  {
+    name: 'lintje-checkbox-group variant="tags", gekozen tag',
+    part: async () => {
+      const element = await mount<Lit & { options: unknown; selected: string[] }>(
+        'lintje-checkbox-group',
+        (group) => {
+          group.setAttribute('label', 'Thema')
+          group.setAttribute('variant', 'tags')
+          group.options = [
+            { value: 'doc', label: 'Documenten' },
+            { value: 'taal', label: 'Taal' },
+          ]
+          group.selected = ['doc']
+        },
+      )
+      return shadow(element, '.lintje-checkbox-group__tag.is-chosen')
+    },
+    // The fill is gone: the chosen tag keeps a Highlight edge and a line just inside it, where an
+    // unchosen one has a CanvasText edge and no line.
+    check: (part) => {
+      const style = getComputedStyle(part)
+      expect(style.borderTopColor).toBe(system('Highlight'))
+      expect(style.outlineStyle).toBe('solid')
+      expect(style.outlineColor).toBe(system('Highlight'))
+      expect(Number.parseFloat(style.outlineOffset)).toBeLessThan(0)
+      const other = getComputedStyle(
+        part.parentElement!.querySelector('.lintje-checkbox-group__tag:not(.is-chosen)')!,
+      )
+      expect(other.borderTopColor).toBe(system('CanvasText'))
+      expect(other.outlineStyle).toBe('none')
+    },
+  },
+  {
+    name: 'lintje-range met verdeling, gekozen staven',
+    part: async () => {
+      const element = await mount<
+        Lit & { steps: number[]; from: number; to: number; distribution: number[] }
+      >('lintje-range', (range) => {
+        range.setAttribute('label', 'Gebruikers')
+        range.style.cssText = 'display: block; width: 400px'
+        range.steps = [0, 50, 100, 250, 500, 1000]
+        range.distribution = [2, 2, 3, 2, 3]
+        range.from = 1
+        range.to = 3
+      })
+      await expect
+        .poll(() => element.shadowRoot!.querySelectorAll('.lintje-range__bar').length)
+        .toBe(5)
+      return shadow(element, '.lintje-range__distribution')
+    },
+    check: (part) => {
+      const bars = [...part.querySelectorAll('.lintje-range__bar')]
+      const fills = bars.map((bar) => getComputedStyle(bar).fill)
+      expect(bars.map((bar) => bar.classList.contains('is-chosen'))).toEqual([
+        false,
+        true,
+        true,
+        false,
+        false,
+      ])
+      expect(fills).toEqual(
+        bars.map((bar) => system(bar.classList.contains('is-chosen') ? 'Highlight' : 'CanvasText')),
+      )
+    },
+  },
+  {
+    name: 'lintje-filter-column, een chip',
+    part: async () => {
+      const element = await mount<Lit & { data: FilterColumnData }>(
+        'lintje-filter-column',
+        (column) => {
+          column.data = {
+            filters: [
+              {
+                key: 'soort',
+                label: 'Soort',
+                kind: 'multiselect',
+                value: ['data'],
+                default: [],
+                options: [{ value: 'data', label: 'Dataproducten' }],
+              },
+            ],
+            count: '5 van 12 producten',
+          }
+        },
+      )
+      await expect
+        .poll(() => element.shadowRoot!.querySelector('.lintje-filter-column__chip-clear svg'))
+        .not.toBeNull()
+      return shadow(element, '.lintje-filter-column__line > .lintje-filter-column__chip')
+    },
+    // Its fill is dropped; its edge carries it, and the cross keeps the text colour.
+    check: (part) => {
+      const style = getComputedStyle(part)
+      expect(style.borderTopStyle).toBe('solid')
+      expect(Number.parseFloat(style.borderTopWidth)).toBeGreaterThanOrEqual(1)
+      expect(style.borderTopColor).not.toBe(system('Canvas'))
+      const cross = part.querySelector('.lintje-filter-column__chip-clear svg')!
+      expect(cross.getBoundingClientRect().width).toBeGreaterThan(0)
+      const ink = getComputedStyle(cross).fill
+      expect(ink).not.toBe('none')
+      expect(ink).not.toBe(system('Canvas'))
     },
   },
 ]

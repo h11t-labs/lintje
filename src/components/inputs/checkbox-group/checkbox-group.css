@@ -1,3 +1,69 @@
 /* The group's stack; each row is a `lintje-checkbox`, which draws the box and its hint. */
 
 .lintje-checkbox-group { display: flex; flex-direction: column; }
+/* A parent's children, indented to its label's line: always open, so nothing unfolds. */
+.lintje-checkbox-group__children {
+  display: flex; flex-direction: column;
+  padding-inline-start: calc(var(--lintje-choice-control) + var(--lintje-choice-gap));
+}
+
+/* Tags: short words beside each other, wrapping. Chosen is quiet, as in the segmented control:
+   an edge in the accent line, two pixels thick, and the bold word in the accent text; the word
+   keeps the room of its bold form, so choosing moves nothing. */
+.lintje-checkbox-group--tags { flex-direction: row; flex-wrap: wrap; gap: var(--space-2); }
+.lintje-checkbox-group__tag {
+  flex-wrap: nowrap; align-items: center;
+  gap: var(--space-2);
+  max-width: 100%;
+  height: var(--h-chip); min-height: 0;
+  padding: 0 var(--space-3);
+  box-sizing: border-box;
+  border: 1px solid var(--color-segmented-border);
+  border-radius: var(--radius-control);
+  background: var(--color-bg-surface);
+  white-space: nowrap;
+  transition: background var(--dur-hover) var(--ease-in-motion);
+}
+.lintje-checkbox-group__tag:hover:not(.is-disabled) { background: var(--color-bg-subtle); }
+.lintje-checkbox-group__tag.is-chosen {
+  border-color: var(--color-accent-line);
+  box-shadow: inset 0 0 0 1px var(--color-accent-line);
+}
+/* A word longer than its room is cut; its bold room as a block keeps the ellipsis. */
+.lintje-checkbox-group__tag-label {
+  min-width: 0;
+  overflow: hidden; text-overflow: ellipsis;
+}
+.lintje-checkbox-group__tag-label.bold-room,
+.lintje-checkbox-group__tag-label.bold-room::after { display: block; }
+.lintje-checkbox-group__tag:not(.is-disabled, .is-chosen) > .lintje-checkbox-group__tag-label.is-empty { color: var(--color-text-muted); }
+.lintje-checkbox-group__tag.is-chosen .lintje-checkbox-group__tag-label {
+  font-weight: 700;
+  color: var(--color-accent-text);
+}
+.lintje-checkbox-group__tag:has(> .lintje-choice__input:focus-visible) {
+  outline: var(--focus-width) solid var(--lintje-focus, var(--color-focus));
+  outline-offset: var(--focus-offset);
+  box-shadow: 0 0 0 var(--focus-offset) var(--lintje-focus-inner, var(--color-focus-inner));
+}
+.lintje-checkbox-group__tag.is-chosen:has(> .lintje-choice__input:focus-visible) {
+  box-shadow:
+    0 0 0 var(--focus-offset) var(--lintje-focus-inner, var(--color-focus-inner)),
+    inset 0 0 0 1px var(--color-accent-line);
+}
+.lintje-checkbox-group__tag.is-disabled {
+  border-color: var(--color-border-strong);
+  background: var(--color-bg-subtle);
+}
+.lintje-checkbox-group__tag.is-disabled.is-chosen { box-shadow: inset 0 0 0 1px var(--color-border-strong); }
+.lintje-checkbox-group__tag.is-disabled .lintje-checkbox-group__tag-label { color: var(--color-text-disabled); }
+
+/* Forced colours drop the inset edge: an outline inside the border keeps the chosen edge two
+   pixels thick, beside the bold word. */
+@media (forced-colors: active) {
+  .lintje-checkbox-group__tag { border-color: CanvasText; }
+  .lintje-checkbox-group__tag.is-chosen { border-color: Highlight; outline: 1px solid Highlight; outline-offset: -2px; }
+  .lintje-checkbox-group__tag:has(> .lintje-choice__input:focus-visible) { outline-color: Highlight; outline-offset: var(--focus-offset); }
+  .lintje-checkbox-group__tag.is-disabled { border-color: GrayText; }
+  .lintje-checkbox-group__tag.is-disabled.is-chosen { outline-color: GrayText; }
+}

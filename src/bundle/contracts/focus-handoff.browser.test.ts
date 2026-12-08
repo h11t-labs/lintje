@@ -12,6 +12,7 @@ import '../../components/chat/chat-questions/chat-questions'
 import '../../components/content/attachment/attachment'
 import '../../components/feedback/conflict-alert/conflict-alert'
 import '../../components/tables/data-table/data-table'
+import '../../components/filters/filter-column/filter-column'
 import '../../components/filters/filter-zone/filter-zone'
 import '../../components/forms/form/form'
 import '../../components/inputs/checkbox-group/checkbox-group'
@@ -61,7 +62,7 @@ import type {
   LintjeTranscript,
   TranscriptSegment,
 } from '../../components/content/transcript/transcript'
-import type { DataTableData, GraphData } from '../../types'
+import type { DataTableData, FilterColumnData, FilterDefinition, GraphData } from '../../types'
 
 /** One element's case: it builds, puts the focus on a control and makes it go; then says where the focus belongs. */
 interface Row {
@@ -122,6 +123,128 @@ async function phone(): Promise<void> {
   await new Promise(requestAnimationFrame)
   await new Promise(requestAnimationFrame)
 }
+
+/* --- lintje-filter-column -------------------------------------------------- */
+
+/** Mounted as a host has it: each change answered with the next `data`. */
+async function filterColumn(values: Record<string, string[]>): Promise<HTMLElement> {
+  const filter = (key: string, name: string, options: string[]): FilterDefinition => ({
+    key,
+    label: name,
+    kind: 'multiselect',
+    options: options.map((option) => ({ value: option, label: option, count: 2 })),
+    value: values[key] ?? [],
+    default: [],
+  })
+  const offices = Array.from({ length: 7 }, (_, index) => `Loket ${index + 1} in de regio`)
+  const column = await mount<HTMLElement & { data: FilterColumnData }>('lintje-filter-column', {
+    data: {
+      count: '4 van 12 aanvragen',
+      filters: [
+        filter('soort', 'Soort', ['Aanvraag', 'Melding']),
+        filter('loket', 'Loket', offices),
+      ],
+    },
+  })
+  column.addEventListener('lintje-values-change', (event) => {
+    const next = (event as CustomEvent<Record<string, string[]>>).detail
+    column.data = {
+      ...column.data,
+      filters: column.data.filters.map((item) => ({ ...item, value: next[item.key] })),
+    }
+  })
+  return column
+}
+
+const columnCrosses = (column: Element, where: 'line' | 'list'): HTMLElement[] => [
+  ...column.shadowRoot!.querySelectorAll<HTMLElement>(
+    where === 'line'
+      ? '.lintje-filter-column__line > .lintje-filter-column__chip:not(.is-overflow) .lintje-filter-column__chip-clear'
+      : '.lintje-filter-column__more-list .lintje-filter-column__chip-clear',
+  ),
+]
+
+const FILTER_COLUMN_ROWS: Row[] = [
+  {
+    name: 'lintje-filter-column :: a chip’s cross hands its focus to the chip that takes its place',
+    run: async () => {
+      const column = await filterColumn({ soort: ['Aanvraag', 'Melding'] })
+      const [first] = columnCrosses(column, 'line')
+      first!.focus()
+      first!.click()
+      return () => columnCrosses(column, 'line')[0] ?? null
+    },
+  },
+  {
+    name: 'lintje-filter-column :: the last chip’s cross hands its focus to its filter in the column',
+    run: async () => {
+      const column = await filterColumn({ soort: ['Melding'] })
+      const [cross] = columnCrosses(column, 'line')
+      cross!.focus()
+      cross!.click()
+      return () =>
+        inside(
+          column,
+          '.lintje-filter-column__group[data-key="soort"] lintje-checkbox-group',
+          'lintje-checkbox',
+          'input',
+        )
+    },
+  },
+  {
+    name: 'lintje-filter-column :: "Filters wissen" hands its focus to the first filter',
+    run: async () => {
+      const column = await filterColumn({ soort: ['Aanvraag', 'Melding'] })
+      const clear = button(column.shadowRoot!.querySelector('.lintje-filter-column__clear'))!
+      clear.focus()
+      clear.click()
+      return () =>
+        inside(
+          column,
+          '.lintje-filter-column__group[data-key="soort"] lintje-checkbox-group',
+          'lintje-checkbox',
+          'input',
+        )
+    },
+  },
+  {
+    name: 'lintje-filter-column :: a cross in the "+n" list hands its focus to the next one there',
+    run: async () => {
+      const column = await filterColumn({
+        loket: Array.from({ length: 7 }, (_, index) => `Loket ${index + 1} in de regio`),
+      })
+      column.style.width = '900px'
+      const more = (): HTMLElement | null =>
+        column.shadowRoot!.querySelector('.lintje-filter-column__more:not(.is-spare)')
+      await drawn(more)
+      more()!.focus()
+      more()!.click()
+      await expect.poll(() => columnCrosses(column, 'list').length).toBeGreaterThan(2)
+      const [first] = columnCrosses(column, 'list')
+      first!.focus()
+      first!.click()
+      return () => columnCrosses(column, 'list')[0] ?? null
+    },
+  },
+  {
+    name: 'lintje-filter-column :: the sheet, applied at 390 px, hands its focus back to "Filters"',
+    run: async () => {
+      await phone()
+      const column = await filterColumn({ soort: ['Aanvraag'] })
+      const open = (): HTMLElement | null =>
+        button(column.shadowRoot!.querySelector('.lintje-filter-column__open'))
+      await drawn(open)
+      open()!.focus()
+      open()!.click()
+      const sheet = column.shadowRoot!.querySelector('lintje-filter-sheet')!
+      const apply = (): HTMLElement | null =>
+        button(sheet.shadowRoot?.querySelectorAll('.lintje-filter-sheet__action')[1] ?? null)
+      await drawn(apply)
+      apply()!.click()
+      return open
+    },
+  },
+]
 
 /* --- lintje-list ----------------------------------------------------------- */
 
@@ -3210,6 +3333,7 @@ const PANEL_ROWS: Row[] = [
 const ROWS: Row[] = [
   ...LIST_ROWS,
   ...DATA_TABLE_ROWS,
+  ...FILTER_COLUMN_ROWS,
   ...PAGINATION_ROWS,
   ...FILE_UPLOAD_ROWS,
   ...ATTACHMENT_ROWS,

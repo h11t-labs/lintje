@@ -57,6 +57,7 @@ import '../../components/layout/tabs/tabs'
 import '../../components/feedback/toast/toast'
 import '../../components/content/translator/translator'
 import '../../components/filters/filter-bar/filter-bar'
+import '../../components/filters/filter-column/filter-column'
 import '../../components/frame/page-header/page-header'
 import '../../components/frame/shell/shell'
 import '../../components/actions/button/button'
@@ -75,6 +76,7 @@ import type {
   GraphData,
   DataTableData,
   FilterBarData,
+  FilterColumnData,
   KpiRowData,
   MapData,
   ShellData,
@@ -412,6 +414,24 @@ const LONG_TITLE: ListItem = {
   meta: '10:12',
 }
 
+/** A list's filters: one choice, so the phone's button carries its number. */
+const COLUMN: FilterColumnData = {
+  count: '3 van 12 producten',
+  filters: [
+    {
+      key: 'soort',
+      label: 'Soort',
+      kind: 'multiselect',
+      options: [
+        { value: 'data', label: 'Dataproducten', count: 5 },
+        { value: 'ai', label: 'AI-diensten', count: 4 },
+      ],
+      value: ['data'],
+      default: [],
+    },
+  ],
+}
+
 const FILTERS: FilterBarData = {
   open: true,
   filters: [
@@ -670,6 +690,20 @@ const ROWS: Row[] = [
       shown(element, 'lintje-field') && !shown(element, '.lintje-filter-bar__mobile-summary'),
     phone: (element) =>
       shown(element, '.lintje-filter-bar__mobile-summary') && !shown(element, 'lintje-field'),
+  },
+  {
+    tag: 'lintje-filter-column',
+    marker: 'one button "Filters" with the count stands in place of the column and the chips',
+    mount: () => append(create('lintje-filter-column', { data: COLUMN })),
+    wide: (element) =>
+      shown(element, '.lintje-filter-column__filters') &&
+      shown(element, '.lintje-filter-column__chip') &&
+      !shown(element, '.lintje-filter-column__open'),
+    phone: (element) =>
+      shown(element, '.lintje-filter-column__open') &&
+      shown(element, '.lintje-filter-column__count') &&
+      !shown(element, '.lintje-filter-column__filters') &&
+      !shown(element, '.lintje-filter-column__chip'),
   },
   {
     tag: 'lintje-kpi-row',

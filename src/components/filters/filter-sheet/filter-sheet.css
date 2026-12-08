@@ -15,6 +15,8 @@
 .lintje-sheet.lintje-filter-sheet { display: flex; flex-direction: column; overflow: hidden; }
 .lintje-filter-sheet__header .lintje-sheet__title { flex: none; }
 .lintje-filter-sheet__hint { font: var(--text-small); color: var(--color-text-muted); flex: 1; }
+/* Without a hint the cross still stands at the end. */
+.lintje-filter-sheet__close { margin-left: auto; }
 
 .lintje-filter-sheet__body {
   flex: 1;

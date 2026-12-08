@@ -513,3 +513,130 @@ describe('in a native form', () => {
     ])
   })
 })
+
+describe('lintje-range with a distribution', () => {
+  const chart = (element: LintjeRange): SVGSVGElement | null =>
+    element.renderRoot.querySelector('.lintje-range__distribution')
+  const bars = (element: LintjeRange): SVGRectElement[] => [
+    ...element.renderRoot.querySelectorAll<SVGRectElement>('.lintje-range__bar'),
+  ]
+  const figures = (element: LintjeRange): string[] =>
+    [...element.renderRoot.querySelectorAll('.lintje-range__figure')].map(
+      (text) => text.textContent ?? '',
+    )
+  const chosen = (element: LintjeRange): boolean[] =>
+    bars(element).map((bar) => bar.classList.contains('is-chosen'))
+
+  it('draws one bar per stretch, across that stretch, with its figure', async () => {
+    const element = await mountPair({ distribution: [2, 2, 3, 2, 3] })
+    expect(bars(element).map((bar) => [bar.getAttribute('x'), bar.getAttribute('width')])).toEqual([
+      ['0%', '20%'],
+      ['20%', '20%'],
+      ['40%', '20%'],
+      ['60%', '20%'],
+      ['80%', '20%'],
+    ])
+    expect(figures(element)).toEqual(['2', '2', '3', '2', '3'])
+    const centres = [...element.renderRoot.querySelectorAll('.lintje-range__figure')].map((text) =>
+      text.getAttribute('x'),
+    )
+    expect(centres).toEqual(['10%', '30%', '50%', '70%', '90%'])
+  })
+
+  it('makes the bars as high as their figures, the largest the full height', async () => {
+    const element = await mountPair({ distribution: [100, 50, 1, 25, 0] })
+    const heights = bars(element).map((bar) => Number(bar.getAttribute('height')))
+    expect(heights).toEqual([24, 12, 2, 6])
+    // Every bar stands on the same foot.
+    const feet = bars(element).map(
+      (bar) => Number(bar.getAttribute('y')) + Number(bar.getAttribute('height')),
+    )
+    expect(new Set(feet).size).toBe(1)
+  })
+
+  it('draws no bar for 0 but says its figure; null draws neither', async () => {
+    const element = await mountPair({ distribution: [4, 0, null, 2, 1] })
+    expect(bars(element)).toHaveLength(3)
+    expect(figures(element)).toEqual(['4', '0', '2', '1'])
+  })
+
+  it('draws nothing with the wrong number of figures or without steps', async () => {
+    const short = await mountPair({ distribution: [1, 2, 3] })
+    expect(chart(short)).toBeNull()
+    const long = await mountPair({ distribution: [1, 2, 3, 4, 5, 6] })
+    expect(chart(long)).toBeNull()
+    const bare = await mountPair({ steps: undefined, distribution: [1] })
+    expect(chart(bare)).toBeNull()
+  })
+
+  it('takes nothing amiss when every figure is 0 or null', async () => {
+    const element = await mountPair({ distribution: [0, null, 0, 0, null] })
+    expect(bars(element)).toHaveLength(0)
+    expect(figures(element)).toEqual(['0', '0', '0'])
+  })
+
+  it('colours the stretches between the two handles, and follows them', async () => {
+    const element = await mountPair({ distribution: [1, 1, 1, 1, 1] })
+    expect(chosen(element)).toEqual([false, true, true, false, false])
+    // While a handle is dragged the bars follow, as the fill does.
+    hold(element, 1, 4)
+    await element.updateComplete
+    expect(chosen(element)).toEqual([false, true, true, true, false])
+    element.from = 2
+    element.to = 2
+    await element.updateComplete
+    expect(chosen(element)).toEqual([false, false, false, false, false])
+  })
+
+  it('with one handle, colours the stretches up to the handle', async () => {
+    const element = await mount(20)
+    element.distribution = [1, 1, 1, 1, 1]
+    await element.updateComplete
+    expect(chosen(element)).toEqual([true, true, true, false, false])
+    element.value = null
+    await element.updateComplete
+    expect(chosen(element)).toEqual([false, false, false, false, false])
+  })
+
+  it('keeps the same height whatever the handles do', async () => {
+    const element = await mountPair({ distribution: [3, 1, 2, 5, 4] })
+    const height = chart(element)!.getAttribute('height')
+    element.from = 0
+    element.to = 5
+    await element.updateComplete
+    expect(chart(element)!.getAttribute('height')).toBe(height)
+  })
+
+  it('says the figures in words, once, from the steps', async () => {
+    const element = await mountPair({ distribution: [1200, 0, null, 2, 3] })
+    const svg = chart(element)!
+    expect(svg.getAttribute('role')).toBe('img')
+    // A short name, the figures as its description: nothing is said twice.
+    expect(svg.getAttribute('aria-label')).toBe('Verdeling')
+    expect(svg.querySelector('desc')?.textContent).toBe(
+      '5 – 10: 1.200; 10 – 15: 0; 15 – 20: onbekend; 20 – 25: 2; 25 – 30: 3',
+    )
+    const drawn = [...svg.querySelectorAll('.lintje-range__figure')]
+    expect(drawn.every((figure) => figure.getAttribute('aria-hidden') === 'true')).toBe(true)
+  })
+
+  it('names what is counted, with the unit behind each stretch', async () => {
+    const element = await mountPair({
+      distribution: [1, 2, 3, 4, 5],
+      distributionLabel: 'Aantal loketten',
+      unit: 'min',
+    })
+    expect(chart(element)!.getAttribute('aria-label')).toBe('Aantal loketten')
+    expect(chart(element)!.querySelector('desc')?.textContent).toBe(
+      '5 – 10 min: 1; 10 – 15 min: 2; 15 – 20 min: 3; 20 – 25 min: 4; 25 – 30 min: 5',
+    )
+  })
+
+  it('leaves the figures out when they do not fit their stretch', async () => {
+    const element = await mountPair({ distribution: [12000, 1, 1, 1, 1] })
+    element.trackWidth = 100
+    await element.updateComplete
+    expect(figures(element)).toEqual([])
+    expect(bars(element)).toHaveLength(5)
+  })
+})

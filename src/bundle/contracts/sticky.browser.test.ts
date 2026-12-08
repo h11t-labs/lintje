@@ -8,11 +8,18 @@ import '../../components/tables/data-table/data-table'
 import '../../components/forms/form-actions/form-actions'
 import { tabbables } from '../../components/shared/focus-trap'
 import '../../components/filters/filter-bar/filter-bar'
+import '../../components/filters/filter-column/filter-column'
 import '../../components/frame/shell/shell'
 import '../../components/frame/page-header/page-header'
 import '../../components/layout/tabs/tabs'
 import '../../components/feedback/toast/toast'
-import type { ChatData, DataTableData, FilterBarData, ShellData } from '../../types'
+import type {
+  ChatData,
+  DataTableData,
+  FilterBarData,
+  FilterColumnData,
+  ShellData,
+} from '../../types'
 import type { TabItem } from '../../components/layout/tabs/tabs'
 
 interface Scene {
@@ -344,6 +351,50 @@ function filterRow(layout: 'top' | 'side', width: number): Row {
   }
 }
 
+/** A list's filters, twelve groups of six: taller than any window. */
+const TALL_COLUMN: FilterColumnData = {
+  count: '60 aanvragen',
+  filters: Array.from({ length: 12 }, (_, group) => ({
+    key: `f${group}`,
+    label: `Filter ${group + 1}`,
+    kind: 'multiselect' as const,
+    options: OFFICES.map((office) => ({ value: office, label: office, count: 10 })),
+    value: [],
+    default: [],
+  })),
+}
+
+/**
+ * A column of filters taller than the window does not stick: it scrolls with the page, and the
+ * shell's bar keeps a control in it clear. (One that fits sticks beside the results and covers
+ * none of them, so it claims no room.)
+ */
+function tallColumnRow(): Row {
+  return {
+    tag: 'lintje-filter-column',
+    marker: 'a control in a column taller than the window, under the bar at 1440 px',
+    width: 1440,
+    side: 'top',
+    reserves: true,
+    mount: async () => {
+      const column = create('lintje-filter-column', { data: TALL_COLUMN })
+      column.append(requests(60))
+      const element = await shell('top', [column])
+      await expect
+        .poll(() => all(column.shadowRoot!, 'input[type="checkbox"]').length)
+        .toBeGreaterThan(30)
+      const target = all(column.shadowRoot!, 'input[type="checkbox"]')[30] as HTMLElement
+      return {
+        scroller: document.documentElement,
+        cover: shellBar(element, 'top'),
+        target,
+        box: target.closest('label') ?? target,
+        remove: () => element.remove(),
+      }
+    },
+  }
+}
+
 type Style = 'classic' | 'new'
 
 const PARTS: TabItem[] = [
@@ -649,6 +700,7 @@ const ROWS: Row[] = [
   filterRow('top', 390),
   filterRow('side', 1440),
   filterRow('side', 390),
+  tallColumnRow(),
   ...(['classic', 'new'] as const).flatMap((style) => [
     headerTabsRow(style, 1440),
     headerTabsRow(style, 390),

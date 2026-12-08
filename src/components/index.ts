@@ -23,6 +23,7 @@ import './frame/user-menu/user-menu'
 import './frame/language-nav/language-nav'
 import './frame/page-header/page-header'
 import './filters/filter-bar/filter-bar'
+import './filters/filter-column/filter-column'
 import './feedback/announcement/announcement'
 import './charts/chart/chart'
 import './chat/chat/chat'
@@ -373,8 +374,11 @@ export { LintjeLanguageNav } from './frame/language-nav/language-nav'
 export type { Language } from './frame/language-nav/language-nav'
 export { LintjePageHeader } from './frame/page-header/page-header'
 export { LintjeFilterBar } from './filters/filter-bar/filter-bar'
+export { LintjeFilterColumn } from './filters/filter-column/filter-column'
 export type {
   FilterBarData,
+  FilterColumnData,
+  FilterPreset,
   FilterDefinition,
   FilterKind,
   FilterOption,

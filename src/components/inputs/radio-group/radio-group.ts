@@ -4,6 +4,9 @@
  * With `other` the last option is "Anders", value `other`, with a text field under it while it is
  * chosen; the focus stays on the option, and the field is the next Tab stop. The group checks
  * nothing: the host sets `error`, and `other-error` for an empty field. Cards draw no "Anders".
+ * An option's `count` stands at the end of its row, muted, and is read with its label; a count of
+ * 0 mutes the label, and the option can still be chosen. A container sets the rows' height with
+ * `--lintje-choice-height` (inherited; `--h-target` by default).
  *
  * Events: `lintje-change` `{ value: string }`, `lintje-other-change` `{ text }` (the field's text,
  * on leaving it or Enter), `lintje-values-change` `{ [name]: value, [name-other]: text | null }`
@@ -17,6 +20,7 @@ import { iconStyles } from '../../../icons/render'
 import { OTHER_VALUE } from '../../shared/controls'
 import { renderOtherField } from '../../shared/other'
 import { LintjeChoiceGroupElement } from '../shared/input'
+import { isEmptyCount, renderChoiceCount } from '../shared/count'
 import '../text-input/text-input'
 import inputCss from '../shared/input.css?inline'
 import radioGroupCss from './radio-group.css?inline'
@@ -38,7 +42,8 @@ export class LintjeRadioGroup extends LintjeChoiceGroupElement {
   value: string = ''
   /**
    * A `description` stands under its label, tied to its radio. A `disabled` option is drawn off,
-   * and the arrow keys and clicks pass it by.
+   * and the arrow keys and clicks pass it by. A `count` stands at the end of the row; `null` draws
+   * nothing.
    */
   declare options?: FilterOption[]
   /** `cards`: the options side by side as cards, each with its description. */
@@ -90,13 +95,13 @@ export class LintjeRadioGroup extends LintjeChoiceGroupElement {
         @change=${() => this.choose(option.value)}
       />
       <span class="lintje-choice__radio" aria-hidden="true"></span>
-      <span class="lintje-choice__label"
+      <span class=${classMap({ 'lintje-choice__label': true, 'is-empty': isEmptyCount(option.count) })}
         >${option.label}${
           cards && option.description
             ? html`<span class="lintje-radio-group__description">${option.description}</span>`
             : nothing
         }</span
-      >
+      >${renderChoiceCount(option.count)}
     </label>`
     if (!described) return row
     return html`<div class=${classMap({ 'lintje-radio-group__option': true, 'is-disabled': disabled })}>

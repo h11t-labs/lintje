@@ -902,6 +902,88 @@ export default {
           html: '<lintje-checkbox-group name="kanalen-uit" label="Hoe hoorde u van de regeling?" other disabled></lintje-checkbox-group>',
           setup: (stage) => channels(stage, 'other', 'Op een informatieavond'),
         },
+        {
+          label: 'Met aantallen',
+          note: 'Een `count` op een optie staat aan het eind van haar rij en wordt met het label voorgelezen. Bij 0 is het label gedempt en werkt de rij gewoon; `null` tekent niets. Hier 232 px breed, met `--lintje-choice-height: var(--h-option)` voor de lagere rijen van een filterkolom: een lang label loopt door, het aantal blijft aan het eind.',
+          html: '<div style="max-width: 232px; --lintje-choice-height: var(--h-option)"><lintje-checkbox-group name="p.soort-aantal" label="Soort"></lintje-checkbox-group></div>',
+          setup(stage) {
+            const group = stage.querySelector('lintje-checkbox-group')
+            group.options = [
+              { value: 'data', label: 'Dataproducten', count: 5 },
+              { value: 'ai', label: 'AI-diensten', count: 4 },
+              { value: 'register', label: 'Registers en basisadministraties van het Rijk', count: 2 },
+              { value: 'api', label: 'Koppelvlakken', count: 0 },
+              { value: 'dash', label: 'Dashboards', count: null },
+            ]
+            group.selected = ['data']
+            group.addEventListener('lintje-change', (event) => (group.selected = event.detail.value))
+          },
+        },
+        {
+          label: 'Met een indeling',
+          note: 'Een optie met `children` is een ouder: haar kinderen staan ingesprongen eronder, altijd open, in een groep met haar naam. Het vakje van de ouder vinkt alle kinderen aan of uit en toont een streepje als er maar een paar aan staan. Een ouder is nooit zelf een waarde.',
+          html: '<div style="max-width: 232px; --lintje-choice-height: var(--h-option)"><lintje-checkbox-group name="p.eigenaar" label="Eigenaar"></lintje-checkbox-group></div>',
+          setup(stage) {
+            const group = stage.querySelector('lintje-checkbox-group')
+            group.options = [
+              { value: 'vergunningen', label: 'Dienst Vergunningen', count: 1 },
+              {
+                value: 'bedrijfsvoering',
+                label: 'Directie Bedrijfsvoering',
+                count: 5,
+                children: [
+                  { value: 'financien', label: 'Team Financiën', count: 1 },
+                  { value: 'hr', label: 'Team HR-informatie', count: 3 },
+                  { value: 'vastgoed', label: 'Team Vastgoed', count: 1 },
+                ],
+              },
+              {
+                value: 'informatie',
+                label: 'Directie Informatie',
+                count: 5,
+                children: [
+                  { value: 'ai', label: 'Team AI-diensten', count: 4 },
+                  { value: 'dataplatform', label: 'Team Dataplatform', count: 1 },
+                ],
+              },
+            ]
+            group.selected = ['hr']
+            logChanges(stage, 'lintje-checkbox-group')
+            group.addEventListener('lintje-change', (event) => (group.selected = event.detail.value))
+          },
+        },
+        {
+          label: 'Als trefwoorden',
+          note: 'Met `variant="tags"` staan korte woorden als knoppen naast elkaar, met hun aantal erin; het blijven selectievakjes. Gekozen krijgt een rand in de accentlijn en een vet woord in de accenttekst; het woord houdt de ruimte van zijn vette vorm, dus er verschuift niets.',
+          html: '<div style="max-width: 232px"><lintje-checkbox-group name="p.thema" label="Thema" variant="tags"></lintje-checkbox-group></div>',
+          setup(stage) {
+            const group = stage.querySelector('lintje-checkbox-group')
+            group.options = [
+              { value: 'documenten', label: 'Documenten', count: 3 },
+              { value: 'personeel', label: 'Personeel', count: 3 },
+              { value: 'taal', label: 'Taal', count: 3 },
+              { value: 'organisatie', label: 'Organisatie', count: 2 },
+              { value: 'toezicht', label: 'Toezicht', count: 2 },
+              { value: 'financien', label: 'Financiën', count: 1 },
+              { value: 'vastgoed', label: 'Vastgoed', count: 0 },
+            ]
+            group.selected = ['personeel']
+            group.addEventListener('lintje-change', (event) => (group.selected = event.detail.value))
+          },
+        },
+        {
+          label: 'Trefwoorden uitgeschakeld',
+          html: '<div style="max-width: 232px"><lintje-checkbox-group name="p.thema-uit" label="Thema" variant="tags" disabled></lintje-checkbox-group></div>',
+          setup(stage) {
+            const group = stage.querySelector('lintje-checkbox-group')
+            group.options = [
+              { value: 'documenten', label: 'Documenten', count: 3 },
+              { value: 'personeel', label: 'Personeel', count: 3 },
+              { value: 'taal', label: 'Taal', count: 3 },
+            ]
+            group.selected = ['personeel']
+          },
+        },
       ],
     },
     {
@@ -1046,6 +1128,22 @@ export default {
             group.value = 'docx'
           },
         },
+        {
+          label: 'Met aantallen',
+          note: 'Een `count` op een optie staat aan het eind van haar rij en wordt met het label voorgelezen; bij 0 is het label gedempt en blijft de optie te kiezen.',
+          html: '<div style="max-width: 232px; --lintje-choice-height: var(--h-option)"><lintje-radio-group name="p.eigenaar-een" label="Eigenaar"></lintje-radio-group></div>',
+          setup(stage) {
+            const group = stage.querySelector('lintje-radio-group')
+            group.options = [
+              { value: 'alle', label: 'Alle eigenaren', count: 12 },
+              { value: 'vergunningen', label: 'Dienst Vergunningen', count: 1 },
+              { value: 'toezicht', label: 'Directie Toezicht', count: 0 },
+              { value: 'hr', label: 'Team HR-informatie', count: 3 },
+            ]
+            group.value = 'hr'
+            group.addEventListener('lintje-change', (event) => (group.value = event.detail.value))
+          },
+        },
       ],
     },
     {
@@ -1081,6 +1179,11 @@ export default {
         {
           label: 'Uitgeschakeld',
           html: '<lintje-toggle name="p.toggle-uit" label="Uitgeschakeld" disabled></lintje-toggle>',
+        },
+        {
+          label: 'Met aantal',
+          note: 'Met `count` staat aan het eind van de rij hoeveel er overblijft; het wordt met het label voorgelezen.',
+          html: '<div style="max-width: 232px"><lintje-toggle name="p.favorieten" label="Mijn favorieten" count="2"></lintje-toggle></div>',
         },
       ],
     },
@@ -1211,6 +1314,33 @@ export default {
           label: 'Uitgeschakeld',
           html: '<lintje-range label="Openingstijd" from="1" to="4" disabled></lintje-range>',
           setup: setSteps('lintje-range', HOURS),
+        },
+        {
+          label: 'Met verdeling',
+          note: 'Boven de schaal staat hoeveel producten in elk stuk zitten. Zes stappen in een kolom van 232 px.',
+          html: '<lintje-range label="Gebruikers" from="2" to="4" stacked distribution-label="Aantal producten" style="width: 232px; max-width: 100%"></lintje-range>',
+          setup(stage) {
+            setSteps('lintje-range', [0, 50, 100, 250, 500, 1000])(stage)
+            stage.querySelector('lintje-range').distribution = [2, 2, 3, 2, 3]
+          },
+        },
+        {
+          label: 'Verdeling met 0 en zonder cijfer',
+          note: 'Een stuk met 0 heeft geen staaf maar wel zijn cijfer; een stuk zonder cijfer blijft leeg.',
+          html: '<lintje-range label="Openingstijd" from="1" to="4" distribution-label="Aantal loketten"></lintje-range>',
+          setup(stage) {
+            setSteps('lintje-range', HOURS)(stage)
+            stage.querySelector('lintje-range').distribution = [4, 0, 6, null, 1]
+          },
+        },
+        {
+          label: 'Verdeling met één handvat',
+          note: 'De stukken tot het handvat zijn gekozen.',
+          html: '<lintje-range label="Norm wachttijd" single value="15" unit="min" distribution-label="Aantal aanvragen"></lintje-range>',
+          setup(stage) {
+            setSteps('lintje-range', NORMS)(stage)
+            stage.querySelector('lintje-range').distribution = [12, 30, 18, 7]
+          },
         },
       ],
     },

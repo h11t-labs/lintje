@@ -22,6 +22,7 @@ export const LINTJE_VIEWS = [
   'shell',
   'page-header',
   'filter-bar',
+  'filter-column',
   'kpi-row',
   'chart',
   'data-table',

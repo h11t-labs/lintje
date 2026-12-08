@@ -1,5 +1,8 @@
 /**
- * `<lintje-checkbox>` — a checkbox; `indeterminate` shows a dash.
+ * `<lintje-checkbox>` — a checkbox; `indeterminate` shows a dash. With `count` a figure stands at
+ * the end of the row, muted, and is read with the label ("Dataproducten, 5"); a count of 0 mutes
+ * the label, and the box keeps working. A container sets the row's height with
+ * `--lintje-choice-height` (inherited; `--h-target` by default).
  *
  * Events: `lintje-change` `{ value: boolean }`, `lintje-values-change` `{ [name]: value }` (with a
  * `name`), `lintje-reset` (the reset link was pressed).
@@ -10,6 +13,7 @@ import { define } from '../../../core/element'
 import { shadowCss } from '../../../core/styles'
 import { iconStyles, renderIcon } from '../../../icons/render'
 import { MISSING_CHECK, LintjeInputElement } from '../shared/input'
+import { isEmptyCount, renderChoiceCount } from '../shared/count'
 import inputCss from '../shared/input.css?inline'
 
 export class LintjeCheckbox extends LintjeInputElement {
@@ -23,6 +27,7 @@ export class LintjeCheckbox extends LintjeInputElement {
     checked: { type: Boolean, reflect: true },
     indeterminate: { type: Boolean, reflect: true },
     icon: { type: String },
+    count: { type: Number },
   }
 
   /** The value: a boolean, not `value` (the string a native checkbox submits). */
@@ -33,6 +38,11 @@ export class LintjeCheckbox extends LintjeInputElement {
    * already says what the box is.
    */
   declare icon?: string
+  /**
+   * How many items would remain with this choice, as the host counts. `undefined` draws nothing;
+   * `null` is "no figure" and draws nothing either, never a 0.
+   */
+  declare count?: number | null
 
   private change(event: Event): void {
     this.checked = (event.target as HTMLInputElement).checked
@@ -67,6 +77,7 @@ export class LintjeCheckbox extends LintjeInputElement {
           class=${classMap({
             'lintje-choice__label': true,
             'is-modified': this.modified && !this.hideLabel,
+            'is-empty': isEmptyCount(this.count),
             // The screen reader still needs the name on the box itself.
             'visually-hidden': this.hideLabel,
           })}
@@ -77,6 +88,7 @@ export class LintjeCheckbox extends LintjeInputElement {
             ? html`<span class="lintje-label__dot"><span class="visually-hidden">afwijkend van standaard</span></span>`
             : nothing
         }
+        ${renderChoiceCount(this.count)}
       </label>
       ${this.renderMessages()}${this.renderFoot()}
     </div>`

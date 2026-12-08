@@ -613,12 +613,19 @@ De besluiten hieronder gelden voor alle elementen.
 - **Een gekozen optie is rustig, niet gevuld.** In een rij opties neemt de gekozen de waas van de
   primaire kleur, een rand in de accentlijn en vette tekst; het gevulde oppervlak blijft voor de
   ene primaire actie, zodat een formulier nooit meerdere gevulde blokken boven zijn knop toont.
-  Het vet verschuift niets: een optie, een tab, een paginanummer, een rij in het submenu en een
-  rij in een boom houden de breedte van hun vette label vrij, zodat de rij bij elke keuze even breed blijft. Een rij die breder is dan haar ruimte, staat als
-  kolom, elke optie een rij over de volle breedte; ze loopt nooit uit beeld.
+  Het vet verschuift niets: een optie, een tab, een paginanummer, een rij in het submenu, een
+  rij in een boom en een woord in een rij woorden houden de breedte van hun vette label vrij, zodat de rij bij elke keuze even breed blijft. Een rij die breder is dan haar ruimte, staat als
+  kolom, elke optie een rij over de volle breedte; ze loopt nooit uit beeld. Een woord in een rij
+  woorden (`variant="tags"`) is gekozen zonder waas: een zwaardere rand in de accentlijn en het woord
+  vet in de tekstkleur van het accent. Een gekozen rij met een vinkje of een radio blijft in
+  normaal gewicht: het teken draagt de keuze.
 - **Een aantal bij een keuze is de tellerbadge achter het label**, in een tab en in een segment
   evengoed; nooit een getal in de tekst van het label. Een aantal dat nog laadt (`null`) houdt de
   badge leeg op haar plek, zodat herladen niets laat verspringen; zonder aantal is er geen badge.
+  In een rij met een vinkje, een radio of een schakelaar, en in een woord van een rij woorden, is
+  het een gedempt getal aan het eind, in tabelcijfers; daar tekent `null` geen getal, nooit een
+  nul. Een keuze waar niets bij overblijft, blijft kiesbaar en dempt haar label: ze verdwijnt niet
+  en schakelt niet uit, zodat de lijst niet verspringt en de lezer ziet wat er niet is.
 - **Een opname die nu loopt, is de live-badge**: de foutvulling met een stip voor het woord, het
   enige rood dat geen fout is.
 - **Wat op het punt staat te gebeuren, is een rij vakken** (`lintje-cells`): één vak per
@@ -676,7 +683,12 @@ De besluiten hieronder gelden voor alle elementen.
   worden de drie knoppen één menu, zodat er nooit één knop alleen op een regel staat.
 - **Een paar keuzes die allemaal in beeld blijven, zijn een groep vinkjes**
   (`lintje-checkbox-group`): één label, één hint en één foutregel voor de groep, zoals de
-  radiogroep. Een lange lijst om in te zoeken is de multiselect.
+  radiogroep. Een lange lijst om in te zoeken is de multiselect; in de filterkolom een zoekveld
+  boven de groep. Een optie met opties eronder (`children`) is een ouder: de kinderen staan
+  ingesprongen onder haar, altijd open, haar vinkje kiest of wist ze allemaal en toont het
+  streepje zolang er maar enkele gekozen zijn; een ouder is zelf nooit een waarde. Korte woorden
+  staan als rij woorden naast elkaar (`variant="tags"`), die doorloopt naar een volgende regel en
+  nog steeds een groep vinkjes is.
 - **Een eigen antwoord is een optie van de groep, met een veld eronder** (`other`): "Anders,
   namelijk" staat als laatste, en gekozen staat er een tekstveld onder, ingesprongen tot de lijn
   van de labels, zodat het leest als het vervolg van de keuze. Nooit een los veld van de host onder
@@ -1182,6 +1194,54 @@ Ze schaalt van de laagste tot de hoogste waarde, niet vanaf nul, want ze toont d
 hoogte; het cijfer ernaast is de hoogte. De laatste waarde is een punt, een ontbrekende waarde
 breekt de lijn, en de beschrijving van de host is haar tekstalternatief, zoals bij een grafiek.
 
+## Pagina's met een lijst
+
+Deze gelden waar een pagina dingen opsomt die filters vernauwen: kaarten, rijen, een catalogus.
+
+**De filters staan in een kolom naast de lijst** (`lintje-filter-column`); de filterbalk is voor
+pagina's met cijfers. Een balk kost hoogte boven de lijst en klapt in en uit; de kolom staat altijd
+open, er klapt niets uit, en een keuze verschuift het eerste resultaat nooit. Filters zijn ook hier
+data van de host, en alles wat de lijst vernauwt staat in de URL.
+
+- **Elke vorm is in rust even hoog als na een keuze.** Een gekozen rij wordt niet hoger en breekt
+  niet anders af, een lange lijst houdt de ruimte van haar rijen ook bij minder treffers, en de
+  datumvelden van een eigen periode staan er ook leeg. Over de pagina zweven alleen de lijst
+  achter "+n" en de kalender van een datumveld.
+- **Elke optie draagt een aantal, en de host telt het**: wat er over zou blijven met die optie als
+  enige keuze van haar groep, met de keuzes van de andere groepen. Een groep telt nooit tegen haar
+  eigen keuze, dus de aantallen in een groep blijven staan als de lezer er een tweede optie bij
+  kiest. Binnen een groep is een keuze "of", tussen groepen "en"; niets gekozen is alles, dus een
+  lijst vinkjes heeft geen optie "Alle". Een optie op nul blijft kiesbaar en is gedempt.
+- **Een keuze geldt meteen**, zonder knop ernaast.
+- **De regel boven de lijst is één regel**, zonder chip en met veel evengoed: een chip per keuze,
+  getekend als de chip boven de tabel, met het kruisje dat haar wist; wat niet past, staat achter
+  één knop "+n", die de rest als kleine lijst opent; "Filters wissen" vanaf twee chips; en het
+  aantal in de woorden van de host ("3 van 12 producten"). Het aantal verdwijnt nooit achter "+n"
+  en wordt beleefd voorgelezen als het verandert, dus de host zegt het niet nog eens.
+- **Op een telefoon staat de kolom er niet**: boven de lijst staan één knop "Filters", met het
+  aantal keuzes, en het aantal. De knop opent het filterblad met dezelfde vormen onder elkaar; daar
+  gelden keuzes pas bij "Toepassen", zoals bij de filterbalk, en blijven de aantallen die van wat
+  geldt. Bij het sluiten gaat de focus terug naar de knop.
+- **De kolom blijft staan zolang hij in het venster past**: hij plakt onder de vaste kop van de
+  pagina, en een kolom hoger dan het venster scrolt met de pagina mee.
+
+**Elke soort filter heeft één vorm in de kolom**, onder de naam van het filter als kop van de
+groep:
+
+- een paar opties: een lijst vinkjes met hun aantallen; één uit een paar: een lijst radio's, met
+  "Alle …" van de host als eerste;
+- een lange lijst: een zoekveld boven een vast aantal rijen, de gekozen opties eerst en dan de rest
+  op aantal; typen zoekt in alle opties, en een keuze die er niet meer bij past staat in haar
+  chip;
+- een indeling: één laag diep en altijd open, de ouder kiest haar kinderen;
+- trefwoorden: korte woorden als knoppen naast elkaar, die hun vette breedte houden;
+- aan of uit: een schakelaar met zijn aantal;
+- een woord: een zoekveld dat filtert terwijl de lezer typt; een getal: het getalveld;
+- een schaal: één of twee grepen, met erboven eventueel de verdeling als staafjes, in de vaste
+  grammatica van de grafieken: een stuk zonder cijfer krijgt geen staaf, nooit een nul;
+- een periode: vaste perioden met hun aantal en "Eigen periode" met twee datumvelden eronder,
+  die er altijd staan; hun kalender zweeft over de pagina en verschuift niets.
+
 ## Grafieken
 
 Eén grammatica, geen grafiekbibliotheek.
@@ -1487,7 +1547,8 @@ of een telling loopt door naar een volgende regel, en een element dat zijn eigen
 tabel, het zoekveld, de segmenten) neemt daar een smallere vorm.
 
 **Onder 768 px wisselt een onderdeel van vorm; het stapelt niet alleen.** Dat geldt voor de
-navigatie (een balk bovenaan, het menu als blad van onderen), de filters (een blad), de KPI-rij, de tabel
+navigatie (een balk bovenaan, het menu als blad van onderen), de filters (een blad, dat de zin van
+de filterbalk of de knop van de filterkolom opent), de KPI-rij, de tabel
 (identiteit en één meetwaarde) en de heatmap. Tussen de breedtes lopen bedieningselementen door
 naar een volgende regel; ze overlappen nooit.
 
