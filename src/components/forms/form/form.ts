@@ -609,6 +609,14 @@ export class LintjeForm extends LintjeElement {
     return this.#summaryItems.length > 0 || Boolean(this.errors?.form)
   }
 
+  /**
+   * The summary is for more than one thing to fix: one field error stands under its field alone,
+   * which takes the focus, so the reader is not told the same thing three times.
+   */
+  get #showsSummary(): boolean {
+    return this.#summaryItems.length > 1 || Boolean(this.errors?.form)
+  }
+
   /** The host's lines, with a held field first where the host says nothing about that field. */
   get #summaryItems(): ErrorSummaryItem[] {
     const named = new Set(this.#items.map((item) => item.field))
@@ -728,6 +736,12 @@ export class LintjeForm extends LintjeElement {
     // The focus moves after a failed attempt only — not when a page arrives with its errors set.
     if (!this.#attempted) return
     this.#attempted = false
+    if (!this.#showsSummary) {
+      const [only] = this.#summaryItems
+      const control = namedControls(this).find((field) => controlName(field) === only?.field)
+      if (control) focusInside(control)
+      return
+    }
     const summary = this.renderRoot.querySelector<LintjeErrorSummary>('lintje-error-summary')
     if (!summary) return
     await summary.updateComplete
@@ -757,7 +771,7 @@ export class LintjeForm extends LintjeElement {
       <lintje-error-summary
         class="lintje-form__summary"
         retry="Opnieuw proberen"
-        ?hidden=${!this.#hasErrors}
+        ?hidden=${!this.#showsSummary}
         .items=${this.#summaryItems}
         .message=${this.errors?.form}
         @lintje-retry=${(event: Event) => {

@@ -744,6 +744,9 @@ De besluiten hieronder gelden voor alle elementen.
 - **Een formulier dat één keer verstuurt, zegt niets over opslaan**: een aanvraag of een afspraak
   op een publieke website bewaart niets tot hij verstuurd is, dus de actiebalk toont geen
   "Wijzigingen nog niet opgeslagen" (`hide-status`). Zijn knoppen blijven de stand volgen.
+- **Eén fout staat alleen onder zijn veld**: de foutsamenvatting komt er pas bij vanaf twee
+  fouten, of bij een fout van het formulier zelf. Bij één fout gaat de focus naar dat veld; een
+  samenvatting met één regel herhaalt alleen wat eronder al staat.
 - **Een menurij kan een schakelaar zijn of één uit een keuze**: een schakelaar wordt gemarkeerd
   met een vinkje, één uit een keuze met het rondje van een radio, zoals in een formulier; een kop
   boven rijen noemt hun groep en staat aan de rand van het menu.

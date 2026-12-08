@@ -318,6 +318,25 @@ describe('lintje-form', () => {
     expect(invalid).toHaveLength(1)
   })
 
+  it('with one field error shows no summary and puts the focus on that field', async () => {
+    const form = await mount()
+    form.submit()
+    form.errors = { fields: { plaats: 'Kies een plaats in Nederland' } }
+    await form.updateComplete
+    const summary = form.shadowRoot!.querySelector<LintjeErrorSummary>('lintje-error-summary')!
+    await summary.updateComplete
+    await new Promise((resolve) => setTimeout(resolve))
+    expect(field(form, 'plaats').error).toBe('Kies een plaats in Nederland')
+    expect(summary.hidden).toBe(true)
+    expect(field(form, 'plaats').shadowRoot!.activeElement).toBe(control(field(form, 'plaats')))
+
+    form.submit()
+    form.errors = { fields: { titel: 'Vul een titel in', plaats: 'Kies een plaats in Nederland' } }
+    await form.updateComplete
+    await summary.updateComplete
+    expect(summary.hidden).toBe(false)
+  })
+
   it('moves no focus for errors a page arrives with', async () => {
     const form = await mount()
     const invalid = listen(form, 'lintje-invalid')

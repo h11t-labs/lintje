@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest'
 import './error-summary'
 import '../../inputs/text-input/text-input'
-import { findField, summaryHeading, type LintjeErrorSummary } from './error-summary'
+import { findField, lineOf, summaryHeading, type LintjeErrorSummary } from './error-summary'
 
 async function mount(props: Partial<LintjeErrorSummary>): Promise<LintjeErrorSummary> {
   const element = Object.assign(document.createElement('lintje-error-summary'), props)
@@ -21,6 +21,13 @@ describe('lintje-error-summary', () => {
   it('counts the fields in its heading, singular and plural', () => {
     expect(summaryHeading(1)).toBe('Controleer 1 veld')
     expect(summaryHeading(2)).toBe('Controleer 2 velden')
+  })
+
+  it('puts a colon after the label, unless the label ends in a question mark or a stop', () => {
+    expect(lineOf({ label: 'Titel', message: 'Vul een titel in' })).toBe('Titel: Vul een titel in')
+    expect(lineOf({ label: 'Waarvoor kom je?', message: 'Kies er een' })).toBe(
+      'Waarvoor kom je? Kies er een',
+    )
   })
 
   it('draws nothing without errors', async () => {
