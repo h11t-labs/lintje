@@ -40,6 +40,7 @@
   font-size: 0.875rem;
   line-height: 1.5rem;
   color: var(--color-text-primary);
+  container-type: inline-size;
 }
 .lintje-log-viewer__log--expanded { height: var(--chart-h-expanded); }
 .lintje-log-viewer__log:focus-visible { outline-offset: var(--focus-inset); box-shadow: inset 0 0 0 var(--focus-offset) var(--lintje-focus-inner, var(--color-focus-inner)); }
@@ -214,11 +215,16 @@
   gap: var(--space-3);
 }
 
-@media screen and (max-width: 767px) {
+/* The log's own width, not the screen's: in a drawer or beside a tile the columns do not fit either. */
+@container (max-width: 40rem) {
   .lintje-log-viewer__row .lintje-log-viewer__time,
   .lintje-log-viewer__row .lintje-log-viewer__level-cell,
   .lintje-log-viewer__row .lintje-log-viewer__source { flex: 0 0 auto; }
-  .lintje-log-viewer__row:not(.lintje-log-viewer__row--raw) .lintje-log-viewer__message { flex: 0 0 100%; }
+  /* Under the time, beside the details toggle: the toggle stays the row's own column. */
+  .lintje-log-viewer__row:not(.lintje-log-viewer__row--raw) .lintje-log-viewer__message {
+    flex: 0 0 calc(100% - var(--space-6) - var(--space-3));
+    margin-left: calc(var(--space-6) + var(--space-3));
+  }
   .lintje-log-viewer__details { flex-basis: 100%; margin-left: 0; }
   .lintje-log-viewer__log.is-nowrap .lintje-log-viewer__body { white-space: pre-wrap; }
 }
