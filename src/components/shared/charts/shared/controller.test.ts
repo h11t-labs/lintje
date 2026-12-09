@@ -266,3 +266,63 @@ describe('ChartController.liftAt', () => {
     expect(jumps()).toBe(false)
   })
 })
+
+describe('ChartController and the viewport', () => {
+  type Entry = Partial<IntersectionObserverEntry>
+  let resizes: (() => void)[]
+  // Like a browser, the observer reports a box when it starts observing it, and again only
+  // when a threshold is crossed; `box` stands for the box's state at that moment.
+  let box: Entry
+
+  beforeEach(() => {
+    document.body.innerHTML = ''
+    resizes = []
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(callback: () => void) {
+          resizes.push(callback)
+        }
+        observe() {}
+        disconnect() {}
+      },
+    )
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        constructor(private readonly callback: (entries: Entry[]) => void) {}
+        observe() {
+          this.callback([box])
+        }
+        unobserve() {}
+        disconnect() {}
+      },
+    )
+  })
+
+  const inView = (width: number): Entry => ({
+    isIntersecting: true,
+    intersectionRatio: width ? 1 : 0,
+    boundingClientRect: { width, height: 384 } as DOMRectReadOnly,
+    intersectionRect: { height: 384 } as DOMRectReadOnly,
+    rootBounds: { height: 800 } as DOMRectReadOnly,
+  })
+
+  it('draws in once a box attached at 0 px wide gets its width in view', () => {
+    const requestUpdate = vi.fn()
+    const controller = new ChartController(requestUpdate)
+    const element = document.createElement('div')
+    element.getBoundingClientRect = (() => ({ width: 0, height: 384 })) as never
+    document.body.append(element)
+    box = inView(0)
+    controller.attach(element)
+    expect(controller.inView).toBe(false)
+
+    // The box grows while it stays in view: no threshold is crossed, only a resize.
+    element.getBoundingClientRect = (() => ({ width: 800, height: 384 })) as never
+    box = inView(800)
+    for (const resize of resizes) resize()
+    expect(controller.inView).toBe(true)
+    expect(requestUpdate).toHaveBeenCalled()
+  })
+})
