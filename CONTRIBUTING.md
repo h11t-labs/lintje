@@ -397,6 +397,9 @@ mechanisme gebruikt; `bundle/` mag elke laag importeren, dus ook de schil staat 
   klik erin niet.
 - `focus-handoff.browser.test.ts` — wanneer het bedieningselement met de focus verdwijnt, landt
   de focus op een benoemde buur, nooit op `body`.
+- `follow.browser.test.ts` — elk element dat zijn nieuwste inhoud volgt: wie omhoog scrolt,
+  blijft staan terwijl het groeit, ook als de groei komt voordat de browser het event van die
+  scroll stuurt, en ook als de scroll valt in het frame van de eigen sprong naar het einde.
 - `breakpoint.browser.test.ts` — wat onder 768 px van weergave wisselt (regel 9): per element de
   markering van de andere weergave, niet alleen een andere hoogte; en dat op 320 × 640 en
   320 × 256 de specimens van een element de pagina niet breder maken dan het scherm (1.4.10).
