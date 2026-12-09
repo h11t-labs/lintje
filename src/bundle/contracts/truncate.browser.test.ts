@@ -28,6 +28,7 @@ import '../../components/tables/data-table/data-table'
 import '../../components/tables/list/list'
 import '../../components/tables/tree-view/tree-view'
 import type { ChartData, DataTableData } from '../../types'
+import { frames } from '../../core/test-frames'
 
 /**
  * How the whole text reaches a pointer: `measured` sets the `title` when the pointer finds the
@@ -75,15 +76,13 @@ const SCREEN_WIDE = `${LONG}, ${LONG} en ${LONG}`
 
 /* Helpers ----------------------------------------------------------------- */
 
-const frame = (): Promise<void> => new Promise((resolve) => requestAnimationFrame(() => resolve()))
-
 async function append<T extends HTMLElement>(
   element: T,
   parent: HTMLElement = document.body,
 ): Promise<T> {
   parent.append(element)
   await (element as T & { updateComplete?: Promise<unknown> }).updateComplete
-  await frame()
+  await frames()
   return element
 }
 
@@ -226,7 +225,7 @@ async function reopen(element: HTMLElement, trigger: string): Promise<void> {
   // A click from script would give the first row a keyboard's focus.
   if (!host.open) await userEvent.click(inShadow(element, trigger))
   await host.updateComplete
-  await frame()
+  await frames()
 }
 
 function table(data: Partial<DataTableData>, width: number) {
@@ -1003,7 +1002,7 @@ describe('a multi-select fits what it shows', () => {
         row(),
       )
       element.style.cssText = 'flex: 0 1 auto; width: auto; min-width: 0'
-      await frame()
+      await frames()
       const summary = inShadow(element, '.lintje-multiselect__summary')
       expect(cut(summary), `the summary is cut at ${width} px`).toBe(false)
       expect(summary.getBoundingClientRect().width).toBeGreaterThan(40)
@@ -1014,7 +1013,7 @@ describe('a multi-select fits what it shows', () => {
   it('with chips and no width of its own, the field is as wide as its chips', async () => {
     const element = await append(multiselect({ selected: ['a'] }), row())
     element.style.cssText = 'flex: 0 1 auto; width: auto; min-width: 0'
-    await frame()
+    await frames()
     const label = inShadow(element, '.lintje-multiselect__chip-label')
     expect(cut(label), 'the chip is cut').toBe(false)
     expect(
@@ -1025,11 +1024,9 @@ describe('a multi-select fits what it shows', () => {
   it('with chips and no width of its own, the count settles', async () => {
     const element = await append(multiselect({}), row())
     element.style.cssText = 'flex: 0 1 auto; width: auto; min-width: 0'
-    await frame()
-    await frame()
+    await frames(2)
     const first = chips(element)
-    await frame()
-    await frame()
+    await frames(2)
     expect(chips(element)).toBe(first)
     expect(first).toBeGreaterThan(0)
   })

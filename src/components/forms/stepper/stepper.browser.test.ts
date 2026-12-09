@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { page } from 'vitest/browser'
 import './stepper'
 import type { LintjeStepper, Step } from './stepper'
+import { frames } from '../../../core/test-frames'
 
 const STEPS: Step[] = [
   { label: 'Gegevens', state: 'done', href: '#gegevens' },
@@ -62,7 +63,7 @@ describe('lintje-stepper between row and column', () => {
     for (const width of [1000, 900, 800, 700, 600]) {
       element.style.width = `${width}px`
       // The observer reports after the frame's layout and measures in the next one.
-      for (let frame = 0; frame < 3; frame += 1) await new Promise(requestAnimationFrame)
+      await frames(3)
       await element.updateComplete
       const list = element.shadowRoot!.querySelector<HTMLElement>('.lintje-stepper__list')!
       seen.add(layout(element))

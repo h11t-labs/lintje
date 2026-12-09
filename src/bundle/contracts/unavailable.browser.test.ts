@@ -13,6 +13,7 @@ import type { LintjeSubNav } from '../../components/frame/sub-nav/sub-nav'
 import '../../components/overlays/dialog/dialog'
 import '../../components/overlays/drawer/drawer'
 import type { ShellLink } from '../../types'
+import { frames } from '../../core/test-frames'
 
 interface Row {
   name: string
@@ -28,8 +29,6 @@ interface Row {
   /** Where the pointer rests before: the page, or what keeps the entry in view. */
   rest?: (element: HTMLElement) => HTMLElement
 }
-
-const frame = (): Promise<void> => new Promise((resolve) => requestAnimationFrame(() => resolve()))
 
 async function subNav(): Promise<LintjeSubNav> {
   const element = document.createElement('lintje-sub-nav')
@@ -242,13 +241,13 @@ describe.each(ROWS)('$name', (row) => {
     if (row.rest) await userEvent.hover(row.rest(element))
     else await userEvent.hover(document.body, { position: { x: 1, y: 1 } })
     await (element as LintjeShell).updateComplete
-    await frame()
+    await frames()
     const entry = row.entry(element)
     const label = row.label(entry)
     const before = look(entry, label)
     // The word, not the link: a locator by the link's name misreads its bold room.
     await userEvent.hover(label)
-    await frame()
+    await frames()
     const after = look(entry, label)
     if (row.available) {
       expect(after).not.toEqual(before)

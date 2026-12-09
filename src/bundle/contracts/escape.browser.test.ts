@@ -34,6 +34,7 @@ import '../../components/map/map/map'
 import '../../components/filters/filter-column/filter-column'
 import type { ListItem } from '../../components/tables/list/list'
 import type { DataTableData, FilterColumnData, GraphData } from '../../types'
+import { frames } from '../../core/test-frames'
 
 type Updating = HTMLElement & { updateComplete: Promise<unknown> }
 
@@ -77,8 +78,7 @@ async function drawn(control: () => Element | null): Promise<void> {
 async function phone(): Promise<void> {
   await page.viewport(390, 844)
   await expect.poll(() => window.innerWidth).toBe(390)
-  await new Promise(requestAnimationFrame)
-  await new Promise(requestAnimationFrame)
+  await frames(2)
 }
 
 /** Time for a close that would come: a popover's close waits for its host. */

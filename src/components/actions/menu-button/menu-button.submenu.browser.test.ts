@@ -7,6 +7,7 @@ import { page, userEvent } from 'vitest/browser'
 import { deepActiveElement } from '../../../core/focus'
 import './menu-button'
 import type { LintjeMenuButton, MenuEntry } from './menu-button'
+import { frames } from '../../../core/test-frames'
 
 const ITEMS: MenuEntry[] = [
   { value: 'kopie', label: 'Kopiëren' },
@@ -50,7 +51,7 @@ const focused = (): string => deepActiveElement()?.textContent?.trim() ?? ''
 
 async function settle(element: LintjeMenuButton): Promise<void> {
   await element.updateComplete
-  await new Promise((resolve) => requestAnimationFrame(resolve))
+  await frames()
   await element.updateComplete
 }
 
@@ -192,9 +193,11 @@ describe('lintje-menu-button with a submenu, from 768 px', () => {
       sub(right)!.shadowRoot!.querySelector('.lintje-popover')!.getBoundingClientRect()
     const row = parentRow(right).getBoundingClientRect()
     await expect.poll(() => Math.round(panel().left)).toBe(Math.round(row.right))
-    // Its first row is level with the row it opened from.
-    const first = sub(right)!.querySelector('.lintje-menu__row')!.getBoundingClientRect()
-    expect(Math.abs(first.top - row.top)).toBeLessThanOrEqual(1.5)
+    // Its first row is level with the row it opened from, once both panels have slid in from 6 px higher.
+    const offset = (): number =>
+      sub(right)!.querySelector('.lintje-menu__row')!.getBoundingClientRect().top -
+      parentRow(right).getBoundingClientRect().top
+    await expect.poll(() => Math.abs(offset())).toBeLessThanOrEqual(1.5)
     document.body.replaceChildren()
 
     const left = await mount('position: fixed; top: 8px; right: 8px')

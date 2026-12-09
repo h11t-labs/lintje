@@ -16,6 +16,7 @@ import '../../components/inputs/checkbox-group/checkbox-group'
 import '../../components/inputs/range/range'
 import '../../components/filters/filter-column/filter-column'
 import type { FilterColumnData, LogViewerData, MapData, ShellData } from '../../types'
+import { frames } from '../../core/test-frames'
 
 declare module 'vitest/browser' {
   interface BrowserCommands {
@@ -25,14 +26,12 @@ declare module 'vitest/browser' {
 
 type Lit = HTMLElement & { updateComplete: Promise<unknown> }
 
-const frame = (): Promise<void> => new Promise((resolve) => requestAnimationFrame(() => resolve()))
-
 async function mount<T extends Lit>(tag: string, setup: (element: T) => void): Promise<T> {
   const element = document.createElement(tag) as T
   setup(element)
   document.body.append(element)
   await element.updateComplete
-  await frame()
+  await frames()
   return element
 }
 
@@ -50,12 +49,12 @@ function system(name: string): string {
 async function forced<R>(read: () => R): Promise<R | false> {
   if (!CSS.supports('forced-color-adjust', 'none')) return false
   await commands.emulateForcedColors(true)
-  await frame()
+  await frames()
   try {
     return matchMedia('(forced-colors: active)').matches ? read() : false
   } finally {
     await commands.emulateForcedColors(false)
-    await frame()
+    await frames()
   }
 }
 
