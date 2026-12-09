@@ -47,7 +47,7 @@ import { DisclosureSettle, disclosureBody } from '../../shared/disclosure'
 import { clearedValues, filterChips, type FilterChip } from '../shared/chips'
 import { LONG_LIST_FROM, longListOptions } from '../shared/long-list'
 import { periodChoice, type Period } from '../shared/period'
-import { chosenValues, leaves, sameValue } from '../shared/values'
+import { chosenValues, leaves, sameValue, sameValues } from '../shared/values'
 import type { FilterColumnData, FilterDefinition, FilterOption, FilterValue } from '../../../types'
 import chipCss from '../../shared/chip.css?inline'
 import disclosureCss from '../../shared/disclosure.css?inline'
@@ -373,8 +373,7 @@ export class LintjeFilterColumn extends LintjeElement {
 
   private commit(next: Values): void {
     // A choice that changes nothing sends nothing: the host would write a history entry for it.
-    const keys = new Set([...Object.keys(next), ...Object.keys(this.values)])
-    if ([...keys].every((key) => sameValue(next[key], this.values[key]))) return
+    if (sameValues(next, this.values)) return
     this.values = next
     this.emit('lintje-values-change', next)
   }
