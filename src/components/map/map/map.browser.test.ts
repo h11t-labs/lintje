@@ -10,6 +10,7 @@ import '../../overlays/modal/modal'
 import { TOOL_HINTS } from '../../shared/charts/map-chart/map-chart'
 import { TAB } from '../../../core/test-keys'
 import type { MapData } from '../../../types'
+import { frames } from '../../../core/test-frames'
 
 declare module 'vitest/browser' {
   interface BrowserCommands {
@@ -46,12 +47,9 @@ async function mount(extra: Partial<MapData> = {}, width = 320): Promise<MapElem
   await expect
     .poll(() => root(element).querySelectorAll('[data-mark-id]').length)
     .toBeGreaterThan(0)
-  await settle()
+  await frames()
   return element
 }
-
-const settle = (): Promise<void> =>
-  new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve)))
 
 const root = (element: MapElement): ShadowRoot => element.shadowRoot!
 const mark = (element: MapElement, id: string): Element =>
@@ -115,7 +113,7 @@ describe('the map', () => {
       const frame = element.parentElement!
       frame.style.transform = `scale(${scale})`
       frame.style.transformOrigin = '0 0'
-      await settle()
+      await frames()
       expect(overlaps(mark(element, 'gro').getBoundingClientRect(), zoomButtons(element))).toBe(
         true,
       )
@@ -171,7 +169,7 @@ describe('the map', () => {
     try {
       root(element).querySelector<HTMLButtonElement>('.lintje-map-chart__zoom-button')!.click()
       // Leaflet starts the animation a frame later and ends it on a 250 ms timer.
-      await new Promise((resolve) => requestAnimationFrame(resolve))
+      await frames()
       element.remove()
       await new Promise((resolve) => setTimeout(resolve, 400))
     } finally {
@@ -238,7 +236,7 @@ describe('the overview', () => {
     await expect.poll(() => shown(element)).toBe(true)
     const frame = (): DOMRect =>
       overviewOf(element)!.querySelector('.lintje-overview__frame')!.getBoundingClientRect()
-    await settle()
+    await frames()
     const box = overviewOf(element)!.getBoundingClientRect()
     const before = frame()
     // The corner of the overview furthest from the frame.
@@ -247,7 +245,7 @@ describe('the overview', () => {
     await userEvent.click(overviewOf(element)!, {
       position: { x: x - box.left, y: y - box.top },
     })
-    await settle()
+    await frames()
     const after = frame()
     const centre = (rect: DOMRect) => ({
       x: rect.left + rect.width / 2,
@@ -261,7 +259,7 @@ describe('the overview', () => {
   it('is not there when the host switches it off, nor on a phone', async () => {
     const off = await mount({ controls: { overview: false } }, 640)
     zoomIn(off)
-    await settle()
+    await frames()
     expect(overviewOf(off)).toBeNull()
     off.parentElement!.remove()
     await page.viewport(390, 844)
@@ -269,7 +267,7 @@ describe('the overview', () => {
       await expect.poll(() => window.innerWidth).toBe(390)
       const phone = await mount({}, 390)
       zoomIn(phone)
-      await settle()
+      await frames()
       expect(overviewOf(phone)).toBeNull()
     } finally {
       await page.viewport(1440, 900)
@@ -529,7 +527,7 @@ describe('the map on a basemap', () => {
     await keyboardFocus(before)
     ;(element as unknown as { requestUpdate(): void }).requestUpdate()
     await element.updateComplete
-    await settle()
+    await frames()
     expect(mark(element, 'gro')).toBe(before)
     expect(root(element).activeElement).toBe(before)
   })

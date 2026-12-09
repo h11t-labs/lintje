@@ -32,6 +32,7 @@ import type {
   LogViewerData,
   ShellData,
 } from '../../types'
+import { frames } from '../../core/test-frames'
 
 type Lit = HTMLElement & { updateComplete: Promise<unknown> }
 
@@ -99,14 +100,12 @@ let ran = 0
 /** At most this far from its anchor: `place()` keeps a gap of a few pixels. */
 const GAP = 12
 
-const frame = (): Promise<void> => new Promise((resolve) => requestAnimationFrame(() => resolve()))
-
 /** Reads until `done` holds or the time is up, and returns the last reading. */
 async function until<T>(read: () => T, done: (value: T) => boolean, ms = 1500): Promise<T> {
   const end = performance.now() + ms
   let value = read()
   while (!done(value) && performance.now() < end) {
-    await frame()
+    await frames()
     value = read()
   }
   return value

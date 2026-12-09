@@ -11,6 +11,7 @@ import '../../components/inputs/toggle/toggle'
 import '../../components/inputs/combobox/combobox'
 import type { LintjeInputElement } from '../../components/inputs/shared/input'
 import { putIcons } from '../../icons/loader'
+import { frames } from '../../core/test-frames'
 
 putIcons([
   ['test-persoon', { viewBox: '0 0 24 24', attributes: {}, body: '<path d="M0 0h24v24H0z"/>' }],
@@ -100,7 +101,7 @@ async function settled(element: Input): Promise<void> {
     (node) => (node as Partial<Input>).updateComplete,
   )
   await Promise.all(parts)
-  await new Promise(requestAnimationFrame)
+  await frames()
 }
 
 async function draw(

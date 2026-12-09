@@ -11,6 +11,7 @@ import { setHostConfig } from '../../../core/host-config'
 import './filter-column'
 import type { LintjeFilterColumn } from './filter-column'
 import type { FilterColumnData, FilterDefinition, FilterValue } from '../../../types'
+import { frames } from '../../../core/test-frames'
 
 const OWNERS = [
   'Dienst Vergunningen',
@@ -170,8 +171,6 @@ const FORMS: [FilterDefinition, FilterValue][] = [
   ],
 ]
 
-const frame = (): Promise<void> => new Promise((resolve) => requestAnimationFrame(() => resolve()))
-
 /** Every element inside, through every shadow root. */
 function deep(root: ParentNode, found: Element[] = []): Element[] {
   for (const element of root.querySelectorAll('*')) {
@@ -190,8 +189,7 @@ async function settled(element: LintjeFilterColumn): Promise<void> {
         (inner) => (inner as Partial<LintjeFilterColumn>).updateComplete,
       ),
     )
-    await frame()
-    await frame()
+    await frames(2)
   }
 }
 

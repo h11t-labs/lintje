@@ -13,10 +13,9 @@ import '../../components/inputs/radio-group/radio-group'
 import '../../components/inputs/segmented/segmented'
 import '../../components/inputs/select/select'
 import '../../components/inputs/text-input/text-input'
+import { frames } from '../../core/test-frames'
 
 type Lit = HTMLElement & { updateComplete: Promise<unknown> }
-
-const frame = (): Promise<void> => new Promise((resolve) => requestAnimationFrame(() => resolve()))
 
 const OPTIONS = [
   { value: 'a', label: 'Alfa' },
@@ -82,7 +81,7 @@ async function mount(tag: string, props: object): Promise<Lit> {
   const element = Object.assign(document.createElement(tag), props) as Lit
   document.body.append(element)
   await element.updateComplete
-  await frame()
+  await frames()
   return element
 }
 

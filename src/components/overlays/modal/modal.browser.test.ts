@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { page } from 'vitest/browser'
 import './modal'
 import type { LintjeModal } from './modal'
+import { frames } from '../../../core/test-frames'
 
 async function open(content: HTMLElement): Promise<LintjeModal> {
   const modal = Object.assign(document.createElement('lintje-modal'), { heading: 'Vergroot' })
@@ -10,7 +11,7 @@ async function open(content: HTMLElement): Promise<LintjeModal> {
   document.body.append(modal)
   modal.open = true
   await modal.updateComplete
-  await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+  await frames(2)
   return modal
 }
 

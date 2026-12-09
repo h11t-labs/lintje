@@ -7,6 +7,7 @@ import { page, userEvent } from 'vitest/browser'
 import { deepActiveElement } from '../../../core/focus'
 import './menu-button'
 import type { LintjeMenuButton, MenuEntry } from './menu-button'
+import { frames } from '../../../core/test-frames'
 
 const ITEMS: MenuEntry[] = [
   { value: 'kopie', label: 'Kopiëren' },
@@ -50,7 +51,7 @@ const focused = (): string => deepActiveElement()?.textContent?.trim() ?? ''
 
 async function settle(element: LintjeMenuButton): Promise<void> {
   await element.updateComplete
-  await new Promise((resolve) => requestAnimationFrame(resolve))
+  await frames()
   await element.updateComplete
 }
 
@@ -190,6 +191,9 @@ describe('lintje-menu-button with a submenu, from 768 px', () => {
     await settle(right)
     const panel = (): DOMRect =>
       sub(right)!.shadowRoot!.querySelector('.lintje-popover')!.getBoundingClientRect()
+    // Both panels slide in from 6 px higher: measure where they stand, not on the way.
+    const roots = [right.shadowRoot!, sub(right)!.shadowRoot!]
+    await Promise.all(roots.flatMap((root) => root.getAnimations().map((run) => run.finished)))
     const row = parentRow(right).getBoundingClientRect()
     await expect.poll(() => Math.round(panel().left)).toBe(Math.round(row.right))
     // Its first row is level with the row it opened from.
