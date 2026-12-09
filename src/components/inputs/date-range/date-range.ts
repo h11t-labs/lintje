@@ -249,10 +249,13 @@ export class LintjeDateRange extends LintjeInputElement {
     panel.style.setProperty('--lintje-date-range-space', `${next.space}px`)
   }
 
-  // A field turned off closes its popover, without giving the focus back to its button.
+  // A field turned off closes its popover; its button is off too, so the focus goes past it.
   protected override willUpdate(changed: PropertyValues<this>): void {
     super.willUpdate(changed)
-    if (this.open && this.isDisabled) this.open = false
+    if (this.open && this.isDisabled) {
+      this.leavePanel(this.renderRoot.querySelector('.lintje-date-range-picker__popover'))
+      this.open = false
+    }
   }
 
   // The panel exists only now, so its size is known; a closed one forgets its place.

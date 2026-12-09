@@ -13,7 +13,7 @@ import {
   type TemplateResult,
 } from 'lit'
 import { classMap } from 'lit/directives/class-map.js'
-import { holdsFocus } from '../../../core/focus'
+import { holdsFocus, passFocus } from '../../../core/focus'
 import { afterPress, trackPresses } from '../../../core/press'
 import { LintjeGridItemElement } from '../../shared/grid-item-element'
 import { describedWith, footDescribedBy, renderDescription, renderFieldFoot } from './field-foot'
@@ -240,6 +240,17 @@ export abstract class LintjeInputElement extends LintjeGridItemElement {
   /** Off, by the host's `disabled` or by the form; what every part reads. */
   protected get isDisabled(): boolean {
     return this.disabled || this.#formDisabled
+  }
+
+  /**
+   * Hands on the focus of a panel the field closes because it is off or read-only, before the
+   * panel goes: to its own control while that still takes one, else past the field, whose
+   * controls are natively disabled and leave the tab order.
+   */
+  protected leavePanel(panel: Element | null): void {
+    if (!panel || !holdsFocus(panel)) return
+    if (this.isDisabled) passFocus(this)
+    else passFocus(panel, [this.focusTarget])
   }
 
   protected get labelId(): string {
