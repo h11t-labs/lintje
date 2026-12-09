@@ -59,6 +59,8 @@ Zes voorbeeldapplicaties laten zien wat dat oplevert. Ze draaien online, met fic
   concept bewaart en zijn fouten op één plek samenvat;
 - [**een productcatalogus**](https://h11t-labs.github.io/lintje/examples/catalogus/) met filters en
   een pagina per product;
+- [**een publieke website**](https://h11t-labs.github.io/lintje/examples/afspraak/) waarop je een
+  afspraak maakt, in drie stappen;
 - [**een chat met je gegevens**](https://h11t-labs.github.io/lintje/examples/chat/), met het
   antwoord in cijfers en grafieken;
 - [**een transcriptie**](https://h11t-labs.github.io/lintje/examples/transcriptie/): een opname die

@@ -53,6 +53,7 @@ export class LintjeQrCode extends LintjeElement {
     src: { type: String },
     value: { type: String },
     label: { type: String },
+    caption: { type: String },
     made: { state: true },
     tooLong: { state: true },
     copied: { state: true },
@@ -69,6 +70,11 @@ export class LintjeQrCode extends LintjeElement {
   value: string = ''
   /** The image's accessible name: what the code opens. Without it: "QR-code: " and `value`. */
   declare label?: string
+  /**
+   * A short text under the code in large type, on one line, to read out or type over when there
+   * is no camera: an appointment or ticket number.
+   */
+  caption: string = ''
   copied: boolean = false
   failed: boolean = false
   protected status: string = ''
@@ -171,6 +177,7 @@ export class LintjeQrCode extends LintjeElement {
               : nothing
         }
       </div>
+      ${this.caption ? html`<p class="lintje-qr-code__caption">${this.caption}</p>` : nothing}
       <lintje-button
         variant="secondary"
         icon=${this.copied ? 'functioneel-vinkje' : 'functioneel-kopieren'}

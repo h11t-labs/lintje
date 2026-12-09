@@ -580,6 +580,11 @@ export default {
           html: '<lintje-qr-code label="QR-code naar deze weergave" value="https://dashboard.example.nl/overzicht?jaar=2025"></lintje-qr-code>',
         },
         {
+          label: 'Met een tekst eronder',
+          note: '`caption` zet een nummer groot onder de code, voor wie geen camera gebruikt.',
+          html: '<lintje-qr-code label="QR-code met afspraaknummer AF-2027-04812" value="AF-2027-04812" caption="AF-2027-04812"></lintje-qr-code>',
+        },
+        {
           label: 'Gemaakt door de host',
           note: 'De host maakt de afbeelding zelf en zet haar in `src`.',
           html: '<lintje-qr-code label="QR-code naar deze weergave"></lintje-qr-code>',

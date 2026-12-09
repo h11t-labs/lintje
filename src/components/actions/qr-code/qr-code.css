@@ -21,6 +21,13 @@
   text-align: center; color: var(--color-text-on-light-fill);
 }
 
+/* A number does not break at its hyphens: a wider caption widens the element, and the code with it. */
+.lintje-qr-code__caption {
+  margin: 0;
+  font: var(--text-kpi); font-variant-numeric: tabular-nums; white-space: nowrap;
+  color: var(--color-text-primary);
+}
+
 /* One cell as wide as the longer label, so the width holds when the label changes. */
 .lintje-qr-code__labels { display: inline-grid; }
 .lintje-qr-code__label { grid-area: 1 / 1; text-align: center; }

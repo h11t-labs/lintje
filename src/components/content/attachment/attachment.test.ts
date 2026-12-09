@@ -104,7 +104,7 @@ describe('lintje-attachment', () => {
     const element = await mount({ data: { ...PDF, href: '/bestanden/p', download: true } })
     const navigated = listen(element, 'lintje-navigate')
     const main = part(element, 'main') as HTMLAnchorElement
-    expect(main.hasAttribute('download')).toBe(true)
+    expect(main.getAttribute('download')).toBe('beleidsregel-2026.pdf')
     main.addEventListener('click', (event) => event.preventDefault())
     main.click()
     expect(navigated).toEqual([])

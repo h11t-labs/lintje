@@ -72,6 +72,7 @@ export class LintjeFormActions extends LintjeElement {
   static override properties: PropertyDeclarations = {
     state: { type: String, reflect: true },
     savedAt: { type: String, attribute: 'saved-at' },
+    hideStatus: { type: Boolean, attribute: 'hide-status' },
     stuck: { state: true },
     bleed: { state: true },
   }
@@ -86,6 +87,12 @@ export class LintjeFormActions extends LintjeElement {
   state: FormActionsState = ''
   /** When it was saved: "10:42" or anything `Date` parses. */
   declare savedAt?: string
+  /**
+   * No status line, for a form that sends once and keeps nothing (an application, an
+   * appointment): there "Wijzigingen nog niet opgeslagen" would promise a save that never comes.
+   * The buttons still follow `state`.
+   */
+  hideStatus: boolean = false
   protected stuck = false
   /** Stuck on a phone: how far the bar reaches past its own box to the screen's left and right. */
   protected bleed: [number, number] | null = null
@@ -207,6 +214,7 @@ export class LintjeFormActions extends LintjeElement {
   }
 
   private renderStatus(): TemplateResult | typeof nothing {
+    if (this.hideStatus) return nothing
     const time = clockTime(this.savedAt)
     switch (this.state) {
       case 'dirty':

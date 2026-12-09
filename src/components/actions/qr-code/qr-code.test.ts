@@ -63,6 +63,16 @@ describe('lintje-qr-code', () => {
     expect(image.getAttribute('src')).toBe(SRC)
   })
 
+  it('shows a caption under the code only when it has one', async () => {
+    const element = await mount({ value: 'AF-2027-04812' })
+    expect(element.shadowRoot!.querySelector('.lintje-qr-code__caption')).toBeNull()
+    element.caption = 'AF-2027-04812'
+    await element.updateComplete
+    expect(element.shadowRoot!.querySelector('.lintje-qr-code__caption')?.textContent).toBe(
+      'AF-2027-04812',
+    )
+  })
+
   it('says so when the text is too long for a code', async () => {
     const element = await mount({ value: `https://example.nl/?q=${'x'.repeat(3000)}` })
     expect(element.shadowRoot!.querySelector('img')).toBeNull()

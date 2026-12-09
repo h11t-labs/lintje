@@ -27,6 +27,14 @@ export interface ErrorSummaryItem {
   message: string
 }
 
+/** "Titel: Vul een titel in"; a label that ends in a question mark needs no colon after it. */
+export function lineOf(item: ErrorSummaryItem): string {
+  if (!item.label) return item.message
+  return /[?!.:]$/.test(item.label)
+    ? `${item.label} ${item.message}`
+    : `${item.label}: ${item.message}`
+}
+
 export function summaryHeading(count: number): string {
   return `Controleer ${count} ${count === 1 ? 'veld' : 'velden'}`
 }
@@ -115,7 +123,7 @@ export class LintjeErrorSummary extends LintjeElement {
                           class="lintje-error-summary__link"
                           href="#${item.field}"
                           @click=${(event: Event) => this.goTo(event, item)}
-                          >${item.label ? `${item.label}: ${item.message}` : item.message}</a
+                          >${lineOf(item)}</a
                         >`
                         : item.message
                     }

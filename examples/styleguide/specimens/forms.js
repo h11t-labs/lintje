@@ -399,6 +399,16 @@ export default {
             <lintje-button variant="primary">Versturen</lintje-button>
           </lintje-form-actions>`,
         },
+        {
+          label: 'Zonder status',
+          note:
+            'Met `hide-status`, voor een formulier dat één keer verstuurt en niets bewaart, zoals een ' +
+            'aanvraag of een afspraak: gewijzigd, maar er staat niets over opslaan.',
+          html: `<lintje-form-actions state="dirty" hide-status>
+            <lintje-button variant="secondary">Vorige stap</lintje-button>
+            <lintje-button variant="primary">Volgende stap</lintje-button>
+          </lintje-form-actions>`,
+        },
       ],
     },
   ],

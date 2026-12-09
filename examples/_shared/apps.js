@@ -38,7 +38,15 @@ export const APPS = [
     action: 'Open de catalogus',
     text: 'Alle producten van een dataplatform op één plek, ook waar je nog geen toegang toe hebt: een startpagina met een vraag, de catalogus met filters en een productpagina.',
   },
+  {
+    href: 'afspraak/',
+    icon: 'functioneel-kalender',
+    label: 'Afspraak maken',
+    action: 'Maak een afspraak',
+    text: 'Een publieke website: een startpagina met veelgestelde vragen, een afspraak in drie stappen met een tijd kiezen, de fouten boven het formulier en een pagina die niet bestaat.',
+    tags: 'lintje-hero · lintje-language-nav · lintje-accordion · lintje-stepper · lintje-slot-picker · lintje-form · lintje-timeline · lintje-qr-code · lintje-dialog · lintje-error-page',
+  },
 ]
 
 /** The applications whose menu always stands above the page: `menu` and `layout` mean nothing there. */
-export const APP_PAGES = ['meldingen/', 'transcriptie/', 'vertalen/', 'catalogus/']
+export const APP_PAGES = ['meldingen/', 'transcriptie/', 'vertalen/', 'catalogus/', 'afspraak/']
