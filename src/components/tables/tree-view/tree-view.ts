@@ -138,9 +138,10 @@ export class LintjeTreeView extends LintjeElement {
   }
 
   /**
-   * The host folds or takes away the item with the focus: the focus goes to the nearest branch
-   * still shown that holds it, else to the tree's stop, never to `body`. Read from the old DOM,
-   * as the ids are what count: Lit reuses an `<li>` for another node.
+   * The host folds, takes away or moves the item with the focus: the focus goes to the item where
+   * it now stands, else to the nearest branch still shown that holds it, else to the tree's stop,
+   * never to `body`. Read from the old DOM, as the ids are what count: Lit reuses an `<li>` by
+   * place, for another node.
    */
   private keepFocus(): void {
     const active = deepActiveElement()
@@ -148,7 +149,13 @@ export class LintjeTreeView extends LintjeElement {
     const item = active.closest<HTMLElement>('[role="treeitem"]')
     const rows = this.rows
     const shown = (id: string | undefined): boolean => rows.some((row) => row.node.id === id)
-    if (!item || shown(item.dataset.id)) return
+    if (!item) return
+    // Still shown, but maybe in another `<li>` now: focus it again where it lands.
+    if (shown(item.dataset.id)) {
+      this.focusId = item.dataset.id!
+      this.#refocus = true
+      return
+    }
     // An empty tree keeps no item to land on.
     if (!rows.length) {
       passFocus(this)

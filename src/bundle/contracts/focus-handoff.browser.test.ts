@@ -3571,6 +3571,18 @@ const TURNED_OFF_ROWS: Row[] = [
     },
   },
   {
+    name: 'lintje-tree-view :: a node before the focus the host takes away leaves the focus on its node',
+    run: async () => {
+      const tree = await treeOn('b')
+      tree.nodes = [TREE[1]!]
+      // The focused node keeps the roving stop, so the arrows go on from it.
+      return () => {
+        const item = treeItem(tree, 'b')
+        return item?.tabIndex === 0 ? item : null
+      }
+    },
+  },
+  {
     name: 'lintje-tree-view :: the last nodes the host takes away hand their focus to the next stop',
     run: async () => {
       const tree = await treeOn('b')

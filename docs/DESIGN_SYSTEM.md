@@ -1343,8 +1343,9 @@ de stijlgids. Past geen soort, dan is het een tabel.
   "Overig" in de laatste sport, de rest in haar eigen lichtgrijs. De legendatabel volgt de getekende volgorde; zonder
   legendatabel staat de gewone legenda boven de tekening, een item per deel en geen schakelaar.
   Een deel zonder gegevens is geen stuk en staat als "geen gegevens" in de legenda, en het totaal
-  noemt wat het mist, zoals bij de treemap; een negatief deel hoort niet bij een geheel en valt weg. Is het totaal 0, dan is er
-  niets te verdelen: geen stukken, en de tabel noemt de aantallen met een streep als aandeel.
+  noemt wat het mist, zoals bij de treemap; een negatief deel hoort niet bij een geheel en valt
+  weg. Is het totaal 0, dan is er niets te verdelen: geen stukken, en de tabel noemt de aantallen
+  met een streep als aandeel.
 - **Een treemap vouwt op aandeel, niet op aantal.** Ze toont veel delen en hun onderdelen in één
   vlak, dus een deel blijft staan zolang het telt: wat onder 1 % van het geheel blijft, wordt
   samen één grijs "Overig" dat niet klikbaar is, ook binnen een deel, en één klein deel blijft
@@ -1743,7 +1744,10 @@ kleinste correctie, en leg die hier vast.
   bijna-zwart met wit erin, in donker wit met bijna-zwart erin. Op de eigen vulling van het thema
   (het menu, de band van een hero) is het de inverse ring: wit met de donkere lijn erin. Een vlak
   dat een andere ring draagt, zet `--lintje-focus` en `--lintje-focus-inner`, die overerven in
-  alles wat erop staat. Een lijn in een graaf draagt dezelfde ring langs de lijn.
+  alles wat erop staat. Een vlak dat boven de pagina opengaat (menu, venster, paneel,
+  toggletip), staat op de grond van de pagina: het zet de haken van een band terug en draagt de
+  gewone ring, knoppen en inkt, ook als het uit een band opengaat. Een lijn in een graaf draagt
+  dezelfde ring langs de lijn.
 - **Wat in een graaf terugstapt, blijft leesbaar**: het icoon en de lijnen vervagen, maar de naam en
   de initialen van een persoon houden 4,5:1 in de secundaire tekstkleur.
 - **Een veld is verplicht tenzij het anders zegt**: de optionele zijn gemarkeerd, "(niet

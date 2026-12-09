@@ -1,6 +1,7 @@
 /*
  * A surface that opens above the page stands on the page's ground: whatever band it opens from
- * (`lintje-page-header`, `lintje-hero tone="primary"`), it takes the standard ring and buttons.
+ * (`lintje-page-header`, `lintje-hero tone="primary"`, the end of the shell's bar), it takes the
+ * standard ring, buttons and ink.
  * Each overlay adopts this beside its own sheet; the list holds every hook a band sets.
  */
 /* ------------------------------------------------------------------------ */
@@ -32,4 +33,12 @@
   --lintje-tabs-ink: initial;
   --lintje-tabs-ink-line: initial;
   --lintje-tabs-hover: initial;
+  --lintje-language-nav-ink: initial;
+  --lintje-icon-button-ink: initial;
+  --lintje-icon-button-hover: initial;
+  --lintje-icon-button-hover-ink: initial;
+  --lintje-icon-button-width: initial;
+  --lintje-icon-button-height: initial;
+  --lintje-icon-button-radius: initial;
+  --lintje-icon-button-glyph: initial;
 }
