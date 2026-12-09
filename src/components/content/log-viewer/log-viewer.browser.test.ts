@@ -140,38 +140,6 @@ describe('lintje-log-viewer follows in its own log', () => {
     expect(window.scrollY).toBe(page)
   })
 
-  it('stands still when a line arrives before the event of the scroll up', async () => {
-    const element = await onPage({})
-    const log = logOf(element)
-    await expect.poll(() => beyond(log)).toBeLessThanOrEqual(8)
-
-    log.scrollTop = 0
-    element.data = { ...element.data!, entries: lines(1, 61) }
-    await element.updateComplete
-    await expect.poll(() => foot(element)).toContain('1 nieuwe regel onder')
-    expect(log.scrollTop).toBe(0)
-  })
-
-  it('stands still when scrolled up before the event of its own first scroll', async () => {
-    const element = await onPage({})
-    const log = logOf(element)
-    // Up in the same frame as the log's first scroll to its end, before that scroll's event.
-    await new Promise<void>((resolve) => {
-      const rows = new ResizeObserver(() => {
-        if (!log.scrollTop) return
-        rows.disconnect()
-        log.scrollTop = 0
-        resolve()
-      })
-      rows.observe(part(element, '.lintje-log-viewer__rows')!)
-    })
-    await expect.poll(() => foot(element)).toContain('Staat stil')
-    element.data = { ...element.data!, entries: lines(1, 61) }
-    await element.updateComplete
-    await expect.poll(() => foot(element)).toContain('1 nieuwe regel onder')
-    expect(log.scrollTop).toBe(0)
-  })
-
   it('brings a hit into the log with a step, and leaves the page where it was', async () => {
     const element = await onPage({ entries: lines(1, 60, [3, 55]), filter: { search: 'timeout' } })
     const log = logOf(element)

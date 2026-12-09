@@ -147,6 +147,7 @@ export class LintjeChat extends LintjeElement {
     if (typeof ResizeObserver === 'undefined') return
     // The start screen rests at its top; a conversation rests at its end.
     this.#growth = new ResizeObserver(() => {
+      this.noticeScrollUp()
       if (this.#atEnd && this.data?.turns?.length) this.toEnd()
       this.reserveRoom()
     })
@@ -207,9 +208,24 @@ export class LintjeChat extends LintjeElement {
     this.away = !this.#atEnd && beyond > LintjeChat.AWAY
   }
 
+  // A scroll up whose event has not come yet still counts, before growth moves the reader back.
+  private noticeScrollUp(): void {
+    if (!this.#atEnd) return
+    const top = scrollerOf(this)?.scrollTop ?? 0
+    const beyond = this.beyond()
+    if (atEndAfterScroll(true, top, this.#top, beyond)) return
+    this.#atEnd = false
+    this.#top = top
+    this.away = beyond > LintjeChat.AWAY
+  }
+
   private toEnd(behavior: ScrollBehavior = 'auto'): void {
     const beyond = this.beyond()
-    if (beyond > 0) scrollerOf(this)?.scrollBy({ top: beyond, behavior })
+    const scroller = scrollerOf(this)
+    if (beyond <= 0 || !scroller) return
+    scroller.scrollBy({ top: beyond, behavior })
+    // Its own jump counts as where the reader stands, also before its scroll event comes.
+    if (behavior === 'auto') this.#top = scroller.scrollTop
   }
 
   private get composer(): LintjeChatComposer | null {
