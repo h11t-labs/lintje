@@ -79,7 +79,7 @@ const labelOf = (options, value) => options.find((option) => option.value === va
 
 const STEPS = ['Onderwerp', 'Loket en tijd', 'Je gegevens', 'Controleren']
 const LANGUAGES = ['nl', 'en']
-const PAGES = ['start', 'afspraak', 'bevestiging']
+const PAGES = ['start', 'afspraak', 'bevestiging', 'geannuleerd']
 
 const language = () => params.get('taal') ?? 'nl'
 const page = () => params.get('pagina') ?? 'start'
@@ -381,9 +381,10 @@ form.addEventListener('lintje-submit', ({ detail }) => {
   form.busy = true
   setTimeout(() => {
     form.busy = false
-    booked = { ...detail.values, number: 'AF-2027-04812' }
+    const moving = Boolean(booked?.moving)
+    keep({ ...detail.values, number: moving ? booked.number : 'AF-2027-04812', state: moving ? 'moved' : 'made' })
     // A next appointment starts empty.
-    form.values = { onderwerp: [], loket: '', tijd: '', naam: '', email: '', telefoon: '' }
+    form.values = empty()
     form.discardDraft()
     go('pagina=bevestiging', { replace: true })
   }, 900)
@@ -398,8 +399,11 @@ function renderBooking() {
     return
   }
   const current = step()
-  $('page-header').data = { title: 'Afspraak maken' }
-  $('crumbs').items = [{ label: 'Start', href: here('') }, { label: 'Afspraak maken' }]
+  const title = booked?.moving ? 'Afspraak verzetten' : 'Afspraak maken'
+  $('page-header').data = { title }
+  $('crumbs').items = booked?.moving
+    ? [{ label: 'Start', href: here('') }, { label: 'Je afspraak', href: here('pagina=bevestiging') }, { label: title }]
+    : [{ label: 'Start', href: here('') }, { label: title }]
   $('stepper').steps = STEPS.map((label, index) => {
     const number = index + 1
     if (number < current) return { label, href: here(`pagina=afspraak&stap=${number}`), state: 'done' }
@@ -407,7 +411,7 @@ function renderBooking() {
   })
   for (const part of form.querySelectorAll('[data-step]')) part.hidden = Number(part.dataset.step) !== current
   $('back').hidden = current === 1
-  $('next').textContent = current === STEPS.length ? 'Afspraak maken' : 'Volgende stap'
+  $('next').textContent = current === STEPS.length ? title : 'Volgende stap'
   if (current === 4) renderReview(values)
   if (current === 2) {
     // The week of the chosen time, else the first.
@@ -415,7 +419,7 @@ function renderBooking() {
     week = (chosen && WEEKS.findLast((start) => start <= chosen)) || week
     renderWeek()
   }
-  document.title = `Afspraak maken, stap ${current} van ${STEPS.length}: ${STEPS[current - 1]} — Rijksloket`
+  document.title = `${title}, stap ${current} van ${STEPS.length}: ${STEPS[current - 1]} — Rijksloket`
 }
 
 /** The check before sending: every answer, with the way back to its field. */
@@ -434,17 +438,36 @@ function renderReview(values) {
 
 /* The confirmation ------------------------------------------------------------------------------- */
 
-/** The appointment just made; only in this page's memory, as nothing is sent anywhere. */
-let booked = null
+const STORE = 'rijksloket-afspraak'
+
+/**
+ * The appointment made in this tab, with its `state` (made, moved, cancelled) and `moving` while
+ * a new time is chosen. Nothing is sent anywhere: it lives in the tab, so a reload keeps it.
+ */
+let booked = JSON.parse(sessionStorage.getItem(STORE) ?? 'null')
+
+function keep(appointment) {
+  booked = appointment
+  sessionStorage.setItem(STORE, JSON.stringify(appointment))
+}
+
+const empty = () => ({ onderwerp: [], loket: '', tijd: '', naam: '', email: '', telefoon: '' })
 
 function renderDone() {
+  if (booked.moving) {
+    // Back from choosing a new time without choosing one: the appointment stays as it was.
+    keep({ ...booked, moving: false })
+    form.values = empty()
+    form.discardDraft()
+  }
   const [date, time] = booked.tijd.split('T')
-  $('page-header').data = { title: 'Je afspraak is gemaakt' }
-  $('crumbs').items = [{ label: 'Start', href: here('') }, { label: 'Afspraak gemaakt' }]
+  const moved = booked.state === 'moved'
+  $('page-header').data = { title: moved ? 'Je afspraak is verzet' : 'Je afspraak is gemaakt' }
+  $('crumbs').items = [{ label: 'Start', href: here('') }, { label: 'Je afspraak' }]
   $('done-notice').data = {
     kind: 'ok',
-    title: `Tot ${longDay(date)} om ${time}`,
-    text: `We hebben de bevestiging gestuurd naar ${booked.email}. Daarin staat ook hoe je de afspraak verzet of annuleert.`,
+    title: `${moved ? 'Verzet naar' : 'Tot'} ${longDay(date)} om ${time}`,
+    text: `We hebben de bevestiging gestuurd naar ${booked.email}.`,
   }
   $('done-facts').items = [
     { label: 'Afspraaknummer', value: booked.number },
@@ -461,12 +484,52 @@ function renderDone() {
   $('done-code').label = `QR-code met je afspraaknummer ${booked.number}`
   $('done-check-in').text = `Laat de code scannen bij de zuil in de hal, of noem je afspraaknummer bij de balie.`
   $('done-next').moments = [
-    { when: 'Zojuist', title: 'Bevestiging verstuurd', text: `Naar ${booked.email}, met je afspraaknummer.` },
+    { when: 'Zojuist', title: moved ? 'Nieuwe tijd bevestigd' : 'Bevestiging verstuurd', text: `Naar ${booked.email}, met je afspraaknummer.` },
     { when: withoutYear(addDays(date, -1)), title: 'Herinnering per e-mail', text: 'Met het adres en wat je meeneemt.', planned: true },
     { when: withoutYear(date), title: `Je afspraak aan het loket, om ${time} uur`, text: `${labelOf(COUNTERS, booked.loket)}. Duurt ongeveer ${minutes} minuten.`, planned: true },
   ]
   $('done-home').href = here('')
-  document.title = 'Je afspraak is gemaakt — Rijksloket'
+  document.title = `${moved ? 'Je afspraak is verzet' : 'Je afspraak is gemaakt'} — Rijksloket`
+}
+
+$('done-move').addEventListener('click', () => {
+  // The same subject, counter and details; only the time is chosen again.
+  const { onderwerp, loket, naam, email, telefoon } = booked
+  form.values = { onderwerp, loket, tijd: '', naam, email, telefoon }
+  keep({ ...booked, moving: true })
+  go('pagina=afspraak&stap=2')
+})
+
+const cancelDialog = $('cancel-dialog')
+
+$('done-cancel').addEventListener('click', () => {
+  const [date, time] = booked.tijd.split('T')
+  $('cancel-text').textContent = `Je afspraak op ${longDay(date)} om ${time} uur vervalt. Dat kun je niet ongedaan maken.`
+  cancelDialog.open = true
+})
+cancelDialog.addEventListener('lintje-close', () => (cancelDialog.open = false))
+cancelDialog.querySelector('[data-keep]').addEventListener('click', () => (cancelDialog.open = false))
+cancelDialog.querySelector('[data-cancel]').addEventListener('click', () => {
+  cancelDialog.busy = true
+  setTimeout(() => {
+    cancelDialog.busy = false
+    cancelDialog.open = false
+    keep({ ...booked, state: 'cancelled' })
+    go('pagina=geannuleerd', { replace: true })
+  }, 600)
+})
+
+function renderCancelled() {
+  const [date, time] = booked.tijd.split('T')
+  $('page-header').data = { title: 'Je afspraak is geannuleerd' }
+  $('crumbs').items = [{ label: 'Start', href: here('') }, { label: 'Afspraak geannuleerd' }]
+  $('cancelled-notice').data = {
+    kind: 'ok',
+    title: `Je afspraak van ${withoutYear(date)} om ${time} is geannuleerd`,
+    text: `We hebben een bevestiging gestuurd naar ${booked.email}. Wil je toch komen? Maak dan een nieuwe afspraak.`,
+  }
+  $('cancelled-again').href = here('pagina=afspraak')
+  document.title = 'Je afspraak is geannuleerd — Rijksloket'
 }
 
 let calendarUrl = ''
@@ -516,9 +579,13 @@ function renderMissing() {
 
 function render() {
   const lost = missing()
-  // The confirmation lives in memory: without an appointment just made, it is the form again.
-  if (!lost && page() === 'bevestiging' && !booked) {
+  // Without an appointment made in this tab, the confirmation is the form again.
+  if (!lost && page() === 'bevestiging' && (!booked || booked.state === 'cancelled')) {
     go('pagina=afspraak', { replace: true })
+    return
+  }
+  if (!lost && page() === 'geannuleerd' && booked?.state !== 'cancelled') {
+    go('', { replace: true })
     return
   }
   const view = lost ? 'missing' : page()
@@ -530,6 +597,7 @@ function render() {
   $('start-view').hidden = view !== 'start'
   $('booking-view').hidden = view !== 'afspraak'
   $('done-view').hidden = view !== 'bevestiging'
+  $('cancelled-view').hidden = view !== 'geannuleerd'
   $('missing-view').hidden = view !== 'missing'
 
   if (view === 'start') {
@@ -537,6 +605,7 @@ function render() {
     document.title = `${words().start} — Rijksloket`
   } else if (view === 'afspraak') renderBooking()
   else if (view === 'bevestiging') renderDone()
+  else if (view === 'geannuleerd') renderCancelled()
   else renderMissing()
 }
 

@@ -48,12 +48,17 @@
 
       .done { display: flex; flex-direction: column; gap: var(--space-6); }
       .done__home { align-self: flex-start; }
-      .done__calendar { display: flex; width: fit-content; margin-block-start: var(--space-4); }
+      .done__actions { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-block-start: var(--space-4); }
       /* From 1024 px the check-in stands beside the whole column, from its top. */
       @media (min-width: 1024px) {
         .done__aside { grid-column: 9 / span 4; grid-row: 1 / span 3; align-self: start; }
       }
       .done__check-in { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-4); }
+      /* Half a row would leave the other half empty: the tile takes the row, code beside text. */
+      @media (min-width: 768px) and (max-width: 1023px) {
+        .done__aside { grid-column: 1 / -1; }
+        .done__check-in { flex-direction: row; align-items: center; gap: var(--space-6); }
+      }
 
       @media (max-width: 1023.98px) {
         .columns { grid-template-columns: minmax(0, 1fr); }
@@ -148,8 +153,12 @@
           <lintje-grid-item span="8">
             <lintje-tile heading="Je afspraak">
               <lintje-description-list id="done-facts"></lintje-description-list>
-              <!-- The calendar file is made in the page; nothing is sent anywhere. -->
-              <lintje-button class="done__calendar" id="done-calendar" variant="secondary" icon="functioneel-kalender">Zet in je agenda</lintje-button>
+              <div class="done__actions">
+                <!-- The calendar file is made in the page; nothing is sent anywhere. -->
+                <lintje-button id="done-calendar" variant="secondary" icon="functioneel-kalender">Zet in je agenda</lintje-button>
+                <lintje-button id="done-move" variant="secondary">Andere tijd kiezen</lintje-button>
+                <lintje-button id="done-cancel" variant="tertiary">Afspraak annuleren</lintje-button>
+              </div>
             </lintje-tile>
           </lintje-grid-item>
           <lintje-grid-item class="done__aside" span="4">
@@ -167,6 +176,16 @@
         </lintje-grid>
       </div>
 
+      <!-- The appointment is cancelled. -->
+      <div class="view" id="cancelled-view" hidden>
+        <lintje-grid>
+          <lintje-grid-item class="done" span="8">
+            <lintje-announcement id="cancelled-notice"></lintje-announcement>
+            <lintje-button class="done__home" id="cancelled-again" variant="primary">Nieuwe afspraak maken</lintje-button>
+          </lintje-grid-item>
+        </lintje-grid>
+      </div>
+
       <!-- An address that leads nowhere. -->
       <div class="view" id="missing-view" hidden>
         <lintje-error-page id="missing" code="404" level="2"></lintje-error-page>
@@ -174,6 +193,12 @@
 
       <lintje-footer slot="footer" id="footer"></lintje-footer>
     </lintje-shell>
+
+    <lintje-dialog id="cancel-dialog" alert heading="Afspraak annuleren?">
+      <span id="cancel-text"></span>
+      <lintje-button slot="actions" variant="secondary" autofocus data-keep>Afspraak houden</lintje-button>
+      <lintje-button slot="actions" variant="danger" data-cancel>Afspraak annuleren</lintje-button>
+    </lintje-dialog>
 
     <script type="module" src="app.js"></script>
   </body>
