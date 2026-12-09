@@ -52,6 +52,11 @@
   flex: none; display: block;
   margin-top: calc((1lh - var(--lintje-pie-chart-marker)) / 2);
 }
+.lintje-pie-chart__marker--hatch {
+  background: repeating-linear-gradient(45deg, var(--color-chart-hatch) 0 2px, transparent 2px 6px);
+  border: 1px solid var(--color-border-default);
+}
+.lintje-pie-chart__value--none { font-weight: 400; color: var(--color-text-muted); }
 
 /* Hover scales the segment around the center, so its side edges keep their angle. The shadow
    sits on a copy on top (`__lift`); the segment itself only scales and eases back. */

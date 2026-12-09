@@ -1342,6 +1342,9 @@ de stijlgids. Past geen soort, dan is het een tabel.
   plek om naartoe te gaan. "Overig" en de rest van een geheel (`remainder`) staan achteraan:
   "Overig" in de laatste sport, de rest in haar eigen lichtgrijs. De legendatabel volgt de getekende volgorde; zonder
   legendatabel staat de gewone legenda boven de tekening, een item per deel en geen schakelaar.
+  Een deel zonder gegevens is geen stuk en staat als "geen gegevens" in de legenda, en het totaal
+  noemt wat het mist, zoals bij de treemap; een negatief deel hoort niet bij een geheel en valt weg. Is het totaal 0, dan is er
+  niets te verdelen: geen stukken, en de tabel noemt de aantallen met een streep als aandeel.
 - **Een treemap vouwt op aandeel, niet op aantal.** Ze toont veel delen en hun onderdelen in één
   vlak, dus een deel blijft staan zolang het telt: wat onder 1 % van het geheel blijft, wordt
   samen één grijs "Overig" dat niet klikbaar is, ook binnen een deel, en één klein deel blijft
@@ -1364,7 +1367,8 @@ de stijlgids. Past geen soort, dan is het een tabel.
   Ontbreekt een laag op een punt, dan breken die laag en alles erboven daar af, want hun
   ondergrens is onbekend; de lagen eronder blijven staan en erboven is het gearceerd. De tooltip
   leest de tekening van boven naar onder en sluit af met het totaal, dat ontbreekt zolang een
-  getoonde laag ontbreekt.
+  getoonde laag ontbreekt. Een gestapelde staaf breekt net zo af; genormaliseerd is zonder het
+  totaal geen aandeel bekend, dus dan is de hele staaf gearceerd.
 - **Een grafiek houdt haar assen als je iets uitzet**: wat blijft, staat waar het stond, zodat
   het oog alleen ziet wat verdwijnt. Een stapel houdt het geheel als kader.
 - **De klassen van een histogram raken elkaar**, omdat de as doorloopt: geen ruimte tussen de
