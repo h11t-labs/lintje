@@ -458,7 +458,7 @@ describe('the line a filter bar sticks to under the head’s tabs', () => {
       ],
     }
     document.body.append(element)
-    for (let i = 0; i < 6; i++) await frames()
+    await frames(6)
     const room = document.documentElement.style.scrollPaddingTop
     expect(room).toBe('400px')
 
@@ -468,7 +468,7 @@ describe('the line a filter bar sticks to under the head’s tabs', () => {
     })
     header.append(tabs)
     await expect.poll(() => tabs.getBoundingClientRect().height).toBeGreaterThan(0)
-    for (let i = 0; i < 6; i++) await frames()
+    await frames(6)
     expect(document.documentElement.style.scrollPaddingTop).toBe(room)
 
     // The sentinel between the top bar and the tabs' lower edge: past the new line, not the old.
@@ -520,7 +520,7 @@ describe('a head with tabs over a filter bar in the earlier style', () => {
       ],
     }
     document.body.append(element)
-    for (let i = 0; i < 6; i++) await frames()
+    await frames(6)
     expect(element.isNewStyle).toBe(false)
     const zone = (): Element =>
       bar
