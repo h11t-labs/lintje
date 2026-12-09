@@ -66,6 +66,7 @@ export class LintjeAttachment extends LintjeElement {
     disabled: { type: Boolean, reflect: true },
   }
 
+  /** The attachment's name, size and upload state (`UploadFile`). */
   declare data?: UploadFile
   /** The cross, in a question box or an upload field: the chip then opens nothing. */
   removable: boolean = false

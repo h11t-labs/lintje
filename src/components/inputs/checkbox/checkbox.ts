@@ -35,6 +35,7 @@ export class LintjeCheckbox extends LintjeInputElement {
 
   /** The value: a boolean, not `value` (the string a native checkbox submits). */
   checked: boolean = false
+  /** Shows a dash while unchecked; the element clears it when the reader changes the checkbox. */
   indeterminate: boolean = false
   /**
    * An icon before the label, named as in the icon folder; hidden from a reader, since the label

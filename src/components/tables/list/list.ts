@@ -161,10 +161,13 @@ export class LintjeList extends LintjeElement {
     headingLevel: { type: Number, attribute: 'heading-level' },
   }
 
+  /** Rows in display order, with optional group labels. */
   items: ListItem[] = []
   /** The row whose detail stands open beside the list. */
   declare selectedId?: string
+  /** Message for an empty list; defaults to `Er is hier nog niets.`. */
   emptyText: string = 'Er is hier nog niets.'
+  /** Accessible name of the list or of the group that contains its sections. */
   declare label?: string
   /** The level of a run's heading ("Vandaag"): one below the heading the list stands under. */
   headingLevel: 2 | 3 | 4 | 5 | 6 = 3

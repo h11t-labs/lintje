@@ -108,6 +108,7 @@ export class LintjeChat extends LintjeElement {
     composerOpen: { state: true },
   }
 
+  /** The conversation turns, start screen and composer options (`ChatData`). */
   declare data?: ChatData | null
 
   /** The turn whose message is in its input frame, if any. */

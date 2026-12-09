@@ -147,7 +147,9 @@ export class LintjeDateRange extends LintjeInputElement {
   accessibleName: string = ''
   /** Bold the range, as a modified filter does. */
   bold: boolean = false
+  /** Gives the field full width and touch height, as in a filter sheet. */
   stacked: boolean = false
+  /** Whether the calendar is open; set it to open it, and the element sets it as the reader toggles. */
   open: boolean = false
   /** The chosen days, as `dd-mm-yyyy`. */
   range: DateRange = { from: null, to: null }

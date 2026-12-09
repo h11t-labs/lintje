@@ -37,7 +37,6 @@ export const APPS = [
     label: 'Productcatalogus',
     action: 'Open de catalogus',
     text: 'Alle producten van een dataplatform op één plek, ook waar je nog geen toegang toe hebt: een startpagina met een vraag, de catalogus met filters en een productpagina.',
-    tags: 'lintje-hero · lintje-card-list · lintje-card · lintje-filter-bar · lintje-description-list',
   },
   {
     href: 'afspraak/',

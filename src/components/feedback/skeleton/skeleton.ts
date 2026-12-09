@@ -15,6 +15,7 @@ export class LintjeSkeleton extends LintjeElement {
 
   /** A number is pixels; the default is the full width of its box. */
   width: number | string = '100%'
+  /** Height as a CSS length or a number in pixels; defaults to `12`. */
   height: number | string = 12
 
   /** The size goes on the host: a percentage on the inner span would resolve against height 0. */

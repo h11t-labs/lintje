@@ -64,9 +64,11 @@ export class LintjeStatusDot extends LintjeElement {
     size: { type: Number },
   }
 
+  /** Status or feedback tone; defaults to `complete`. */
   tone: Tone | StatusTone = 'complete'
   /** Overrides the Dutch word for the tone. */
   declare label?: string
+  /** Width of the status mark in pixels; defaults to `10`. */
   size: number = 10
 
   protected override render(): TemplateResult {

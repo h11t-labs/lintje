@@ -59,6 +59,7 @@ export class LintjeConflictAlert extends LintjeElement {
   item: string = 'dit item'
   /** The version being saved: that button is busy, the others disabled. */
   declare busy?: ConflictChoice | ''
+  /** Fields both versions change, with texts formatted by the host for comparison. */
   changes: ConflictChange[] = []
   comparing: boolean = false
 

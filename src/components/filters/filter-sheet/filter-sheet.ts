@@ -39,8 +39,11 @@ export class LintjeFilterSheet extends LintjeElement {
     restoreFocus: { attribute: false },
   }
 
+  /** Opens the filter sheet; the host closes it in response to its close request. */
   open: boolean = false
+  /** Disables the reset action (`reset-disabled`). */
   resetDisabled: boolean = false
+  /** Disables the apply action (`apply-disabled`). */
   applyDisabled: boolean = false
   /** The words of the button that sets the draft back. */
   resetLabel: string = 'Herstel standaard'

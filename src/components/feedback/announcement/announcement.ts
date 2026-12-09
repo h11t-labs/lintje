@@ -35,6 +35,7 @@ export class LintjeAnnouncement extends LintjeGridItemElement {
     filled: { state: true },
   }
 
+  /** The status message, its tone and display options (`AnnouncementViewData`). */
   declare data?: AnnouncementViewData | null
   dismissed: string | null = null
 

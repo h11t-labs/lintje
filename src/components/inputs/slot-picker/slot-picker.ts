@@ -53,6 +53,7 @@ export class LintjeSlotPicker extends LintjeInputElement {
 
   /** The chosen time's `value`; `''` while nothing is chosen. */
   value: string = ''
+  /** Days in display order, each with its time slots and their availability. */
   declare days?: SlotDay[]
   /** On a phone: the day the reader picked in the row of days. */
   protected shownDay = ''

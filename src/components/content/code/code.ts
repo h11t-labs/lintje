@@ -21,6 +21,7 @@ export class LintjeCode extends LintjeGridItemElement {
     label: { type: String },
   }
 
+  /** The source code as plain text; unset displays an empty block. */
   declare text?: string
   /** Shown as the label top right: `json`, `sql`, `python`. */
   declare language?: string

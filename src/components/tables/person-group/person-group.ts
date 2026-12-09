@@ -40,6 +40,7 @@ export class LintjePersonGroup extends LintjeElement {
     open: { type: Boolean, reflect: true },
   }
 
+  /** People in display order, with their names and roles in the panel. */
   people: Person[] = []
   /** What the row is ("Meelezers"): the list's heading and the start of the button's name. */
   label: string = 'Personen'

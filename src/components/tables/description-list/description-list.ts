@@ -61,6 +61,7 @@ export class LintjeDescriptionList extends LintjeGridItemElement {
     layout: { type: String, reflect: true },
   }
 
+  /** Term and description items, in display order. */
   items: DescriptionItem[] = []
   /** `column` keeps the label above the value at every width; `row` only below 768 px. */
   layout: DescriptionListLayout = 'row'

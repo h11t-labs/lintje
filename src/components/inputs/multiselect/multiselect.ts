@@ -62,12 +62,17 @@ export class LintjeMultiselect extends LintjeInputElement {
     news: { state: true },
   }
 
+  /** Prompt shown with no choices selected; defaults to `Kies één of meer…`. */
   placeholder: string = 'Kies één of meer…'
   /** One line instead of the chips ("Bronnen: 2 van 4"), where there is no room for them. */
   declare summary?: string
+  /** Gives the field full width and touch height, as in a filter sheet. */
   stacked: boolean = false
+  /** Whether the list is open; set it to open it, and the element sets it as the reader toggles. */
   open: boolean = false
+  /** Choices in the popup, each with a value and label. */
   declare options?: FilterOption[]
+  /** Values of the selected options; unset means no selection. */
   declare selected?: string[]
   query: string = ''
   /** What the status region says: the result count of a search, the count after a choice. */

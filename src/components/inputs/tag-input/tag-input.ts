@@ -76,10 +76,13 @@ export class LintjeTagInput extends LintjeInputElement {
     suggesting: { state: true },
   }
 
+  /** Tags in display order; an added or removed tag sets a new array, the old one stays as it was. */
   value: string[] = []
   /** A chosen option enters `value` by its value and shows by its label. */
   declare options?: FilterOption[]
+  /** Prompt shown in the text field while there are no tags. */
   placeholder: string = ''
+  /** Gives the field full width and touch height, as in a filter sheet. */
   stacked: boolean = false
   protected text: string = ''
   protected flash: string | null = null

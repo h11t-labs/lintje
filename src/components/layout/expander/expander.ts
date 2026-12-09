@@ -35,10 +35,13 @@ export class LintjeExpander extends LintjeGridItemElement {
     level: { type: Number },
   }
 
+  /** Heading on the disclosure trigger. */
   heading: string = ''
+  /** Optional secondary text on the disclosure trigger. */
   declare subtitle?: string
   /** An icon file name. Decorative. */
   declare icon?: string
+  /** Whether the content is expanded; the element toggles it and sends `lintje-toggle`. */
   open: boolean = false
   /** No lines and no surface of its own: an expander inside a tile is not a second card. */
   flat: boolean = false

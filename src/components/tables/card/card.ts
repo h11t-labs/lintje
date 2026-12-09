@@ -127,6 +127,7 @@ export class LintjeCard extends LintjeElement {
     loading: { type: Boolean, reflect: true },
   }
 
+  /** The card's title, facts, media and actions (`CardData`). */
   declare data?: CardData
   /**
    * `horizontal`: the picture or logo in a column on the left, for a long list; below 768 px the

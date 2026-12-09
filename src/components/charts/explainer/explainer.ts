@@ -35,6 +35,7 @@ export class LintjeExplainer extends LintjeGridItemElement {
     open: { state: true },
   }
 
+  /** Title, term descriptions and initial open state (`ExplainerData`). */
   declare data?: ExplainerData | null
   span: number = 12
 

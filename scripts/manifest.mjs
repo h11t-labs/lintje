@@ -29,14 +29,14 @@ function sourceFiles(dir, files = []) {
   return files
 }
 
-function walk(node, visit) {
+function walk(node, visit, parent, field) {
   if (!node || typeof node !== 'object') return
   if (Array.isArray(node)) {
-    for (const child of node) walk(child, visit)
+    for (const child of node) walk(child, visit, parent, field)
     return
   }
-  if (typeof node.type === 'string') visit(node)
-  for (const key in node) if (key !== 'type') walk(node[key], visit)
+  if (typeof node.type === 'string') visit(node, parent, field)
+  for (const key in node) if (key !== 'type') walk(node[key], visit, node, key)
 }
 
 /** A JSDoc block as text: the stars and the indentation removed. */
@@ -118,7 +118,7 @@ function readModule(path) {
   const header = file.docs[0]
   file.header = header && header.start < 10 ? docText(header.value.slice(1)) : undefined
 
-  walk(program, (node) => {
+  walk(program, (node, parent, field) => {
     if (node.type === 'ClassDeclaration' && node.id) file.classes.push(node)
     if (node.type === 'TSTypeAliasDeclaration') {
       const alias = text
@@ -126,7 +126,14 @@ function readModule(path) {
         .replace(/\s+/g, ' ')
       if (alias.length <= 120) file.aliases.set(node.id.name, alias.replace(/^\| /, ''))
     }
-    if (node.type === 'Literal' && typeof node.value === 'string' && EVENT_NAME.test(node.value))
+    // An object key is a class name (`classMap`), and a name ending in `-` is a prefix to test.
+    if (
+      node.type === 'Literal' &&
+      typeof node.value === 'string' &&
+      EVENT_NAME.test(node.value) &&
+      !node.value.endsWith('-') &&
+      !(parent?.type === 'Property' && field === 'key')
+    )
       file.literals.add(node.value)
     if (node.type !== 'CallExpression') return
     const callee = node.callee
@@ -176,7 +183,12 @@ function ownProperties(file, cls) {
   const members = cls.body.body.filter((m) => m.type === 'PropertyDefinition')
   const declared = unwrap(members.find((m) => m.static && keyName(m) === 'properties')?.value)
   if (declared?.type !== 'ObjectExpression') return []
-  const fields = new Map(members.filter((m) => !m.static).map((m) => [keyName(m), m]))
+  // A private `#busy` shares its name with the property `busy`, not its declaration.
+  const fields = new Map(
+    members
+      .filter((m) => !m.static && m.key.type !== 'PrivateIdentifier')
+      .map((m) => [keyName(m), m]),
+  )
 
   return declared.properties.flatMap((entry) => {
     const name = keyName(entry)

@@ -64,6 +64,7 @@ export class LintjeMap extends LintjeContentTileElement {
     layer: { state: true },
   }
 
+  /** The map's marks, layers, selection and display options (`MapData`). */
   declare data?: MapData | null
 
   /**

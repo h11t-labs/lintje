@@ -93,6 +93,7 @@ export class LintjeTextEditor extends LintjeInputElement {
     linkError: { state: true },
   }
 
+  /** The editor's content as Markdown; defaults to an empty string. */
   value: string = ''
 
   protected active: ReadonlySet<EditorFormat> = new Set()

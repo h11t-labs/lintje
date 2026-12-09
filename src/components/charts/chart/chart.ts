@@ -359,6 +359,7 @@ export class LintjeChart extends LintjeContentTileElement {
     data: { attribute: false },
   }
 
+  /** The chart spec, accessible description, selection and tile options (`ChartData`). */
   declare data?: ChartData | null
 
   readonly #chart = new ChartController(() => this.requestUpdate())

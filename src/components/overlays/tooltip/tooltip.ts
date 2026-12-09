@@ -33,6 +33,7 @@ export class LintjeTooltip extends LintjeElement {
     open: { state: true },
   }
 
+  /** Tooltip text; an empty string keeps the tip from opening. */
   text: string = ''
   /** The text is already the element's accessible name: it is not given as its description too. */
   noDescribe: boolean = false

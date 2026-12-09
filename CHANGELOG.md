@@ -11,6 +11,30 @@ hernoemen of verwijderen is een brekende wijziging en begint hier met **Brekend:
 
 ## [Unreleased]
 
+## [0.25.0] - 2026-12-08
+
+### Toegevoegd
+
+- `<lintje-filter-column>`: de filters van een lijst in een kolom ernaast, voor een pagina die dingen opsomt; de filterbalk blijft voor pagina's met cijfers. Elke optie toont haar aantal, een keuze geldt meteen, en boven de lijst staat één regel met een chip per keuze, "+n" voor wat niet past, "Filters wissen" en het aantal. Boven de kolom staat het woord "Filters", zodat de eerste groep op de hoogte van het eerste resultaat begint; `heading: false` laat het weg. De naam van elke groep opent en sluit haar; een filter met `collapsed` begint dicht, en een dichte groep noemt hoeveel van haar keuzes gelden. Onder 768 px opent één knop "Filters" het filterblad met "Toepassen". Nieuw in het contract: de soorten `tree` (een indeling, één laag diep) en `tags` (trefwoorden als knoppen), `children` op een optie, `presets` (vaste perioden) en `distribution` (de verdeling boven een schaal) en `collapsed` op een filter, en `FilterColumnData`. De filterbalk tekent `tree` en `tags` als multiselect. (#548)
+- Een aantal (`count`) aan het eind van een rij met een vinkje, een radio of een schakelaar; `lintje-checkbox-group` met één laag nesting (`children`) en als trefwoorden (`variant="tags"`); `truncate` op `lintje-checkbox` en `lintje-checkbox-group`, voor labels op één regel; `lintje-range` met de verdeling als staafjes boven de schaal (`distribution`); `hint` en `reset-label` op `lintje-filter-sheet`. (#548)
+- `framed` op `lintje-empty-state`: het volle lege blok in een kader. `lintje-card-list` met `empty-heading` (en `empty-icon`) tekent het zo, voor een lijst die filters leeg maakten; zonder blijft leeg één regel. De catalogus gebruikt het, met "Alle filters wissen" als knop. (#548)
+- Een rij van de sorteerbare lijst kan openen: greep, pijl en titel in de kop, met onderregel, status en eigen actie, en de inhoud van de host eronder. Een opgetilde rij klapt dicht tot haar kop en opent weer waar ze landt. (#546)
+- De contracten voor contrast, geforceerde kleuren en print toetsen het icoon op een kleurvlak: in de paginakop als band, met een rand in de tekstkleur waar de vulling wegvalt, en met zijn kleur op papier. (#544)
+- `<lintje-date-stepper>`, de dagkiezer: een dag terug, de datum als knop die de kalender opent, een dag verder. De host houdt `value` vast en hoort `lintje-date-change`; bij `min` of `max` doet de pijl niets, onder 768 px is de datum afgekort. (#534)
+
+### Gewijzigd
+
+- Een liggende kaart (`layout="horizontal"` op `lintje-card-list`) is minstens 448 px breed in plaats van 480 (`--w-card-wide`), zodat er op 1280 px twee naast een filterkolom passen. (#549)
+- De beelden van de oude en de nieuwe huisstijl in de README en de handleiding over thema's tonen de catalogus met de filters in een kolom naast de kaarten. (#549)
+- Het pijltje vóór de titel van een uitklapper en van een rij in `lintje-sortable-list` wijst dicht naar de titel en open omlaag (› ⌄); een pijltje aan het eind van de rij blijft ⌄ ⌃. (#548)
+- `lintje-checkbox-group` volgt `disabled` per optie. (#548)
+- De chip van een gekozen filter staat op één plek, voor de werkbalk van `lintje-data-table` en de regel van de filterkolom; hij tekent zoals hij deed. (#548)
+- Het ontwerpsysteem legt vast dat een icoon op een kleurvlak op het gewone oppervlak hoort: op de band in de primaire kleur en in een gekozen rij verandert het niet. (#547)
+
+### Opgelost
+
+- Een icoon op een kleurvlak zonder bestand houdt de naam van de soort als verborgen tekst, in de lijst, de kaart, de tegel en de paginakop; een lijstrij of tegelkop zonder bestand houdt geen lege kolom voor het icoon. (#545)
+
 ## [0.24.0] - 2026-12-07
 
 ### Toegevoegd
@@ -1083,7 +1107,8 @@ hernoemen of verwijderen is een brekende wijziging en begint hier met **Brekend:
   (`src/categories.json`), met zes thema's in licht en donker, de styleguide, de handleidingen in
   `docs/guides/` en de voorbeeldapplicaties met fictieve data.
 
-[unreleased]: https://github.com/h11t-labs/lintje/compare/v0.24.0...HEAD
+[unreleased]: https://github.com/h11t-labs/lintje/compare/v0.25.0...HEAD
+[0.25.0]: https://github.com/h11t-labs/lintje/compare/v0.24.0...v0.25.0
 [0.24.0]: https://github.com/h11t-labs/lintje/compare/v0.23.0...v0.24.0
 [0.23.0]: https://github.com/h11t-labs/lintje/compare/v0.22.0...v0.23.0
 [0.22.0]: https://github.com/h11t-labs/lintje/compare/v0.21.0...v0.22.0
