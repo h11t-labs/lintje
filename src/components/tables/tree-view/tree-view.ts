@@ -159,7 +159,6 @@ export class LintjeTreeView extends LintjeElement {
       if (at.dataset.id) branches.push(at.dataset.id)
       at = at.parentElement?.closest<HTMLElement>('[role="treeitem"]')
     }
-    this.focusId = null
     this.focusId = branches.find(shown) ?? this.tabStop(rows)
     this.#refocus = true
   }

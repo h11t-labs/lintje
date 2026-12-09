@@ -3,9 +3,6 @@
  * `<lintje-transcript>` and the video player's caption use `indexAt()`.
  */
 
-// The audio player reads the speakers' colours here, beside the turns they colour.
-export { speakerColours, type SpeakerColour } from '../../shared/speaker-colour'
-
 /** Seconds an arrow key moves; PageUp and PageDown move `PAGE_STEP`. */
 export const ARROW_STEP = 5
 export const PAGE_STEP = 30

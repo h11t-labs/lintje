@@ -29,6 +29,7 @@ import { AttributeHold, PropertyHold } from '../../shared/controls'
 import { DialogHold, ScrimClick } from '../../shared/dialog'
 import { focusTarget, tabbables } from '../../shared/focus-trap'
 import dialogCss from './dialog.css?inline'
+import bandResetCss from '../../shared/band-reset.css?inline'
 import dialogCloseCss from '../../shared/dialog-close.css?inline'
 
 export type DialogCloseReason = 'escape' | 'scrim' | 'button'
@@ -49,7 +50,12 @@ function filled(slot: HTMLSlotElement): boolean {
 }
 
 export class LintjeDialog extends LintjeElement {
-  static override styles = [iconStyles, shadowCss(dialogCloseCss), shadowCss(dialogCss)]
+  static override styles = [
+    iconStyles,
+    shadowCss(dialogCloseCss),
+    shadowCss(bandResetCss),
+    shadowCss(dialogCss),
+  ]
 
   static override properties: PropertyDeclarations = {
     open: { type: Boolean, reflect: true },

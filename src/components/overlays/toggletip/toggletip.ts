@@ -23,6 +23,7 @@ import { answerEscape, isFreshEscape, isTopLayer, setLayerOpen } from '../../../
 import { standsIn } from '../../../core/focus'
 import iconButtonCss from '../../actions/icon-button/icon-button.css?inline'
 import toggletipCss from './toggletip.css?inline'
+import bandResetCss from '../../shared/band-reset.css?inline'
 import { uniqueId } from '../../../core/id'
 
 export type ToggletipPlacement = 'bottom-start' | 'bottom-end'
@@ -30,7 +31,12 @@ export type ToggletipPlacement = 'bottom-start' | 'bottom-end'
 const GAP = 4
 
 export class LintjeToggletip extends LintjeElement {
-  static override styles = [iconStyles, shadowCss(iconButtonCss), shadowCss(toggletipCss)]
+  static override styles = [
+    iconStyles,
+    shadowCss(iconButtonCss),
+    shadowCss(bandResetCss),
+    shadowCss(toggletipCss),
+  ]
 
   static override properties: PropertyDeclarations = {
     label: { type: String },

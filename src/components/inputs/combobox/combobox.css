@@ -46,7 +46,7 @@
 .lintje-combobox__option.is-active { background: var(--color-bg-subtle); }
 /* The option the keys stand on: the fill alone is about 1.1:1, so the focus ring inside the row. */
 .lintje-combobox__option.is-active {
-  outline: var(--focus-width) solid var(--color-focus);
+  outline: var(--focus-width) solid var(--lintje-focus, var(--color-focus));
   outline-offset: var(--focus-inset); box-shadow: inset 0 0 0 var(--focus-offset) var(--lintje-focus-inner, var(--color-focus-inner));
 }
 .lintje-combobox__option.is-selected { background: var(--color-bg-selected); font-weight: 700; }

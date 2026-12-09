@@ -22,9 +22,10 @@ import { flatParent, holdsFocus, ownsEscape, standsIn } from '../../../core/focu
 import { answerEscape, isFreshEscape, isTopLayer, setLayerOpen } from '../../../core/escape'
 import { FrameResizeObserver } from '../../shared/frame-resize-observer'
 import popoverCss from './popover.css?inline'
+import bandResetCss from '../../shared/band-reset.css?inline'
 
 export class LintjePopover extends LintjeElement {
-  static override styles = shadowCss(popoverCss)
+  static override styles = [shadowCss(bandResetCss), shadowCss(popoverCss)]
 
   static override properties: PropertyDeclarations = {
     open: { type: Boolean, reflect: true },

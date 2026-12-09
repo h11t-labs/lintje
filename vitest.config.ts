@@ -57,6 +57,71 @@ const FRESH_WINDOW = [
   'src/components/map/map/map.test.ts',
 ]
 
+/**
+ * One browser project per group of engines that run their files alike: Firefox one file at a
+ * time, the others side by side. A group sets its own worker count, so each takes its own
+ * `groupOrder`; one run can then name all three engines (`LINTJE_BROWSERS=chromium,webkit,firefox`).
+ */
+const browserGroups = [
+  engines.filter((browser) => browser !== 'firefox'),
+  engines.filter((browser) => browser === 'firefox'),
+].filter((group) => group.length > 0)
+
+// The first group keeps the plain name, so a run of one engine reads as before.
+const browserProject = (group: Engine[], index: number) => ({
+  extends: true,
+  resolve: {
+    // The style guide's specimens import the built bundle; here that is the source, so a
+    // specimen and the test share one module and one icon source.
+    alias: [
+      {
+        find: /^.*\/dist-elements\/lintje\.js$/,
+        replacement: fileURLToPath(new URL('./src/bundle/index.ts', import.meta.url)),
+      },
+      {
+        find: /^.*\/dist-elements\/core\.js$/,
+        replacement: fileURLToPath(new URL('./src/bundle/core.ts', import.meta.url)),
+      },
+    ],
+  },
+  test: {
+    name: index === 0 ? 'browser' : `browser-${index + 1}`,
+    include: ['src/**/*.browser.test.ts'],
+    setupFiles: ['src/bundle/browser-setup.ts'],
+    // A page mostly waits for a frame, so more pages than cores: CI has four.
+    maxWorkers: 6,
+    // The worker count is set per group, so a project that takes its own count runs alone.
+    sequence: { groupOrder: index + 1 },
+    browser: {
+      enabled: true,
+      provider: playwright({
+        // Nothing moves, so what a test measures does not depend on when it looks.
+        contextOptions: { reducedMotion: 'reduce' },
+        // Nothing leaves the machine: a request to another host ends at a closed port.
+        launchOptions: {
+          proxy: { server: 'http://127.0.0.1:9', bypass: 'localhost,127.0.0.1' },
+        },
+      }),
+      headless: true,
+      // A failed test writes no picture into `src/`.
+      screenshotFailures: false,
+      viewport: { width: 1440, height: 900 },
+      commands: { emulatePrint, emulateForcedColors, parkPointer },
+      // WebKit on the Linux runner of the CI misses a one-second poll now and then (a viewport
+      // that has not flipped yet, a toast's close button not drawn yet); on macOS it never
+      // does. One more try separates that from a real failure.
+      // Firefox holds one pointer capture for the mouse across all its pages: a click in a
+      // file running beside a drag lands on the dragged grip. Its files run one at a time;
+      // the CI job runs four of those runs beside each other, one browser each (check.yml).
+      instances: group.map((browser) => ({
+        browser,
+        retry: browser === 'webkit' ? 1 : 0,
+        fileParallelism: browser !== 'firefox',
+      })),
+    },
+  },
+})
+
 export default defineConfig({
   test: {
     projects: [
@@ -81,59 +146,7 @@ export default defineConfig({
           setupFiles: ['src/bundle/window-setup.ts'],
         },
       },
-      {
-        extends: true,
-        resolve: {
-          // The style guide's specimens import the built bundle; here that is the source, so a
-          // specimen and the test share one module and one icon source.
-          alias: [
-            {
-              find: /^.*\/dist-elements\/lintje\.js$/,
-              replacement: fileURLToPath(new URL('./src/bundle/index.ts', import.meta.url)),
-            },
-            {
-              find: /^.*\/dist-elements\/core\.js$/,
-              replacement: fileURLToPath(new URL('./src/bundle/core.ts', import.meta.url)),
-            },
-          ],
-        },
-        test: {
-          name: 'browser',
-          include: ['src/**/*.browser.test.ts'],
-          setupFiles: ['src/bundle/browser-setup.ts'],
-          // A page mostly waits for a frame, so more pages than cores: CI has four.
-          maxWorkers: 6,
-          // The worker count is set per group, so a project that takes its own count runs alone.
-          sequence: { groupOrder: 1 },
-          browser: {
-            enabled: true,
-            provider: playwright({
-              // Nothing moves, so what a test measures does not depend on when it looks.
-              contextOptions: { reducedMotion: 'reduce' },
-              // Nothing leaves the machine: a request to another host ends at a closed port.
-              launchOptions: {
-                proxy: { server: 'http://127.0.0.1:9', bypass: 'localhost,127.0.0.1' },
-              },
-            }),
-            headless: true,
-            // A failed test writes no picture into `src/`.
-            screenshotFailures: false,
-            viewport: { width: 1440, height: 900 },
-            commands: { emulatePrint, emulateForcedColors, parkPointer },
-            // WebKit on the Linux runner of the CI misses a one-second poll now and then (a viewport
-            // that has not flipped yet, a toast's close button not drawn yet); on macOS it never
-            // does. One more try separates that from a real failure.
-            // Firefox holds one pointer capture for the mouse across all its pages: a click in a
-            // file running beside a drag lands on the dragged grip. Its files run one at a time;
-            // the CI job runs four of those runs beside each other, one browser each (check.yml).
-            instances: engines.map((browser) => ({
-              browser,
-              retry: browser === 'webkit' ? 1 : 0,
-              fileParallelism: browser !== 'firefox',
-            })),
-          },
-        },
-      },
+      ...browserGroups.map((group, index) => browserProject(group, index)),
     ],
   },
 })
