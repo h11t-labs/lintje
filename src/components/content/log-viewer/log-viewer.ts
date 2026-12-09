@@ -219,6 +219,7 @@ export class LintjeLogViewer extends LintjeContentTileElement {
 
   protected override willUpdate(changed: PropertyValues<this>): void {
     super.willUpdate(changed)
+    this.noticeScrollUp()
     if (!changed.has('data')) return
     // A new term goes to its first hit, also the one a page opens with.
     if (this.term !== this.#lastTerm) {
@@ -271,7 +272,7 @@ export class LintjeLogViewer extends LintjeContentTileElement {
       this.#jump = false
       this.reveal(log.querySelector<HTMLElement>('lintje-highlight[current]'), log)
     } else if (this.following) {
-      log.scrollTop = log.scrollHeight
+      this.toEnd(log)
     }
     if (changed.has('data') && this.#asked) {
       this.#asked = false
@@ -330,7 +331,8 @@ export class LintjeLogViewer extends LintjeContentTileElement {
     this.#growth?.disconnect()
     this.#growth = new ResizeObserver(() => {
       const log = this.log
-      if (this.following && log) log.scrollTop = log.scrollHeight
+      this.noticeScrollUp()
+      if (this.following && log) this.toEnd(log)
     })
     this.#growth.observe(rows)
     this.#grown = rows
@@ -382,11 +384,28 @@ export class LintjeLogViewer extends LintjeContentTileElement {
     this.#lastTop = log.scrollTop
   }
 
+  // A scroll up whose event has not come yet still stops the log before a new line moves it back.
+  // Only the scroll event follows again: a step or a key may stop the log without scrolling.
+  private noticeScrollUp(): void {
+    const log = this.log
+    if (!log || !this.following) return
+    const beyond = log.scrollHeight - log.scrollTop - log.clientHeight
+    if (atEndAfterScroll(true, log.scrollTop, this.#lastTop, beyond)) return
+    this.following = false
+    this.#lastTop = log.scrollTop
+  }
+
+  /** Its own scroll counts as where the reader stands, also before its scroll event comes. */
+  private toEnd(log: HTMLElement): void {
+    log.scrollTop = log.scrollHeight
+    this.#lastTop = log.scrollTop
+  }
+
   private toLatest(scroll = true): void {
     this.following = true
     this.unreadFrom = null
     const log = this.log
-    if (scroll && log) log.scrollTop = log.scrollHeight
+    if (scroll && log) this.toEnd(log)
   }
 
   /* Host requests ----------------------------------------------------------- */
