@@ -318,8 +318,8 @@ export type { ConflictChange, ConflictChoice } from './feedback/conflict-alert/c
 
 export { LintjeAudioPlayer } from './content/audio-player/audio-player'
 // A host that names speakers beside the player gives them the same colours.
-export { speakerColours, SPEAKER_COLOURS } from './content/shared/playback'
-export type { SpeakerColour } from './content/shared/playback'
+export { speakerColours, SPEAKER_COLOURS } from './shared/speaker-colour'
+export type { SpeakerColour } from './shared/speaker-colour'
 export { LintjeVideoPlayer } from './content/video-player/video-player'
 export type { TimedText } from './content/video-player/video-player'
 export { LintjeTranscript } from './content/transcript/transcript'

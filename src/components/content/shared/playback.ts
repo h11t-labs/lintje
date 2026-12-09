@@ -3,6 +3,9 @@
  * `<lintje-transcript>` and the video player's caption use `indexAt()`.
  */
 
+// The audio player reads the speakers' colours here, beside the turns they colour.
+export { speakerColours, type SpeakerColour } from '../../shared/speaker-colour'
+
 /** Seconds an arrow key moves; PageUp and PageDown move `PAGE_STEP`. */
 export const ARROW_STEP = 5
 export const PAGE_STEP = 30
@@ -149,33 +152,9 @@ export function volumeForKey(key: string, volume: number): number | null {
   return Math.round(Math.max(0, Math.min(1, next)) * 100) / 100
 }
 
-/**
- * The categorical colours a recording's speakers take, in order of first appearance. Orange is
- * left out: it is the focus ring, and Defensie's primary.
- */
-export const SPEAKER_COLOURS = [
-  'sky-blue',
-  'dark-yellow',
-  'pink',
-  'mint-green',
-  'violet',
-  'green',
-] as const
-
-/** A speaker past the six colours takes the gray of "other". */
-export type SpeakerColour = (typeof SPEAKER_COLOURS)[number] | 'other'
-
 export interface SpeakerTurn {
   start: number
   speaker: string
-}
-
-export function speakerColours(turns: readonly SpeakerTurn[]): Map<string, SpeakerColour> {
-  const colours = new Map<string, SpeakerColour>()
-  for (const { speaker } of turns) {
-    if (!colours.has(speaker)) colours.set(speaker, SPEAKER_COLOURS[colours.size] ?? 'other')
-  }
-  return colours
 }
 
 /** Who speaks at `time`; `null` before the first turn. */

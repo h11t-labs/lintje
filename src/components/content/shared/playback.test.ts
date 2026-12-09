@@ -10,7 +10,6 @@ import {
   resamplePeaks,
   seekForKey,
   speakerAt,
-  speakerColours,
   speakerStretches,
   speedLabel,
   timeAtPointer,
@@ -172,15 +171,6 @@ describe('speakers', () => {
     { start: 30, speaker: 'B' },
     { start: 60, speaker: 'A' },
   ]
-
-  it('gives each speaker a colour in order of first appearance, past six the gray', () => {
-    expect([...speakerColours(turns)]).toEqual([
-      ['A', 'sky-blue'],
-      ['B', 'dark-yellow'],
-    ])
-    const many = Array.from({ length: 8 }, (_, index) => ({ start: index, speaker: `S${index}` }))
-    expect([...speakerColours(many).values()].slice(5)).toEqual(['green', 'other', 'other'])
-  })
 
   it('says who speaks at a time, and nobody before the first turn', () => {
     expect(speakerAt(turns, 35)).toBe('B')
