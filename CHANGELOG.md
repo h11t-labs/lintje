@@ -11,6 +11,21 @@ hernoemen of verwijderen is een brekende wijziging en begint hier met **Brekend:
 
 ## [Unreleased]
 
+## [0.25.1] - 2026-12-09
+
+### Gewijzigd
+
+- De browsertests wachten op frames met één gedeelde helper, `frames(n)` uit `src/core/test-frames.ts`, in plaats van een eigen kopie per bestand. De test van het submenu van de menuknop meet nu pas als het paneel is ingeschoven. (#558)
+
+### Opgelost
+
+- De bovenbalk springt in de nieuwe huisstijl even ver in als de inhoud: op desktop één lint, zoals de huisstijl de pagina indeelt. Op een telefoon staan de inhoud en de mobiele header op de 20 px van de huisstijl. (#560)
+- Een paginakop of hero wordt alleen nog de band in de primaire kleur als hij direct in een slot van de shell staat. Voorbeelden in de stijlgids nemen het lichte menu van de stijlgids niet meer over en krijgen geen dubbele marge meer. (#559)
+- Een live log en een chat met een antwoord dat groeit, blijven staan als je omhoog scrolt, ook als er in hetzelfde frame iets bijkomt of het element net zelf naar zijn einde sprong. In het log verschijnt dan de knop "Naar nieuwste". (#557)
+- De paginakop tekent geen eigen vlak meer, behalve als hij met tabs plakt of de band in de primaire kleur is: op een oppervlak, zoals een voorbeeld in de stijlgids, stond de tekst strak tegen een blok in de paginakleur. (#556)
+- Een grafiek of kaart die in beeld staat terwijl zijn box nog 0 px breed is, tekent in zodra de box zijn breedte krijgt, bijvoorbeeld in een tab die later tekent. (#555)
+- De referentie in de stijlgids toont geen events meer die een element niet stuurt, en een eigenschap krijgt haar eigen type, standaard en uitleg, ook als het element een privéveld met dezelfde naam heeft. Elke eigenschap heeft nu een beschrijving, en de gids over events noemt de tien events die ontbraken. (#552)
+
 ## [0.25.0] - 2026-12-08
 
 ### Toegevoegd
@@ -1107,7 +1122,8 @@ hernoemen of verwijderen is een brekende wijziging en begint hier met **Brekend:
   (`src/categories.json`), met zes thema's in licht en donker, de styleguide, de handleidingen in
   `docs/guides/` en de voorbeeldapplicaties met fictieve data.
 
-[unreleased]: https://github.com/h11t-labs/lintje/compare/v0.25.0...HEAD
+[unreleased]: https://github.com/h11t-labs/lintje/compare/v0.25.1...HEAD
+[0.25.1]: https://github.com/h11t-labs/lintje/compare/v0.25.0...v0.25.1
 [0.25.0]: https://github.com/h11t-labs/lintje/compare/v0.24.0...v0.25.0
 [0.24.0]: https://github.com/h11t-labs/lintje/compare/v0.23.0...v0.24.0
 [0.23.0]: https://github.com/h11t-labs/lintje/compare/v0.22.0...v0.23.0
