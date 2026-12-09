@@ -13,13 +13,15 @@
 /* --- */
 
 .lintje-page-header {
-  background: var(--color-bg-title);
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
   /* No inset of its own: the words stand on the column, in line with the page under them. */
   padding: var(--space-5) 0;
 }
+/* Only the head that sticks has a plane, to cover the page scrolling under it; any other head
+   stands on whatever it is placed on. The band keeps its own colour. */
+.lintje-page-header.has-tabs:not(.lintje-page-header--band) { background: var(--color-bg-title); }
 /* The actions stand level with the title; under a description, level with its last line. */
 .lintje-page-header__row {
   display: flex;
