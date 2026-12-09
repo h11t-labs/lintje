@@ -725,6 +725,8 @@
   --page-header-tabs-inset: 0px;
   --page-header-band-inset: var(--space-6);
   --page-header-band-inset-narrow: var(--page-pad-x);
+  /* The page's side margin on a phone, for the content and the mobile header. */
+  --shell-phone-pad-x: var(--space-4);
   /* A field's label: the host's font at the label's size, or the body font, as the house
      style's form field has it. `initial` leaves `font` unset, so the label inherits the host's. */
   --field-label-font: initial;
@@ -1056,6 +1058,7 @@
   --page-header-tabs-inset: calc(var(--page-pad-x) + var(--page-gutter));
   --page-header-band-inset: calc(var(--page-pad-x) + var(--page-gutter));
   --page-header-band-inset-narrow: calc(var(--page-pad-x) + var(--page-gutter));
+  --shell-phone-pad-x: var(--page-pad-x);
   --field-label-font: var(--text-ui);
   --field-label-size: 1rem;
   --select-width: 100%;
