@@ -26,11 +26,16 @@ const ROUTE: MapData = {
     { id: 'b', label: 'B', value: null, lon: 5.45, lat: 52.2 },
     { id: 'c', label: 'C', value: null, lon: 5.9, lat: 52.35 },
   ],
-} as MapData
+}
 
-const ROWS: { tag: string; data: unknown; style?: string }[] = [
+// The map as in the report: `plain`, with its own height.
+const ROWS: { tag: string; data: unknown; attributes?: Record<string, string> }[] = [
   { tag: 'lintje-chart', data: BAR },
-  { tag: 'lintje-map', data: ROUTE, style: 'display: block; height: 384px' },
+  {
+    tag: 'lintje-map',
+    data: ROUTE,
+    attributes: { plain: '', style: 'display: block; height: 384px' },
+  },
 ]
 
 afterEach(() => {
@@ -52,18 +57,21 @@ const frames = (count: number): Promise<void> =>
     step(count)
   })
 
-it.each(ROWS)('$tag draws in when its box gets its width in view', async ({ tag, data, style }) => {
-  const box = document.createElement('div')
-  box.style.width = '0'
-  const element = document.createElement(tag) as Mountable
-  if (style) element.setAttribute('style', style)
-  element.data = data
-  box.append(element)
-  document.body.append(box)
-  await element.updateComplete
-  await frames(4)
-  expect(drawnIn(element.shadowRoot!)).toBe(false)
+it.each(ROWS)(
+  '$tag draws in when its box gets its width in view',
+  async ({ tag, data, attributes = {} }) => {
+    const box = document.createElement('div')
+    box.style.width = '0'
+    const element = document.createElement(tag) as Mountable
+    for (const [name, value] of Object.entries(attributes)) element.setAttribute(name, value)
+    element.data = data
+    box.append(element)
+    document.body.append(box)
+    await element.updateComplete
+    await frames(4)
+    expect(drawnIn(element.shadowRoot!)).toBe(false)
 
-  box.style.width = '800px'
-  await expect.poll(() => drawnIn(element.shadowRoot!)).toBe(true)
-})
+    box.style.width = '800px'
+    await expect.poll(() => drawnIn(element.shadowRoot!)).toBe(true)
+  },
+)

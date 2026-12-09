@@ -1,5 +1,6 @@
 /**
- * The height a chart measures for itself (`npm test`), and how the pointer's tooltip waits.
+ * The height a chart measures for itself (`npm test`), how the pointer's tooltip waits, and
+ * when a chart counts as in view.
  *
  * The arithmetic only: a chart element that reports a height and a token, and
  * what the controller makes of it. `fit` is the difference between the two
@@ -13,10 +14,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ChartController, headingFor, POINTER_GRACE } from './controller'
 
-/** An element that is `height` px tall and carries `--chart-h-main`. */
-function chartElement(height: number, token: string): HTMLElement {
+/** An element that is `height` px tall, `width` px wide and carries `--chart-h-main`. */
+function chartElement(height: number, token: string, width = 800): HTMLElement {
   const element = document.createElement('div')
-  element.getBoundingClientRect = (() => ({ width: 800, height })) as never
+  element.getBoundingClientRect = (() => ({ width, height })) as never
   element.style.setProperty('--chart-h-main', token)
   document.body.append(element)
   return element
@@ -271,8 +272,8 @@ describe('ChartController and the viewport', () => {
   type Entry = Partial<IntersectionObserverEntry>
   let resizes: (() => void)[]
   // Like a browser, the observer reports a box when it starts observing it, and again only
-  // when a threshold is crossed; `box` stands for the box's state at that moment.
-  let box: Entry
+  // when a threshold is crossed; `entry` is what it reports at that moment.
+  let entry: Entry
 
   beforeEach(() => {
     document.body.innerHTML = ''
@@ -292,7 +293,7 @@ describe('ChartController and the viewport', () => {
       class {
         constructor(private readonly callback: (entries: Entry[]) => void) {}
         observe() {
-          this.callback([box])
+          this.callback([entry])
         }
         unobserve() {}
         disconnect() {}
@@ -311,16 +312,14 @@ describe('ChartController and the viewport', () => {
   it('draws in once a box attached at 0 px wide gets its width in view', () => {
     const requestUpdate = vi.fn()
     const controller = new ChartController(requestUpdate)
-    const element = document.createElement('div')
-    element.getBoundingClientRect = (() => ({ width: 0, height: 384 })) as never
-    document.body.append(element)
-    box = inView(0)
+    const element = chartElement(384, '', 0)
+    entry = inView(0)
     controller.attach(element)
     expect(controller.inView).toBe(false)
 
     // The box grows while it stays in view: no threshold is crossed, only a resize.
     element.getBoundingClientRect = (() => ({ width: 800, height: 384 })) as never
-    box = inView(800)
+    entry = inView(800)
     for (const resize of resizes) resize()
     expect(controller.inView).toBe(true)
     expect(requestUpdate).toHaveBeenCalled()
