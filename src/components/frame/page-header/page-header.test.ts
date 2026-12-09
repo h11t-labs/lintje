@@ -270,6 +270,22 @@ describe('lintje-page-header in a shell with a light menu', () => {
     await header.updateComplete
     expect(block().classList.contains('lintje-page-header--band')).toBe(false)
   })
+
+  it('stays off the band deeper in the content, as in a specimen', async () => {
+    const shell = document.createElement('lintje-shell')
+    shell.setAttribute('nav-tone', 'light')
+    const stage = document.createElement('div')
+    const header = document.createElement('lintje-page-header') as LintjePageHeader
+    header.data = { title: 'Overzicht' }
+    stage.append(header)
+    shell.append(stage)
+    document.body.append(shell)
+    mounted.push(shell)
+    await new Promise((resolve) => setTimeout(resolve))
+    await header.updateComplete
+    const block = header.shadowRoot!.querySelector('.lintje-page-header')!
+    expect(block.classList.contains('lintje-page-header--band')).toBe(false)
+  })
 })
 
 describe('the kind before the title', () => {

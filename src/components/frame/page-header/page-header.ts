@@ -54,7 +54,7 @@ export class LintjePageHeader extends LintjeElement {
    * with no band and no top bar to tell.
    */
   inShell: boolean = false
-  /** In a shell with a light menu, in any slot: the band in the primary colour, read from the shell's `data-tone`. */
+  /** In a shell with a light menu, in any of its slots: the band in the primary colour, read from the shell's `data-tone`. */
   band: boolean = false
   /** An empty actions slot takes no place, so a long title never wraps onto an empty line. */
   hasActions: boolean = false
@@ -86,7 +86,8 @@ export class LintjePageHeader extends LintjeElement {
   override connectedCallback(): void {
     super.connectedCallback()
     this.inShell = this.slot === 'header' && this.parentElement?.localName === 'lintje-shell'
-    const shell = this.closest('lintje-shell')
+    // Only a direct child: a head deeper in the content, such as a specimen, keeps its own surface.
+    const shell = this.parentElement?.localName === 'lintje-shell' ? this.parentElement : null
     if (shell) {
       const read = (): void => {
         this.band = shell.dataset.tone === 'light'

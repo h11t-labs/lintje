@@ -399,8 +399,8 @@ Besluiten die voor beide gelden:
   niet; de kop van de rail met het lint verandert in geen van beide. In donker is de lichte toon
   het spiegelbeeld van licht: de balk en de rail op het oppervlak, zoals de logobalk, een stap
   onder de pagina. Bij een licht menu verhuist de kleur naar de paginakop:
-  `lintje-page-header` en `lintje-hero` in de shell worden dan vanzelf de band in de primaire
-  kleur, recht van rand tot rand, en elke knop erop tekent zichzelf in zijn omgekeerde vorm; een
+  `lintje-page-header` en `lintje-hero` in een slot van de shell worden dan vanzelf de band in
+  de primaire kleur, recht van rand tot rand, en elke knop erop tekent zichzelf in zijn omgekeerde vorm; een
   host kiest daar niets voor, en een hero die de waas wil houden, zegt `tone="wash"`.
 - **De navigatiebalk is één rij.** Als de items niet passen, gemeten en niet per breakpoint,
   maken ze plaats voor één item, "Menu", waarvan het paneel het hele menu bevat. Een groep opent

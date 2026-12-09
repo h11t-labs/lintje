@@ -50,14 +50,15 @@ export class LintjeHero extends LintjeElement {
    * without it the band runs edge to edge and is square. With a `backdrop` the photo carries
    * that corner and the text's block is square. */
   narrow: boolean = false
-  /** In a shell with a light menu: primary unless the host chose a tone, read from the shell's `data-tone`. */
+  /** In a shell with a light menu, in any of its slots: primary unless the host chose a tone, read from the shell's `data-tone`. */
   band: boolean = false
   /** Watches the shell's effective tone (`data-tone`), so the band follows a change of it. */
   #tone: MutationObserver | null = null
 
   override connectedCallback(): void {
     super.connectedCallback()
-    const shell = this.closest('lintje-shell')
+    // Only a direct child: a hero deeper in the content, such as a specimen, keeps its own tone.
+    const shell = this.parentElement?.localName === 'lintje-shell' ? this.parentElement : null
     if (!shell) return
     const read = (): void => {
       this.band = shell.dataset.tone === 'light'
