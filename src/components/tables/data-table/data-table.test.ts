@@ -1062,3 +1062,78 @@ describe('a slot column', () => {
     expect(element.shadowRoot!.querySelector('slot[name="name-Pennen"]')).toBeNull()
   })
 })
+
+describe('the order of text and the sign of a change', () => {
+  async function mountWith(table: DataTableData): Promise<TableElement> {
+    const element = document.createElement('lintje-data-table') as TableElement
+    element.data = table
+    document.body.append(element)
+    await element.updateComplete
+    return element
+  }
+
+  function rowTexts(element: TableElement): string[] {
+    const rows = element.shadowRoot!.querySelectorAll(
+      '.lintje-data-table__full tbody:not(.lintje-data-table__sizer) tr',
+    )
+    return [...rows].map((row) =>
+      [...row.querySelectorAll('th, td')].map((cell) => cell.textContent?.trim()).join(' | '),
+    )
+  }
+
+  afterEach(() => {
+    document.body.innerHTML = ''
+  })
+
+  it('sorts text with numbers in it in the order a reader counts', async () => {
+    const element = await mountWith({
+      caption: 'Loketten',
+      columns: [{ key: 'name', header: 'Loket' }],
+      rows: [{ name: 'Loket 2' }, { name: 'Loket 10' }, { name: 'Loket 1' }],
+      rowKey: 'name',
+      sort: { key: 'name', direction: 'asc' },
+    })
+    expect(rowTexts(element)).toEqual(['Loket 1', 'Loket 2', 'Loket 10'])
+  })
+
+  it('takes the glyph, sign and tone of a change from the value it shows', async () => {
+    const element = await mountWith({
+      caption: 'Wijziging',
+      columns: [
+        { key: 'name', header: 'Loket' },
+        { key: 'c', header: 'Wijziging', format: 'change', decimals: 1 },
+      ],
+      rows: [
+        { name: 'A', c: -0.04 },
+        { name: 'B', c: 0.04 },
+        { name: 'C', c: 0.06 },
+      ],
+      rowKey: 'name',
+      sort: { key: 'name', direction: 'asc' },
+    })
+    expect(rowTexts(element)).toEqual(['A | ● 0,0%', 'B | ● 0,0%', 'C | ▲ +0,1%'])
+    const changes = element.shadowRoot!.querySelectorAll(
+      '.lintje-data-table__full tbody:not(.lintje-data-table__sizer) .lintje-data-table__change',
+    )
+    expect([...changes].map((change) => /--(up|down|flat)\b/.exec(change.className)?.[1])).toEqual([
+      'flat',
+      'flat',
+      'up',
+    ])
+  })
+
+  it('draws no arrow in a compact change that shows as 0', async () => {
+    const element = await mountWith({
+      caption: 'Wijziging',
+      columns: [
+        { key: 'name', header: 'Loket' },
+        { key: 'c', header: 'Wijziging', format: 'change-compact', decimals: 1 },
+      ],
+      rows: [{ name: 'A', c: -0.04 }],
+      rowKey: 'name',
+    })
+    const glyph = element.shadowRoot!.querySelector('.lintje-data-table__change--compact')!
+    expect(glyph.textContent).toBe('●')
+    expect(glyph.getAttribute('title')).toBe('● 0,0%')
+  })
+})
