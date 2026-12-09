@@ -2,6 +2,7 @@
 
 - Een voorbeeld van een publieke website, `examples/afspraak/`: een afspraak maken aan het loket, met een hero, de taalkeuze, veelgestelde vragen in een accordeon, vier stappen met de tijdkiezer en een controlestap met "Wijzigen" per antwoord, de fouten samengevat boven het formulier bij meer dan één, een toggletip, een bevestiging met een agendabestand, een QR-code om je aan te melden en een tijdlijn van wat er nu gebeurt, en een 404-pagina. (#553)
 - `hide-status` op `lintje-form` en `lintje-form-actions`: een formulier dat één keer verstuurt en niets bewaart, zoals een aanvraag of een afspraak, toont in de actiebalk niets over opslaan; de knoppen volgen de stand nog. (#553)
+- `caption` op `lintje-qr-code`: een kort nummer groot onder de code, op één regel, om voor te lezen of over te typen als er geen camera is. (#553)
 
 ### Gewijzigd
 

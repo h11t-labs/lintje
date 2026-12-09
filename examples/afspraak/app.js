@@ -454,10 +454,12 @@ function renderDone() {
     { label: 'Naam', value: booked.naam },
   ]
   const minutes = booked.onderwerp.reduce((sum, value) => sum + (TOPICS.find((topic) => topic.value === value)?.minutes ?? 0), 0)
-  $('done-calendar').data = calendarFile(booked, minutes)
+  $('done-calendar').href = calendarFile(booked, minutes)
+  $('done-calendar').download = 'afspraak-rijksloket.ics'
   $('done-code').value = booked.number
+  $('done-code').caption = booked.number
   $('done-code').label = `QR-code met je afspraaknummer ${booked.number}`
-  $('done-check-in').text = `Laat deze code scannen bij de zuil in de hal, of noem je afspraaknummer ${booked.number} bij de balie.`
+  $('done-check-in').text = `Laat de code scannen bij de zuil in de hal, of noem je afspraaknummer bij de balie.`
   $('done-next').moments = [
     { when: 'Zojuist', title: 'Bevestiging verstuurd', text: `Naar ${booked.email}, met je afspraaknummer.` },
     { when: withoutYear(addDays(date, -1)), title: 'Herinnering per e-mail', text: 'Met het adres en wat je meeneemt.', planned: true },
@@ -469,7 +471,7 @@ function renderDone() {
 
 let calendarUrl = ''
 
-/** The appointment as a calendar file, made in the page: a link to a blob, nothing is sent. */
+/** The appointment as a calendar file, made in the page: a blob URL, nothing is sent. */
 function calendarFile(appointment, minutes) {
   const [date, time] = appointment.tijd.split('T')
   const stamp = (iso, clock) => `${iso.replaceAll('-', '')}T${clock.replace(':', '')}00`
@@ -493,15 +495,7 @@ function calendarFile(appointment, minutes) {
   const blob = new Blob([`${lines.join('\r\n')}\r\n`], { type: 'text/calendar' })
   if (calendarUrl) URL.revokeObjectURL(calendarUrl)
   calendarUrl = URL.createObjectURL(blob)
-  return {
-    id: 'calendar',
-    name: 'Afspraak in je agenda.ics',
-    size: blob.size,
-    type: 'text/calendar',
-    state: 'done',
-    href: calendarUrl,
-    download: true,
-  }
+  return calendarUrl
 }
 
 /* The page that does not exist ------------------------------------------------------------------ */

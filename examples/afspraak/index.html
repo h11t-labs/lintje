@@ -48,6 +48,7 @@
 
       .done { display: flex; flex-direction: column; gap: var(--space-6); }
       .done__home { align-self: flex-start; }
+      .done__calendar { display: flex; width: fit-content; margin-block-start: var(--space-4); }
       .done__check-in { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-6); }
       .done__check-in-text { flex: 1 1 16rem; }
 
@@ -142,7 +143,7 @@
             <lintje-tile heading="Je afspraak">
               <lintje-description-list id="done-facts"></lintje-description-list>
               <!-- The calendar file is made in the page; nothing is sent anywhere. -->
-              <lintje-attachment id="done-calendar"></lintje-attachment>
+              <lintje-button class="done__calendar" id="done-calendar" variant="secondary" icon="functioneel-kalender">Zet in je agenda</lintje-button>
             </lintje-tile>
             <lintje-tile heading="Aanmelden bij het loket">
               <div class="done__check-in">
