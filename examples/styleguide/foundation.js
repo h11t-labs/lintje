@@ -200,9 +200,9 @@ const PAGES = {
       {
         id: 'house-style-size',
         label: 'Per huisstijl',
-        note: 'Wat een element in de oude en de nieuwe huisstijl anders vormt: de statusbalk, de keuzerand, de uitklapper, het submenu, de lijn tussen de segmenten, de lijnen van een venster, het kruimelpad, de voet, de knoppen van de bovenbalk, de koppen van proza, de inspringing van de paginakop, het label van een veld, de breedte van een keuzelijst en een rij velden in een formulier. De oude waarde staat in de tokens, de nieuwe onder data-style-version="new".',
+        note: 'Wat een element in de oude en de nieuwe huisstijl anders vormt: de statusbalk, de keuzerand, de uitklapper, het submenu, de lijn tussen de segmenten, de lijnen van een venster, het kruimelpad, de voet, de knoppen van de bovenbalk, de koppen van proza, de inspringing van de paginakop, de marge op een telefoon, het label van een veld, de breedte van een keuzelijst en een rij velden in een formulier. De oude waarde staat in de tokens, de nieuwe onder data-style-version="new".',
         claims: by(
-          /^--(tone-bar|field-error|border-choice|expander|sub-nav|segmented|modal|breadcrumbs|footer|top-bar|prose|page-header|field-label|select|form-section)-/,
+          /^--(tone-bar|field-error|border-choice|expander|sub-nav|segmented|modal|breadcrumbs|footer|top-bar|prose|page-header|shell|field-label|select|form-section)-/,
         ),
       },
     ],
