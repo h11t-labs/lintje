@@ -36,6 +36,8 @@
   border: 1px solid transparent;
   background: transparent;
   color: var(--color-text-primary);
+  /* A button does not inherit the letter: B, I and H stand in the house font, as the text does. */
+  font-family: inherit;
   font-size: 1rem;
   transition: background var(--dur-hover) var(--ease-in-motion);
 }

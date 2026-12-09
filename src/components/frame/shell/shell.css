@@ -290,7 +290,7 @@
 .lintje-navbar .lintje-view__popover,
 .lintje-navbar .lintje-share__popover {
   top: 100%;
-  right: calc(var(--space-3) + var(--page-gutter));
+  right: calc(var(--page-pad-x) - var(--space-3) + var(--page-gutter));
 }
 .lintje-navbar .lintje-view__popover,
 .lintje-navbar .lintje-share__popover {
