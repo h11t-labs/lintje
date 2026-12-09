@@ -11,6 +11,7 @@ import { TAB } from '../../../core/test-keys'
 import './chart'
 import type { LintjeChart } from './chart'
 import type { ChartSpec } from '../../shared/charts/shared/types'
+import { frames } from '../../../core/test-frames'
 
 async function mount(): Promise<LintjeChart> {
   const tile = document.createElement('lintje-chart')
@@ -470,7 +471,7 @@ describe('the image of a chart', () => {
     await tile.updateComplete
     await expect.poll(() => drawing(tile)?.getClientRects().length ?? 0).toBeGreaterThan(0)
     // The drawing settles on its measured width a frame later.
-    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+    await frames(2)
     await tile.updateComplete
     return tile
   }
@@ -637,7 +638,7 @@ describe('the image of a chart', () => {
       await expect
         .poll(() => modal.querySelector('.lintje-chart__svg')?.getClientRects().length ?? 0)
         .toBeGreaterThan(0)
-      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+      await frames(2)
       const saved = vi.spyOn(URL, 'createObjectURL')
       const names: string[] = []
       vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (

@@ -64,6 +64,7 @@ import type {
   TranscriptSegment,
 } from '../../components/content/transcript/transcript'
 import type { DataTableData, FilterColumnData, FilterDefinition, GraphData } from '../../types'
+import { frames } from '../../core/test-frames'
 
 /** One element's case: it builds, puts the focus on a control and makes it go; then says where the focus belongs. */
 interface Row {
@@ -121,8 +122,7 @@ async function phone(): Promise<void> {
   await page.viewport(390, 844)
   // WebKit resizes the frame after `viewport()` resolves; a media query's `change` comes a frame later.
   await expect.poll(() => window.innerWidth).toBe(390)
-  await new Promise(requestAnimationFrame)
-  await new Promise(requestAnimationFrame)
+  await frames(2)
 }
 
 /* --- lintje-filter-column -------------------------------------------------- */
@@ -1602,7 +1602,7 @@ const QUESTIONS_ROWS: Row[] = [
       await expect
         .poll(() => box()?.shadowRoot?.querySelector('[role="status"]')?.textContent)
         .toBe('Assistent vraagt, vraag 1 van 2')
-      await new Promise(requestAnimationFrame)
+      await frames()
       return () => composerField(inside(chat, 'lintje-chat-composer'))
     },
   },
@@ -1613,8 +1613,7 @@ const QUESTIONS_ROWS: Row[] = [
       const chat = await askingChat(ASKED, 'En per regio')
       const box = (): Element | null => inside(chat, 'lintje-chat-questions')
       await expect.poll(() => firstChoice(box())).toBeTruthy()
-      await new Promise(requestAnimationFrame)
-      await new Promise(requestAnimationFrame)
+      await frames(2)
       expect(inside(chat, '.lintje-chat-composer__expand')).toBeNull()
       return () => composerField(inside(chat, 'lintje-chat-composer'))
     },
@@ -2295,7 +2294,7 @@ const VIEW_ROWS: Row[] = [
       await expect.poll(() => box.scrollTop).toBeGreaterThan(0)
       // A conversation that still grows keeps its reader at the end: scroll up once it stands.
       await document.fonts.ready
-      for (let frame = 0; frame < 3; frame++) await new Promise(requestAnimationFrame)
+      await frames(3)
       box.scrollTop = 0
       const latest = (): HTMLElement | null =>
         button(inside(chat, '.lintje-chat__latest lintje-button'))
@@ -3104,7 +3103,7 @@ const PANEL_ROWS: Row[] = [
       await expect.poll(() => box()!.scrollTop).toBeGreaterThan(0)
       box()!.scrollTop = 0
       await expect.poll(() => box()!.scrollTop).toBe(0)
-      await new Promise(requestAnimationFrame)
+      await frames()
       log.data = { ...log.data, entries: [...LINES, { ...LINES[0], id: 'l40', message: 'Nieuw' }] }
       const latest = (): HTMLElement | null =>
         button(inside(log, '.lintje-log-viewer__latest-button lintje-button'))
@@ -3558,7 +3557,7 @@ describe('the order of the focus trap and of what stands over a drawing', () => 
       await page.viewport(1024, 900)
       await expect.poll(() => filterSheet(bar)).toBeNull()
       await phone()
-      await new Promise(requestAnimationFrame)
+      await frames()
       expect(filterSheet(bar)).toBeNull()
     },
   )

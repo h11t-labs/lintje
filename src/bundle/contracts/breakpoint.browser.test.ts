@@ -82,6 +82,7 @@ import type {
   MapData,
   ShellData,
 } from '../../types'
+import { frames } from '../../core/test-frames'
 
 /** What the assistant asks: a second, optional question, so Vorige and Overslaan stand. */
 const ASKED: ChatData['turns'][number]['answer'] = {
@@ -2234,8 +2235,7 @@ describe('the focus across 768 px', () => {
           .poll(() => landed(element), { message: `the focus on a seen control at ${width} px` })
           .toBe(true)
         // Held, not a frame's worth: the browser's own fix-up of a hidden focus comes later.
-        await new Promise(requestAnimationFrame)
-        await new Promise(requestAnimationFrame)
+        await frames(2)
         expect(landed(element), `the focus on ${deepActiveElement()?.outerHTML}`).toBe(true)
         if (twin) expect(deepActiveElement()?.getAttribute('aria-label')).toBe(name)
       }
@@ -2300,7 +2300,7 @@ async function settled(): Promise<void> {
     await Promise.all(
       all(document.body, '*').map((element) => (element as Updating).updateComplete),
     )
-    await new Promise(requestAnimationFrame)
+    await frames()
   }
 }
 

@@ -379,6 +379,10 @@ zelf terug in `afterAll`; een test die de registry van een pagina zonder iets an
 een module mockt met `vi.mock`, hoort in het project `unit-window` (`vitest.config.ts`). De run die een lek vindt is
 `npx vitest run --project 'unit*' --no-file-parallelism`: één worker, elk bestand erft alles.
 
+Een browsertest die op het tekenen wacht, neemt `frames(n)` uit `src/core/test-frames.ts`: `n`
+frames en daarna een macrotaak. Tab gaat via `TAB` en `SHIFT_TAB` uit `src/core/test-keys.ts`. Geen
+eigen kopie per bestand.
+
 **Een browsertest hoort bij een mechanisme, niet bij een component.** Gedrag dat componenten
 delen, heeft één contract in `src/bundle/contracts/`, met een tabel van elk element dat het
 mechanisme gebruikt; `bundle/` mag elke laag importeren, dus ook de schil staat in de tabel.

@@ -23,17 +23,16 @@ import { DATA_COLORS } from '../../tokens/colors'
 import '../../components/inputs/range/range'
 import '../../components/content/audio-player/audio-player'
 import '../../components/content/video-player/video-player'
+import { frames } from '../../core/test-frames'
 
 type Lit = HTMLElement & { updateComplete: Promise<unknown> }
-
-const frame = (): Promise<void> => new Promise((resolve) => requestAnimationFrame(() => resolve()))
 
 async function mount<T extends Lit>(tag: string, setup: (element: T) => void): Promise<T> {
   const element = document.createElement(tag) as T
   setup(element)
   document.body.append(element)
   await element.updateComplete
-  await frame()
+  await frames()
   return element
 }
 
@@ -242,7 +241,7 @@ describe.each(ROWS)('$name', (row) => {
     // What fades, fades over a duration: read its end state.
     const root = element.getRootNode() as ShadowRoot | Document
     await Promise.all(root.getAnimations().map((animation) => animation.finished))
-    await frame()
+    await frames()
     const ratio = contrastOf(colour, opacityOf(element), groundOf(element))
     expect(ratio).toBeGreaterThanOrEqual(4.5)
   })

@@ -24,6 +24,7 @@ import '../../components/inputs/toggle/toggle'
 import '../../components/actions/button/button'
 import '../../components/forms/form/form'
 import type { LintjeInputElement } from '../../components/inputs/shared/input'
+import { frames } from '../../core/test-frames'
 
 type Input = LintjeInputElement & Record<string, unknown>
 
@@ -129,7 +130,7 @@ async function settled(element: Input): Promise<void> {
     (node) => (node as Partial<Input>).updateComplete,
   )
   await Promise.all(parts)
-  await new Promise(requestAnimationFrame)
+  await frames()
 }
 
 /** A `<form>` with the input in it, required, inside `wrapper` when given. */

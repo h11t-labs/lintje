@@ -7,9 +7,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { deepActiveElement } from '../../../core/focus'
 import './filter-zone'
 import type { LintjeFilterZone } from './filter-zone'
-
-const settle = (): Promise<void> =>
-  new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve)))
+import { frames } from '../../../core/test-frames'
 
 /** A zone whose owner answers every request, as the filter bar does. */
 async function mount(open: boolean, modified = 0): Promise<LintjeFilterZone> {
@@ -44,11 +42,11 @@ describe('the focus in the filter zone', () => {
     const element = await mount(false)
     toggle(element).focus()
     toggle(element).click()
-    await settle()
+    await frames()
     expect(deepActiveElement()).toBe(toggle(element))
     expect(toggle(element).getAttribute('aria-expanded')).toBe('true')
     toggle(element).click()
-    await settle()
+    await frames()
     expect(deepActiveElement()).toBe(toggle(element))
     expect(toggle(element).getAttribute('aria-expanded')).toBe('false')
   })
@@ -58,7 +56,7 @@ describe('the focus in the filter zone', () => {
     const reset = element.shadowRoot!.querySelector<HTMLButtonElement>('.lintje-filter-bar__reset')!
     reset.focus()
     reset.click()
-    await settle()
+    await frames()
     expect(element.shadowRoot!.querySelector('.lintje-filter-bar__reset')).toBeNull()
     expect(deepActiveElement()).toBe(toggle(element))
   })
@@ -72,12 +70,12 @@ describe('the focus in the filter zone', () => {
     )
     element.querySelector('input')!.focus()
     window.scrollTo(0, 200)
-    await settle()
+    await frames()
     expect(asked).toEqual([])
 
     toggle(element).focus()
     window.scrollTo(0, 400)
-    await settle()
+    await frames()
     expect(asked).toEqual([false])
   })
 })
@@ -98,13 +96,13 @@ describe('pinning the zone', () => {
     })
     const below = document.createElement('div')
     document.body.append(below)
-    await settle()
+    await frames()
     below.style.height = `${window.innerHeight + extra - below.getBoundingClientRect().top}px`
     element.querySelector('input')!.focus()
-    await settle()
+    await frames()
     reports.length = 0
     window.scrollTo(0, extra)
-    for (let i = 0; i < 6; i++) await settle()
+    for (let i = 0; i < 6; i++) await frames()
     return reports
   }
 
@@ -136,7 +134,7 @@ describe('a zone moved in the page', () => {
     second.append(element)
     first.append(element)
     await element.updateComplete
-    await settle()
+    await frames()
   }
 
   it('sticks again, reporting each crossing once', async () => {
@@ -179,7 +177,7 @@ describe('a zone moved in the page', () => {
     )
     window.scrollTo(0, 200)
     await expect.poll(() => asked).toEqual([false])
-    await settle()
+    await frames()
     expect(asked).toEqual([false])
   })
 })

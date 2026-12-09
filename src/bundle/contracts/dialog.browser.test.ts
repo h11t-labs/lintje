@@ -20,6 +20,7 @@ import '../../components/feedback/badge/badge'
 import '../../components/frame/shell/shell'
 import type { FilterBarData, ShellData } from '../../types'
 import { SHIFT_TAB, TAB } from '../../core/test-keys'
+import { frames } from '../../core/test-frames'
 
 type Find = (element: HTMLElement) => HTMLElement | null | undefined
 
@@ -403,8 +404,7 @@ async function open(row: Row): Promise<Opened> {
     await page.viewport(390, 844)
     // WebKit resizes the frame after `viewport()` resolves; a media query's `change` comes a frame later.
     await expect.poll(() => window.innerWidth).toBe(390)
-    await new Promise(requestAnimationFrame)
-    await new Promise(requestAnimationFrame)
+    await frames(2)
   }
   await expect.poll(() => find(element)?.checkVisibility() ?? false).toBe(true)
   const trigger = find(element)!
@@ -637,7 +637,7 @@ async function settled(...elements: HTMLElement[]): Promise<void> {
 async function atWidth(width: number): Promise<void> {
   await page.viewport(width, width < 768 ? 844 : 900)
   await expect.poll(() => window.innerWidth).toBe(width)
-  await new Promise(requestAnimationFrame)
+  await frames()
 }
 
 describe.each([1440, 390])('a window over a drawer, at %i px', (width) => {
@@ -913,7 +913,7 @@ describe('a lasting toast beside a dialog', () => {
     const corner = box.getBoundingClientRect().bottom
     const element = footedWindow('lintje-dialog', 40)
     await settled(element)
-    await new Promise(requestAnimationFrame)
+    await frames()
     expect(box.getBoundingClientRect().bottom).toBe(corner)
   })
 

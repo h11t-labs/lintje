@@ -35,6 +35,7 @@ import type {
   MapData,
   ShellData,
 } from '../../types'
+import { frames } from '../../core/test-frames'
 
 declare module 'vitest/browser' {
   interface BrowserCommands {
@@ -42,24 +43,22 @@ declare module 'vitest/browser' {
   }
 }
 
-const frame = (): Promise<void> => new Promise((resolve) => requestAnimationFrame(() => resolve()))
-
 async function mount<T extends HTMLElement>(tag: string, setup?: (element: T) => void): Promise<T> {
   const element = document.createElement(tag) as T
   setup?.(element)
   document.body.append(element)
   await (element as unknown as { updateComplete: Promise<unknown> }).updateComplete
-  await frame()
+  await frames()
   return element
 }
 
 async function onPaper<R>(read: () => R): Promise<{ screen: R; paper: R }> {
   const screen = read()
   await commands.emulatePrint(true)
-  await frame()
+  await frames()
   const paper = read()
   await commands.emulatePrint(false)
-  await frame()
+  await frames()
   return { screen, paper }
 }
 
@@ -341,7 +340,7 @@ describe('a map on paper', () => {
     document.body.append(style, holder)
     const root = map.shadowRoot!
     await expect.poll(() => root.querySelectorAll('[data-mark-id]').length).toBe(3)
-    await frame()
+    await frames()
     const seen = () => {
       const box = root.querySelector('.leaflet-container')!.getBoundingClientRect()
       return [...root.querySelectorAll('[data-mark-id]')].every((mark) => {
