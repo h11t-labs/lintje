@@ -49,7 +49,10 @@
       .done { display: flex; flex-direction: column; gap: var(--space-6); }
       .done__home { align-self: flex-start; }
       .done__calendar { display: flex; width: fit-content; margin-block-start: var(--space-4); }
-      .done__tile { height: 100%; }
+      /* From 1024 px the check-in stands beside the whole column, from its top. */
+      @media (min-width: 1024px) {
+        .done__aside { grid-column: 9 / span 4; grid-row: 1 / span 3; align-self: start; }
+      }
       .done__check-in { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-4); }
 
       @media (max-width: 1023.98px) {
@@ -122,7 +125,7 @@
                   hint="We bellen je alleen als het loket onverwacht dicht moet, en wissen je nummer na de afspraak."></lintje-text-input>
               </div>
               <div class="stack" data-step="4" hidden>
-                <lintje-tile class="done__tile" heading="Je afspraak">
+                <lintje-tile heading="Je afspraak">
                   <lintje-description-list id="review"></lintje-description-list>
                 </lintje-tile>
               </div>
@@ -137,7 +140,7 @@
 
       <!-- The appointment is made. -->
       <div class="view" id="done-view" hidden>
-        <!-- The check-in stands beside the appointment; on a phone it follows it. -->
+        <!-- The check-in stands beside the appointment; below 1024 px it follows it. -->
         <lintje-grid>
           <lintje-grid-item span="8">
             <lintje-announcement id="done-notice"></lintje-announcement>
@@ -149,8 +152,8 @@
               <lintje-button class="done__calendar" id="done-calendar" variant="secondary" icon="functioneel-kalender">Zet in je agenda</lintje-button>
             </lintje-tile>
           </lintje-grid-item>
-          <lintje-grid-item span="4">
-            <lintje-tile class="done__tile" heading="Aanmelden bij het loket">
+          <lintje-grid-item class="done__aside" span="4">
+            <lintje-tile heading="Aanmelden bij het loket">
               <div class="done__check-in">
                 <lintje-qr-code id="done-code"></lintje-qr-code>
                 <lintje-prose id="done-check-in"></lintje-prose>
