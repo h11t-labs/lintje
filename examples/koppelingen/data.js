@@ -94,7 +94,7 @@ export function logOf(run) {
   const say = (level, message, details) => {
     ms += 400 + ((lines.length * 977 + Number(night.slice(8)) * 31) % 2600)
     const time = `${pad(Math.floor(ms / 3600000))}:${pad(Math.floor(ms / 60000) % 60)}:${pad(Math.floor(ms / 1000) % 60)}.${String(ms % 1000).padStart(3, '0')}`
-    lines.push({ id: `${link.id}-${lines.length}`, at: `${night}T${time}`, time, level, source: link.id.split('-')[0], message, ...(details ? { details } : {}) })
+    lines.push({ id: `${link.id}-${lines.length}`, at: `${night}T${time}`, time, level, message, ...(details ? { details } : {}) })
   }
   const number = (n) => n.toLocaleString('nl-NL')
   say('info', `Start: ${link.system} naar het dataplatform, ${link.name.toLowerCase()}`)
