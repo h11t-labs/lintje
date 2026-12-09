@@ -10,7 +10,7 @@
 /* The treeitem holds its row and its children, so the ring is drawn inside the row alone. */
 .lintje-tree__item:focus-visible { outline: none; }
 .lintje-tree__item:focus-visible > .lintje-tree__row {
-  outline: var(--focus-width) solid var(--color-focus);
+  outline: var(--focus-width) solid var(--lintje-focus, var(--color-focus));
   outline-offset: var(--focus-inset); box-shadow: inset 0 0 0 var(--focus-offset) var(--lintje-focus-inner, var(--color-focus-inner));
 }
 

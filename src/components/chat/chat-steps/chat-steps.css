@@ -35,7 +35,7 @@
 }
 .lintje-chat-steps__toggle:hover { background: var(--color-bg-subtle); }
 .lintje-chat-steps__toggle:focus-visible {
-  outline: var(--focus-width) solid var(--color-focus);
+  outline: var(--focus-width) solid var(--lintje-focus, var(--color-focus));
   outline-offset: var(--focus-offset);
 }
 .lintje-chat-steps__summary { min-width: 0; }
@@ -119,7 +119,7 @@
 .lintje-chat-steps__detail { color: var(--color-text-muted); }
 .lintje-chat-steps__link { color: var(--color-link); text-decoration: underline; }
 .lintje-chat-steps__link:focus-visible {
-  outline: var(--focus-width) solid var(--color-focus);
+  outline: var(--focus-width) solid var(--lintje-focus, var(--color-focus));
   outline-offset: var(--focus-offset);
 }
 

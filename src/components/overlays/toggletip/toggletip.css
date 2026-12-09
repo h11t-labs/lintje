@@ -28,4 +28,25 @@
   text-align: start;
   white-space: normal;
   animation: lintje-popover-in var(--dur-popover) var(--ease-in-motion);
+  /* A surface on the page's ground: whatever band it opens from, the standard ring and buttons. */
+  --lintje-focus: var(--color-focus);
+  --lintje-focus-inner: var(--color-focus-inner);
+  --lintje-breadcrumbs-ink: initial;
+  --lintje-button-primary-bg: initial;
+  --lintje-button-primary-text: initial;
+  --lintje-button-primary-border: initial;
+  --lintje-button-primary-hover: initial;
+  --lintje-button-primary-pressed: initial;
+  --lintje-button-secondary-bg: initial;
+  --lintje-button-secondary-text: initial;
+  --lintje-button-secondary-border: initial;
+  --lintje-button-secondary-hover: initial;
+  --lintje-button-secondary-pressed: initial;
+  --lintje-button-tertiary-text: initial;
+  --lintje-button-tertiary-hover: initial;
+  --lintje-button-tertiary-pressed: initial;
+  --lintje-suggestions-ink: initial;
+  --lintje-suggestions-ink-muted: initial;
+  --lintje-suggestions-line: initial;
+  --lintje-suggestions-hover: initial;
 }
