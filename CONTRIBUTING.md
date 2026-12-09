@@ -438,6 +438,9 @@ mechanisme gebruikt; `bundle/` mag elke laag importeren, dus ook de schil staat 
 - `inline-font.browser.test.ts` — een element dat woorden uit de zin draagt, neemt de letter
   van die tekst over, zoals `<mark>`: familie, grootte en stijl volgen de zin, en een markering
   die een knop is, ligt waar een gewone ligt.
+- `in-view.browser.test.ts` — een grafiek of kaart tekent in zodra hij met een maat in beeld
+  staat, ook als zijn box die maat pas krijgt terwijl hij al in beeld staat, zoals in een tab die
+  later tekent.
 
 Een nieuw element dat een mechanisme gebruikt, krijgt een rij in diens tabel, geen eigen bestand.
 Een component krijgt alleen een eigen `*.browser.test.ts` voor een mechanisme dat het zelf heeft:
