@@ -632,9 +632,6 @@ const RENDER = {
   logboek: (item) => drawTimeline($('log'), item, momentsOf(item)),
 }
 
-// A head with a row of tabs sticks by that row: only a case's page has one.
-if (!current) $('tabs').remove()
-
 if (!number) {
   $('cases-view').hidden = false
   renderCases()

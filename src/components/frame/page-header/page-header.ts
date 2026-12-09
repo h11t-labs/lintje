@@ -81,6 +81,15 @@ export class LintjePageHeader extends LintjeElement {
   #tone: MutationObserver | null = null
   /** Measures what stands above the tabs: the head sticks that much above the top bar. */
   #lift: ResizeObserver | null = null
+  /** Watches `hidden` on the slotted tabs: a slot does not tell when its element hides. */
+  #shown: MutationObserver | null = null
+
+  /** Hidden tabs are no tabs: the head keeps its own lower edge until they show. */
+  #readTabs(): void {
+    this.hasTabs = [...this.children].some(
+      (child) => child.slot === 'tabs' && !(child as HTMLElement).hidden,
+    )
+  }
 
   override connectedCallback(): void {
     super.connectedCallback()
@@ -101,6 +110,12 @@ export class LintjePageHeader extends LintjeElement {
       this.style.setProperty('--lintje-page-header-lift', `${lift}px`)
     })
     this.#lift.observe(this)
+    this.#shown = new MutationObserver(() => this.#readTabs())
+    this.#shown.observe(this, {
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['hidden', 'slot'],
+    })
   }
 
   override disconnectedCallback(): void {
@@ -109,6 +124,8 @@ export class LintjePageHeader extends LintjeElement {
     this.#tone = null
     this.#lift?.disconnect()
     this.#lift = null
+    this.#shown?.disconnect()
+    this.#shown = null
     if (!this.inShell) setTitleHidden(false)
     super.disconnectedCallback()
   }
@@ -241,9 +258,7 @@ export class LintjePageHeader extends LintjeElement {
         <slot name="meta"></slot>
         <slot
           name="tabs"
-          @slotchange=${(event: Event) => {
-            this.hasTabs = (event.target as HTMLSlotElement).assignedElements().length > 0
-          }}
+          @slotchange=${() => this.#readTabs()}
         ></slot>
       </div>
     `
