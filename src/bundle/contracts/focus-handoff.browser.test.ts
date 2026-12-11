@@ -3420,8 +3420,22 @@ async function fieldOpen(
   tag: string,
   props: object,
   opens: (field: Field) => Promise<void>,
+  set?: HTMLFieldSetElement,
 ): Promise<{ field: Field; after: HTMLButtonElement }> {
   const field = await mount<Field>(tag, { label: 'Datum', ...props })
+  if (set) {
+    // These go off with the field, each drawing its stop another way: none may get the focus.
+    const group = Object.assign(document.createElement('lintje-checkbox-group'), {
+      label: 'Bron',
+      options: SOURCES,
+    })
+    const others = ['lintje-text-editor', 'lintje-file-upload', 'lintje-text-input', 'button'].map(
+      (name) => document.createElement(name),
+    )
+    set.append(field, group, ...others)
+    for (const part of [field, group, ...others])
+      await (part as unknown as Partial<Updating>).updateComplete
+  }
   const after = document.createElement('button')
   after.textContent = 'Volgende'
   document.body.append(after)
@@ -3543,6 +3557,16 @@ const TURNED_OFF_ROWS: Row[] = [
     run: async () => {
       const { field, after } = await fieldOpen(tag, props, opens)
       field.disabled = true
+      return () => after
+    },
+  })),
+  ...POPOVER_FIELDS.map(([tag, props, opens]): Row => ({
+    name: `${tag} :: a fieldset turned off around its open panel hands the focus past the fieldset`,
+    run: async () => {
+      const set = document.createElement('fieldset')
+      document.body.append(set)
+      const { after } = await fieldOpen(tag, props, opens, set)
+      set.disabled = true
       return () => after
     },
   })),
