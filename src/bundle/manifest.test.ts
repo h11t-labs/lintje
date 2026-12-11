@@ -73,10 +73,23 @@ describe('the tag reference', () => {
       expect(eventType('lintje-data-table', name)).toBe('CustomEvent<RowClickDetail>')
   })
 
+  it('reads the detail of every data table event, a field and a nullable type included', () => {
+    expect(eventType('lintje-data-table', 'lintje-sort-change')).toBe(
+      'CustomEvent<SortState | null>',
+    )
+    expect(eventType('lintje-data-table', 'lintje-cell-edit')).toBe(
+      'CustomEvent<{ id, column, value }>',
+    )
+    expect(eventType('lintje-data-table', 'lintje-columns-change')).toBe(
+      'CustomEvent<{ order, hidden }>',
+    )
+  })
+
   it('writes a detail as an object shape or a type name, never as source code', () => {
     const types = [...declarations.values()].flatMap((d) => d.events.map((e) => e.type.text))
     const code = types.filter(
-      (text) => !/^CustomEvent(<(\{ .* \}|[A-Z][\w.]*(<[\w, ]+>)?(\[\])?)>)?$/.test(text),
+      (text) =>
+        !/^CustomEvent(<(\{ .* \}|[A-Z][\w.]*(<[\w, ]+>)?(\[\])?( \| null)?)>)?$/.test(text),
     )
     expect(code).toEqual([])
   })

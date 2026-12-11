@@ -441,7 +441,7 @@ export class LintjeDataTable extends LintjeContentTileElement {
 
   readonly #editing = new CellEditing({
     requestUpdate: () => this.requestUpdate(),
-    editCell: (detail) => this.emit('lintje-cell-edit', detail),
+    editCell: ({ id, column, value }) => this.emit('lintje-cell-edit', { id, column, value }),
   })
   #filtersSeen = JSON.stringify({})
   #columnsSeen = ''
@@ -1036,7 +1036,7 @@ export class LintjeDataTable extends LintjeContentTileElement {
     const change = columnsChange(first.key, order, checked)
     this.columnOrder = order
     this.hiddenKeys = change.hidden
-    this.emit('lintje-columns-change', change)
+    this.emit('lintje-columns-change', { order: change.order, hidden: change.hidden })
   }
 
   /** Every column shown, in the order the host declared them. */

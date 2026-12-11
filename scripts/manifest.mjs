@@ -207,6 +207,11 @@ function collectTypes(types, node) {
         types.bindings.push({ name: id.name, start: id.start, type: annotated(id) })
     }
   }
+  // A field is read as `this.name`, like a getter.
+  if (node.type === 'PropertyDefinition' && !node.static && node.key.type === 'Identifier') {
+    const type = annotated(node)
+    if (type) types.getters.set(node.key.name, [...(types.getters.get(node.key.name) ?? []), type])
+  }
   if (node.type === 'VariableDeclarator' && node.id.type === 'Identifier')
     types.bindings.push({
       name: node.id.name,
@@ -251,6 +256,11 @@ function typeName(text, node) {
         : undefined,
     )
     return keys.every(Boolean) ? `{ ${keys.join(', ')} }` : undefined
+  }
+  if (node?.type === 'TSNullKeyword') return 'null'
+  if (node?.type === 'TSUnionType') {
+    const names = node.types.map((member) => typeName(text, member))
+    return names.every(Boolean) ? names.join(' | ') : undefined
   }
   if (node?.type !== 'TSTypeReference') return undefined
   const source = text.slice(node.start, node.end)
