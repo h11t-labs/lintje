@@ -32,7 +32,7 @@
 .lintje-time-input__option.is-selected { background: var(--color-bg-selected); font-weight: 700; }
 /* The fill alone is about 1.1:1, so the focus ring stands inside the row. */
 .lintje-time-input__option:focus-visible {
-  outline: var(--focus-width) solid var(--color-focus);
+  outline: var(--focus-width) solid var(--lintje-focus, var(--color-focus));
   outline-offset: var(--focus-inset); box-shadow: inset 0 0 0 var(--focus-offset) var(--lintje-focus-inner, var(--color-focus-inner));
 }
 

@@ -111,6 +111,15 @@ export class LintjeLanguageNav extends LintjeElement {
         return to(0)
       case 'End':
         return to(count - 1)
+      case ' ': {
+        // A link does not answer Space; a button row does on its own.
+        const row = rows[current]
+        if (row instanceof HTMLAnchorElement) {
+          event.preventDefault()
+          row.click()
+        }
+        return
+      }
       case 'Tab':
         // Tab goes on from the button, past the list that stands after it.
         if (!event.shiftKey) this.trigger?.focus()

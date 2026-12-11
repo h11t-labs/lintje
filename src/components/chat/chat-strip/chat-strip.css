@@ -61,8 +61,9 @@
   appearance: none;
 }
 .lintje-chat-strip__term:focus-within {
-  outline: var(--focus-width) solid var(--color-focus);
+  outline: var(--focus-width) solid var(--lintje-focus, var(--color-focus));
   outline-offset: var(--focus-offset);
+  box-shadow: 0 0 0 var(--focus-offset) var(--lintje-focus-inner, var(--color-focus-inner));
 }
 
 /* Dashed while only a suggestion. Like the select, it and the toggle get a transparent hit area. */

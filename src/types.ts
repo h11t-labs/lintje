@@ -186,6 +186,10 @@ export interface TileData {
    * `false`; a map tile and a table only when given a file name.
    */
   download?: { filename: string } | false
+  /**
+   * @deprecated Does nothing: a chart and a map draw their legend above the plot, always. It is
+   * accepted until 1.0.0.
+   */
   legendBelow?: boolean
   /** Columns of the 12-column grid when several tiles share one mount. */
   span?: number

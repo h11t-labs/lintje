@@ -8,9 +8,11 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 import { deepActiveElement, holdsFocus } from '../../core/focus'
 import { SHIFT_TAB, TAB } from '../../core/test-keys'
+import '../../components/actions/button/button'
 import '../../components/actions/menu-button/menu-button'
 import '../../components/content/attachment/attachment'
 import '../../components/frame/hero/hero'
+import '../../components/frame/page-header/page-header'
 import '../../components/inputs/checkbox/checkbox'
 import '../../components/inputs/find/find'
 import '../../components/inputs/radio-group/radio-group'
@@ -25,6 +27,8 @@ import '../../components/forms/error-summary/error-summary'
 import '../../components/inputs/range/range'
 import '../../components/inputs/select/select'
 import '../../components/overlays/dialog/dialog'
+import '../../components/overlays/drawer/drawer'
+import '../../components/overlays/modal/modal'
 import '../../components/filters/filter-column/filter-column'
 import type { FilterColumnData, FilterDefinition } from '../../types'
 
@@ -295,6 +299,8 @@ interface RingRow {
   target: (element: HTMLElement) => HTMLElement
   /** What draws the ring. */
   ring: (element: HTMLElement) => HTMLElement
+  /** The target is a visible field inside the ring's frame. */
+  framed?: boolean
 }
 
 const lit = async <T extends HTMLElement>(tag: string, set: (element: T) => void): Promise<T> => {
@@ -442,6 +448,21 @@ const RING_ROWS: RingRow[] = [
     target: (element) => choice(element, '.lintje-choice__input'),
     ring: (element) => choice(element, '.lintje-choice__box'),
   },
+  {
+    name: 'the frame of lintje-chat-composer on the primary band of lintje-hero',
+    mount: async () => {
+      const hero = await lit('lintje-hero', (band) =>
+        Object.assign(band, { heading: 'Welkom', tone: 'primary' }),
+      )
+      const composer = document.createElement('lintje-chat-composer')
+      hero.append(composer)
+      await (composer as Updating).updateComplete
+      return composer
+    },
+    target: (element) => shadow(element, '.lintje-chat-composer__input'),
+    ring: (element) => shadow(element, '.lintje-chat-composer__frame'),
+    framed: true,
+  },
 ]
 
 /** Both house styles in both modes; the earlier style is the page without the attribute. */
@@ -478,6 +499,134 @@ describe.each(RING_ROWS)('the ring of $name', (row) => {
       inset: inside,
     })
     if (row.name.includes('primary band')) expect(token('--lintje-focus-inner')).not.toBe('')
+    // A field inside a frame that draws the ring draws no line of its own.
+    if (row.framed) expect(getComputedStyle(target).boxShadow).toBe('none')
+  })
+})
+
+/* --- Opened from a band ------------------------------------------------------- */
+
+/** The two bands in the primary colour, each holding `child`. */
+const BANDS: { name: string; mount: (child: HTMLElement) => Promise<HTMLElement> }[] = [
+  {
+    name: 'lintje-hero tone="primary"',
+    mount: async (child) => {
+      const hero = await lit('lintje-hero', (band) =>
+        Object.assign(band, { heading: 'Welkom', tone: 'primary' }),
+      )
+      hero.append(child)
+      return hero
+    },
+  },
+  {
+    name: 'the band of lintje-page-header',
+    mount: async (child) => {
+      const header = await lit('lintje-page-header', (head) =>
+        Object.assign(head, { data: { title: 'Aanvragen' } }),
+      )
+      // The band a shell with a light menu sets; without the shell around it.
+      ;(header as HTMLElement & { band: boolean }).band = true
+      child.slot = 'actions'
+      header.append(child)
+      await (header as Updating).updateComplete
+      return header
+    },
+  },
+]
+
+const BAND_LOOKS = BANDS.flatMap((band) =>
+  LOOKS.map(([style, mode]) => [band.name, style, mode] as const),
+)
+const bandNamed = (name: string) => BANDS.find((band) => band.name === name)!
+
+describe('a menu opened from a band in the primary colour', () => {
+  const setLook = (style: string, mode: string): void => {
+    document.documentElement.dataset.mode = mode
+    if (style === 'new') document.documentElement.dataset.styleVersion = 'new'
+  }
+
+  it.each(BAND_LOOKS)('takes the standard ring in %s, %s style, %s', async (name, style, mode) => {
+    const band = bandNamed(name)
+    setLook(style, mode)
+    await start()
+    const menu = Object.assign(document.createElement('lintje-menu-button'), {
+      label: 'Meer acties',
+      items: [
+        { value: 'copy', label: 'Kopiëren' },
+        { value: 'move', label: 'Verplaatsen' },
+      ],
+    })
+    await band.mount(menu)
+    await (menu as Updating).updateComplete
+    const trigger = shadow(menu, '.lintje-menu-button__trigger')
+    for (let step = 0; step < 6 && deepActiveElement() !== trigger; step++)
+      await userEvent.keyboard(TAB)
+    expect(deepActiveElement()).toBe(trigger)
+    await userEvent.keyboard('{ArrowDown}')
+    await expect.poll(() => deepActiveElement()?.classList.contains('lintje-menu__row')).toBe(true)
+    const drawn = getComputedStyle(ringOf(deepActiveElement())!)
+    expect(rgbOf(drawn.outlineColor)).toEqual(channels('--color-focus'))
+    expect(shadowsOf(drawn.boxShadow).map((line) => rgbOf(line.colour))).toContainEqual(
+      channels('--color-focus-inner'),
+    )
+  })
+
+  it.each(BAND_LOOKS)(
+    'takes the standard buttons in its panel in %s, %s style, %s',
+    async (name, style, mode) => {
+      const band = bandNamed(name)
+      setLook(style, mode)
+      await start()
+      const reference = await lit('lintje-button', (button) =>
+        Object.assign(button, { label: 'Annuleren', variant: 'secondary' }),
+      )
+      const menu = Object.assign(document.createElement('lintje-menu-button'), {
+        label: 'Verzenden',
+      })
+      const inPanel = Object.assign(document.createElement('lintje-button'), {
+        label: 'Annuleren',
+        variant: 'secondary',
+      })
+      menu.append(inPanel)
+      await band.mount(menu)
+      await (menu as Updating).updateComplete
+      ;(menu as HTMLElement & { open: boolean }).open = true
+      await (menu as Updating).updateComplete
+      await (inPanel as Updating).updateComplete
+      const look = (button: HTMLElement): string[] => {
+        const drawn = getComputedStyle(shadow(button, '.lintje-button'))
+        return [drawn.color, drawn.borderTopColor, drawn.backgroundColor].map(normalised)
+      }
+      await expect.poll(() => look(inPanel)).toEqual(look(reference))
+    },
+  )
+})
+
+describe('a window opened from a band in the primary colour', () => {
+  const WINDOWS = (['lintje-dialog', 'lintje-drawer', 'lintje-modal'] as const).flatMap((tag) =>
+    (['classic', 'new'] as const).map((style) => [tag, style] as const),
+  )
+
+  it.each(WINDOWS)('%s takes the standard buttons in the %s style', async (tag, style) => {
+    if (style === 'new') document.documentElement.dataset.styleVersion = 'new'
+    const reference = await lit('lintje-button', (button) =>
+      Object.assign(button, { label: 'Annuleren', variant: 'secondary' }),
+    )
+    const surface = Object.assign(document.createElement(tag), { heading: 'Gegevens' })
+    const inWindow = Object.assign(document.createElement('lintje-button'), {
+      label: 'Annuleren',
+      variant: 'secondary',
+    })
+    surface.append(inWindow)
+    await bandNamed('lintje-hero tone="primary"').mount(surface)
+    ;(surface as HTMLElement & { open: boolean }).open = true
+    await (surface as Updating).updateComplete
+    await (inWindow as Updating).updateComplete
+    const look = (button: HTMLElement): string[] => {
+      const drawn = getComputedStyle(shadow(button, '.lintje-button'))
+      return [drawn.color, drawn.borderTopColor, drawn.backgroundColor].map(normalised)
+    }
+    await expect.poll(() => look(inWindow)).toEqual(look(reference))
   })
 })
 

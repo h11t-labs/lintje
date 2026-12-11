@@ -131,6 +131,7 @@ Een *toestand* is iets wat je bewaart en terugzet op het element (en in de URL m
 | `lintje-tab-change` | `lintje-tabs` | toestand |
 | `lintje-page-change` | `lintje-pagination`, `lintje-document-viewer`, `lintje-data-table` (met `paging: 'host'`) | toestand |
 | `lintje-page-size-change` | `lintje-pagination` | toestand |
+| `lintje-tile-download` | `lintje-data-table` (met `paging: 'host'` en `download`): jij maakt het bestand | actie |
 | `lintje-date-change` | `lintje-date-stepper` | toestand |
 | `lintje-zoom-change`, `lintje-download` | `lintje-document-viewer` | toestand, actie |
 | `lintje-gallery-change` | `lintje-gallery` | toestand |
@@ -182,7 +183,8 @@ transcript.addEventListener('lintje-seek', (event) => {
 **Events die niet van jou zijn.** Een event met `composed` dat niet in de tabel staat, hoort bij wie het
 onderdeel heeft geopend: `lintje-close` van een venster, een dialoog of een paneel opzij, en `lintje-invalid` van het formulier (een echo van je eigen `.errors`). Een view
 vangt de events van zijn eigen onderdelen af — het uitvouwen en downloaden van de tegel, het sluiten van het venster — zodat één
-actie voor jou één event is. Een pagina die zo'n onderdeel zelf opent, is die eigenaar, en hoort ze.
+actie voor jou één event is. Alleen de download van `lintje-data-table` met `paging: 'host'` laat hij door,
+omdat alleen jij alle rijen hebt. Een pagina die zo'n onderdeel zelf opent, is die eigenaar, en hoort ze.
 
 ### Een event uit de inhoud
 

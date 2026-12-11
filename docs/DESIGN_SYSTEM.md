@@ -1342,6 +1342,10 @@ de stijlgids. Past geen soort, dan is het een tabel.
   plek om naartoe te gaan. "Overig" en de rest van een geheel (`remainder`) staan achteraan:
   "Overig" in de laatste sport, de rest in haar eigen lichtgrijs. De legendatabel volgt de getekende volgorde; zonder
   legendatabel staat de gewone legenda boven de tekening, een item per deel en geen schakelaar.
+  Een deel zonder gegevens is geen stuk en staat als "geen gegevens" in de legenda, en het totaal
+  noemt wat het mist, zoals bij de treemap; een negatief deel hoort niet bij een geheel en valt
+  weg. Is het totaal 0, dan is er niets te verdelen: geen stukken, en de tabel noemt de aantallen
+  met een streep als aandeel.
 - **Een treemap vouwt op aandeel, niet op aantal.** Ze toont veel delen en hun onderdelen in één
   vlak, dus een deel blijft staan zolang het telt: wat onder 1 % van het geheel blijft, wordt
   samen één grijs "Overig" dat niet klikbaar is, ook binnen een deel, en één klein deel blijft
@@ -1364,7 +1368,8 @@ de stijlgids. Past geen soort, dan is het een tabel.
   Ontbreekt een laag op een punt, dan breken die laag en alles erboven daar af, want hun
   ondergrens is onbekend; de lagen eronder blijven staan en erboven is het gearceerd. De tooltip
   leest de tekening van boven naar onder en sluit af met het totaal, dat ontbreekt zolang een
-  getoonde laag ontbreekt.
+  getoonde laag ontbreekt. Een gestapelde staaf breekt net zo af; genormaliseerd is zonder het
+  totaal geen aandeel bekend, dus dan is de hele staaf gearceerd.
 - **Een grafiek houdt haar assen als je iets uitzet**: wat blijft, staat waar het stond, zodat
   het oog alleen ziet wat verdwijnt. Een stapel houdt het geheel als kader.
 - **De klassen van een histogram raken elkaar**, omdat de as doorloopt: geen ruimte tussen de
@@ -1739,7 +1744,10 @@ kleinste correctie, en leg die hier vast.
   bijna-zwart met wit erin, in donker wit met bijna-zwart erin. Op de eigen vulling van het thema
   (het menu, de band van een hero) is het de inverse ring: wit met de donkere lijn erin. Een vlak
   dat een andere ring draagt, zet `--lintje-focus` en `--lintje-focus-inner`, die overerven in
-  alles wat erop staat. Een lijn in een graaf draagt dezelfde ring langs de lijn.
+  alles wat erop staat. Een vlak dat boven de pagina opengaat (menu, venster, paneel,
+  toggletip), staat op de grond van de pagina: het zet de haken van een band terug en draagt de
+  gewone ring, knoppen en inkt, ook als het uit een band opengaat. Een lijn in een graaf draagt
+  dezelfde ring langs de lijn.
 - **Wat in een graaf terugstapt, blijft leesbaar**: het icoon en de lijnen vervagen, maar de naam en
   de initialen van een persoon houden 4,5:1 in de secundaire tekstkleur.
 - **Een veld is verplicht tenzij het anders zegt**: de optionele zijn gemarkeerd, "(niet
@@ -1779,14 +1787,16 @@ kleinste correctie, en leg die hier vast.
   past — meet met de lettergrootte en de letter- en woordafstand van wat het tekent.
 - **Wat verdwijnt terwijl de focus erop staat, geeft de focus eerst door**: een toast terug naar
   waar hij vandaan kwam (anders `<main>`), een gesloten mededeling naar de volgende stop op de
-  pagina, "Alles gelezen" naar de eerste melding. Een element dat leeg raakt en zelf niets
-  zichtbaars overhoudt, vraagt eerst de host met een event dat hij annuleert om de focus op zijn
-  eigen doel te zetten; anders gaat de focus naar de statusregel die zegt dat het leeg is. Een
-  venster waarvan de opener weg is, geeft de focus bij het sluiten aan `<main>` van de shell,
-  zoals de skiplink (`focusContent()`). Zonder genoemde buur gaat de focus naar de volgende stop na
-  wat verdwijnt, nooit naar `body` (`passFocus()`). Neemt de andere weergave bij 768 px de
-  knop met de focus weg, dan landt de focus in hetzelfde element: op dezelfde knop in de nieuwe
-  weergave, anders op zijn eerste stop (`landFocus()`, via `MediaController`).
+  pagina, "Alles gelezen" naar de eerste melding. Een rij in een boom die de host dichtvouwt of
+  weghaalt, geeft de focus aan de dichtstbijzijnde tak die nog staat, anders aan de stop van de
+  boom. Een element dat leeg raakt en zelf niets zichtbaars overhoudt, vraagt eerst de host met
+  een event dat hij annuleert om de focus op zijn eigen doel te zetten; anders gaat de focus
+  naar de statusregel die zegt dat het leeg is. Een venster waarvan de opener weg is, geeft de
+  focus bij het sluiten aan `<main>` van de shell, zoals de skiplink (`focusContent()`). Zonder
+  genoemde buur gaat de focus naar de volgende stop na wat verdwijnt, nooit naar `body`
+  (`passFocus()`). Neemt de andere weergave bij 768 px de knop met de focus weg, dan landt de
+  focus in hetzelfde element: op dezelfde knop in de nieuwe weergave, anders op zijn eerste stop
+  (`landFocus()`, via `MediaController`).
 - **Een sessie die verloopt, waarschuwt minstens 20 seconden vooraf** en wordt met één knop
   verlengd (WCAG 2.2.1): in een `lintje-dialog alert persistent`, waarin Escape en de achtergrond
   niets doen omdat de sessie hoe dan ook afloopt.

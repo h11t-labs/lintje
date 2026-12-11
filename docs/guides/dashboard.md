@@ -24,7 +24,7 @@ een link die zonder `?mode=` gedeeld wordt, volgt het systeem van de lezer en ni
 | `theme` | een thema | `rijksoverheid` |
 | `style` | `classic` · `new` | de huisstijl die je pagina kiest ([thema's](theming.md#de-huisstijl-oud-en-nieuw)) |
 | `corner` | `square` | de grote hoek van de nieuwe huisstijl (lade, smalle band), rond |
-| `filters` | of de filterbalk openstaat (`data.open`) | ingeklapt |
+| `filters` | `open`: de filterbalk staat open (`data.open`) | ingeklapt |
 
 De sleutel van een filter is degene die je declareert. Spiegel modus en thema naar `data-mode` en
 `data-theme` op `<html>`, en de huisstijl naar `data-style-version` en `data-style-new-corner`,
@@ -36,7 +36,10 @@ want de elementen lezen ze daar: `applySettings` in de
 Jij declareert de filters (`FilterDefinition` in `src/types.ts`) en `lintje-filter-bar` tekent
 ze, met de "Je ziet"-zin opgebouwd uit hun waarden. `lintje-values-change` draagt
 `{ key: value, … }` wanneer filters vastleggen: zet elke waarde in zijn filter, teken opnieuw en bewaar haar
-in de URL. Komt je nieuwe `data` binnen, dan zegt de balk de nieuwe zin in een live-regio ("Je ziet:
+in de URL. Een waarde die de lezer kan kiezen, heeft een eigen vorm in de URL, ook een periode die
+"Wissen" leegmaakte: schrijf je haar als de standaard, dan kan de balk "alle datums" houden boven de
+cijfers van de standaard, want een antwoord met dezelfde filters als het vorige is nog geen
+antwoord. Komt je nieuwe `data` binnen, dan zegt de balk de nieuwe zin in een live-regio ("Je ziet:
 Periode Deze week · Regio Noord."), zodat een lezer die niet kijkt hoort dat de cijfers veranderd
 zijn; een tabel of kaartenlijst zegt daarna zelf hoeveel rijen er over zijn. `lintje-filters-open-change` `{ open }` meldt dat de lezer de balk in- of uitklapte: bewaar het en zet
 het terug als `data.open`.

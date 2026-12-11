@@ -46,6 +46,7 @@ import {
   leaves,
   pickerToIso,
   sameValue,
+  sameValues,
   valueText,
 } from '../shared/values'
 import type { FilterBarData, FilterDefinition, FilterValue } from '../../../types'
@@ -240,6 +241,8 @@ export class LintjeFilterBar extends LintjeElement {
   }
 
   private commit(next: Values): void {
+    // A choice that changes nothing sends nothing: the host would write a history entry for it.
+    if (sameValues(next, this.values)) return
     this.values = next
     this.#asked = true
     this.emit('lintje-values-change', next)

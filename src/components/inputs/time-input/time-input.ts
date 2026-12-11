@@ -100,6 +100,11 @@ export class LintjeTimeInput extends LintjeInputElement {
 
   protected override willUpdate(changed: PropertyValues<this>): void {
     super.willUpdate(changed)
+    // Closed, not only hidden: switched on again, the field does not reopen it unasked.
+    if (this.open && (this.isDisabled || this.readonly)) {
+      this.leavePanel(this.renderRoot.querySelector('lintje-popover'))
+      this.open = false
+    }
     if (changed.has('value')) {
       this.text = isTime(this.value) ? this.value : ''
       this.refuse('')

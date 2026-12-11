@@ -8,7 +8,7 @@ import { classMap } from 'lit/directives/class-map.js'
 import { keyed } from 'lit/directives/keyed.js'
 import { shadowCss } from '../../core/styles'
 import { renderIcon } from '../../icons/render'
-import type { SpeakerColour } from '../content/shared/playback'
+import type { SpeakerColour } from './speaker-colour'
 import type { Person } from '../../types'
 import avatarCss from './avatar.css?inline'
 

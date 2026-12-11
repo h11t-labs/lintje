@@ -17,7 +17,8 @@
         "src/tokens/**",
         "src/icons/**",
         "src/components/**",
-        "src/categories.ts"
+        "src/categories.ts",
+        "src/types.ts"
       ],
       "rules": {
         "no-restricted-imports": [
@@ -27,6 +28,10 @@
               {
                 "group": ["**/bundle/**", "**/bundle"],
                 "message": "The design system imports nothing from the entry bundle/ (AGENTS.md rule 17)."
+              },
+              {
+                "group": ["**/examples/**", "**/examples"],
+                "message": "The design system imports nothing from a host in examples/ (AGENTS.md rule 17)."
               }
             ]
           }
