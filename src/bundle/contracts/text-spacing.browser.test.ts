@@ -5,7 +5,7 @@
  * spacing is adopted in every root, as a reader's own sheet reaches every element.
  */
 import { afterEach, beforeAll, describe, expect, it } from 'vitest'
-import { page } from 'vitest/browser'
+import { page, server } from 'vitest/browser'
 import '../../components/charts/chart/chart'
 import '../../components/charts/kpi/kpi'
 import '../../components/charts/kpi-row/kpi-row'
@@ -80,6 +80,17 @@ function firstLine(text: Element): DOMRect {
   const range = document.createRange()
   range.selectNodeContents(text)
   return range.getClientRects()[0]!
+}
+
+/**
+ * The box of a horizontal text in a drawing at its own scale. Firefox pads the box of an SVG text
+ * on every side, past its glyphs and their spacing: there its length says how wide it is.
+ */
+function textBox(text: SVGTextContentElement): DOMRect {
+  const rect = box(text)
+  if (server.browser !== 'firefox') return rect
+  const width = text.getComputedTextLength()
+  return new DOMRect(rect.x + (rect.width - width) / 2, rect.y, width, rect.height)
 }
 
 /** Within `outer`, to `slack` px; `sides` picks which edges count. */
@@ -469,9 +480,14 @@ const ROWS: Row[] = [
     ),
     faults: (element) => {
       const svg = all(element.shadowRoot!, '.lintje-chart__svg')[0]!
-      return [...svg.querySelectorAll('.lintje-sankey__label text')]
-        .filter((text) => !within(text, svg, 'x', DRAWN))
-        .map((text) => `"${text.textContent!.trim()}" out by ${outside(text, svg)}`)
+      const { left, right } = box(svg)
+      return [...svg.querySelectorAll<SVGTextElement>('.lintje-sankey__label text')].flatMap(
+        (text) => {
+          const at = textBox(text)
+          const out = Math.max(left - at.left, at.right - right)
+          return out > DRAWN ? [`"${text.textContent!.trim()}" out by ${Math.round(out)} px`] : []
+        },
+      )
     },
   },
   {

@@ -69,7 +69,7 @@ interface Row {
   shiftTab: 'closes' | 'stays'
   /** A press inside closes it: a tooltip lives on its button's focus, which a press takes. */
   pressCloses?: true
-  /** A press on a button outside closes it and still reaches that button, which keeps the focus. */
+  /** A press on a button outside closes it and still reaches that button; the focus goes as without it. */
   pressOutside?: 'passes'
   /** Builds the element in `stage` and opens it from its trigger, as a reader would. */
   open: (stage: HTMLElement) => Promise<Opened>
@@ -1275,6 +1275,12 @@ describe('a popup and the focus', () => {
     }
 
     if (row.pressOutside) {
+      // Where a press on that button leaves the focus with nothing open: WebKit on macOS gives a
+      // pressed button none.
+      stage.replaceChildren()
+      after.focus()
+      await userEvent.click(elsewhere)
+      const pressFocus = deepActiveElement() ?? document.body
       opened = await reopen()
       let pressed = 0
       const count = (): void => void pressed++
@@ -1283,7 +1289,7 @@ describe('a popup and the focus', () => {
       await userEvent.click(elsewhere, { force: true })
       elsewhere.removeEventListener('click', count)
       if (!pressed) note('press outside', 'the button outside got no click')
-      note('press outside', await lands(opened, true, elsewhere))
+      note('press outside', await lands(opened, true, pressFocus))
     }
 
     report(findings)
