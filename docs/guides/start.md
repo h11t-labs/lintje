@@ -270,8 +270,6 @@ van de applicatie bovenaan, en elke tegel heel op een vel waar hij past. Wat je 
 houdt zich aan dezelfde regels:
 
 - **De achtergrond van `body` is `var(--color-bg-page)`**: die is wit op papier.
-- **Het lettertype is `var(--font-ui)`**: op papier is dat RijksSans in vaste gewichten, zodat tekst in
-  een pdf te doorzoeken en te kopiëren is ([het lettertype](theming.md#het-lettertype)).
 - **Een telefoonregel in de eigen CSS is `@media screen and (max-width: 767px)`**: een staand vel
   is smaller dan 768 px, maar krijgt geen telefoonvorm.
 - **Een eigen `<lintje-tile>` met een lange lijst krijgt `breakable`**: dan breekt hij tussen twee

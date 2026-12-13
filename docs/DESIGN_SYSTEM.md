@@ -282,7 +282,7 @@ De focusring heeft eigen tokens en volgt noch het accent noch een status.
 
 ## Typografie
 
-RijksSans, de variabele editie (op papier in vaste gewichten), uit de assets van RVO (`@nl-rvo/assets`); hoe een pagina de
+RijksSans, de variabele editie, uit de assets van RVO (`@nl-rvo/assets`); hoe een pagina de
 bestanden serveert, staat in
 [Tokens, thema's, modus en het embleem](guides/theming.md#het-lettertype).
 
@@ -1707,9 +1707,6 @@ staand of liggend; Lintje zet geen paginaformaat.
 - **Lintje drukt zijn eigen kleur af**, ook als de browser achtergronden uitzet: een vulling
   draagt betekenis (een legendavlak, een drempelcel, de huidige pagina). Daarom ligt er onder de
   inhoud geen groot vlak.
-- **Tekst in een pdf blijft tekst.** Papier gebruikt RijksSans in vaste gewichten, niet het
-  variabele lettertype: dat schrijft Chromium als tekening (Type3), waarin zoeken en kopiëren
-  woorden breken. De letter en de regels zijn gelijk aan die op het scherm, en een scherm laadt er niets voor.
 - **Papier kent geen telefoonvorm.** Een staand vel is smaller dan 768 px en neemt de vorm van
   768 tot 1024; een liggend vel die van 1024. Een host schrijft zijn eigen telefoonregels als
   `screen and (max-width: 767px)`.

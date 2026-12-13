@@ -1322,9 +1322,6 @@
     --color-bg-page: var(--neutral-0);
     --color-bg-title: var(--neutral-0);
     --color-bg-filter: var(--neutral-0);
-    /* RijksSans at fixed weights, which a PDF keeps as text (`fonts.css`); the variable one
-       stands in where the page does not serve them. */
-    --font-ui: 'RijksSans Print', 'RijksSans', 'Source Sans 3', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   }
 }
 

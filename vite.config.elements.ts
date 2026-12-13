@@ -26,8 +26,8 @@
  * (`:root`, `[data-mode='dark']`, `[data-density='compact']`). It is the file a host page styles
  * its own content with.
  *
- * `fonts.css` — the `@font-face` rules, pointing at `fonts/` beside it, where the build copies
- * RijksSans from `@nl-rvo/assets` and its fixed weights for paper from `assets/fonts/`. A shadow root ignores `@font-face` (Chromium), so the
+ * `fonts.css` — the two `@font-face` rules, pointing at `fonts/` beside it, where the build copies
+ * RijksSans from `@nl-rvo/assets`. A shadow root ignores `@font-face` (Chromium), so the
  * typography comes from the page.
  *
  * `prose.css` — the look of `lintje-prose` for HTML the server writes into the page itself
@@ -39,7 +39,7 @@
  */
 import { defineConfig, type Plugin } from 'vite'
 import { copyFileSync, cpSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { basename, join } from 'node:path'
+import { join } from 'node:path'
 import { fileURLToPath, URL } from 'node:url'
 import { CATEGORY_NAMES, tagEntryName, tagModules } from './scripts/entries.mjs'
 import { pageProse } from './scripts/page-prose.mjs'
@@ -86,17 +86,19 @@ function pageTokens(): string {
   return `${readFileSync(THEMES, 'utf8')}\n${readFileSync(TOKENS, 'utf8')}`
 }
 
-/** A font file as `fonts.css` names it: RVO's, or a fixed weight in `assets/fonts/`. */
-const FONT_URL = /url\('((?:\.\.\/)+[^']*\/)([^'/]+\.woff2)'\)/g
+const FONT_DIR = '../../node_modules/@nl-rvo/assets/fonts/'
 
 /** The `@font-face` rules, pointing at the `fonts/` folder beside the file. */
 function pageFonts(): string {
-  return readFileSync(FONTS, 'utf8').replace(FONT_URL, "url('./fonts/$2')")
+  return readFileSync(FONTS, 'utf8').replaceAll(FONT_DIR, './fonts/')
 }
 
-/** The font files `fonts.css` names, as paths from its folder. */
+/** The font files `fonts.css` names. */
 function fontFiles(): string[] {
-  return [...readFileSync(FONTS, 'utf8').matchAll(FONT_URL)].map((match) => match[1]! + match[2]!)
+  const css = readFileSync(FONTS, 'utf8')
+  return [
+    ...css.matchAll(/url\('\.\.\/\.\.\/node_modules\/@nl-rvo\/assets\/fonts\/([^']+)'\)/g),
+  ].map((match) => match[1]!)
 }
 
 const SKILL = resolvePath('./skills/lintje')
@@ -128,7 +130,7 @@ function emitAssets(): Plugin {
       )
       mkdirSync(join(dir, 'fonts'), { recursive: true })
       for (const file of fontFiles()) {
-        copyFileSync(resolvePath(`./src/tokens/${file}`), join(dir, 'fonts', basename(file)))
+        copyFileSync(resolvePath(`./src/tokens/${FONT_DIR}${file}`), join(dir, 'fonts', file))
       }
       mkdirSync(join(dir, 'guides'), { recursive: true })
       for (const file of readdirSync(GUIDES).filter((name) => name.endsWith('.md'))) {
