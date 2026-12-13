@@ -120,7 +120,7 @@
   transform: rotate(-90deg);
 }
 .lintje-sortable-list__row.is-open .lintje-sortable-list__chevron { transform: none; }
-.lintje-sortable-list__title { grid-column: 2; grid-row: 1; overflow-wrap: anywhere; }
+.lintje-sortable-list__title { grid-column: 2; grid-row: 1; overflow-wrap: anywhere; font-weight: 700; }
 .lintje-sortable-list__sub {
   grid-column: 2; grid-row: 2;
   margin-top: var(--space-1);

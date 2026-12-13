@@ -76,7 +76,7 @@ describe('the sortable header cell', () => {
     // A numeric column starts descending; the cell says so to a screen reader too.
     expect(events).toEqual([{ key: 'requests', direction: 'desc' }])
     expect(headerCells(element)[1]?.getAttribute('aria-sort')).toBe('descending')
-    expect(headerCells(element)[1]?.classList.contains('is-active')).toBe(true)
+    expect(headerCells(element)[1]?.classList.contains('is-sorted')).toBe(true)
     expect(headerCells(element)[0]?.getAttribute('aria-sort')).toBe('none')
 
     button.click()

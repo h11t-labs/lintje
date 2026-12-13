@@ -100,7 +100,7 @@ export class LintjeFilterBar extends LintjeElement {
 
   /**
    * A `hidden` filter has its control in a tile, which writes the same URL key: the bar does
-   * not draw it, count it in "n van m afwijkend" or reset it with "Herstel standaard".
+   * not draw it, count it in "n van m afwijkend" or reset it with "Standaard herstellen".
    */
   private get visible(): FilterDefinition[] {
     return this.filters.filter((filter) => !filter.hidden)
@@ -206,16 +206,22 @@ export class LintjeFilterBar extends LintjeElement {
   }
 
   #sentenceSize: ResizeObserver | null = null
+  /** The zone's closed bar from 768 px up, as it reports it. */
+  #barHeight = 0
 
-  // The shell keeps the sentence's height free above the focus; below 768 px it wraps.
+  // The shell keeps the sticking bar's height free above the focus: below 768 px the zone's, whose
+  // sentence wraps; above, the closed bar's, whose reset wraps under the sentence on a narrow host.
+  #reportHeight(): void {
+    const zone = this.renderRoot.querySelector('lintje-filter-zone')
+    if (this.data?.standalone || !zone) return
+    const height = this.mobile.matches ? zone.getBoundingClientRect().height : this.#barHeight
+    setFrameState({ sentenceHeight: height })
+  }
+
   #watchSentence(): void {
     const zone = this.renderRoot.querySelector('lintje-filter-zone')
     if (this.#sentenceSize || !zone || typeof ResizeObserver === 'undefined') return
-    this.#sentenceSize = new ResizeObserver(() => {
-      if (this.data?.standalone) return
-      const height = this.mobile.matches ? zone.getBoundingClientRect().height : 0
-      setFrameState({ sentenceHeight: height })
-    })
+    this.#sentenceSize = new ResizeObserver(() => this.#reportHeight())
     this.#sentenceSize.observe(zone)
   }
 
@@ -243,7 +249,7 @@ export class LintjeFilterBar extends LintjeElement {
     const options = filter.options ?? []
     switch (filter.kind) {
       // Every control is `hide-label`: the `lintje-field` around it draws the label.
-      // `modified` beside `bold`: the field draws the dot, the control only carries the state.
+      // `modified` on the segmented: the field draws the dot, the control only carries the state.
       case 'segmented':
         return html`<lintje-segmented
           ?stacked=${stacked}
@@ -252,7 +258,6 @@ export class LintjeFilterBar extends LintjeElement {
           label=${filter.label}
           value=${(value as string) ?? ''}
           .options=${options}
-          ?bold=${modified}
           ?modified=${modified}
           @lintje-change=${(event: CustomEvent<{ value: string }>) => onChange(event.detail.value)}
         ></lintje-segmented>`
@@ -263,7 +268,6 @@ export class LintjeFilterBar extends LintjeElement {
           label=${filter.label}
           value=${(value as string) ?? ''}
           .options=${options}
-          ?bold=${modified}
           @lintje-change=${(event: CustomEvent<{ value: string }>) => onChange(event.detail.value)}
         ></lintje-select>`
       case 'multiselect':
@@ -283,7 +287,6 @@ export class LintjeFilterBar extends LintjeElement {
           ?stacked=${stacked}
           hide-label
           label=${filter.label}
-          ?bold=${modified}
           .value=${{ from: range?.from ?? null, to: range?.to ?? null }}
           max=${typeof filter.max === 'string' ? filter.max : nothing}
           @lintje-change=${({ detail: { value: picked } }: CustomEvent<{ value: DateRange }>) =>
@@ -386,6 +389,10 @@ export class LintjeFilterBar extends LintjeElement {
         @lintje-zone-scrolled-change=${(event: CustomEvent<{ scrolled: boolean }>) =>
           setScrolled(event.detail.scrolled)}
         @lintje-zone-sheet-open=${() => this.setSheetOpen(true)}
+        @lintje-zone-bar-height=${(event: CustomEvent<{ height: number }>) => {
+          this.#barHeight = event.detail.height
+          this.#reportHeight()
+        }}
       >
         ${this.fields(this.values, false, (next) => this.commit(next))}
       </lintje-filter-zone>

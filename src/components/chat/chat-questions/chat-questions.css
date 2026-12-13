@@ -93,7 +93,7 @@
 }
 /* Chosen is quiet, as a chosen option: the wash, a 2 px edge in the accent line and bold accent
    text, whose width the label keeps free. */
-.lintje-chat-questions__chip.is-chosen {
+.lintje-chat-questions__chip.is-selected {
   background: var(--color-choice-active-bg);
   border-color: var(--color-accent-line);
   box-shadow: inset 0 0 0 1px var(--color-accent-line);
@@ -103,7 +103,7 @@
 .lintje-chat-questions__chip[aria-disabled='true'] { cursor: not-allowed; }
 /* Locked after an answer: the chosen chips stay readable, the others go grey and stop answering
    the pointer. */
-.lintje-chat-questions__chip[aria-disabled='true']:not(.is-chosen) {
+.lintje-chat-questions__chip[aria-disabled='true']:not(.is-selected) {
   border-color: var(--color-border-default);
   background: var(--color-bg-surface);
   color: var(--color-text-disabled);
@@ -123,6 +123,6 @@
 :where(.lintje-chat-questions).is-phone .lintje-chat-questions__own-field { --h-control: var(--h-touch); }
 
 @media (forced-colors: active) {
-  .lintje-chat-questions__chip.is-chosen { border-color: Highlight; }
-  .lintje-chat-questions__chip[aria-disabled='true']:not(.is-chosen) { border-color: GrayText; color: GrayText; }
+  .lintje-chat-questions__chip.is-selected { border-color: Highlight; }
+  .lintje-chat-questions__chip[aria-disabled='true']:not(.is-selected) { border-color: GrayText; color: GrayText; }
 }

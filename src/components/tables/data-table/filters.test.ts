@@ -354,3 +354,31 @@ describe('a table without the new fields', () => {
     }
   })
 })
+
+describe('a button with a popup', () => {
+  it('names the filter popover while it is open, in its own root', async () => {
+    const element = await mount()
+    const button = () => funnels(element)[1] as HTMLButtonElement
+    expect(button().hasAttribute('aria-controls')).toBe(false)
+    button().click()
+    await element.updateComplete
+    const id = button().getAttribute('aria-controls')
+    expect(id).toBeTruthy()
+    expect(root(element).getElementById(id as string)?.localName).toBe('lintje-popover')
+    // One panel at a time: the other funnel names nothing.
+    expect(funnels(element)[0]?.hasAttribute('aria-controls')).toBe(false)
+    expect(root(element).querySelectorAll('lintje-popover')).toHaveLength(1)
+  })
+
+  it('names the column chooser while it is open, in its own root', async () => {
+    const element = await mount({ columnChooser: true })
+    const button = () =>
+      root(element).querySelector('.lintje-data-table__chooser-button') as HTMLButtonElement
+    expect(button().hasAttribute('aria-controls')).toBe(false)
+    button().click()
+    await element.updateComplete
+    const id = button().getAttribute('aria-controls')
+    expect(id).toBeTruthy()
+    expect(root(element).getElementById(id as string)?.localName).toBe('lintje-popover')
+  })
+})

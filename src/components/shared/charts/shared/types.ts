@@ -143,7 +143,13 @@ export type ChartSpec =
       color?: ChartColor
       aboveThresholdColor?: ChartColor
     }
-  | { kind: 'target-progress'; rows: { label: string; value: number }[]; target?: number }
+  | {
+      kind: 'target-progress'
+      rows: { label: string; value: number }[]
+      target?: number
+      /** The variable's colour; every bar takes it, whatever the goal. Default sky blue. */
+      color?: ChartColor
+    }
   | {
       kind: 'grouped-bar'
       labels: string[]

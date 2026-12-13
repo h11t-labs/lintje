@@ -582,6 +582,15 @@ const CHARTS = [
     },
   },
   {
+    id: 'target-progress-yellow', title: 'Voortgang tegen een doel, in geel',
+    description: 'Bezetting per regio als percentage van de norm, in geel; de gestreepte lijn is het doel van 100 %.',
+    spec: {
+      kind: 'target-progress', color: 'yellow',
+      rows: breakdown('staffing_per_region').map((row) => ({ label: row.label, value: row.value })),
+      target: 100,
+    },
+  },
+  {
     id: 'grouped-bar', title: 'Gegroepeerde staven',
     description: 'Afgehandelde aanvragen per dag, deze week naast vorige week.',
     spec: {
@@ -921,6 +930,11 @@ const CHARTS = [
     spec: processingTime(processingDays),
   },
   {
+    id: 'histogram-gap', title: 'Doorlooptijd van aanvragen, met een ontbrekende klasse',
+    description: 'Doorlooptijd van afgehandelde aanvragen in klassen van twee dagen; van de klasse 6 tot 8 dagen ontbreken de gegevens.',
+    spec: processingTime(processingDays.map((bin, i) => (i === 3 ? { ...bin, count: null } : bin))),
+  },
+  {
     id: 'histogram-two', title: 'Doorlooptijd van aanvragen, dit jaar en vorig jaar',
     description: 'Doorlooptijd van 1.900 afgehandelde aanvragen in klassen van twee dagen, dit jaar en vorig jaar. Dit jaar ligt de piek bij 6 tot 8 dagen, vorig jaar bij 10 tot 12 dagen; 153 aanvragen duurden dit jaar 22 dagen of langer, vorig jaar 205.',
     spec: {
@@ -992,6 +1006,7 @@ const VARIANT_NAMES = {
   'bar-trend-gap': 'Trendlijn met ontbrekende dagen',
   'horizontal-bar': 'Met norm',
   'target-progress': 'Tegen een doel van 100 %',
+  'target-progress-yellow': 'In een lichte kleur',
   'grouped-bar': 'Twee reeksen per groep',
   'stacked-bar': 'In aantallen',
   'stacked-bar-normalized': 'Op 100 %',
@@ -1022,6 +1037,7 @@ const VARIANT_NAMES = {
   'dumbbell-phone-long': 'Een lange naam op een telefoon',
   'heatmap-labels': 'Met lange rijlabels',
   histogram: 'Met mediaan en termijn',
+  'histogram-gap': 'Met een ontbrekende klasse',
   'histogram-two': 'Twee sets',
   'histogram-two-colour': 'Twee variabelen',
   'histogram-translucent': 'Twee doorzichtige sets',
@@ -1054,6 +1070,7 @@ const VARIANT_NAMES = {
 // What a label cannot say, for the note under it.
 const VARIANT_NOTES = {
   'pie-small': 'Met `small: true` de kleine standaardmaat, zoals elke soort met `small`.',
+  'target-progress-yellow': 'Op een lichte kleur staat het getal in de staaf in donkere inkt.',
   'histogram-translucent': 'Beide sets zijn een doorzichtig vlak, elk met een doorgetrokken lijn: de lijn draagt het contrast, het vlak alleen haalt dat niet.',
   'histogram-lines': 'Zonder vulling zijn de staven een trap die aan beide uiteinden naar de as zakt; de vergelijking is gestreept.',
   'histogram-two-colour': 'Zuid is een tweede variabele: een doorgetrokken trap in donkergeel, met haar donkere rand. Zonder kleur zou ze een vergelijking zijn.',
@@ -1355,7 +1372,7 @@ export default {
         },
         {
           label: 'Boog met een lang getal',
-          note: 'Een getal dat niet in de boog past, ook door de tekstgrootte of tekstafstand van de lezer, staat erboven, zoals bij de balk.',
+          note: 'Een getal dat niet in de boog past, ook door de tekstgrootte of tekstafstand van de lezer, staat erboven, zoals bij de balk. Het doel staat op het eind, dus het eindgetal vervalt: het doellabel noemt het.',
           html: '<lintje-kpi></lintje-kpi>',
           setup: single({
             label: 'Behandeld', variable: 'sky-blue', value: '1.180', suffix: 'van 1.240',

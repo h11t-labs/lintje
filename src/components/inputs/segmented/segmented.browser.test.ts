@@ -81,7 +81,9 @@ describe('lintje-segmented with icons and a second line', () => {
     await settle(element)
     expect(form(element)).toBe('is-icons')
     const [first] = element.renderRoot.querySelectorAll<HTMLElement>('.lintje-segmented__option')
-    expect(first.title).toBe('Lijstweergave')
+    const tip = first.parentElement as HTMLElement & { text: string }
+    expect(first.hasAttribute('title')).toBe(false)
+    expect(tip.text).toBe('Lijstweergave')
     expect(first.getBoundingClientRect().width).toBeGreaterThanOrEqual(48)
     element.style.width = '100px'
     await settle(element)
@@ -89,7 +91,7 @@ describe('lintje-segmented with icons and a second line', () => {
     element.style.width = '800px'
     await settle(element)
     expect(form(element)).toBe('row')
-    expect(first.hasAttribute('title')).toBe(false)
+    expect(tip.text).toBe('')
   })
 
   it('holds its form in the control cell of a settings row, update after update', async () => {

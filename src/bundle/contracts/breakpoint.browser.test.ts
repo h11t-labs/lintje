@@ -1922,6 +1922,20 @@ const ROWS: Row[] = [
     phone: (element) => box(find(element, '.lintje-toast')).width > window.innerWidth * 0.9,
   },
   {
+    tag: 'lintje-toast',
+    marker: 'the action stands under the message, also without a heading',
+    // The toast fills its content a frame after connecting: wide waits for the action.
+    mount: async () => {
+      const element = create('lintje-toast', { kind: 'error', action: 'Ongedaan maken' })
+      element.textContent = 'Downloaden is niet gelukt.'
+      return append(element)
+    },
+    wide: (element) =>
+      Boolean(find(element, '.lintje-toast__action')) &&
+      !find(element, '.lintje-toast__body .lintje-toast__action'),
+    phone: (element) => Boolean(find(element, '.lintje-toast__body .lintje-toast__action')),
+  },
+  {
     tag: 'lintje-empty-state',
     marker: 'the action takes the full width',
     mount: async () => {
@@ -2229,6 +2243,20 @@ describe('a phone’s sheet at 768 px', () => {
     )
     await expect.poll(() => find(element, 'lintje-popover') !== null).toBe(true)
     expect(find(element, '.lintje-user-menu__sheet')).toBeNull()
+  })
+
+  it('asks to close the search sheet when the viewport widens', async () => {
+    await viewport(390, 844)
+    const element = await append(create('lintje-app-search', { open: true }))
+    const reasons: string[] = []
+    element.addEventListener('lintje-close', (event) => {
+      reasons.push((event as CustomEvent).detail.reason)
+      element.open = false
+    })
+    await expect.poll(() => find(element, '.lintje-app-search__input') !== null).toBe(true)
+    await viewport(1024, 768)
+    await expect.poll(() => reasons).toEqual(['viewport'])
+    expect(element.open).toBe(false)
   })
 
   it('stays open as a sheet when the viewport narrows', async () => {

@@ -62,6 +62,9 @@ export interface LegendItem {
   count?: number
 }
 
+/** The key of every hatched place, last in the legend: the same words in each kind and the map. */
+export const NO_DATA_KEY: LegendItem = { label: 'Geen gegevens', shape: 'hatch', fixed: true }
+
 /**
  * A series' symbol as a scatter plot draws it, for a marker: its shape in `currentColor`, and a
  * light one with its dark edge (`lineCasing`).

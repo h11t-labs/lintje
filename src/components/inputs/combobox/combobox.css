@@ -20,11 +20,34 @@
   color: var(--color-text-disabled);
   cursor: not-allowed;
 }
-/* The chevron is drawing, not a control: a press on it lands in the field. */
-.lintje-combobox__chevron {
-  position: absolute; right: var(--space-3);
-  color: var(--color-text-muted);
-  pointer-events: none;
+/* The arrow box is drawing, not a control: a press on it lands in the field. */
+.lintje-combobox__box { position: absolute; right: var(--space-3); display: flex; pointer-events: none; color: var(--color-text-primary); }
+.lintje-combobox__control:disabled ~ .lintje-combobox__box { color: var(--color-text-disabled); }
+/* The new style's arrow box, as the select's: inside the field's border (1 px at rest, 2 in error). */
+[data-style-version='new'] .lintje-combobox__control { padding-right: calc(var(--h-control) + var(--space-2)); }
+[data-style-version='new'] .lintje-combobox__box {
+  position: absolute;
+  top: var(--lintje-field-border);
+  right: var(--lintje-field-border);
+  bottom: var(--lintje-field-border);
+  width: calc(var(--h-control) - 2 * var(--lintje-field-border));
+  display: flex; align-items: center; justify-content: center;
+  background: var(--color-action-primary);
+  color: var(--color-action-primary-text);
+  box-shadow: inset 0 0 0 1px var(--color-action-primary-border);
+  border-radius: 0 calc(var(--radius-control) - var(--lintje-field-border)) calc(var(--radius-control) - var(--lintje-field-border)) 0;
+}
+[data-style-version='new'] .lintje-combobox__control.is-error:not(:disabled) ~ .lintje-combobox__box {
+  top: var(--lintje-field-error-border);
+  right: var(--lintje-field-error-border);
+  bottom: var(--lintje-field-error-border);
+  width: calc(var(--h-control) - 2 * var(--lintje-field-error-border));
+  border-radius: 0 calc(var(--radius-control) - var(--lintje-field-error-border)) calc(var(--radius-control) - var(--lintje-field-error-border)) 0;
+}
+[data-style-version='new'] .lintje-combobox__control:disabled ~ .lintje-combobox__box {
+  background: var(--color-border-strong);
+  color: var(--color-text-disabled);
+  box-shadow: none;
 }
 
 /* A dense list (`--h-option`): at most seven rows in view, then it scrolls. */
@@ -52,7 +75,7 @@
 .lintje-combobox__option.is-selected { background: var(--color-bg-selected); font-weight: 700; }
 /* With an icon the row stands on its first line, so a wrapping label keeps the icon at the top;
    one line stays in the middle of the row. */
-.lintje-combobox__option--icon {
+.lintje-combobox__option.has-icon {
   align-items: flex-start; gap: var(--space-2);
   padding-block: calc((var(--h-option) - 1lh) / 2);
 }

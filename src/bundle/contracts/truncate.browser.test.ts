@@ -606,7 +606,8 @@ const ROWS: Row[] = [
         room(480),
       ),
     text: (element) => shown(element, '.lintje-filter-summary__text'),
-    // Under the focus the bar keeps one line: its height is what the sticky offsets reckon with.
+    focus: (element) => shown(element, '.lintje-summary-bar__sentence').focus(),
+    touch: true,
     room: (element) => element,
   },
   {

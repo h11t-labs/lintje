@@ -84,7 +84,9 @@ export class LintjeTooltip extends LintjeElement {
    */
   private readonly onKeydown = (event: KeyboardEvent): void => {
     if (!isFreshEscape(event) || !this.open) return
-    answerEscape(event)
+    // A name tip (`nameTip`) stands where a `title` stood, which never took an Escape: the
+    // layer its control stands in closes on the same press.
+    if (!this.classList.contains('lintje-name-tip')) answerEscape(event)
     this.hide()
   }
   /** Fixed to the viewport, so it is placed again when what holds its element scrolls. */
@@ -105,6 +107,9 @@ export class LintjeTooltip extends LintjeElement {
     window.addEventListener('keydown', this.onKeydown, true)
     window.addEventListener('scroll', this.onReflow, { capture: true, passive: true })
     window.addEventListener('resize', this.onReflow)
+    // Its slot exists at once: until then the wrapped control is not drawn, and a host that
+    // focuses it in the same update would lose the focus to `body`.
+    if (!this.hasUpdated) this.performUpdate()
   }
 
   override disconnectedCallback(): void {
@@ -139,6 +144,8 @@ export class LintjeTooltip extends LintjeElement {
   protected override willUpdate(changed: PropertyValues<this>): void {
     super.willUpdate(changed)
     if (changed.has('text') || changed.has('noDescribe')) this.describe()
+    // An open bubble never stands empty: a text taken away shuts it.
+    if (changed.has('text') && !this.text) this.hide()
   }
 
   // Placed after the render, before the paint: the bubble exists only now. A closed one leaves
@@ -167,9 +174,12 @@ export class LintjeTooltip extends LintjeElement {
       const host = target as Element & { description?: string }
       if (text) host.description = text
       else if (host.description === this.#described) host.description = undefined
-      this.#described = text
     } else if (text) target.setAttribute('aria-description', text)
-    else target.removeAttribute('aria-description')
+    // Takes back only its own: a control can carry a description of its own (`no-describe`).
+    else if (this.#described && target.getAttribute('aria-description') === this.#described) {
+      target.removeAttribute('aria-description')
+    }
+    this.#described = text
   }
 
   protected override render(): TemplateResult {

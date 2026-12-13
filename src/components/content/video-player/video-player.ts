@@ -34,6 +34,10 @@ import { titleWhenCut } from '../../shared/cut-text'
 import { FrameResizeObserver } from '../../shared/frame-resize-observer'
 import { TONE_ICON } from '../../shared/tone'
 import { BUTTON_ICON_SIZE } from '../../actions/shared/button-icon'
+import { LiveMessage } from '../../shared/live-message'
+import { nameTip } from '../../shared/name-tip'
+
+const FAILED_TEXT = 'De video kan niet worden geladen.'
 
 export interface TimedText {
   start: number
@@ -89,6 +93,7 @@ export class LintjeVideoPlayer extends LintjePlayerElement {
   protected narrow: boolean = false
   #resize = new FrameResizeObserver(() => this.fit())
   #measured: Element | null = null
+  readonly #failedLive = new LiveMessage(this)
 
   protected readonly mediaSelector = 'video'
 
@@ -112,6 +117,11 @@ export class LintjeVideoPlayer extends LintjePlayerElement {
     this.#resize.disconnect()
     this.#measured = null
     super.disconnectedCallback()
+  }
+
+  protected override willUpdate(changed: PropertyValues<this>): void {
+    super.willUpdate(changed)
+    if ((changed as PropertyValues).has('failed') && this.failed) this.#failedLive.say(FAILED_TEXT)
   }
 
   protected override updated(changed: PropertyValues<this>): void {
@@ -170,7 +180,7 @@ export class LintjeVideoPlayer extends LintjePlayerElement {
     return [
       // The bar's button switches the captions; the menu only does where the button fell away.
       ...(this.narrow
-        ? [{ value: CAPTIONS, label: 'Ondertiteling', checked: this.captions, hint: 'C' }]
+        ? [{ value: CAPTIONS, label: 'Ondertiteling', checked: this.captions, keys: ['C'] }]
         : []),
       ...(this.describedSrc
         ? [{ value: DESCRIBED, label: 'Audiodescriptie', checked: this.described }]
@@ -242,12 +252,12 @@ export class LintjeVideoPlayer extends LintjePlayerElement {
   }
 
   private renderFailed(): TemplateResult {
-    // It answers a failed load, so it is spoken.
-    return html`<div class="lintje-video-player__failed" role="alert">
+    // It answers a failed load: spoken politely, its words a frame after the region.
+    return html`<div class="lintje-video-player__failed" role="status">
       <span class="lintje-video-player__failed-mark"
         >${renderIcon(TONE_ICON.error, { size: 14 })}</span
       >
-      <p class="lintje-video-player__failed-text">De video kan niet worden geladen.</p>
+      <p class="lintje-video-player__failed-text">${this.#failedLive.text}</p>
       <button
         type="button"
         class="lintje-button lintje-button--primary lintje-video-player__retry"
@@ -265,7 +275,9 @@ export class LintjeVideoPlayer extends LintjePlayerElement {
   private renderOverlay(): TemplateResult | typeof nothing {
     if (this.failed) return this.renderFailed()
     if (this.waiting) {
-      return html`<button
+      return nameTip(
+        'Afspelen',
+        html`<button
         type="button"
         class=${classMap({
           'lintje-button': true,
@@ -274,12 +286,13 @@ export class LintjeVideoPlayer extends LintjePlayerElement {
           'is-disabled': !this.ready,
         })}
         aria-label="Afspelen"
-        title="Afspelen"
         aria-disabled=${this.ready ? nothing : 'true'}
         @click=${this.onBigPlay}
       >
         ${renderIcon('multimedia-player-afspelen', { size: 28 })}
-      </button>`
+      </button>`,
+        { className: 'lintje-video-player__big-play-tip' },
+      )
     }
     const caption = this.captions ? this.caption : ''
     return caption
@@ -313,7 +326,7 @@ export class LintjeVideoPlayer extends LintjePlayerElement {
     )
   }
 
-  /** The same `captions` as the C key; pressed and underlined while they show. */
+  /** The same `captions` as the C key; pressed and filled while they show. */
   private renderCaptions(): TemplateResult {
     return this.renderIconButton(
       'functioneel-ondertiteling',
@@ -322,7 +335,7 @@ export class LintjeVideoPlayer extends LintjePlayerElement {
       {
         disabled: false,
         pressed: this.captions,
-        className: `lintje-video-player__captions${this.captions ? ' is-on' : ''}`,
+        className: `lintje-video-player__captions${this.captions ? ' is-pressed' : ''}`,
       },
     )
   }

@@ -175,7 +175,7 @@ export class LintjeCheckboxGroup extends LintjeChoiceGroupElement {
       class=${classMap({
         'lintje-choice': true,
         'lintje-checkbox-group__tag': true,
-        'is-chosen': checked,
+        'is-selected': checked,
         'is-disabled': disabled,
       })}
     >

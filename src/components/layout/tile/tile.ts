@@ -261,7 +261,7 @@ export class LintjeTile extends LintjeGridItemElement {
             <div
               class=${classMap({
                 'lintje-tile__heading': true,
-                'lintje-tile__heading--icon': iconDraws(this.icon),
+                'has-icon': iconDraws(this.icon),
                 'lintje-tile__heading--mark': Boolean(this.iconColor) && iconDraws(this.icon),
               })}
             >

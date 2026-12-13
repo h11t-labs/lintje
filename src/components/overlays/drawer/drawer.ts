@@ -249,7 +249,7 @@ export class LintjeDrawer extends LintjeElement {
           <button
             type="button"
             class="lintje-dialog-close lintje-drawer__close"
-            aria-label="Sluiten"
+            aria-label=${`${named ? this.heading.trim() : FALLBACK_NAME} sluiten`}
             aria-disabled=${this.busy ? 'true' : nothing}
             @click=${() => this.close('button')}
           >

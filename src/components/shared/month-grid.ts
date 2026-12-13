@@ -96,7 +96,7 @@ export function renderMonthGrid(grid: MonthGrid): TemplateResult {
             role="gridcell"
             class=${classMap({
               'lintje-month-grid__day': true,
-              'is-blocked': Boolean(day.blocked),
+              'is-disabled': Boolean(day.blocked),
               'is-today': today,
               'is-selected': Boolean(day.selected),
               'is-in-range': Boolean(day.inRange),

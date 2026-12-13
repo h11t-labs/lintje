@@ -682,7 +682,7 @@ const CHART_ROWS: Row[] = [
       const tile = await map({ controls: { rect: true } })
       const tool = tile.shadowRoot!.querySelector<HTMLElement>('.lintje-map-chart__tool')!
       tool.click()
-      const on = (): boolean => tool.classList.contains('is-active')
+      const on = (): boolean => tool.classList.contains('is-pressed')
       await expect.poll(on).toBe(true)
       return on
     },

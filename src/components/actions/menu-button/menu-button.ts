@@ -37,6 +37,7 @@ import buttonCss from '../button/button.css?inline'
 import menuCss from '../../shared/menu.css?inline'
 import menuButtonCss from './menu-button.css?inline'
 import screenOnlyCss from '../../shared/screen-only.css?inline'
+import keyCss from '../../shared/key.css?inline'
 import { isPlainClick } from '../../../core/links'
 import { holdsFocus, standsIn } from '../../../core/focus'
 import { answerEscape } from '../../../core/escape'
@@ -44,6 +45,7 @@ import { MOBILE, MediaController } from '../../../core/media'
 import { stopAfter } from '../../shared/focus-trap'
 import { titleWhenCut } from '../../shared/cut-text'
 import { BUTTON_ICON_SIZE } from '../shared/button-icon'
+import { nameTip } from '../../shared/name-tip'
 import { uniqueId } from '../../../core/id'
 
 export interface MenuItem {
@@ -59,8 +61,10 @@ export interface MenuItem {
   reason?: string
   /** An action that cannot be undone; the host puts it last, after a separator. */
   danger?: boolean
-  /** Right-aligned mono text: a format, a size, a shortcut. */
+  /** Right-aligned muted text: a format or a size (`.pdf`). A shortcut goes in `keys`. */
   hint?: string
+  /** A shortcut, as keyboard keys: one framed key each, at the end of the row (`['Ctrl', 'S']`). */
+  keys?: string[]
   /** A switch: the row is a `menuitemcheckbox` with a check while on. */
   checked?: boolean
   /** With `checked`: one choice of its group, a `menuitemradio`. */
@@ -127,6 +131,14 @@ export function renderMenuMark(item: MenuItem): TemplateResult | typeof nothing 
       : html`<span class="lintje-menu__icon lintje-menu__slot"></span>`
   }
   return item.icon ? renderIcon(item.icon, { size: 16, className: 'lintje-menu__icon' }) : nothing
+}
+
+/** A row's shortcut, one framed key each; shared with the user menu, which draws its own rows. */
+export function renderMenuKeys(item: MenuItem): TemplateResult | typeof nothing {
+  if (!item.keys?.length) return nothing
+  return html`<span class="lintje-menu__keys"
+    >${item.keys.map((key) => html`<kbd class="lintje-key">${key}</kbd>`)}</span
+  >`
 }
 
 /**
@@ -197,6 +209,7 @@ export class LintjeMenuButton extends LintjeElement {
     shadowCss(menuCss),
     shadowCss(menuButtonCss),
     shadowCss(screenOnlyCss),
+    shadowCss(keyCss),
   ]
 
   static override properties: PropertyDeclarations = {
@@ -254,8 +267,8 @@ export class LintjeMenuButton extends LintjeElement {
    */
   declare reason?: string
   /**
-   * An action is under way: the trigger does not open and is `aria-busy`; a split button turns its
-   * icon into the ring.
+   * An action is under way: the trigger keeps its colours, does not open and is `aria-busy`; a
+   * split button turns its icon into the ring.
    */
   busy: boolean = false
   /**
@@ -659,8 +672,7 @@ export class LintjeMenuButton extends LintjeElement {
     const arrowVariant = this.actionDisabled && variant === 'primary' ? 'secondary' : variant
     // Without its own icon the own half keeps its label: a square would be empty.
     const square = this.square && Boolean(this.leadingIcon)
-    return html`<span class="lintje-menu-button__split">
-      <button
+    const main = html`<button
         type="button"
         class=${classMap({
           'lintje-button': true,
@@ -671,7 +683,6 @@ export class LintjeMenuButton extends LintjeElement {
           'is-disabled': this.disabled || this.actionDisabled,
           'is-working': busy,
         })}
-        title=${square ? this.label : nothing}
         aria-label=${square ? this.label : nothing}
         aria-disabled=${actionOff ? 'true' : nothing}
         aria-describedby=${this.reasoned ? REASON_ID : nothing}
@@ -695,7 +706,10 @@ export class LintjeMenuButton extends LintjeElement {
             ? nothing
             : html`<span class="lintje-button__label" @pointerenter=${titleWhenCut}>${this.label}</span>`
         }
-      </button>
+      </button>`
+    // Only the square half is wrapped: a tip around a label would let it no longer shrink.
+    return html`<span class="lintje-menu-button__split">
+      ${square ? nameTip(this.label, main) : main}
       <button
         type="button"
         class=${classMap({
@@ -734,6 +748,8 @@ export class LintjeMenuButton extends LintjeElement {
       'is-disabled': this.unavailable,
     }
     const disabled = this.unavailable ? 'true' : nothing
+    // Busy keeps the variant's colours, as the button does; only `disabled` greys it.
+    const working = this.working && !this.disabled
     if (this.variant === 'ellipsis') {
       return html`<button
         type="button"
@@ -752,18 +768,18 @@ export class LintjeMenuButton extends LintjeElement {
     }
     // Only an icon: a square of the button's height, named by its label.
     const square = this.square
-    const working = this.working && !this.disabled
     const name = this.spokenName || this.label
-    return html`<button
+    const trigger = html`<button
       type="button"
       class=${classMap({
         ...common,
+        'is-disabled': this.disabled,
+        'is-working': working,
         'lintje-button': true,
         [`lintje-button--${this.look}`]: true,
         'lintje-button--compact': this.compact,
         'lintje-menu-button__trigger--square': square,
       })}
-      title=${square ? this.label || name : nothing}
       aria-label=${(square ? name : this.spokenName) || nothing}
       aria-haspopup=${this.popup}
       aria-expanded=${String(this.open)}
@@ -793,6 +809,8 @@ export class LintjeMenuButton extends LintjeElement {
               })}`
       }
     </button>`
+    // The tip steps aside while the menu is open: an Escape then closes the menu at once.
+    return square ? nameTip(this.open ? '' : this.label || name, trigger) : trigger
   }
 
   /** A row of the menu that opens a submenu: never an action itself. */
@@ -804,7 +822,7 @@ export class LintjeMenuButton extends LintjeElement {
       class=${classMap({
         'lintje-menu__row': true,
         'focus-inset': true,
-        'is-expanded': expanded,
+        'is-open': expanded,
         'is-disabled': Boolean(item.disabled),
       })}
       role="menuitem"
@@ -851,7 +869,7 @@ export class LintjeMenuButton extends LintjeElement {
     const role = switched ? (item.radio ? 'menuitemradio' : 'menuitemcheckbox') : 'menuitem'
     const content = html`${renderMenuMark(item)}<span class="lintje-menu__label" @pointerenter=${titleWhenCut}>${item.label}</span>${
       item.hint ? html`<span class="lintje-menu__hint">${item.hint}</span>` : nothing
-    }`
+    }${renderMenuKeys(item)}`
     const row =
       item.href && !item.disabled
         ? html`<a

@@ -1,5 +1,5 @@
 /** The switch's count: read with its label, muted at 0, nothing for `null`. */
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import './toggle'
 import type { LintjeToggle } from './toggle'
 
@@ -41,5 +41,71 @@ describe('lintje-toggle, count', () => {
     )
     element.shadowRoot!.querySelector('input')!.click()
     expect(element.checked).toBe(true)
+  })
+})
+
+/** A stand-in for `ElementInternals`, which happy-dom lacks, set before the element connects. */
+function withInternals(element: LintjeToggle): {
+  setFormValue: ReturnType<typeof vi.fn>
+  setValidity: ReturnType<typeof vi.fn>
+} {
+  const internals = { form: null, setFormValue: vi.fn(), setValidity: vi.fn() }
+  Object.defineProperty(element, 'internals', { value: internals })
+  return internals
+}
+
+describe('lintje-toggle, never in a form', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it('posts nothing to a form, also with a name and switched on', async () => {
+    const element = document.createElement('lintje-toggle') as LintjeToggle
+    const internals = withInternals(element)
+    Object.assign(element, { label: 'Meldingen', name: 'meldingen', checked: true })
+    document.body.append(element)
+    await element.updateComplete
+    expect(internals.setFormValue).toHaveBeenLastCalledWith(null)
+  })
+
+  it('does not hold a form back while required and off', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const element = document.createElement('lintje-toggle') as LintjeToggle
+    const internals = withInternals(element)
+    Object.assign(element, { label: 'Meldingen', name: 'meldingen', required: true })
+    document.body.append(element)
+    await element.updateComplete
+    expect(element.missingMessage).toBe('')
+    expect(internals.setValidity).toHaveBeenLastCalledWith({})
+  })
+
+  it('warns once about required in the development build', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const element = await mount({ required: true })
+    element.checked = true
+    await element.updateComplete
+    expect(warn).toHaveBeenCalledTimes(1)
+    expect(warn.mock.calls[0][0]).toContain('"required" does nothing')
+  })
+
+  it('warns once inside a form', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const form = document.createElement('form')
+    document.body.append(form)
+    const element = document.createElement('lintje-toggle') as LintjeToggle
+    element.label = 'Meldingen'
+    form.append(element)
+    await element.updateComplete
+    expect(warn).toHaveBeenCalledTimes(1)
+    expect(warn.mock.calls[0][0]).toContain('never in a form')
+  })
+
+  it('switches back to its first value on a form reset', async () => {
+    const element = await mount({ checked: false })
+    element.checked = true
+    await element.updateComplete
+    element.formResetCallback()
+    await element.updateComplete
+    expect(element.checked).toBe(false)
   })
 })

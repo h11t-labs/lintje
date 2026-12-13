@@ -8,7 +8,7 @@
 }
 /* What runs through the mark pointed at or chosen; the rest steps back as elsewhere. No width
    changes and no text gets lighter. */
-.lintje-sankey__band.is-active { fill-opacity: .5; }
+.lintje-sankey__band.is-hovered { fill-opacity: .5; }
 .lintje-sankey__node.is-dimmed,
 .lintje-sankey__band.is-dimmed,
 .lintje-sankey__stub.is-dimmed { opacity: .45; }
@@ -105,7 +105,12 @@
 .lintje-sankey__source-head.is-clickable,
 .lintje-sankey__row-mark.is-clickable { cursor: pointer; }
 .lintje-sankey__source-head.is-selected,
-.lintje-sankey__row-mark.is-selected { outline: 2px solid var(--color-text-primary); outline-offset: 2px; }
+.lintje-sankey__row--part .lintje-sankey__row-mark.is-selected { outline: 2px solid var(--color-text-primary); outline-offset: 2px; }
+/* The chosen row carries the outline the chosen piece has; the others step back (rule 13), as
+   the treemap and pie rows do. */
+.lintje-sankey__row-mark.is-selected .lintje-sankey__swatch { outline: 2px solid var(--color-text-primary); }
+.lintje-sankey__row-mark.is-selected .lintje-sankey__row-name { font-weight: 700; }
+.lintje-sankey__row-mark.is-muted .lintje-sankey__swatch { opacity: .45; }
 /* The focus ring comes after the choice's line: whether the focus stands on a chosen row shows. */
 .lintje-sankey__source-head.is-selected:focus-visible,
 .lintje-sankey__row-mark.is-selected:focus-visible {
@@ -136,4 +141,5 @@
   .lintje-sankey__swatch { forced-color-adjust: none; }
   .lintje-sankey__name { fill: CanvasText; }
   .lintje-sankey__share { fill: CanvasText; }
+  .lintje-sankey__row-mark.is-selected .lintje-sankey__swatch { outline-color: CanvasText; }
 }

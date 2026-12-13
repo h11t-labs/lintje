@@ -3,6 +3,7 @@ import './log-viewer'
 import type { LintjeLogViewer } from './log-viewer'
 import type { LintjeFind } from '../../inputs/find/find'
 import type { LogEntry, LogViewerData } from '../../../types'
+import { COPY_FAILED } from '../../shared/copied'
 
 const line = (n: number, extra: Partial<LogEntry> = {}): LogEntry => ({
   id: `r${n}`,
@@ -64,6 +65,9 @@ function scrollTo(box: HTMLElement, top: number): void {
 
 const status = (element: LintjeLogViewer): string =>
   root(element).querySelector('[role="status"]')?.textContent?.trim() ?? ''
+
+const toast = (element: LintjeLogViewer): Element | null =>
+  element.shadowRoot!.querySelector('lintje-toast[kind="error"]')
 
 /** Two frames: the status region is emptied, then filled a frame later. */
 async function spoken(element: LintjeLogViewer): Promise<string> {
@@ -427,6 +431,25 @@ describe('lintje-log-viewer choosing a line', () => {
     expect(await spoken(element)).toBe('')
   })
 
+  it('chooses a line with a click anywhere on its row, and lets it go with a second', async () => {
+    const element = await mount()
+    const seen = listen(element, 'lintje-log-select')
+    expect(root(element).querySelector('.lintje-log-viewer__pick')).toBeNull()
+    rows(element)[1]!.querySelector<HTMLElement>('.lintje-log-viewer__message')!.click()
+    expect(seen).toEqual([{ id: 'r2' }])
+    element.data = { ...element.data!, selected: 'r2' }
+    await element.updateComplete
+    rows(element)[1]!.querySelector<HTMLElement>('.lintje-log-viewer__message')!.click()
+    expect(seen).toEqual([{ id: 'r2' }, { id: null }])
+  })
+
+  it('leaves the choice alone when a control in the row is clicked', async () => {
+    const element = await mount({ entries: [line(1, { details: '{ "poging": 1 }' })] })
+    const seen = listen(element, 'lintje-log-select')
+    root(element).querySelector<HTMLElement>('.lintje-log-viewer__open')!.click()
+    expect(seen).toEqual([])
+  })
+
   it('shows the chosen line in the bar, and lets it go', async () => {
     const element = await mount({ selected: 'r2' })
     const seen = listen(element, 'lintje-log-select')
@@ -459,15 +482,26 @@ describe('lintje-log-viewer copying', () => {
     expect(written[0]).toContain('Timeout na 3000 ms')
   })
 
-  it('without a clipboard: says the copy failed, never "Gekopieerd"', async () => {
+  it('without a clipboard: shows the error toast, never "Gekopieerd"', async () => {
     clipboard()
     const element = await mount({ selected: 'r2' })
     copyLine(element).click()
-    expect(await spoken(element)).toBe('Kopiëren is niet gelukt')
+    expect(await spoken(element)).toBe('')
+    expect(toast(element)!.textContent).toBe(COPY_FAILED)
     expect(copyLine(element).textContent).toBe('Regel kopiëren')
   })
 
-  it('a refused copy says it failed, and takes back the "Gekopieerd" of the one before', async () => {
+  it('closing the error toast removes it', async () => {
+    clipboard()
+    const element = await mount({ selected: 'r2' })
+    copyLine(element).click()
+    await spoken(element)
+    toast(element)!.dispatchEvent(new CustomEvent('lintje-close'))
+    await element.updateComplete
+    expect(toast(element)).toBeNull()
+  })
+
+  it('a refused copy shows the error toast, and takes back the "Gekopieerd" of the one before', async () => {
     let refuse = false
     clipboard(() => (refuse ? Promise.reject(new Error('denied')) : Promise.resolve()))
     const element = await mount({ selected: 'r2' })
@@ -475,7 +509,8 @@ describe('lintje-log-viewer copying', () => {
     expect(await spoken(element)).toBe('Gekopieerd')
     refuse = true
     copyLine(element).click()
-    expect(await spoken(element)).toBe('Kopiëren is niet gelukt')
+    expect(await spoken(element)).toBe('')
+    expect(toast(element)!.textContent).toBe(COPY_FAILED)
     expect(copyLine(element).textContent).toBe('Regel kopiëren')
   })
 })

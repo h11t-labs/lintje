@@ -89,6 +89,8 @@
   transition: transform var(--dur-hover) var(--ease-in-motion), filter var(--dur-hover) var(--ease-in-motion);
 }
 .lintje-chart__bar--horizontal { transform-origin: 0 50%; }
+/* Where the bars of a row chart start: the zero line, 1 px as the row lists draw it. */
+.lintje-chart__row-base { stroke: var(--color-chart-zero); stroke-width: 1; }
 
 /* The bar under the pointer widens a little and lifts with a light
    shadow, so it is clear what the tooltip describes — the same lift as a pie segment. Only the
@@ -149,7 +151,7 @@
 /* Radar: polygon rings in the grid; the spokes are the axes and take the zero line's colour. */
 .lintje-radar__ring { fill: none; stroke: var(--color-chart-grid); stroke-width: 1; }
 .lintje-radar__spoke { stroke: var(--color-chart-zero); stroke-width: 1; }
-.lintje-radar__spoke.is-active { stroke: var(--color-chart-axis); stroke-width: 1.5; }
+.lintje-radar__spoke.is-hovered { stroke: var(--color-chart-axis); stroke-width: 1.5; }
 .lintje-radar__name { font: var(--text-small); fill: var(--color-text-primary); }
 .lintje-radar__no-value { font-weight: 400; fill: var(--color-text-muted); }
 /* The fill a line chart gives its area. */
@@ -160,7 +162,7 @@
 .lintje-radar__layer.is-muted { opacity: .45; }
 .lintje-radar__lift { pointer-events: none; }
 .lintje-radar__zero { stroke: var(--color-chart-zero); stroke-width: 1; }
-.lintje-radar__row.is-active .lintje-radar__name { font-weight: 700; }
+.lintje-radar__row.is-hovered .lintje-radar__name { font-weight: 700; }
 
 /* Dumbbell: the earlier moment a ring in the comparison grey, the later a dot in the variable's
    colour, joined by a line that does not judge the direction: neutral, as the gauge's fill. */
@@ -313,6 +315,7 @@
 .lintje-legend {
   display: flex;
   flex-wrap: wrap;
+  isolation: isolate;
   gap: var(--space-2) var(--space-4);
   font: var(--text-small);
   color: var(--color-text-primary);
@@ -321,8 +324,15 @@
 .lintje-chart-wrap > .lintje-legend { margin-bottom: var(--space-3); }
 .lintje-legend--right { flex-direction: column; flex-wrap: nowrap; }
 .lintje-legend__item { display: flex; align-items: center; gap: var(--space-2); }
-/* A switch in the legend is at least the 24 px floor of WCAG 2.5.8, in every chart and the graph. */
-.lintje-legend__button { display: flex; align-items: center; gap: var(--space-2); min-height: var(--h-target-text); font: inherit; color: inherit; }
+/* A switch in the legend reaches the 48 px target upwards and downwards through a transparent hit
+   area under the switches, so a neighbour's drawn switch always wins a tap. */
+.lintje-legend__button { position: relative; display: flex; align-items: center; gap: var(--space-2); min-height: var(--h-target-text); font: inherit; color: inherit; }
+.lintje-legend__button::after {
+  content: '';
+  position: absolute;
+  inset: min(0px, calc((100% - var(--h-target)) / 2)) 0;
+  z-index: -1;
+}
 /* A series switched off: the marker steps back and the name is struck through, at full
    contrast — the strike and `aria-pressed` carry the state, not a faded word. */
 .lintje-legend__item.is-hidden .lintje-legend__marker { opacity: 0.45; }
@@ -663,7 +673,8 @@
   .lintje-radar__spoke,
   .lintje-radar__zero,
   .lintje-dumbbell__grid,
-  .lintje-dumbbell__zero { stroke: CanvasText; }
+  .lintje-dumbbell__zero,
+  .lintje-chart__row-base { stroke: CanvasText; }
   .lintje-chart__data-label--inside { forced-color-adjust: none; fill: var(--color-text-on-fill); }
   .lintje-chart__data-label--inside-light { forced-color-adjust: none; fill: var(--color-text-on-light-fill); }
   .lintje-chart__data-label--inside-text { forced-color-adjust: none; fill: var(--color-text-primary); }

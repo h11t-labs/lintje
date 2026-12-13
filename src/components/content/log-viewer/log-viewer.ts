@@ -38,6 +38,7 @@ import '../../actions/menu-button/menu-button'
 import type { MenuEntry } from '../../actions/menu-button/menu-button'
 import '../../feedback/announcement/announcement'
 import '../../feedback/empty-state/empty-state'
+import '../../feedback/toast/toast'
 import '../../inputs/find/find'
 import '../../inputs/segmented/segmented'
 import '../../inputs/select/select'
@@ -45,7 +46,7 @@ import '../code/code'
 import '../highlight/highlight'
 import { LintjeContentTileElement } from '../../shared/content-tile'
 import { FrameResizeObserver } from '../../shared/frame-resize-observer'
-import { COPIED_FOR, copyText } from '../../shared/copied'
+import { COPIED_FOR, COPY_FAILED, copyText } from '../../shared/copied'
 import { atEndAfterScroll } from '../../shared/follow'
 import { LiveMessage } from '../../shared/live-message'
 import { downloadCsv, downloadText } from '../../shared/download'
@@ -116,6 +117,7 @@ export class LintjeLogViewer extends LintjeContentTileElement {
     opened: { state: true },
     activeId: { state: true },
     copied: { state: true },
+    failed: { state: true },
     fit: { state: true },
   }
 
@@ -140,6 +142,8 @@ export class LintjeLogViewer extends LintjeContentTileElement {
   /** The line the arrow keys stand on. */
   protected activeId: string | null = null
   protected copied: 'menu' | 'line' | 'link' | null = null
+  /** The last copy failed: the error toast stands until it is closed. */
+  protected failed: boolean = false
   protected fit: Fit = 'wide'
 
   readonly #mobile = new MediaController(this)
@@ -450,9 +454,12 @@ export class LintjeLogViewer extends LintjeContentTileElement {
       // A "Gekopieerd" from an earlier copy would claim this one too.
       if (this.#copiedTimer) clearTimeout(this.#copiedTimer)
       this.copied = null
-      this.#live.say('Kopiëren is niet gelukt')
+      this.failed = true
+      // The toast is a live region of its own; saying it here too would announce it twice.
+      this.#live.clear()
       return
     }
+    this.failed = false
     this.copied = which
     if (this.#copiedTimer) clearTimeout(this.#copiedTimer)
     this.#copiedTimer = setTimeout(() => (this.copied = null), COPIED_FOR)
@@ -702,7 +709,18 @@ export class LintjeLogViewer extends LintjeContentTileElement {
       ${this.renderExpandModal(this.expanded ? this.renderLines(raw, mobile, 'modal') : nothing, {
         heading: data.title,
         subtitle: data.subtitle,
-      })}`
+      })}${
+        this.failed
+          ? html`<lintje-toast
+              kind="error"
+              @lintje-close=${(event: Event) => {
+                event.stopPropagation()
+                this.failed = false
+              }}
+              >${COPY_FAILED}</lintje-toast
+            >`
+          : nothing
+      }`
   }
 
   /** Three squares at the height of the fields beside them, so the row has one height. */
@@ -771,7 +789,7 @@ export class LintjeLogViewer extends LintjeContentTileElement {
       >
         <lintje-button
           slot="action"
-          variant="tertiary"
+          variant="secondary"
           size="compact"
           @click=${() => this.retry()}
           >Opnieuw proberen</lintje-button
@@ -1040,12 +1058,13 @@ export class LintjeLogViewer extends LintjeContentTileElement {
       tabindex=${tab}
       aria-selected=${String(selected)}
       @focus=${() => (this.activeId = entry.id)}
+      @click=${(event: MouseEvent) => this.onRowClick(event, entry.id, o.place)}
     >
       ${
         o.raw
           ? html`<span class="lintje-log-viewer__number" role="gridcell">${entry.line ?? ''}</span
               ><span class="lintje-log-viewer__message" role="gridcell">${message}</span>`
-          : this.renderCells(entry, message, tab, details, o.place)
+          : this.renderCells(entry, message, tab, details)
       }
       ${
         details && entry.details
@@ -1057,12 +1076,21 @@ export class LintjeLogViewer extends LintjeContentTileElement {
     </div>`
   }
 
+  // The row is the pointer's target, as in a list; a control inside it and a text selection are not.
+  private onRowClick(event: MouseEvent, id: string, place: Place): void {
+    if (
+      (event.target as Element).closest('button, a, lintje-code, lintje-button, lintje-icon-button')
+    )
+      return
+    if (document.getSelection()?.isCollapsed === false) return
+    this.select(this.data?.selected === id ? null : id, place)
+  }
+
   private renderCells(
     entry: LogEntry,
     message: TemplateResult,
     tab: string,
     details: boolean,
-    place: Place,
   ): TemplateResult {
     const { columns, time } = this.view
     const first = this.entries.find((line) => line.at)
@@ -1087,20 +1115,7 @@ export class LintjeLogViewer extends LintjeContentTileElement {
       ${
         columns.time
           ? html`<span class="lintje-log-viewer__time" role="gridcell"
-              >${
-                moment
-                  ? html`<button
-                      type="button"
-                      class="lintje-log-viewer__pick"
-                      tabindex="-1"
-                      title="Deze regel kiezen"
-                      @click=${() =>
-                        this.select(this.data?.selected === entry.id ? null : entry.id, place)}
-                    >
-                      <time datetime=${entry.at ?? nothing}>${moment}</time>
-                    </button>`
-                  : nothing
-              }</span
+              >${moment ? html`<time datetime=${entry.at ?? nothing}>${moment}</time>` : nothing}</span
             >`
           : nothing
       }
@@ -1147,7 +1162,7 @@ export class LintjeLogViewer extends LintjeContentTileElement {
         : `${formatNumber(all ?? shown.length)} regels`
 
     if (chosen) {
-      return html`<div class="lintje-log-viewer__foot is-chosen">
+      return html`<div class="lintje-log-viewer__foot is-selected">
         <span class="lintje-log-viewer__state">Regel van ${chosen.time ?? chosen.line ?? ''} gekozen</span>
         <span class="lintje-log-viewer__foot-actions">
           <lintje-button

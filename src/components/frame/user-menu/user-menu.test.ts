@@ -75,6 +75,16 @@ describe('lintje-user-menu', () => {
     expect(root.querySelector('.lintje-user-menu__version')!.textContent).toBe('Versie 2.4.1')
   })
 
+  it('draws a shortcut as framed keys at the end of the row', async () => {
+    const element = await mount({
+      open: true,
+      items: [{ value: 'opslaan', label: 'Opslaan', keys: ['Ctrl', 'S'] }],
+    })
+    const row = element.shadowRoot!.querySelector('[role="menuitem"]')!
+    const keys = [...row.querySelectorAll('.lintje-menu__keys kbd.lintje-key')]
+    expect(keys.map((key) => key.textContent)).toEqual(['Ctrl', 'S'])
+  })
+
   it('sends a row’s value and, for a link row, lintje-navigate; it closes after a choice', async () => {
     const element = await mount({ open: true })
     const actions: unknown[] = []

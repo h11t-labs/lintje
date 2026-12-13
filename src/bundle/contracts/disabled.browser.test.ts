@@ -76,7 +76,7 @@ const ROWS: Row[] = [
     tag: 'lintje-segmented',
     props: { options: OPTIONS, value: 'a' },
     surface: '.lintje-segmented',
-    text: '.lintje-segmented__option:not(.is-active)',
+    text: '.lintje-segmented__option:not(.is-pressed)',
   },
   {
     tag: 'lintje-number-input',

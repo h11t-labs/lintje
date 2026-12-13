@@ -148,11 +148,11 @@
   background: none;
 }
 .lintje-button--link:not(.is-disabled, .is-busy, :disabled, [aria-disabled='true']):hover { color: var(--color-link-hover); }
-/* The link reaches the text target (24 px) through a transparent hit area. */
+/* The link reaches the 48 px target upwards and downwards through a transparent hit area. */
 .lintje-button--link::after {
   content: '';
   position: absolute;
-  inset: min(0px, calc((100% - var(--h-target-text)) / 2)) 0;
+  inset: min(0px, calc((100% - var(--h-target)) / 2)) 0;
 }
 
 /* Disabled is `aria-disabled`: the button keeps its tab order and focus ring. A busy button is

@@ -394,13 +394,13 @@ describe('lintje-date-range as a field', () => {
     expect(element.getAttribute('layout')).toBe('row')
   })
 
-  it('is bold only with bold, as the select, not because a range is chosen', async () => {
+  it('draws nothing for the deprecated bold', async () => {
     const element = await mount({ range: { from: '01-10-2026', to: '07-10-2026' } })
     expect(field(element).classList.contains('is-filled')).toBe(true)
     expect(field(element).classList.contains('is-bold')).toBe(false)
     element.bold = true
     await element.updateComplete
-    expect(field(element).classList.contains('is-bold')).toBe(true)
+    expect(field(element).classList.contains('is-bold')).toBe(false)
   })
 
   it('takes its name from a hidden label, as the other filters do', async () => {
@@ -470,5 +470,70 @@ describe('lintje-date-range in ISO', () => {
     expect(posted(element)).toEqual({ from: '2026-10-01', to: '2026-10-07' })
     element.value = { from: '01-10-2026', to: '07-10-2026' }
     expect(posted(element)).toEqual({ from: '2026-10-01', to: '2026-10-07' })
+  })
+})
+
+describe('lintje-date-range and the arrow keys on its field', () => {
+  const press = (element: LintjeDateRange, key: string, altKey = false): KeyboardEvent => {
+    const event = new KeyboardEvent('keydown', { key, altKey, bubbles: true, cancelable: true })
+    field(element).dispatchEvent(event)
+    return event
+  }
+  /** Where the focus stands after the field opens. */
+  const focused = (element: LintjeDateRange): Element | null => element.shadowRoot!.activeElement
+  const RANGE = { from: '05-10-2026', to: '07-10-2026' }
+
+  it.each([
+    ['ArrowDown', false],
+    ['ArrowDown', true],
+    ['ArrowUp', false],
+  ])(
+    'opens on %s (Alt: %s) as Enter does: the draft, the month and the focus',
+    async (key, alt) => {
+      const clicked = await mount({ range: RANGE })
+      field(clicked).focus()
+      field(clicked).click()
+      await clicked.updateComplete
+      const clickedFocus = focused(clicked)?.className ?? null
+      document.body.innerHTML = ''
+      const element = await mount({ range: RANGE })
+      field(element).focus()
+      expect(press(element, key, alt).defaultPrevented).toBe(true)
+      await element.updateComplete
+      expect(element.open).toBe(true)
+      expect(element.draft).toEqual(clicked.draft)
+      expect(grid(element).getAttribute('aria-label')).toBe('oktober 2026')
+      expect(focused(element)?.className ?? null).toBe(clickedFocus)
+    },
+  )
+
+  it('does not toggle it shut while open', async () => {
+    const element = await openWith(RANGE)
+    expect(press(element, 'ArrowDown').defaultPrevented).toBe(false)
+    await element.updateComplete
+    expect(element.open).toBe(true)
+  })
+
+  it('does nothing when turned off, or on another key', async () => {
+    const element = await mount({ range: RANGE })
+    press(element, 'ArrowLeft')
+    await element.updateComplete
+    expect(element.open).toBe(false)
+    element.disabled = true
+    await element.updateComplete
+    press(element, 'ArrowDown')
+    await element.updateComplete
+    expect(element.open).toBe(false)
+  })
+})
+
+describe('the field', () => {
+  it('names the calendar while it is open, in its own root', async () => {
+    const element = await mount()
+    expect(field(element).hasAttribute('aria-controls')).toBe(false)
+    field(element).click()
+    await element.updateComplete
+    const id = field(element).getAttribute('aria-controls')!
+    expect(element.shadowRoot!.getElementById(id)?.getAttribute('panel-role')).toBe('dialog')
   })
 })

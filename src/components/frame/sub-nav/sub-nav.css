@@ -78,7 +78,7 @@
 .lintje-sub-nav__link.is-ancestor { color: var(--color-text-primary); }
 
 .lintje-sub-nav__link.is-no-page,
-.lintje-sub-nav__link.is-no-access { color: var(--color-text-disabled); cursor: default; }
+.lintje-sub-nav__link.is-no-access { color: var(--color-text-muted); cursor: default; }
 .lintje-sub-nav__link.is-no-access { cursor: not-allowed; }
 .lintje-sub-nav__link.is-no-access .lintje-sub-nav__label { text-decoration: line-through; }
 /* Why an item cannot be opened: a small line under its label, as in the shell's menus. */

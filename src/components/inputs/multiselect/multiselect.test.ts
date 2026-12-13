@@ -104,6 +104,7 @@ describe('lintje-multiselect popover', () => {
     expect(rows(element)).toEqual(['Alles selecteren'])
     const message = element.renderRoot.querySelector('.lintje-multiselect__no-results')
     expect(message?.textContent).toContain('asdf')
+    expect(message?.textContent?.trim()).toBe('Geen resultaten voor “asdf”')
   })
 
   it('stands in lintje-popover under the field, at least as wide as the field', async () => {
@@ -187,7 +188,7 @@ describe('lintje-multiselect for a screen reader', () => {
     await type(element, 'ho')
     expect(status(element)).toBe('1 resultaat')
     await type(element, 'asdf')
-    expect(status(element)).toBe('Geen waarde met “asdf”')
+    expect(status(element)).toBe('Geen resultaten voor “asdf”')
     const row = element.renderRoot.querySelector('lintje-checkbox')!
     row.dispatchEvent(new CustomEvent('lintje-change', { detail: { value: true } }))
     await element.updateComplete
@@ -411,5 +412,96 @@ describe('an icon before the label', () => {
     const element = await mount(PEOPLE)
     await type(element, 'persoon')
     expect(rows(element)).toEqual(['Alles selecteren'])
+  })
+})
+
+describe('the arrow box', () => {
+  const boxes = (element: LintjeMultiselect): Element[] => [
+    ...trigger(element).querySelectorAll('.lintje-multiselect__box'),
+  ]
+
+  it('draws one box with the chevron last in the field, with chips, placeholder or summary', async () => {
+    const element = await mount()
+    element.open = false
+    await element.updateComplete
+    const check = (): void => {
+      const found = boxes(element)
+      expect(found).toHaveLength(1)
+      expect(found[0].getAttribute('aria-hidden')).toBe('true')
+      expect(found[0].querySelector('svg, .lintje-icon')).not.toBeNull()
+      expect(trigger(element).lastElementChild).toBe(found[0])
+    }
+    check()
+    element.selected = ['laag', 'hoog']
+    await element.updateComplete
+    check()
+    element.summary = 'Twee gekozen'
+    await element.updateComplete
+    check()
+    expect(trigger(element).querySelector('.lintje-multiselect__shown svg')).toBeNull()
+  })
+  it('turns the chevron up while open, as a trailing chevron does', async () => {
+    const element = await mount()
+    expect(boxes(element)[0].querySelector('.lintje-icon--rotate-180')).not.toBeNull()
+    element.open = false
+    await element.updateComplete
+    expect(boxes(element)[0].querySelector('.lintje-icon--rotate-180')).toBeNull()
+  })
+})
+
+describe('lintje-multiselect and the arrow keys', () => {
+  async function closed(): Promise<LintjeMultiselect> {
+    const element = await mount()
+    element.open = false
+    await settle(element)
+    trigger(element).focus()
+    return element
+  }
+  const press = (element: LintjeMultiselect, key: string, altKey = false): KeyboardEvent => {
+    const event = new KeyboardEvent('keydown', { key, altKey, bubbles: true, cancelable: true })
+    trigger(element).dispatchEvent(event)
+    return event
+  }
+
+  it.each([
+    ['ArrowDown', false],
+    ['ArrowDown', true],
+    ['ArrowUp', false],
+  ])('opens on %s (Alt: %s) and moves the focus to the search, as Enter does', async (key, alt) => {
+    const element = await closed()
+    expect(press(element, key, alt).defaultPrevented).toBe(true)
+    await settle(element)
+    expect(element.open).toBe(true)
+    expect(deepActiveElement()).toBe(search(element))
+  })
+
+  it('does not toggle it shut while open', async () => {
+    const element = await mount()
+    expect(press(element, 'ArrowDown').defaultPrevented).toBe(false)
+    await settle(element)
+    expect(element.open).toBe(true)
+  })
+
+  it('does nothing when turned off, or on another key', async () => {
+    const element = await closed()
+    press(element, 'ArrowLeft')
+    await settle(element)
+    expect(element.open).toBe(false)
+    element.disabled = true
+    await element.updateComplete
+    press(element, 'ArrowDown')
+    await settle(element)
+    expect(element.open).toBe(false)
+  })
+})
+
+describe('the trigger', () => {
+  it('names the popup while it is open, in its own root', async () => {
+    const element = await mount()
+    const id = trigger(element).getAttribute('aria-controls')!
+    expect(element.shadowRoot!.getElementById(id)?.getAttribute('role')).toBe('dialog')
+    element.open = false
+    await settle(element)
+    expect(trigger(element).hasAttribute('aria-controls')).toBe(false)
   })
 })

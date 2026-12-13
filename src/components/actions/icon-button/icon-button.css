@@ -75,13 +75,16 @@
 
 /* The active button takes the primary-fill border, so the square keeps an edge in dark; a
    pointer over it keeps the fill, or pressed would read as released. */
-.lintje-icon-button.is-active {
+.lintje-icon-button.is-pressed {
   border: 1px solid var(--color-action-primary-border);
   background: var(--color-action-primary);
   color: var(--color-action-primary-text);
 }
-.lintje-icon-button.is-active:not(.is-disabled):hover,
-.lintje-icon-button.is-active:not(.is-disabled):active { background: var(--color-action-primary); }
+.lintje-icon-button.is-pressed:not(.is-disabled):hover,
+.lintje-icon-button.is-pressed:not(.is-disabled):active {
+  background: var(--color-action-primary);
+  color: var(--color-action-primary-text);
+}
 
 /* Live: it listens or speaks now. The primary fill with its border, and bars that move beside
    the icon, so the state is never colour alone; the box grows to hold them. */
@@ -120,15 +123,15 @@
    takes the disabled button's surface and edge, a boxless button stays boxless, the bars stand still. */
 .lintje-icon-button.is-disabled { cursor: not-allowed; color: var(--color-text-disabled); }
 .lintje-icon-button--outlined.is-disabled,
-.lintje-icon-button.is-active.is-disabled,
+.lintje-icon-button.is-pressed.is-disabled,
 .lintje-icon-button.is-live.is-disabled { background: var(--color-bg-subtle); border-color: var(--color-border-default); }
 .lintje-icon-button.is-disabled .lintje-icon-button__wave { animation: none; transform: scaleY(var(--lintje-icon-button-wave-rest)); }
 
 /* Forced colours: the active fill is dropped, so its border is drawn in Highlight. */
 @media (forced-colors: active) {
-  .lintje-icon-button.is-active,
+  .lintje-icon-button.is-pressed,
   .lintje-icon-button.is-live { border: 1px solid Highlight; }
   .lintje-icon-button.is-disabled,
-  .lintje-icon-button.is-active.is-disabled,
+  .lintje-icon-button.is-pressed.is-disabled,
   .lintje-icon-button.is-live.is-disabled { color: GrayText; border-color: GrayText; }
 }

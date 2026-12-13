@@ -85,8 +85,8 @@
 :host([data-tone='light']) .lintje-nav { box-shadow: inset -1px 0 0 var(--color-nav-line), var(--shadow-nav); }
 :host([data-tone='light']) .lintje-mobile-header { box-shadow: inset 0 -1px 0 var(--color-nav-line); }
 /* The reader's page is bold on the white rail, as the house style's side navigation has it. */
-:host([data-tone='light']) .lintje-nav__item.is-active,
-:host([data-tone='light']) .lintje-mobile-menu__item.is-active { font-weight: 700; }
+:host([data-tone='light']) .lintje-nav__item.is-current,
+:host([data-tone='light']) .lintje-mobile-menu__item.is-current { font-weight: 700; }
 .lintje-shell--side { --lintje-shell-left: var(--w-rail); flex-direction: row; }
 @media (min-width: 1440px) {
   .lintje-shell--side:not(.is-unpinned) { --lintje-shell-left: var(--w-nav); }

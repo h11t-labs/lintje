@@ -48,16 +48,17 @@ import {
   type SpeakerTurn,
 } from '../shared/playback'
 import { LintjePlayerElement } from '../shared/player'
+import { nameTip } from '../../shared/name-tip'
 import playerCss from '../shared/player.css?inline'
 import audioPlayerCss from './audio-player.css?inline'
 import { answerEscape, isFreshEscape } from '../../../core/escape'
 
 export type { SpeakerTurn } from '../shared/playback'
 
+// A failed load is an error, spoken politely.
 const FAILED: AnnouncementViewData = {
-  kind: 'outage',
+  kind: 'error',
   text: 'De opname kan niet worden geladen.',
-  // A failed load is spoken.
   live: true,
 }
 
@@ -405,7 +406,7 @@ export class LintjeAudioPlayer extends LintjePlayerElement {
   private renderSlider(): TemplateResult {
     if (this.failed) {
       return html`<lintje-announcement class="lintje-audio-player__alert" .data=${FAILED}>
-        <lintje-button slot="action" variant="link" @click=${this.onRetry}
+        <lintje-button slot="action" variant="secondary" size="compact" @click=${this.onRetry}
           >Opnieuw proberen</lintje-button
         >
       </lintje-announcement>`
@@ -451,7 +452,9 @@ export class LintjeAudioPlayer extends LintjePlayerElement {
   private renderSkip(direction: -1 | 1): TemplateResult {
     const label = `${SKIP_STEP} seconden ${direction < 0 ? 'terug' : 'vooruit'}`
     const disabled = !this.ready
-    return html`<button
+    return nameTip(
+      label,
+      html`<button
       type="button"
       class=${classMap({
         'lintje-icon-button': true,
@@ -461,7 +464,6 @@ export class LintjeAudioPlayer extends LintjePlayerElement {
         'is-disabled': disabled,
       })}
       aria-label=${label}
-      title=${label}
       aria-disabled=${disabled ? 'true' : nothing}
       @click=${() => {
         if (!disabled) this.skip(direction * SKIP_STEP)
@@ -472,7 +474,9 @@ export class LintjeAudioPlayer extends LintjePlayerElement {
         flip: direction < 0 ? 'horizontal' : undefined,
       })}
       <span class="lintje-audio-player__step" aria-hidden="true">${SKIP_STEP}</span>
-    </button>`
+    </button>`,
+      { className: 'lintje-player__tip' },
+    )
   }
 
   private renderTransport(): TemplateResult {

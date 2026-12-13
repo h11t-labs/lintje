@@ -216,6 +216,19 @@ describe('lintje-drawer', () => {
     expect(actions.hidden).toBe(false)
   })
 
+  it('names its close button after what it closes', async () => {
+    const named = await mount({ open: true })
+    expect(
+      named.shadowRoot!.querySelector('.lintje-drawer__close')!.getAttribute('aria-label'),
+    ).toBe('Betrokkene sluiten')
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const unnamed = await mount({ open: true, heading: '' })
+    warn.mockRestore()
+    expect(
+      unnamed.shadowRoot!.querySelector('.lintje-drawer__close')!.getAttribute('aria-label'),
+    ).toBe('Zijpaneel sluiten')
+  })
+
   it('unlocks the page when it closes', async () => {
     const element = await mount({ open: true })
     element.open = false

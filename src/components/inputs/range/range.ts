@@ -302,7 +302,7 @@ export class LintjeRange extends LintjeInputElement {
       const chosen = index >= low && index < high
       return svg`${
         bar
-          ? svg`<rect class=${classMap({ 'lintje-range__bar': true, 'is-chosen': chosen })}
+          ? svg`<rect class=${classMap({ 'lintje-range__bar': true, 'is-selected': chosen })}
               x="${left}%" y=${height - bar} width="${width}%" height=${bar}></rect>`
           : nothing
       }${
@@ -441,7 +441,7 @@ export class LintjeRange extends LintjeInputElement {
           (index) => html`<span
             class=${classMap({
               'lintje-range__step': true,
-              'is-active': this.single ? index === this.index : index >= low && index <= high,
+              'is-selected': this.single ? index === this.index : index >= low && index <= high,
             })}
             ${styleProps(place(index))}
             >${steps[index]}</span

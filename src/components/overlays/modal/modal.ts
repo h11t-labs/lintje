@@ -22,6 +22,9 @@ import dialogCloseCss from '../../shared/dialog-close.css?inline'
 
 export type ModalCloseReason = 'escape' | 'scrim' | 'button'
 
+/** The dialog's name when the host gave no heading. */
+const FALLBACK_NAME = 'Venster'
+
 export class LintjeModal extends LintjeElement {
   static override styles = [iconStyles, shadowCss(dialogCloseCss), shadowCss(modalCss)]
 
@@ -152,7 +155,7 @@ export class LintjeModal extends LintjeElement {
         class="lintje-modal"
         role="dialog"
         aria-modal="true"
-        aria-label=${this.heading.trim() || 'Venster'}
+        aria-label=${this.heading.trim() || FALLBACK_NAME}
         tabindex="-1"
       >
         <header class="lintje-modal__header">
@@ -169,7 +172,7 @@ export class LintjeModal extends LintjeElement {
           <button
             type="button"
             class="lintje-dialog-close lintje-modal__close"
-            aria-label="Sluiten"
+            aria-label=${`${this.heading.trim() || FALLBACK_NAME} sluiten`}
             @click=${() => this.close('button')}
           >
             ${renderIcon('functioneel-kruis', { size: 16 })}

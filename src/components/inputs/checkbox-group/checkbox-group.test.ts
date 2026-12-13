@@ -284,7 +284,7 @@ describe('lintje-checkbox-group, tags', () => {
     expect(labels.every((label) => label.classList.contains('bold-room'))).toBe(true)
     expect(labels[1].classList).toContain('is-empty')
     const chosen = [...element.renderRoot.querySelectorAll('.lintje-checkbox-group__tag')].map(
-      (tag) => tag.classList.contains('is-chosen'),
+      (tag) => tag.classList.contains('is-selected'),
     )
     expect(chosen).toEqual([false, true, false])
   })

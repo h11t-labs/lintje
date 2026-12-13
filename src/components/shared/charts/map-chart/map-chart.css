@@ -73,7 +73,7 @@
 .lintje-map-chart__region--draft { fill-opacity: .04; }
 /* While an area is drawn, what it would choose is outlined as chosen and the rest steps back. */
 .lintje-map-chart__data.is-previewing [data-mark-id]:not(.is-preview),
-.lintje-map-chart__data.has-area:not(.is-previewing) [data-mark-id]:not(.is-selected) { opacity: .35; }
+.lintje-map-chart__data.is-area:not(.is-previewing) [data-mark-id]:not(.is-selected) { opacity: .35; }
 .lintje-map-chart__polygon.is-preview .lintje-map-chart__polygon-shape,
 .lintje-map-chart__point.is-preview .lintje-map-chart__point-shape { stroke: var(--color-text-primary); stroke-width: 2; }
 .lintje-map-chart__flow.is-preview { opacity: 1; }
@@ -177,7 +177,7 @@
 .lintje-map-chart__flow:hover,
 .lintje-map-chart__flow.is-selected { opacity: 1; }
 /* Something is chosen, a mark or an area: the flows not chosen step back, further than a point. */
-.lintje-map-chart__data.has-selection .lintje-map-chart__flow:not(.is-selected):not(:focus-visible) { opacity: .22; }
+.lintje-map-chart__data.is-selection .lintje-map-chart__flow:not(.is-selected):not(:focus-visible) { opacity: .22; }
 /* On focus a flow keeps its own colour and width, at full strength also beside the chosen one,
    and gets the ring of every mark: 3 px outside a 1 px gap in the surface, along both sides. */
 :is(.lintje-map-chart__flow:focus-visible, .lintje-map-chart__focus .lintje-map-chart__flow) { opacity: 1; }
@@ -342,7 +342,9 @@
   border: var(--map-overlay-line) solid var(--color-border-strong);
   margin-left: calc(var(--map-overlay-line) * -1);
   cursor: pointer;
+  transition: background var(--dur-hover) var(--ease-in-motion);
 }
+.lintje-map-chart__layer:hover:not(.is-selected) { background: var(--color-bg-subtle); }
 .lintje-map-chart__layer::after {
   content: '';
   position: absolute;
@@ -353,14 +355,19 @@
 .lintje-map-chart__layer:first-child { border-start-start-radius: var(--radius-control); border-end-start-radius: var(--radius-control); }
 .lintje-map-chart__layer:last-child { border-start-end-radius: var(--radius-control); border-end-end-radius: var(--radius-control); }
 /* The buttons overlap by their line: the focused one lies over its neighbour, ring and all. */
-.lintje-map-chart__layer:focus-visible { z-index: 1; }
-.lintje-map-chart__layer.is-active {
-  background: var(--color-action-primary);
-  color: var(--color-action-primary-text);
-  /* The button's own 1 px border: the primary in light, the tint in dark, so the
-     chosen layer does not melt into the map. */
-  border-color: var(--color-action-primary-border);
+.lintje-map-chart__layer:focus-visible { z-index: 2; }
+/* Chosen is quiet, not filled, as in a segmented control: a filled surface is the page's one
+   primary action. Its own border takes the accent and an inner line doubles it, so nothing moves. */
+.lintje-map-chart__layer.is-selected {
+  z-index: 1;
+  background: var(--color-choice-active-bg);
+  color: var(--color-accent-text);
+  border-color: var(--color-accent-line);
+  box-shadow: inset 0 0 0 1px var(--color-accent-line);
   font-weight: 700;
+}
+.lintje-map-chart__layer.is-selected:focus-visible {
+  box-shadow: 0 0 0 var(--focus-offset) var(--lintje-focus-inner, var(--color-focus-inner)), inset 0 0 0 1px var(--color-accent-line);
 }
 
 /* The zoom stack is shared (`zoom-stack.css`). The select button stands apart below it, in its
@@ -369,7 +376,7 @@
 .lintje-map-chart__tip--first { margin-top: var(--space-2); }
 .lintje-map-chart__zoom-button.lintje-map-chart__tool { border-radius: var(--radius-control); }
 /* A tool on: the button is primary, with the shape it draws. */
-.lintje-map-chart__tool.is-active {
+.lintje-map-chart__tool.is-pressed {
   background: var(--color-action-primary);
   color: var(--color-action-primary-text);
   border-color: var(--color-action-primary-border);
@@ -482,17 +489,26 @@
   margin-bottom: var(--space-3);
   font: var(--text-small);
   color: var(--color-text-primary);
+  isolation: isolate;
 }
 .lintje-map-legend.is-phone { grid-template-columns: minmax(0, 1fr); gap: var(--space-1); }
 /* The name switches the layer, and says so with the box of a checkbox (input.css), at the
    size of a legend marker: checked while the layer draws. */
 .lintje-map-legend__layer {
+  position: relative;
   display: flex; align-items: center; gap: var(--space-2);
   min-height: var(--h-target-text);
   font: inherit; font-weight: 700;
   color: inherit;
   text-align: left;
   cursor: pointer;
+}
+/* The 48 px target upwards and downwards, under the switches: a drawn neighbour wins a tap. */
+.lintje-map-legend__layer::after {
+  content: '';
+  position: absolute;
+  inset: min(0px, calc((100% - var(--h-target)) / 2)) 0;
+  z-index: -1;
 }
 .lintje-map-legend__box {
   width: 16px; height: 16px; flex: none;
@@ -631,8 +647,9 @@
   :is(.lintje-map-chart__point:focus-visible, .lintje-map-chart__focus .lintje-map-chart__point) .lintje-map-chart__point-shape,
   :is(.lintje-map-chart__polygon:focus-visible, .lintje-map-chart__focus .lintje-map-chart__polygon.is-focused) .lintje-map-chart__polygon-shape,
   :is(.lintje-map-chart__flow:focus-visible, .lintje-map-chart__focus .lintje-map-chart__flow) .lintje-map-chart__flow-gap { stroke: Canvas; }
-  .lintje-map-chart__layer.is-active,
-  .lintje-map-chart__tool.is-active { border-color: Highlight; }
+  .lintje-map-chart__layer.is-selected,
+  .lintje-map-chart__tool.is-pressed { border-color: Highlight; }
+  .lintje-map-chart__layer.is-selected { box-shadow: none; }
   .lintje-map-legend__box { forced-color-adjust: none; background: Highlight; border-color: Highlight; color: HighlightText; }
   .lintje-map-legend__layer.is-off .lintje-map-legend__box { background: Canvas; border-color: CanvasText; }
   .lintje-map-chart .leaflet-container:focus-visible::after { outline-color: Highlight; box-shadow: none; }

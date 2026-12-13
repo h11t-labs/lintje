@@ -6,6 +6,7 @@ import { SHIFT_TAB, TAB } from '../../core/test-keys'
 import { focusTarget, tabbables } from '../../components/shared/focus-trap'
 import '../../components/overlays/popover/popover'
 import '../../components/overlays/tooltip/tooltip'
+import '../../components/actions/icon-button/icon-button'
 import '../../components/overlays/toggletip/toggletip'
 import '../../components/overlays/modal/modal'
 import '../../components/actions/menu-button/menu-button'
@@ -426,6 +427,29 @@ const ROWS: Row[] = [
         returnsTo: null,
         opener: button,
       }
+    },
+  },
+  {
+    // An icon button names itself in Lintje's tooltip, which shows on keyboard focus. The bubble
+    // stands in the button's own root, which delegates the focus: a press on it keeps the focus
+    // on the button, so the name stays.
+    name: 'lintje-icon-button (name tooltip)',
+    onScroll: 'follows',
+    opens: 'opener',
+    shiftTab: 'stays',
+    async open(stage) {
+      const element = create<Lit & { icon: string; label: string }>('lintje-icon-button')
+      element.icon = 'functioneel-bewerken'
+      element.label = 'Bewerken'
+      stage.append(element)
+      await element.updateComplete
+      const tip = element.shadowRoot!.querySelector<Lit>('lintje-tooltip')!
+      await tip.updateComplete
+      const button = element.shadowRoot!.querySelector<HTMLButtonElement>('button')!
+      button.focus({ preventScroll: true })
+      const surface = (): Element | null => tip.shadowRoot!.querySelector('.lintje-tooltip')
+      await expect.poll(() => surface()?.textContent?.trim()).toBe('Bewerken')
+      return { anchor: button, surface, returnsTo: null, opener: button }
     },
   },
   {

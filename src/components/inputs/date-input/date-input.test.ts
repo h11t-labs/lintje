@@ -442,3 +442,14 @@ describe('a refusal while a pointer is down', () => {
     expect(error(element)).not.toBeNull()
   })
 })
+
+describe('the calendar button', () => {
+  it('names the calendar while it is open, in its own root', async () => {
+    const element = await mount()
+    expect(toggle(element).hasAttribute('aria-controls')).toBe(false)
+    toggle(element).click()
+    await element.updateComplete
+    const id = toggle(element).getAttribute('aria-controls')!
+    expect(element.shadowRoot!.getElementById(id)?.getAttribute('panel-role')).toBe('dialog')
+  })
+})

@@ -17,6 +17,7 @@ import { formatNumber, textWidth } from '../../../../core/format'
 import { DEFAULT_SERIES_COLOR, chartColor, lineCasing } from '../shared/colors'
 import { markPath, SERIES_KEYS, isSeriesKey, type SeriesKey } from '../shared/series-shapes'
 import {
+  NO_DATA_KEY,
   renderChartFrame,
   renderLegend,
   renderAsOfMarker,
@@ -230,6 +231,8 @@ export function renderLineChart(spec: LineSpec, options: ChartOptions): Template
           },
         ]
       : []),
+    // A null alone breaks the line without hatching, so only the pending hours have the key.
+    ...(pendingHours > 0 ? [NO_DATA_KEY] : []),
   ]
 
   const step = Math.max(1, Math.ceil(labels.length / 8))

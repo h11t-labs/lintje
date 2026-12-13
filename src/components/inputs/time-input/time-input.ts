@@ -244,6 +244,7 @@ export class LintjeTimeInput extends LintjeInputElement {
   // scroller a tab stop of its own, and Shift+Tab from a time would land on it.
   private renderList(): TemplateResult {
     return html`<div class="lintje-time-input__panel"><div
+      id="lintje-time-input-list"
       class="lintje-time-input__list"
       role="listbox"
       tabindex="-1"
@@ -304,6 +305,7 @@ export class LintjeTimeInput extends LintjeInputElement {
           aria-label="Tijden openen"
           aria-haspopup="listbox"
           aria-expanded=${this.open ? 'true' : 'false'}
+          aria-controls=${this.open ? 'lintje-time-input-list' : nothing}
           ?disabled=${this.isDisabled || this.readonly}
           @click=${this.toggle}
         >

@@ -32,6 +32,8 @@ const centres = (host: Element) =>
   [...host.querySelectorAll('.lintje-chart__bar')].map(
     (bar) => Number(bar.getAttribute('x')) + Number(bar.getAttribute('width')) / 2,
   )
+const legendLabels = (host: Element) =>
+  [...host.querySelectorAll('.lintje-legend__label')].map((label) => label.textContent?.trim())
 const xs = (line: Element) =>
   line
     .getAttribute('points')!
@@ -69,23 +71,62 @@ describe('the bar chart', () => {
     expect(points[0].getAttribute('fill')).toBe('var(--color-chart-emphasis)')
   })
 
-  it('keeps the trend dashed, 1.5 px, in the emphasis colour', () => {
+  it('draws the trend solid, 1.5 px, in the emphasis colour', () => {
     const host = draw({ kind: 'bar', labels: DAYS, values: VALUES, trend: VALUES })
     const segments = [...host.querySelectorAll('.lintje-chart__trend polyline')]
     expect(segments).toHaveLength(1)
     expect(segments[0].getAttribute('stroke')).toBe('var(--color-chart-emphasis)')
     expect(segments[0].getAttribute('stroke-width')).toBe('1.5')
-    expect(segments[0].getAttribute('stroke-dasharray')).toBe('5 4')
+    expect(segments[0].getAttribute('stroke-dasharray')).toBeNull()
   })
 
-  it('gives the trend its figure in the tooltip, with a dashed swatch', () => {
+  it('gives the trend its figure in the tooltip, with a line swatch', () => {
     const host = draw({ kind: 'bar', labels: DAYS, values: VALUES, trend: VALUES })
     const svg = host.querySelector('svg.lintje-chart__svg') as SVGElement
     svg.dispatchEvent(new FocusEvent('focus'))
     svg.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home' }))
     const rows = [...host.querySelectorAll('.lintje-chart-tooltip__row')]
     expect(rows.at(-1)?.textContent?.replace(/\s+/g, ' ').trim()).toBe(`Trend ${VALUES[0]}`)
-    expect(rows.at(-1)?.querySelector('.lintje-chart-tooltip__marker--dashed')).not.toBeNull()
+    expect(rows.at(-1)?.querySelector('.lintje-chart-tooltip__marker--line')).not.toBeNull()
+  })
+
+  it('names the trend in the legend as a key, not a switch', () => {
+    const host = draw({ kind: 'bar', labels: DAYS, values: VALUES, trend: VALUES })
+    expect(legendLabels(host)).toEqual(['Trend'])
+    expect(host.querySelector('.lintje-legend__marker--line')).not.toBeNull()
+    expect(host.querySelector('.lintje-legend__button')).toBeNull()
+  })
+
+  it('has no legend for bars alone', () => {
+    const host = draw({ kind: 'bar', labels: DAYS, values: VALUES })
+    expect(host.querySelector('.lintje-legend')).toBeNull()
+  })
+
+  it('ends the legend with "Geen gegevens" where a bar is missing, and says it in its slot', () => {
+    const host = draw(
+      {
+        kind: 'bar',
+        labels: DAYS,
+        values: [41, 43, null, 46, 48, 30, 52],
+        trend: [40, 42, 43, 45, 47, 30, 50],
+      },
+      {},
+      1600,
+    )
+    expect(legendLabels(host)).toEqual(['Trend', 'Geen gegevens'])
+    expect(host.querySelector('.lintje-legend__marker--hatch')).not.toBeNull()
+    const word = host.querySelector('.lintje-chart__data-label--halo')
+    expect(word?.textContent?.trim()).toBe('geen gegevens')
+  })
+
+  it('leaves the word out of a slot too narrow for it, and keeps the key', () => {
+    const host = draw(
+      { kind: 'bar', labels: DAYS, values: [41, 43, null, 46, 48, 30, 52] },
+      {},
+      200,
+    )
+    expect(legendLabels(host)).toEqual(['Geen gegevens'])
+    expect(host.querySelector('.lintje-chart__data-label--halo')).toBeNull()
   })
 
   it('draws nothing for a trend without a single value', () => {

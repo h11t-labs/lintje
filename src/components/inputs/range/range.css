@@ -28,6 +28,7 @@
   border: 2px solid transparent;
   background: var(--color-bg-surface) padding-box;
   box-shadow: inset 0 0 0 2px var(--lintje-range-edge);
+  border-radius: var(--radius-control);
   pointer-events: auto; cursor: grab;
 }
 .lintje-range__input::-moz-range-thumb {
@@ -36,7 +37,7 @@
   border: 2px solid transparent;
   background: var(--color-bg-surface) padding-box;
   box-shadow: inset 0 0 0 2px var(--lintje-range-edge);
-  border-radius: 0; pointer-events: auto; cursor: grab;
+  border-radius: var(--radius-control); pointer-events: auto; cursor: grab;
 }
 .lintje-range__input.is-raised { z-index: 1; }
 /* The ring goes round the handle with the focus, not round the bar: two handles lie over the
@@ -76,7 +77,7 @@
 }
 .lintje-range__mark.is-labelled { background: var(--color-border-strong); }
 .lintje-range__step { position: absolute; top: var(--space-2); white-space: nowrap; }
-.lintje-range__step.is-active { font-weight: 700; color: var(--color-text-primary); }
+.lintje-range__step.is-selected { font-weight: 700; color: var(--color-text-primary); }
 :host(:disabled) .lintje-range__values,
 :host(:disabled) .lintje-range__step { color: var(--color-text-disabled); }
 
@@ -94,13 +95,13 @@
   fill: var(--color-chart-secondary);
   clip-path: inset(0 calc(var(--space-1) / 2));
 }
-.lintje-range__bar.is-chosen { fill: var(--color-accent-line); }
+.lintje-range__bar.is-selected { fill: var(--color-accent-line); }
 .lintje-range__figure {
   font: var(--text-axis); font-variant-numeric: tabular-nums;
   fill: var(--color-text-muted);
 }
 :host(:disabled) .lintje-range__bar { fill: var(--color-border-default); }
-:host(:disabled) .lintje-range__bar.is-chosen { fill: var(--color-border-strong); }
+:host(:disabled) .lintje-range__bar.is-selected { fill: var(--color-border-strong); }
 :host(:disabled) .lintje-range__figure { fill: var(--color-text-disabled); }
 
 /* Forced colours drop the 4 px fills: they keep their drawing in system colours. */
@@ -109,7 +110,7 @@
   .lintje-range__fill,
   .lintje-range__distribution { forced-color-adjust: none; }
   .lintje-range__bar { fill: CanvasText; }
-  .lintje-range__bar.is-chosen { fill: Highlight; }
+  .lintje-range__bar.is-selected { fill: Highlight; }
   .lintje-range__figure { fill: CanvasText; }
   :host(:disabled) .lintje-range__bar,
   :host(:disabled) .lintje-range__figure { fill: GrayText; }

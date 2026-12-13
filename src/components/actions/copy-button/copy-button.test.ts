@@ -129,10 +129,11 @@ describe('lintje-copy-button', () => {
     const element = await mount({ text: 'abc', iconOnly: true })
     const button = element.shadowRoot!.querySelector('.lintje-copy-button__square')!
     expect(button.getAttribute('aria-label')).toBe('Kopiëren')
-    expect(button.getAttribute('title')).toBe('Kopiëren')
+    expect(button.hasAttribute('title')).toBe(false)
+    expect(button.parentElement!.getAttribute('text')).toBe('Kopiëren')
     await press(element)
     expect(button.getAttribute('aria-label')).toBe('Gekopieerd')
-    expect(button.getAttribute('title')).toBe('Gekopieerd')
+    expect(button.parentElement!.getAttribute('text')).toBe('Gekopieerd')
     expect(button.querySelector('.lintje-button__icon')).not.toBeNull()
   })
 

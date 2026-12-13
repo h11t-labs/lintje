@@ -27,6 +27,7 @@ import {
   nextRow,
   rowByLetter,
   renderMenuEntries,
+  renderMenuKeys,
   renderMenuMark,
   type MenuEntry,
   type MenuItem,
@@ -36,9 +37,11 @@ import '../../overlays/tooltip/tooltip'
 import { MediaController, MOBILE } from '../../../core/media'
 import { lockScroll } from '../../../core/host-config'
 import tabCss from '../shared/tab.css?inline'
+import { versionText } from '../shared/version'
 import dialogCloseCss from '../../shared/dialog-close.css?inline'
 import menuCss from '../../shared/menu.css?inline'
 import menuButtonCss from '../../actions/menu-button/menu-button.css?inline'
+import keyCss from '../../shared/key.css?inline'
 import userMenuCss from './user-menu.css?inline'
 import sheetCss from '../../shared/sheet.css?inline'
 import { SheetLeave, renderSheetHead } from '../../shared/sheet'
@@ -59,6 +62,7 @@ export class LintjeUserMenu extends LintjeElement {
     shadowCss(tabCss),
     shadowCss(dialogCloseCss),
     shadowCss(sheetCss),
+    shadowCss(keyCss),
   ]
 
   static override properties: PropertyDeclarations = {
@@ -320,7 +324,7 @@ export class LintjeUserMenu extends LintjeElement {
     })
     const content = html`${renderMenuMark(item)}<span class="lintje-menu__label" @pointerenter=${titleWhenCut}>${item.label}</span>${
       item.hint ? html`<span class="lintje-menu__hint">${item.hint}</span>` : nothing
-    }`
+    }${renderMenuKeys(item)}`
     if (item.href && !item.disabled) {
       return html`<a
         class=${classes}
@@ -425,7 +429,7 @@ export class LintjeUserMenu extends LintjeElement {
             </div>`
         }
       </div>
-      ${this.version ? html`<p class="lintje-user-menu__version">Versie ${this.version}</p>` : nothing}
+      ${this.version ? html`<p class="lintje-user-menu__version">${versionText(this.version)}</p>` : nothing}
     </div>`
   }
 

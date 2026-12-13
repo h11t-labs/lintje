@@ -13,7 +13,6 @@
   font-size: 1rem;
 }
 .lintje-date-range__field.is-filled { color: var(--color-text-primary); }
-.lintje-date-range__field.is-bold { font-weight: 700; }
 .lintje-date-range__field.is-error { border: var(--field-error-border) solid var(--color-error-line); background: var(--color-bg-field-error); }
 .lintje-date-range__field:disabled {
   border: 1px solid var(--color-border-strong);
@@ -61,3 +60,6 @@
   font: var(--text-small); color: var(--color-text-muted);
 }
 .lintje-date-range__actions { display: flex; gap: var(--space-2); justify-content: flex-end; }
+
+/* On paper the field keeps the chosen range; the calendar icon goes. */
+@media print { .lintje-date-range__icon { display: none; } }

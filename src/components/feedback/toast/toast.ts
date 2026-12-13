@@ -27,6 +27,7 @@ import { classMap } from 'lit/directives/class-map.js'
 import { LintjeElement, define } from '../../../core/element'
 import { shadowCss } from '../../../core/styles'
 import { holdsFocus } from '../../../core/focus'
+import { MediaController, MOBILE } from '../../../core/media'
 import { scrollRoot } from '../../../core/host-config'
 import {
   keepRoom,
@@ -149,7 +150,10 @@ export class LintjeToast extends LintjeElement {
 
   /** `ok` and `info` close after six seconds unless they have an action; `error` and `warning` stay. */
   kind: ToastKind = 'ok'
-  /** A short heading above the message, e.g. "Uploaden is niet gelukt"; the action then stands under the message. */
+  /**
+   * A short heading above the message, e.g. "Uploaden is niet gelukt"; the action then stands under
+   * the message, as it always does on a phone.
+   */
   declare heading?: string
   /** The label of the one action, e.g. "Ongedaan maken". Without it there is none. */
   declare action?: string
@@ -162,6 +166,7 @@ export class LintjeToast extends LintjeElement {
   /** `out` while it fades on closing, `gone` after: hidden, and keeping no room. */
   leaving: 'out' | 'gone' | null = null
 
+  readonly #mobile = new MediaController(this, MOBILE)
   #hovered = false
   #focused = false
   #timer = 0
@@ -810,6 +815,8 @@ export class LintjeToast extends LintjeElement {
   /** The mark, the heading, the message, the action and the close: what goes into the region. */
   private content(): TemplateResult {
     const prefix = html`<span class="visually-hidden">${TOAST_PREFIX[this.kind]}: </span>`
+    // On a phone the action stands under the message too, so the text keeps the whole width.
+    const under = Boolean(this.heading) || this.#mobile.matches
     const action = this.action
       ? html`<button
           type="button"
@@ -827,9 +834,9 @@ export class LintjeToast extends LintjeElement {
       <span class="lintje-toast__body">
         ${this.heading ? html`<span class="lintje-toast__heading">${prefix}${this.heading}</span>` : nothing}
         <span class="lintje-toast__text">${this.heading ? nothing : prefix}<slot></slot></span>
-        ${this.heading ? action : nothing}
+        ${under ? action : nothing}
       </span>
-      ${this.heading ? nothing : action}
+      ${under ? nothing : action}
       <button
         type="button"
         class="lintje-dialog-close lintje-dialog-close--small lintje-toast__close"

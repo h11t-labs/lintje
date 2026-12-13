@@ -48,12 +48,6 @@
   display: flex; align-items: center; gap: var(--space-2);
   min-height: var(--h-target);
 }
-/* In the column a name may wrap: its first line stays in the middle of the target, level with
-   the marker, and the head ends as far under its last line. */
-.lintje-stepper__list--column .lintje-stepper__head {
-  align-items: baseline;
-  padding-block: calc((var(--h-target) - 1lh) / 2);
-}
 /* What stands under the label starts level with the marker's foot. */
 .lintje-stepper__head + .lintje-stepper__description,
 .lintje-stepper__head + .lintje-stepper__meta { margin-top: calc((var(--h-chip-field) - var(--h-target)) / 2); }
@@ -114,6 +108,21 @@
 }
 .lintje-stepper__current { font-weight: 700; min-width: 0; overflow-wrap: anywhere; }
 .lintje-stepper__count { flex: none; color: var(--color-text-muted); }
+/* The glyph and the words carry the errors, never the colour alone. */
+.lintje-stepper__failed {
+  display: flex; align-items: flex-start; gap: var(--space-2);
+  margin: 0;
+  font: var(--text-small); font-weight: 700;
+  color: var(--color-error-text);
+}
+.lintje-stepper__failed-icon { flex: none; height: 1lh; color: var(--color-error-line); }
+.lintje-stepper__failed-link { position: relative; color: inherit; text-decoration-thickness: 1px; }
+.lintje-stepper__failed-link::after {
+  content: '';
+  position: absolute;
+  inset: min(0px, calc((100% - var(--h-target)) / 2)) 0;
+}
+.lintje-stepper__failed-link:hover { text-decoration-thickness: 2px; }
 
 /* Forced colours: the current step's fill is dropped, so its border turns Highlight. */
 @media (forced-colors: active) {

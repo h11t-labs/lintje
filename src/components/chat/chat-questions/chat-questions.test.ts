@@ -158,7 +158,11 @@ describe('lintje-chat-questions, the short form', () => {
     element.data = { questions: [SHORT], state: 'sending' }
     await settle(element)
     const chips = [...root(element).querySelectorAll('.lintje-chat-questions__chip')]
-    expect(chips.map((chip) => chip.classList.contains('is-chosen'))).toEqual([true, false, false])
+    expect(chips.map((chip) => chip.classList.contains('is-selected'))).toEqual([
+      true,
+      false,
+      false,
+    ])
     expect(chips.every((chip) => chip.getAttribute('aria-disabled') === 'true')).toBe(true)
   })
 
@@ -170,7 +174,11 @@ describe('lintje-chat-questions, the short form', () => {
     element.data = { questions: [SHORT], state: 'sending' }
     await settle(element)
     const chips = [...root(element).querySelectorAll('.lintje-chat-questions__chip')]
-    expect(chips.map((chip) => chip.classList.contains('is-chosen'))).toEqual([true, false, false])
+    expect(chips.map((chip) => chip.classList.contains('is-selected'))).toEqual([
+      true,
+      false,
+      false,
+    ])
     expect(otherField(root(element))).toBeNull()
     expect(
       root(element)

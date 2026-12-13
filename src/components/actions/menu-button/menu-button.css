@@ -29,11 +29,11 @@
 .lintje-menu-button__split .lintje-menu-button__main.lintje-button { border-radius: var(--radius-control) 0 0 var(--radius-control); }
 .lintje-menu-button__split .lintje-menu-button__trigger--split.lintje-button { border-radius: 0 var(--radius-control) var(--radius-control) 0; }
 /* The half with the focus lies over its neighbour, so its ring is whole, as with the segments. */
-.lintje-menu-button__split > .lintje-button:focus-visible { position: relative; z-index: 1; }
+.lintje-menu-button__split .lintje-button:focus-visible { position: relative; z-index: 1; }
 /* Busy, a split button's ring (the button's own) takes its icon's square: the label stays and
    nothing moves. */
 .lintje-menu-button__busy.lintje-button__busy { position: static; flex: none; margin: 0; }
-.lintje-menu-button__split :where(.lintje-menu-button__main, .lintje-menu-button__trigger).is-working { cursor: progress; }
+:where(.lintje-menu-button__main, .lintje-menu-button__trigger).is-working { cursor: progress; }
 .lintje-menu-button__trigger.lintje-button--primary.is-open { background: var(--lintje-button-primary-hover, var(--color-action-primary-hover)); }
 
 /* A submenu lifts by its menu's padding and line, so its first row stands level with the row it

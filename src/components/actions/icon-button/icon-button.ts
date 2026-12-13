@@ -12,6 +12,7 @@ import { shadowCss } from '../../../core/styles'
 import { iconStyles, renderIcon } from '../../../icons/render'
 import iconButtonCss from './icon-button.css?inline'
 import screenOnlyCss from '../../shared/screen-only.css?inline'
+import { nameTip } from '../../shared/name-tip'
 
 export type IconButtonVariant = 'flat' | 'outlined' | 'tile'
 
@@ -44,8 +45,8 @@ export class LintjeIconButton extends LintjeElement {
   /** Icon file name. If the file is missing, the button shows its Dutch label. */
   declare icon?: string
   /**
-   * The accessible name and the native tooltip, which stays away inside a `lintje-tooltip`.
-   * Required: the button has no text.
+   * The accessible name, shown in Lintje's tooltip on hover and keyboard focus (not inside a
+   * `lintje-tooltip`, which shows its own). Required: the button has no text.
    */
   label: string = ''
   /** Visual weight of the button; defaults to `outlined`. */
@@ -102,13 +103,15 @@ export class LintjeIconButton extends LintjeElement {
       'lintje-icon-button': true,
       [`lintje-icon-button--${this.variant}`]: true,
       'lintje-icon-button--text': asText,
-      'is-active': this.active,
+      'is-pressed': this.active,
       'is-live': live,
       'is-disabled': this.disabled,
     })
     const content = html`${asText ? html`<span class="lintje-icon-button__label">${this.label}</span>` : glyph}`
-    // A Lintje tooltip around the button already shows the label: no native one after it.
-    const title = this.parentElement?.localName === 'lintje-tooltip' ? nothing : this.label
+    // A Lintje tooltip around the button already shows the label; as text the label is visible.
+    const wrapped = this.parentElement?.localName === 'lintje-tooltip'
+    const tip = (control: TemplateResult): TemplateResult =>
+      wrapped ? control : nameTip(asText ? '' : this.label, control)
     // A browser reads one description: `aria-describedby` beats `aria-description`, so with a
     // reason the description comes through `aria-describedby` too, before it.
     const reasoned = this.disabled && !!this.reason
@@ -118,25 +121,23 @@ export class LintjeIconButton extends LintjeElement {
     const description = reasoned ? nothing : this.description || nothing
     if (isLink) {
       const rel = this.rel ?? (this.target === '_blank' ? 'noopener noreferrer' : undefined)
-      return html`<a
+      return html`${tip(html`<a
         class=${classes}
         href=${this.disabled ? nothing : this.href}
         role=${this.disabled ? 'link' : nothing}
         tabindex=${this.disabled ? '0' : nothing}
         target=${this.target ?? nothing}
         rel=${rel ?? nothing}
-        title=${title}
         aria-label=${this.label}
         aria-describedby=${why}
         aria-description=${description}
         aria-disabled=${this.disabled ? 'true' : nothing}
         >${content}</a
-      >${this.renderReason(reasoned)}`
+      >`)}${this.renderReason(reasoned)}`
     }
-    return html`<button
+    return html`${tip(html`<button
       class=${classes}
       type="button"
-      title=${title}
       aria-label=${this.label}
       aria-pressed=${this.pressed === undefined ? nothing : String(this.pressed)}
       aria-expanded=${this.expanded === undefined ? nothing : String(this.expanded)}
@@ -152,7 +153,7 @@ export class LintjeIconButton extends LintjeElement {
             >`
           : nothing
       }
-    </button>${this.renderReason(reasoned)}`
+    </button>`)}${this.renderReason(reasoned)}`
   }
 
   private renderReason(reasoned: boolean): TemplateResult | typeof nothing {

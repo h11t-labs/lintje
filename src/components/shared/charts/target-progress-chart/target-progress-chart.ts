@@ -1,4 +1,8 @@
-/** Progress against a target. The axis runs to 110 so a bar visibly crosses the line. */
+/**
+ * Progress against a target, in one colour: the dashed goal line and the figure say whether it is
+ * reached; the fill does not judge. The axis runs to 110 so a bar visibly crosses the line. The
+ * goal is the legend's one switch; the bars have no key.
+ */
 import { html, svg, nothing, type TemplateResult } from 'lit'
 import { ref } from 'lit/directives/ref.js'
 import { styleProps } from '../../../../core/style-props'
@@ -6,7 +10,9 @@ import { formatPercent } from '../../../../core/format'
 import { rowLabelColumn } from '../shared/scale'
 import { staggerStyle } from '../shared/stagger'
 import { renderTooltip } from '../shared/tooltip'
+import { chartColor, DEFAULT_SERIES_COLOR, insideLabelClass, labelInk } from '../shared/colors'
 import { rowsHeight } from '../horizontal-bar-chart/horizontal-bar-chart'
+import { renderLegend, THRESHOLD_KEY } from '../shared/axes'
 import type { ChartOptions, TooltipContent } from '../shared/controller'
 import { plotKeys, renderPlotStatus } from '../shared/plot-keys'
 import type { ChartSpec } from '../shared/types'
@@ -37,13 +43,16 @@ export function renderTargetProgressChart(
   const targetX = barStart + scale(target)
   // No room right of the bar: the label goes inside it.
   const labelInside = (value: number) => barStart + scale(value) + 46 > width
-  const colorOf = (value: number) =>
-    value >= target ? 'var(--color-chart-green)' : 'var(--color-attention)'
+  const color = chartColor(spec.color) ?? DEFAULT_SERIES_COLOR
+  const inside = insideLabelClass(labelInk(spec.color) ?? 'ink')
+  const goalOff = controller.hiddenSeries.includes(THRESHOLD_KEY)
   const contentAt = (i: number): TooltipContent => ({
     title: rows[i].label,
     rows: [
-      { label: 'Voortgang', value: formatPercent(rows[i].value), color: colorOf(rows[i].value) },
-      { label: 'Doel', value: formatPercent(target), color: 'var(--color-chart-emphasis)' },
+      { label: 'Voortgang', value: formatPercent(rows[i].value), color },
+      ...(goalOff
+        ? []
+        : [{ label: 'Doel', value: formatPercent(target), color: 'var(--color-chart-emphasis)' }]),
     ],
   })
   const keys = plotKeys(controller, rows.length, (i) => ({
@@ -53,8 +62,21 @@ export function renderTargetProgressChart(
   }))
 
   return html`
-    <figure class="lintje-chart lintje-chart--rows" ${ref(controller.attach)} ?data-in-view=${controller.inView}
-            data-tooltip-anchor @keydown=${(event: KeyboardEvent) => controller.dismiss(event)}>
+    <div class="lintje-chart-wrap lintje-chart--rows" ${ref(controller.attach)} ?data-in-view=${controller.inView}
+         data-tooltip-anchor @keydown=${(event: KeyboardEvent) => controller.dismiss(event)}>
+      ${renderLegend({
+        items: [
+          {
+            key: THRESHOLD_KEY,
+            label: `Doel ${formatPercent(target)}`,
+            color: 'var(--color-chart-emphasis)',
+            shape: 'dashed',
+            hidden: goalOff,
+          },
+        ],
+        onToggle: (key) => controller.toggleSeries(key),
+      })}
+      <figure class="lintje-chart">
       <svg viewBox="0 0 ${width} ${height}" class="lintje-chart__svg" role="img"
            aria-labelledby="${id}-desc" width=${width} height=${height} ${styleProps({ height: `${height}px` })}
            tabindex="0" @keydown=${keys.keydown} @focus=${keys.focus} @blur=${keys.blur}>
@@ -62,13 +84,6 @@ export function renderTargetProgressChart(
         ${rows.map((row, i) => {
           const y = i * rowHeight + 4
           const barWidth = scale(row.value)
-          const color = colorOf(row.value)
-          // Inside, the label takes the text its fill carries — white on the green, ink on the
-          // attention orange (white is 3.2:1 there).
-          const inside =
-            row.value >= target
-              ? 'lintje-chart__data-label--inside'
-              : 'lintje-chart__data-label--inside-light'
           return svg`
             <g class="lintje-chart__bar-row ${controller.hoverIndex === i ? 'is-hovered' : ''}"
                @mousemove=${(event: MouseEvent) => keys.point(event, i)}
@@ -86,8 +101,11 @@ export function renderTargetProgressChart(
             </g>
           `
         })}
-        <line class="lintje-chart__threshold" x1=${targetX} x2=${targetX} y1=${0} y2=${rows.length * rowHeight + 2} />
-        <text x=${targetX + 6} y=${rows.length * rowHeight + 16} class="lintje-chart__axis-label">doel ${formatPercent(target)}</text>
+        <line class="lintje-chart__row-base" x1=${barStart} x2=${barStart} y1=${0} y2=${rows.length * rowHeight + 2} />
+        <g class="lintje-chart__series ${goalOff ? 'is-off' : ''}">
+          <line class="lintje-chart__threshold" x1=${targetX} x2=${targetX} y1=${0} y2=${rows.length * rowHeight + 2} />
+          <text x=${targetX + 6} y=${rows.length * rowHeight + 16} class="lintje-chart__axis-label">doel ${formatPercent(target)}</text>
+        </g>
         <!-- Over the line, so the halo cuts it where a label right of its bar crosses it. -->
         ${rows.map((row, i) =>
           labelInside(row.value)
@@ -98,8 +116,9 @@ export function renderTargetProgressChart(
                         @mouseleave=${keys.leave}>${formatPercent(row.value)}</text>`,
         )}
       </svg>
+      </figure>
       ${renderTooltip(controller)}
       ${renderPlotStatus(controller)}
-    </figure>
+    </div>
   `
 }

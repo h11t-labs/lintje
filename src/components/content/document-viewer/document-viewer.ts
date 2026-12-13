@@ -24,6 +24,7 @@ import { shadowCss } from '../../../core/styles'
 import { iconStyles, renderIcon } from '../../../icons/render'
 import iconButtonCss from '../../actions/icon-button/icon-button.css?inline'
 import { FrameResizeObserver } from '../../shared/frame-resize-observer'
+import { nameTip } from '../../shared/name-tip'
 import '../../actions/button/button'
 import '../../feedback/skeleton/skeleton'
 import '../../feedback/empty-state/empty-state'
@@ -71,9 +72,9 @@ export function pageLabel(page: number, count: number): string {
 }
 
 const FAILED = 'Het document kan niet worden getoond'
-// A failed load is the announcement, as in the audio player; the status region already says it.
+// A failed load is an error, as in the audio player; the status region already says it.
 const FAILED_NOTICE: AnnouncementViewData = {
-  kind: 'outage',
+  kind: 'error',
   text: `${FAILED}. Download het bestand om het te bekijken.`,
 }
 export class LintjeDocumentViewer extends LintjeElement {
@@ -307,7 +308,9 @@ export class LintjeDocumentViewer extends LintjeElement {
     // `aria-disabled`, not `disabled`: the last page takes "Volgende pagina" away from under
     // the focus otherwise.
     const disabled = options.disabled ?? false
-    return html`<button
+    return nameTip(
+      label,
+      html`<button
       type="button"
       class=${classMap({
         'lintje-icon-button': true,
@@ -317,14 +320,15 @@ export class LintjeDocumentViewer extends LintjeElement {
       })}
       tabindex=${index === this.tool ? '0' : '-1'}
       aria-label=${label}
-      title=${label}
       aria-disabled=${disabled ? 'true' : nothing}
       @click=${() => {
         if (!disabled) onClick()
       }}
     >
       ${renderIcon(icon, { size: 18, flip: options.flip ? 'horizontal' : undefined })}
-    </button>`
+    </button>`,
+      { className: 'lintje-document-viewer__tip' },
+    )
   }
 
   private renderToolbar(): TemplateResult {
@@ -385,7 +389,7 @@ export class LintjeDocumentViewer extends LintjeElement {
             'lintje-icon-button--flat': true,
             'lintje-icon-button--text': true,
             'lintje-document-viewer__button': true,
-            'is-active': zoom === 'fit',
+            'is-pressed': zoom === 'fit',
             'is-disabled': this.failed,
           })}
           tabindex=${this.tool === 4 ? '0' : '-1'}
@@ -417,6 +421,7 @@ export class LintjeDocumentViewer extends LintjeElement {
         <lintje-button
           slot="action"
           variant="secondary"
+          size="compact"
           icon="functioneel-downloaden"
           @click=${() => this.download()}
           >Downloaden</lintje-button

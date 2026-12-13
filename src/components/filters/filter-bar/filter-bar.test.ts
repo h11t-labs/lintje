@@ -83,10 +83,11 @@ describe('lintje-filter-bar', () => {
     expect(await said(element)).toBe('')
   })
 
-  it('bolds a segmented filter off its default, as it does a select', async () => {
+  it('marks a segmented filter off its default without bolding it', async () => {
     const element = await mount()
     const segmented = () => element.shadowRoot!.querySelector('lintje-segmented')!
-    expect(segmented().bold).toBe(true)
+    expect(segmented().bold).toBe(false)
+    expect(segmented().modified).toBe(true)
     expect(segmented().singleLine).toBe(true)
     element.data = { ...element.data!, filters: [{ ...REGION, value: 'alle' }] }
     await element.updateComplete
@@ -114,7 +115,7 @@ describe('lintje-filter-bar', () => {
 })
 
 describe('the date range in the filter bar', () => {
-  it('gets its label hidden and is bold once it differs from the default, as the select', async () => {
+  it('gets its label hidden and is not bold once it differs from the default', async () => {
     const element = document.createElement('lintje-filter-bar')
     const period: FilterDefinition = {
       key: 'periode',
@@ -130,7 +131,7 @@ describe('the date range in the filter bar', () => {
     expect(range.label).toBe('Periode')
     expect(range.hideLabel).toBe(true)
     expect(range.hasAttribute('accessible-name')).toBe(false)
-    expect(range.bold).toBe(true)
+    expect(range.bold).toBe(false)
   })
 })
 

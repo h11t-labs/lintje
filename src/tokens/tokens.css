@@ -268,7 +268,7 @@
   --text-kpi-mobile: 700 1.5rem/1.1 var(--font-ui);
   --text-kpi-secondary: 700 1.25rem/1.1 var(--font-ui);
   /* The value of a fact in a cell: one step above the body, bold, under the key figure. */
-  --text-cell: 700 1.125rem/1.3 var(--font-ui);
+  --text-cell: 700 1.25rem/1.25 var(--font-ui);
   --text-body: 400 1rem/1.5 var(--font-ui);
   /* Larger than body, read at a glance: the text being translated, a hero's introduction, a
      transcript in its large size. */
@@ -483,7 +483,8 @@
 
   /* --- Semantic: borders ------------------------------------------------- */
   --color-border-default: var(--neutral-3);
-  --color-border-strong: var(--neutral-3);
+  /* The former name of the default border: the same line. It goes at 1.0.0. */
+  --color-border-strong: var(--color-border-default);
   --color-border-filter: oklch(from var(--neutral-3) l 0 h);
   --color-border-heavy: var(--neutral-4);
   /* The resting edge of a field box: 3:1 (WCAG 1.4.11) on the surface and the filter band. */

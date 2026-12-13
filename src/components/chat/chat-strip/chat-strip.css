@@ -41,6 +41,7 @@
   transition: background var(--dur-hover) var(--ease-in-motion);
 }
 
+/* A chosen suggestion is a term in the sentence of values: the term's tint and line, not a pressed button's fill. */
 .lintje-chat-strip__term,
 .lintje-chat-strip__suggestion.is-pressed {
   background: var(--color-term-bg);

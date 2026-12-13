@@ -27,6 +27,8 @@ import { renderStatusDot, statusDotStyles } from '../../feedback/status-dot/stat
 import { FrameResizeObserver } from '../../shared/frame-resize-observer'
 import { MISSING_CHOICE, LintjeInputElement } from '../shared/input'
 import { LiveMessage } from '../../shared/live-message'
+import { nameTip } from '../../shared/name-tip'
+import type { LintjeTooltip } from '../../overlays/tooltip/tooltip'
 import inputCss from '../shared/input.css?inline'
 import segmentedCss from './segmented.css?inline'
 import type { FilterOption } from '../../../types'
@@ -58,8 +60,8 @@ export class LintjeSegmented extends LintjeInputElement {
   /** Value of the selected segment. */
   value: string = ''
   /**
-   * Bold the chosen option, as a modified filter does. The chosen option is bold already, so it
-   * shows nothing: `modified` draws the dot at the label.
+   * @deprecated Draws nothing: a value off its default carries the label's accent and the dot.
+   * Accepted until 1.0.0.
    */
   bold: boolean = false
   /** Spreads the options evenly across the full width and uses touch height. */
@@ -126,12 +128,16 @@ export class LintjeSegmented extends LintjeInputElement {
     this.#nameIcons()
   }
 
-  // An option that shows only its icon says its label in the tooltip, as an icon button does.
+  get #bare(): boolean {
+    return this.iconOnly || this.#form === 'icons'
+  }
+
+  // An option that shows only its icon says its label in Lintje's tooltip, as an icon button does.
+  // The form is set by the measurement, after the render: the tips follow it straight away.
   #nameIcons(): void {
-    const bare = this.iconOnly || this.#form === 'icons'
-    for (const option of this.renderRoot.querySelectorAll<HTMLElement>('.has-icon')) {
-      if (bare) option.title = option.dataset.label ?? ''
-      else option.removeAttribute('title')
+    for (const tip of this.renderRoot.querySelectorAll<LintjeTooltip>('.lintje-segmented__tip')) {
+      const option = tip.querySelector<HTMLElement>('.lintje-segmented__option.has-icon')
+      tip.text = this.#bare && option ? (option.dataset.label ?? '') : ''
     }
   }
 
@@ -157,6 +163,7 @@ export class LintjeSegmented extends LintjeInputElement {
     const chosen = (this.options ?? []).find((option) => option.value === this.value)
     const description = chosen?.description
     const options = this.options ?? []
+    const bare = this.#bare
     const lines = !this.singleLine && !this.iconOnly && options.some((option) => option.sub)
     const glyphs = options.map((option) => renderIcon(option.icon, { size: 20 }))
     this.#shrinks = !lines && !this.iconOnly && glyphs.length > 0 && !glyphs.includes(nothing)
@@ -191,13 +198,15 @@ export class LintjeSegmented extends LintjeInputElement {
                 ? nothing
                 : html`<lintje-badge variant="count">${option.count ?? ''}</lintje-badge>`
             }`
-          return html`<button
+          const icon = glyphs[index] !== nothing
+          return nameTip(
+            bare && icon ? option.label : '',
+            html`<button
             type="button"
             class=${classMap({
               'lintje-segmented__option': true,
-              'has-icon': glyphs[index] !== nothing,
-              'is-active': option.value === this.value,
-              'is-bold': this.bold && option.value === this.value,
+              'has-icon': icon,
+              'is-pressed': option.value === this.value,
             })}
             data-label=${option.label}
             aria-pressed=${option.value === this.value}
@@ -211,7 +220,9 @@ export class LintjeSegmented extends LintjeInputElement {
                   >`
                 : main
             }
-          </button>`
+          </button>`,
+            { className: 'lintje-segmented__tip' },
+          )
         })}
       </div>
       ${

@@ -266,7 +266,7 @@ function renderShell() {
     navigation: [{ label: 'Overzicht', href: link(), active: true }],
     user: { name: ME, role: 'Teamleider · Facilitair Bedrijf', initials: 'RV' },
     userMenu: [
-      { value: 'sneltoetsen', label: 'Sneltoetsen', hint: '?' },
+      { value: 'sneltoetsen', label: 'Sneltoetsen', keys: ['?'] },
       { value: 'start', label: 'Lintje-startpagina' },
     ],
     // "Weergave": mode and theme; an application's menu always stands above the page.

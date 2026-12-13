@@ -114,7 +114,7 @@ describe('the scatter plot', () => {
     expect(buttons.map((button) => button.textContent?.trim())).toEqual([
       'Loket',
       'Servicepunt',
-      'Norm',
+      'Norm 10 min',
     ])
     buttons[0].click()
     expect(points(host)).toHaveLength(1)

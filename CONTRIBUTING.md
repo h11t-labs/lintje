@@ -101,6 +101,16 @@ voorbeelden; lees er een naast deze lijst.
 Eén `.css`-bestand naast het element (`components/layout/tile/tile.css` voor `LintjeTile`), gewone
 BEM-CSS met de `:host`-regels boven de `/* --- */`-scheiding (regel 24).
 
+- **Een toestandsklasse heet naar de ARIA-toestand die ze spiegelt**: `is-current` bij
+  `aria-current`, `is-selected` voor een gekozen optie (`aria-selected`, of een aangevinkte
+  optie), `is-pressed` bij `aria-pressed`, `is-disabled` bij `aria-disabled` en `is-open` bij
+  `aria-expanded`. `is-active` is alleen de optie onder het toetsenbord
+  (`aria-activedescendant`). Een toestand zonder ARIA-tegenhanger krijgt een eigen woord
+  (`is-sorted`, `is-hovered`, `is-pointer`).
+- **`has-*` zegt wat een blok bevat** (`has-icon`, `has-tabs`, `has-backdrop`), vastgemaakt aan
+  een BEM-klasse zoals `is-*`. Het is een aanwezigheid die uit de inhoud volgt: geen variant die
+  de host kiest (`--modifier`) en geen toestand die tijdens het gebruik wisselt (`is-*`).
+
 `shadowCss()` (`core/styles.ts`) herschrijft de selectors die een shadow root niet kan
 matchen, zodat de regels onder de scheiding blijven zoals het ontwerp ze schrijft:
 

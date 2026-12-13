@@ -82,7 +82,7 @@
   color: var(--color-link);
   transition: background var(--dur-hover) var(--ease-in-motion);
 }
-.lintje-find__button:last-child { margin-right: var(--space-1); }
+.lintje-find__tip:last-child { margin-right: var(--space-1); }
 /* Previous and next touch: as a segmented control, only their outer corners are round. */
 .lintje-find__button--previous { border-radius: var(--radius-control) 0 0 var(--radius-control); }
 .lintje-find__button--next { border-radius: 0 var(--radius-control) var(--radius-control) 0; }
@@ -105,4 +105,10 @@
   .lintje-find__control { flex: 1 0 100%; height: var(--lintje-find-line); }
   .lintje-find__icon { top: calc(var(--lintje-find-line) / 2); transform: translateY(-50%); }
   .lintje-find__count { margin-inline-end: auto; }
+}
+
+/* On paper the search text stays, its buttons go. */
+@media print {
+  .lintje-find__button,
+  .lintje-find__divider { display: none; }
 }

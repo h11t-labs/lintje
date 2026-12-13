@@ -69,6 +69,7 @@ import topBarCss from './top-bar.css?inline'
 import tabCss from '../shared/tab.css?inline'
 import sheetCss from '../../shared/sheet.css?inline'
 import { SheetLeave } from '../../shared/sheet'
+import { nameTip } from '../../shared/name-tip'
 import tabBarCss from './tab-bar.css?inline'
 import dialogCloseCss from '../../shared/dialog-close.css?inline'
 import keyCss from '../../shared/key.css?inline'
@@ -446,6 +447,20 @@ export class LintjeShell extends LintjeElement {
     }
   }
 
+  /* The folded rail shows only icons: an entry without one is an empty row there. */
+  #checkIcons(): void {
+    if (this.layout !== 'side' || !this.data?.navigation) return
+    for (const link of this.data.navigation.flatMap((entry) =>
+      isGroup(entry) ? entry.links : [entry],
+    )) {
+      if (!link.icon && !link.iconSrc)
+        this.#warnOnce(
+          `icon:${link.label}`,
+          `the side menu has no icon for "${link.label}": in the rail it is an empty row. Give every entry an \`icon\`.`,
+        )
+    }
+  }
+
   #releaseMenu(): void {
     this.#menuReleased?.()
     this.#menuReleased = null
@@ -567,6 +582,7 @@ export class LintjeShell extends LintjeElement {
     }
     this.#holdSheet()
     this.#checkTabs()
+    this.#checkIcons()
     this.#passBottom()
     if (this.#layoutChosen) {
       this.#layoutChosen = false
@@ -591,10 +607,10 @@ export class LintjeShell extends LintjeElement {
     const root = scrollRoot() ?? document.documentElement
     const bar = lengthPx(this, '--h-topbar', 56)
     const { hasFilters, sentenceHeight } = this.store.state
-    // Below 768 px the sentence wraps, so the filter bar measures it.
+    // The bar wraps (the sentence on a phone, the reset on a narrow host), so the filter bar measures it.
     const filters = !hasFilters
       ? 0
-      : this.mobile.matches && sentenceHeight > 0
+      : sentenceHeight > 0
         ? sentenceHeight
         : lengthPx(this, '--h-contextbar', 48)
     const tabs = this.#headerTabs()
@@ -879,16 +895,18 @@ export class LintjeShell extends LintjeElement {
 
   renderSearch(): TemplateResult | typeof nothing {
     if (!this.data?.search) return nothing
-    return html`<button
+    return nameTip(
+      'Zoeken',
+      html`<button
       type="button"
       class="lintje-shell__tool"
       aria-label="Zoeken"
-      title="Zoeken"
       aria-keyshortcuts="/"
       @click=${() => this.askSearch()}
     >
       ${renderIcon('functioneel-zoek', { size: 20 })}
-    </button>`
+    </button>`,
+    )
   }
 
   /** `tab`: as a tab of the tab bar below 768 px. */
@@ -979,13 +997,15 @@ export class LintjeShell extends LintjeElement {
     const label = feedbackLabel(feedback)
     const glyph = renderIcon('communicatie-tekstballonnen-met-vraagteken', { size: 20 })
     const drawn = glyph !== nothing
-    return html`<a
+    return nameTip(
+      drawn ? label : '',
+      html`<a
       class=${classMap({ 'lintje-shell__tool': true, 'lintje-shell__tool--text': !drawn })}
       href=${feedback.href}
       aria-label=${drawn ? label : nothing}
-      title=${drawn ? label : nothing}
       >${drawn ? glyph : label}</a
-    >`
+    >`,
+    )
   }
 
   /** The slot of the nav bar keeps its height while the bar itself is pinned to the viewport. */

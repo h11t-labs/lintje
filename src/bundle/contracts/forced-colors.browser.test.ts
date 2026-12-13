@@ -120,7 +120,7 @@ const ROWS: Row[] = [
       const tool = shadow(element, '.lintje-map-chart__tool') as HTMLButtonElement
       tool.click()
       await element.updateComplete
-      await expect.poll(() => tool.classList.contains('is-active')).toBe(true)
+      await expect.poll(() => tool.classList.contains('is-pressed')).toBe(true)
       return tool
     },
     check: (part) => expect(getComputedStyle(part).borderTopColor).toBe(system('Highlight')),
@@ -136,7 +136,7 @@ const ROWS: Row[] = [
       )
       element.viewOpen = true
       await element.updateComplete
-      return shadow(element, '.lintje-toggle-group__option.is-active')
+      return shadow(element, '.lintje-toggle-group__option.is-pressed')
     },
     // Every option is bold, so an edge alone does not single out the chosen one: it is filled.
     check: (part) => {
@@ -202,7 +202,7 @@ const ROWS: Row[] = [
           group.selected = ['doc']
         },
       )
-      return shadow(element, '.lintje-checkbox-group__tag.is-chosen')
+      return shadow(element, '.lintje-checkbox-group__tag.is-selected')
     },
     // The fill is gone: the chosen tag keeps a Highlight edge and a line just inside it, where an
     // unchosen one has a CanvasText edge and no line.
@@ -213,7 +213,7 @@ const ROWS: Row[] = [
       expect(style.outlineColor).toBe(system('Highlight'))
       expect(Number.parseFloat(style.outlineOffset)).toBeLessThan(0)
       const other = getComputedStyle(
-        part.parentElement!.querySelector('.lintje-checkbox-group__tag:not(.is-chosen)')!,
+        part.parentElement!.querySelector('.lintje-checkbox-group__tag:not(.is-selected)')!,
       )
       expect(other.borderTopColor).toBe(system('CanvasText'))
       expect(other.outlineStyle).toBe('none')
@@ -240,7 +240,7 @@ const ROWS: Row[] = [
     check: (part) => {
       const bars = [...part.querySelectorAll('.lintje-range__bar')]
       const fills = bars.map((bar) => getComputedStyle(bar).fill)
-      expect(bars.map((bar) => bar.classList.contains('is-chosen'))).toEqual([
+      expect(bars.map((bar) => bar.classList.contains('is-selected'))).toEqual([
         false,
         true,
         true,
@@ -248,7 +248,9 @@ const ROWS: Row[] = [
         false,
       ])
       expect(fills).toEqual(
-        bars.map((bar) => system(bar.classList.contains('is-chosen') ? 'Highlight' : 'CanvasText')),
+        bars.map((bar) =>
+          system(bar.classList.contains('is-selected') ? 'Highlight' : 'CanvasText'),
+        ),
       )
     },
   },

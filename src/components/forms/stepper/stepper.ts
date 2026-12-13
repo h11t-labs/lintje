@@ -34,7 +34,7 @@ export interface Step {
   label: string
   href?: string
   state: StepState
-  /** How many errors a done step still has; the check becomes a warning with "2 fouten". */
+  /** How many errors a done step still has; the check becomes the error glyph, with "2 fouten". */
   errors?: number
   /** A short line under the label, in Dutch as the host wrote it: "aug – sept 2023". */
   meta?: string
@@ -227,6 +227,29 @@ export class LintjeStepper extends LintjeElement {
     </div>`
   }
 
+  /** The phone form shows no done steps, so their errors get a line of their own. */
+  private renderFailed(): TemplateResult | typeof nothing {
+    const failed = this.steps.filter((step) => step.state === 'done' && step.errors)
+    if (!failed.length) return nothing
+    const first = failed[0]
+    const text = failed.length === 1 ? '1 stap met fouten' : `${failed.length} stappen met fouten`
+    const content = html`${text}<span class="visually-hidden"
+        >: ${first.label}, ${errorText(first.errors!)}</span
+      >`
+    const href = first.href
+    const link = href
+      ? html`<a
+          class="lintje-stepper__failed-link"
+          href=${href}
+          @click=${(event: MouseEvent) => this.follow(event, href)}
+          >${content}</a
+        >`
+      : html`<span>${content}</span>`
+    return html`<p class="lintje-stepper__failed">
+      ${renderIcon(TONE_ICON.error, { size: 16, className: 'lintje-stepper__failed-icon' })}${link}
+    </p>`
+  }
+
   private renderPhone(): TemplateResult {
     const { place, total, percent, state } = position(this.steps)
     const current = this.steps[place - 1]
@@ -236,6 +259,7 @@ export class LintjeStepper extends LintjeElement {
         <strong class="lintje-stepper__current">${current?.label ?? ''}</strong>
         <span class="lintje-stepper__count">${text}</span>
       </div>
+      ${this.renderFailed()}
       <lintje-progress-bar
         hide-label
         label=${text}

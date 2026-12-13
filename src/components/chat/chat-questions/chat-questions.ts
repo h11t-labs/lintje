@@ -390,7 +390,7 @@ export class LintjeChatQuestions extends LintjeElement {
             type="button"
             class=${classMap({
               'lintje-chat-questions__chip': true,
-              'is-chosen': draft.values.includes(option.value),
+              'is-selected': draft.values.includes(option.value),
             })}
             aria-disabled=${this.sending ? 'true' : nothing}
             @click=${() => this.pick(option.value)}
@@ -404,7 +404,7 @@ export class LintjeChatQuestions extends LintjeElement {
             'lintje-chat-questions__chip': true,
             'lintje-chat-questions__chip--other': true,
             // A tap on an option while the own field is open makes that option the answer.
-            'is-chosen': draft.values.includes(OTHER_VALUE),
+            'is-selected': draft.values.includes(OTHER_VALUE),
           })}
           aria-expanded=${String(this.otherOpen)}
           aria-disabled=${this.sending ? 'true' : nothing}

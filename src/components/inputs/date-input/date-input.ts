@@ -39,6 +39,8 @@ import {
 } from '../../shared/date-format'
 import { focusGridDay, renderMonthGrid, renderMonthHead } from '../../shared/month-grid'
 
+const POPUP_ID = 'lintje-date-input-calendar'
+
 export class LintjeDateInput extends LintjeInputElement {
   static override styles = [
     iconStyles,
@@ -280,6 +282,7 @@ export class LintjeDateInput extends LintjeInputElement {
           aria-label="Kalender openen"
           aria-haspopup="dialog"
           aria-expanded=${this.open ? 'true' : 'false'}
+          aria-controls=${this.open ? POPUP_ID : nothing}
           ?disabled=${this.isDisabled || this.readonly}
           @click=${this.toggle}
         >
@@ -287,6 +290,7 @@ export class LintjeDateInput extends LintjeInputElement {
         </button>
       </div>
       <lintje-popover
+        id=${POPUP_ID}
         ?open=${this.open && !this.isDisabled && !this.readonly}
         panel-role="dialog"
         label="Kalender"

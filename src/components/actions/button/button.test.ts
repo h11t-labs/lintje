@@ -227,17 +227,35 @@ describe('lintje-icon-button', () => {
     expect(inner(sized).outerHTML).toBe(inner(plain).outerHTML)
   })
 
-  it('shows its label as a native tooltip, except inside a Lintje tooltip', async () => {
+  it('shows its label in a Lintje tooltip, never as a native one', async () => {
     const plain = await make('lintje-icon-button', { label: 'Sluiten' })
-    expect(inner(plain).getAttribute('title')).toBe('Sluiten')
+    expect(inner(plain).hasAttribute('title')).toBe(false)
+    const tip = plain.shadowRoot!.querySelector('lintje-tooltip')!
+    expect(tip.getAttribute('text')).toBe('Sluiten')
+    expect(tip.hasAttribute('no-describe')).toBe(true)
+    expect(tip.firstElementChild).toBe(inner(plain))
+  })
+
+  it('draws no tip of its own inside a Lintje tooltip', async () => {
     const tooltip = document.createElement('lintje-tooltip')
     const wrapped = document.createElement('lintje-icon-button') as Pressable
     wrapped.label = 'Talen omwisselen'
     tooltip.append(wrapped)
     document.body.append(tooltip)
     await wrapped.updateComplete
+    expect(wrapped.shadowRoot!.querySelector('lintje-tooltip')).toBeNull()
     expect(inner(wrapped).hasAttribute('title')).toBe(false)
     expect(inner(wrapped).getAttribute('aria-label')).toBe('Talen omwisselen')
+  })
+
+  it('keeps its own description beside the tip', async () => {
+    const element = await make('lintje-icon-button', {
+      label: 'Kopiëren',
+      description: 'zaaknummer',
+    })
+    const tip = element.shadowRoot!.querySelector('lintje-tooltip') as Pressable | null
+    await tip?.updateComplete
+    expect(inner(element).getAttribute('aria-description')).toBe('zaaknummer')
   })
 
   it('is focusable and aria-disabled while disabled, and lets no click through', async () => {
@@ -319,10 +337,10 @@ describe('pointer targets', () => {
     expect(hit).toContain(`inset: ${HIT_INSET} 0`)
   })
 
-  it('gives the link button a hit area up to the 24 px text target', () => {
+  it('gives the link button a hit area up to the 48 px target', () => {
     const hit = rule(buttonCss, '.lintje-button--link::after')
     expect(hit).toContain('position: absolute')
-    expect(hit).toContain('inset: min(0px, calc((100% - var(--h-target-text)) / 2)) 0')
+    expect(hit).toContain('inset: min(0px, calc((100% - var(--h-target)) / 2)) 0')
   })
 
   it('draws the tile action in a colour of at least 3:1, never faded', () => {

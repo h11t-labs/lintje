@@ -281,6 +281,7 @@ export class LintjeChatAnswer extends LintjeElement {
               class="lintje-chat-answer__retry"
               slot="action"
               variant="secondary"
+              size="compact"
               icon="functioneel-refresh"
               @click=${() => this.retry()}
               >Opnieuw proberen</lintje-button

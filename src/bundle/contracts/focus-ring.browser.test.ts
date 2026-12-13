@@ -538,7 +538,7 @@ const RING_ROWS: RingRow[] = [
         }),
       ),
     target: (element) => shadow(element, '.lintje-choice__input:checked'),
-    ring: (element) => shadow(element, '.lintje-slot-picker__slot.is-chosen'),
+    ring: (element) => shadow(element, '.lintje-slot-picker__slot.is-selected'),
   },
   {
     name: 'the chip of lintje-attachment that is a link',

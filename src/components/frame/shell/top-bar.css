@@ -53,8 +53,9 @@
   border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-control);
 }
-.lintje-toggle-group__option:first-child { border-radius: calc(var(--radius-control) - 1px) 0 0 calc(var(--radius-control) - 1px); }
-.lintje-toggle-group__option:last-child { border-radius: 0 calc(var(--radius-control) - 1px) calc(var(--radius-control) - 1px) 0; }
+/* Each option stands in its name tip (`nameTip`), so the outer corners go by the tip. */
+.lintje-toggle-group__tip:first-child .lintje-toggle-group__option { border-radius: calc(var(--radius-control) - 1px) 0 0 calc(var(--radius-control) - 1px); }
+.lintje-toggle-group__tip:last-child .lintje-toggle-group__option { border-radius: 0 calc(var(--radius-control) - 1px) calc(var(--radius-control) - 1px) 0; }
 .lintje-toggle-group__option {
   position: relative;
   width: var(--h-button-chrome);
@@ -83,12 +84,12 @@
    so the primary-fill border is an inset ring: the same
    1 px line, drawn inside the box, so neither half moves a pixel. Invisible in
    light (the token is the primary there), the tint in dark. */
-.lintje-toggle-group__option.is-active {
+.lintje-toggle-group__option.is-pressed {
   background: var(--color-action-primary);
   color: var(--color-action-primary-text);
   box-shadow: inset 0 0 0 1px var(--color-action-primary-border);
 }
-.lintje-toggle-group__option.is-active:focus-visible {
+.lintje-toggle-group__option.is-pressed:focus-visible {
   box-shadow: 0 0 0 var(--focus-offset) var(--lintje-focus-inner, var(--color-focus-inner)), inset 0 0 0 1px var(--color-action-primary-border);
 }
 
@@ -186,12 +187,12 @@
    in place. */
 @media (forced-colors: active) {
   .lintje-toggle-group__option { border: 1px solid Canvas; }
-  .lintje-toggle-group__option.is-active {
+  .lintje-toggle-group__option.is-pressed {
     forced-color-adjust: none;
     border-color: Highlight;
     background: Highlight;
     color: HighlightText;
     box-shadow: none;
   }
-  .lintje-toggle-group__option.is-active:focus-visible { box-shadow: none; }
+  .lintje-toggle-group__option.is-pressed:focus-visible { box-shadow: none; }
 }

@@ -122,7 +122,7 @@ describe('the tab bar in the shell', () => {
     const [zaken, , , , menu] = tabs(shell)
     expect(zaken.localName).toBe('a')
     expect(zaken.getAttribute('aria-current')).toBe('page')
-    expect(zaken.classList.contains('is-active')).toBe(true)
+    expect(zaken.classList.contains('is-current')).toBe(true)
     expect(zaken.textContent).toContain('12 open zaken')
     expect(menu.localName).toBe('button')
     expect(menu.hasAttribute('aria-current')).toBe(false)
@@ -142,9 +142,34 @@ describe('the tab bar in the shell', () => {
     )
     const [, archive, agenda] = tabs(shell)
     expect(archive.classList.contains('is-no-access')).toBe(true)
-    expect(archive.textContent).toContain('geen toegang')
+    expect(archive.querySelector('[aria-label="Geen toegang"]')).not.toBeNull()
     expect(agenda.classList.contains('is-no-page')).toBe(true)
     expect(agenda.textContent).toContain('niet beschikbaar')
+  })
+
+  it('puts the lock on the glyph of a tab without access, in place of the badge', async () => {
+    viewport(390)
+    const badge = { value: 3, tone: 'count' as const, label: '3 nieuw' }
+    const shell = await mount(
+      { 'mobile-tabs': '' },
+      {
+        navigation: [
+          page('Zaken'),
+          page('Archief', { noAccess: true, badge }),
+          page('Agenda', { href: undefined }),
+        ],
+      },
+    )
+    const [, archive, agenda] = tabs(shell)
+    const lock = archive.querySelector('.lintje-tab-bar__glyph .lintje-tab-bar__lock')
+    expect(lock).not.toBeNull()
+    expect(lock!.getAttribute('aria-label')).toBe('Geen toegang')
+    expect(archive.querySelector('.lintje-tab-bar__badge')).toBeNull()
+    expect(archive.querySelector('.visually-hidden')?.textContent ?? '').not.toContain(
+      'geen toegang',
+    )
+    expect(agenda.querySelector('.lintje-tab-bar__lock')).toBeNull()
+    expect(agenda.querySelector('.visually-hidden')!.textContent).toBe(', niet beschikbaar')
   })
 
   it('sends lintje-action with the name of an entry with action', async () => {
@@ -170,7 +195,7 @@ describe('the tab bar in the shell', () => {
     const lagen = tabs(shell)[1]
     expect(lagen.localName).toBe('button')
     expect(lagen.getAttribute('aria-current')).toBe('page')
-    expect(lagen.classList.contains('is-active')).toBe(true)
+    expect(lagen.classList.contains('is-current')).toBe(true)
   })
 
   it('opens the panel from the tab Menu, which then reads Sluiten; the panel holds every page', async () => {

@@ -68,8 +68,8 @@ describe('the filter toggle', () => {
   })
 
   it('turns the chevron rather than swapping the glyph', async () => {
-    expect(toggle(await mount(true))?.classList.contains('is-expanded')).toBe(true)
-    expect(toggle(await mount(false))?.classList.contains('is-expanded')).toBe(false)
+    expect(toggle(await mount(true))?.classList.contains('is-open')).toBe(true)
+    expect(toggle(await mount(false))?.classList.contains('is-open')).toBe(false)
   })
 
   it('asks the owner for the other state, from either side', async () => {

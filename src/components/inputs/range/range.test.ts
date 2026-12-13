@@ -238,7 +238,7 @@ describe('the single-handle slider', () => {
     const element = await mount(15)
     element.trackWidth = 600
     await element.updateComplete
-    const active = [...element.renderRoot.querySelectorAll('.lintje-range__step.is-active')]
+    const active = [...element.renderRoot.querySelectorAll('.lintje-range__step.is-selected')]
     expect(active.map((step) => step.textContent?.trim())).toEqual(['15'])
   })
 
@@ -525,7 +525,7 @@ describe('lintje-range with a distribution', () => {
       (text) => text.textContent ?? '',
     )
   const chosen = (element: LintjeRange): boolean[] =>
-    bars(element).map((bar) => bar.classList.contains('is-chosen'))
+    bars(element).map((bar) => bar.classList.contains('is-selected'))
 
   it('draws one bar per stretch, across that stretch, with its figure', async () => {
     const element = await mountPair({ distribution: [2, 2, 3, 2, 3] })
