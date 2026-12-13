@@ -1098,7 +1098,7 @@ const VARIANT_NOTES = {
   'line-forecast-two': 'Wijs een reeks aan in de legenda: haar marge kleurt en de andere reeks stapt terug.',
   'line-forecast-plain': 'Een raming zonder marge: alleen de stippels en de sleutel "Raming".',
   'line-forecast-gap': 'Voor 2028 is er geen raming: de stippels en de marge breken af.',
-  'bar-names': 'Raken twee namen onder de as elkaar, dan krijgt om de zoveel staven er een zijn naam; de andere namen staan in de tooltip. Het element draagt dan `data-labels-thinned` en noemt ze in `thinnedLabels`. Moet elke naam er staan, kies dan liggende staven.',
+  'bar-names': 'Raken twee namen onder de as elkaar, dan krijgt om de zoveel staven er een zijn naam; de andere namen staan in de tooltip. Het element draagt dan `data-labels-thinned` en noemt ze in `thinnedLabels`. Moet elke naam er staan, kies dan horizontale staven.',
   'bar-forecast': 'Een geraamde staaf is open, met haar marge als lijn met kapjes.',
   'stacked-area': 'Van de post in week 29 zijn geen gegevens, dus die week ontbreekt het totaal.',
   'pie-folded': 'De taart houdt de vier grootste delen en vouwt de rest in “Overig”.',
