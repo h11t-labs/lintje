@@ -8,8 +8,9 @@
  * drawn as plain output. A danger action is the host's to confirm.
  *
  * Events: `lintje-log-filter-change` `{ level, search, onlyHits }`, `lintje-log-select` `{ id }`
- * (the chosen line, `null` for none), `lintje-log-action` `{ value }` (one of `actions`),
- * `lintje-log-retry`.
+ * (the chosen line, `null` for none), `lintje-action` `{ value }` (one of `actions`),
+ * `lintje-retry`. `lintje-log-action` and `lintje-log-retry` are the old names of those two; they
+ * are still sent until 1.0.0 (deprecated).
  */
 import {
   html,
@@ -513,7 +514,13 @@ export class LintjeLogViewer extends LintjeContentTileElement {
       this.#live.say(`Venster leeggemaakt, ${lineCount(hidden)} verborgen`)
       return
     }
+    this.emit('lintje-action', { value: event.detail.value })
     this.emit('lintje-log-action', { value: event.detail.value })
+  }
+
+  private retry(): void {
+    this.emit('lintje-retry')
+    this.emit('lintje-log-retry')
   }
 
   /** In a narrow row the three menus are one: what does not fit beside the level folds into "Meer". */
@@ -766,7 +773,7 @@ export class LintjeLogViewer extends LintjeContentTileElement {
           slot="action"
           variant="tertiary"
           size="compact"
-          @click=${() => this.emit('lintje-log-retry')}
+          @click=${() => this.retry()}
           >Opnieuw proberen</lintje-button
         >
       </lintje-announcement>`

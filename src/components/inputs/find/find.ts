@@ -5,8 +5,8 @@
  * and `current`, and marks them in its content with `lintje-highlight`. Finding filters nothing.
  * The count and the buttons stand inside the field, so nothing around it moves while typing. A
  * host that counts asynchronously sets `busy` until it knows the total. Its label stays out of
- * sight unless the host sets `.hideLabel=${false}`; a hint, an error and the reset stand round
- * the box as in every field.
+ * sight unless the host sets `show-label`; a hint, an error and the reset stand round the box as
+ * in every field.
  *
  * Events: `lintje-change` `{ value: string }` (the term, 300 ms after the last key; `''` when
  * cleared), `lintje-values-change` `{ [name]: term }` (with a `name`), `lintje-find-step`
@@ -44,6 +44,7 @@ export class LintjeFind extends LintjeInputElement {
     total: { type: Number },
     current: { type: Number },
     busy: { type: Boolean, reflect: true },
+    showLabel: { type: Boolean, attribute: 'show-label' },
   }
 
   /** Search text in the find field; the empty string clears the search. */
@@ -56,11 +57,13 @@ export class LintjeFind extends LintjeInputElement {
   current: number = 0
   /** The host is still counting: the field says "Zoeken…" and cannot step. */
   busy: boolean = false
-  /**
-   * The placeholder says what the field is, so the label stays out of sight. Starting true, it
-   * turns off as a property only: `.hideLabel=${false}`.
-   */
+  /** Starting true: `show-label` shows the label. */
   override hideLabel: boolean = true
+  /**
+   * Shows the label above the field; it stays out of sight by default, because the placeholder
+   * says what the field is.
+   */
+  showLabel: boolean = false
 
   private readonly typing = new Debounce(this)
 
@@ -91,6 +94,9 @@ export class LintjeFind extends LintjeInputElement {
 
   protected override willUpdate(changed: PropertyValues<this>): void {
     super.willUpdate(changed)
+    // Unset on the first update, it leaves a host's earlier `.hideLabel=${false}` standing.
+    if (changed.has('showLabel') && (this.showLabel || changed.get('showLabel') !== undefined))
+      this.hideLabel = !this.showLabel
     if (changed.has('value') && !this.#typed) this.#committed = this.value
     this.#typed = false
   }

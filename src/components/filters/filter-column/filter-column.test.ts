@@ -691,7 +691,7 @@ describe('lintje-filter-column: below 768 px', () => {
     sheet.dispatchEvent(new CustomEvent('lintje-filters-reset'))
     await element.updateComplete
     expect(element.draft).toEqual({ soort: [], toegang: '' })
-    sheet.dispatchEvent(new CustomEvent('lintje-sheet-close'))
+    sheet.dispatchEvent(new CustomEvent('lintje-close'))
     await element.updateComplete
     expect(sheet.open).toBe(false)
     expect(sent).toHaveLength(0)
@@ -839,5 +839,26 @@ describe('lintje-filter-column: what a host relies on', () => {
     await element.updateComplete
     expect(times()).toBe(2)
     observe.mockRestore()
+  })
+})
+
+describe('lintje-filter-column: the sheet closes', () => {
+  it('on lintje-close from its sheet, not on one that bubbles from a control in it', async () => {
+    const { element } = await mount([KIND, ACCESS])
+    await phone(element)
+    root(element).querySelector<HTMLElement>('.lintje-filter-column__open')!.click()
+    await element.updateComplete
+    const sheet = root(element).querySelector('lintje-filter-sheet')!
+    expect(sheet.open).toBe(true)
+    sheet.firstElementChild!.dispatchEvent(
+      new CustomEvent('lintje-close', { detail: { reason: 'escape' }, bubbles: true }),
+    )
+    await element.updateComplete
+    expect(sheet.open).toBe(true)
+    sheet.dispatchEvent(
+      new CustomEvent('lintje-close', { detail: { reason: 'button' }, bubbles: true }),
+    )
+    await element.updateComplete
+    expect(sheet.open).toBe(false)
   })
 })

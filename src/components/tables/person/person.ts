@@ -7,7 +7,7 @@
  *
  * Events: `lintje-navigate` `{ href }` (a plain click on a name with `href`).
  */
-import { html, type PropertyDeclarations, type TemplateResult } from 'lit'
+import { html, type PropertyDeclarations, type PropertyValues, type TemplateResult } from 'lit'
 import { LintjeElement, define } from '../../../core/element'
 import { isPlainClick } from '../../../core/links'
 import { shadowCss } from '../../../core/styles'
@@ -26,18 +26,26 @@ export class LintjePerson extends LintjeElement {
   static override properties: PropertyDeclarations = {
     person: { attribute: false },
     size: { type: String, reflect: true },
+    emptyText: { type: String, attribute: 'empty-text' },
     empty: { type: String },
     color: { type: String },
   }
 
-  /** Without a person, the empty place with `empty`. */
+  /** Without a person, the empty place with `emptyText`. */
   person: Person | null = null
   /** 24, 32 or 40 px. `small` shows no second line: it does not fit beside 24 px in a row. */
   size: AvatarSize = 'medium'
   /** The word where nobody is ("Nog niemand"). */
-  empty: string = NO_PERSON
+  emptyText: string = NO_PERSON
+  /** @deprecated The old name of `emptyText` (`empty-text`); it sets that until 1.0.0. */
+  declare empty?: string
   /** A speaker's colour, only where the people are the variable, as the speakers of a recording. */
   declare color?: SpeakerColour
+
+  protected override willUpdate(changed: PropertyValues<this>): void {
+    super.willUpdate(changed)
+    if (changed.has('empty') && this.empty != null) this.emptyText = this.empty
+  }
 
   private onClick(href: string, event: MouseEvent): void {
     if (isPlainClick(event)) this.followLink(href, event)
@@ -48,7 +56,7 @@ export class LintjePerson extends LintjeElement {
     const size = this.size
     if (!person) {
       return html`<span class="lintje-person lintje-person--${size} is-empty"
-        >${renderAvatar(null, { size })}<span class="lintje-person__name">${this.empty}</span></span
+        >${renderAvatar(null, { size })}<span class="lintje-person__name">${this.emptyText}</span></span
       >`
     }
     const role = size === 'small' ? undefined : person.role

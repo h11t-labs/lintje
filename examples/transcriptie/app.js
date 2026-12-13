@@ -394,7 +394,7 @@ $('lists').options = [
   { value: 'team', label: 'Namen team Planning', description: '24 woorden' },
   { value: 'locaties', label: 'Locaties rijkskantoor', description: '58 woorden' },
 ]
-$('lists').selected = ['afkortingen', 'team']
+$('lists').value = ['afkortingen', 'team']
 /** The number of speakers, 1 to 12: a range while it is recognised, one value when it is fixed. */
 const SPEAKER_STEPS = Array.from({ length: 12 }, (_, index) => index + 1)
 for (const id of ['spk-range', 'spk-one', 'st-spk-range', 'st-spk-one']) $(id).steps = SPEAKER_STEPS
@@ -438,7 +438,7 @@ function fillFromKind() {
   $('language').value = defaults.language
   $('spk-mode').value = defaults.mode
   setSpeakers(defaults)
-  $('lists').selected = [...defaults.lists]
+  $('lists').value = [...defaults.lists]
   $('soft').checked = defaults.soft
 }
 
@@ -456,7 +456,7 @@ function changes() {
         ? speakersNow().count !== defaults.count
         : speakersNow().min !== defaults.min || speakersNow().max !== defaults.max),
     mic: $('mic').value !== defaults.mic,
-    lists: sorted($('lists').selected ?? []) !== sorted(defaults.lists),
+    lists: sorted($('lists').value ?? []) !== sorted(defaults.lists),
     soft: Boolean($('soft').checked) !== defaults.soft,
   }
 }
@@ -470,7 +470,7 @@ function resetField(field) {
     setSpeakers(defaults)
   }
   if (field === 'mic') $('mic').value = defaults.mic
-  if (field === 'lists') $('lists').selected = [...defaults.lists]
+  if (field === 'lists') $('lists').value = [...defaults.lists]
   if (field === 'soft') $('soft').checked = defaults.soft
   renderStart()
 }
@@ -566,7 +566,7 @@ function renderThisRecording(kind) {
       label: 'Woordenlijsten',
       icon: 'op-kantoor-document-met-lijnen',
       span: 2,
-      tags: ($('lists').selected ?? []).map((value) => labelOf('lists', value)),
+      tags: ($('lists').value ?? []).map((value) => labelOf('lists', value)),
       tone: tone('lists'),
       action: back('lists', word.lists),
     },
@@ -644,7 +644,7 @@ function renderStart() {
   // A recording on the phone takes the hero: its name, how it is doing and what is said now.
   const hero = $('hero')
   hero.heading = running ? running.name : 'Wat wil je transcriberen?'
-  hero.description = running
+  hero.intro = running
     ? `Op je telefoon · ${KINDS[running.kind].label} · gestart ${running.uploaded}`
     : 'Neem een gesprek live op, hier of met je telefoon, of upload een opname. Je leest mee terwijl er gesproken wordt en werkt het transcript achteraf bij.'
   hero.action = running ? undefined : 'Of bekijk al je opnames'
@@ -958,8 +958,10 @@ function textOf(item, { ai = true, times = true, names = true } = {}) {
 }
 
 function download(item, format, what = 'het transcript') {
+  exportMenu.busy = true
   exportMenu.busyLabel = `${format.label} wordt gemaakt`
   setTimeout(() => {
+    exportMenu.busy = false
     exportMenu.busyLabel = ''
     toast(`${item.name}${format.hint} is gedownload, met ${what}.`)
   }, 1200)
@@ -1659,7 +1661,7 @@ const aiOpen = new Set(['samenvatting'])
 const making = new Set()
 function aiRow(kind) {
   if (aiRows.has(kind.id)) return aiRows.get(kind.id)
-  const row = Object.assign(document.createElement('lintje-expander'), { slot: 'lead', flat: true, columns: true, heading: kind.label })
+  const row = Object.assign(document.createElement('lintje-expander'), { slot: 'lead', plain: true, columns: true, heading: kind.label })
   const redo = Object.assign(document.createElement('lintje-icon-button'), { slot: 'actions', icon: 'functioneel-refresh', label: `${kind.label} opnieuw maken`, variant: 'flat' })
   const hide = Object.assign(document.createElement('lintje-icon-button'), { slot: 'actions', icon: 'functioneel-kruis', label: `${kind.label} verbergen`, variant: 'flat' })
   redo.addEventListener('click', () => {
@@ -1895,7 +1897,7 @@ function renderSettings() {
     const kind = kindSettings[which]
     $('st-language').value = kind.language
     $('st-soft').checked = kind.soft
-    $('st-lists').selected = kind.lists
+    $('st-lists').value = kind.lists
     $('st-spk-mode').value = kind.mode
     $('st-spk-range').from = kind.min - 1
     $('st-spk-range').to = kind.max - 1

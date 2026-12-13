@@ -377,6 +377,24 @@ const compactData = {
   download: { filename: 'loketten-toelichting' },
 }
 
+/** A change where rising is bad: a longer wait is red, a shorter one green. */
+const invertedData = {
+  caption: 'Wachttijd per loket tegenover vorige week',
+  title: 'Wachttijd per loket',
+  columns: [
+    { key: 'name', header: 'Loket' },
+    { key: 'waitTime', header: 'Wachttijd (min)', align: 'right' },
+    { key: 'waitChange', header: 'T.o.v. vorige week', align: 'right', format: 'change', decimals: 1, inverted: true },
+  ],
+  rows: desks.slice(0, 4).map((point, index) => ({
+    id: point.id,
+    name: point.name,
+    waitTime: point.wait_time,
+    waitChange: [6.2, -3.5, 0, 12.8][index],
+  })),
+  rowKey: 'id',
+}
+
 const filesData = {
   caption: 'Documenten bij het jaarverslag',
   title: 'Documenten',
@@ -980,6 +998,12 @@ export default {
           note: 'Een lange toelichting blijft op één regel, en de trend is alleen een pijltje.',
           html: '<lintje-data-table></lintje-data-table>',
           setup: (stage) => dashboard(stage, compactData),
+        },
+        {
+          label: 'Verandering waar stijgen slecht is',
+          note: 'Met `inverted: true` is een stijging rood en een daling groen; de pijl blijft de richting.',
+          html: '<lintje-data-table></lintje-data-table>',
+          setup: (stage) => table(stage, invertedData),
         },
         {
           label: 'Bestandsnamen in het midden afgekapt',
@@ -1622,9 +1646,9 @@ export default {
         {
           label: 'Horizontaal',
           note:
-            'Met `layout="horizontal"` staat het beeld in een kolom links. Onder 768 px staat de ' +
+            'Met `layout="row"` staat het beeld in een kolom links. Onder 768 px staat de ' +
             'kaart weer rechtop.',
-          html: '<div class="guide__pair"><lintje-card layout="horizontal"></lintje-card><lintje-card layout="horizontal"></lintje-card></div>',
+          html: '<div class="guide__pair"><lintje-card layout="row"></lintje-card><lintje-card layout="row"></lintje-card></div>',
           setup(stage) {
             const [first, second] = stage.querySelectorAll('lintje-card')
             first.data = PRODUCTS[0]
@@ -1674,7 +1698,7 @@ export default {
         {
           label: 'Horizontaal',
           note: 'Voor een lange lijst staan twee kaarten naast elkaar.',
-          html: '<lintje-card-list label="Producten" layout="horizontal"></lintje-card-list>',
+          html: '<lintje-card-list label="Producten" layout="row"></lintje-card-list>',
           setup(stage) {
             stage.querySelector('lintje-card-list').items = PRODUCTS
             listen(stage)
@@ -1866,7 +1890,7 @@ export default {
           label: 'Met iconen',
           note:
             'Een knoop met `icon` toont dat icoon tussen de pijl en het label, als versiering, in ' +
-            'de kleur van `iconColor`; een knoop zonder blijft zoals hij was. Met `status` ' +
+            'de datakleur van `iconColor` (`violet`); een knoop zonder blijft zoals hij was. Met `status` ' +
             'eindigt de rij op een stip voor aandacht of het teken van een andere toon, met de ' +
             'woorden voor een schermlezer en in de tooltip.',
           html: '<lintje-tree-view label="Organisatie" selected-id="communicatie"></lintje-tree-view>',
@@ -1877,13 +1901,13 @@ export default {
                 id: 'ministerie',
                 label: 'Ministerie',
                 icon: 'gebouwen-basis-kantoorgebouw',
-                iconColor: 'var(--color-chart-violet)',
+                iconColor: 'violet',
                 children: [
                   {
                     id: 'communicatie',
                     label: 'Directie Communicatie',
                     icon: 'gebouwen-basis-kantoorgebouw',
-                    iconColor: 'var(--color-accent-text)',
+                    iconColor: 'sky-blue',
                     children: [
                       {
                         id: 'web',
@@ -1903,7 +1927,7 @@ export default {
                     id: 'financien',
                     label: 'Directie Financiën',
                     icon: 'gebouwen-basis-kantoorgebouw',
-                    iconColor: 'var(--color-accent-text)',
+                    iconColor: 'sky-blue',
                     status: { label: 'Nog geen afdelingen' },
                   },
                 ],
@@ -2304,7 +2328,7 @@ export default {
           html:
             '<div class="guide__stack"><lintje-person data-id="sy"></lintje-person>' +
             '<lintje-person data-id="ab"></lintje-person><lintje-person data-id="ld"></lintje-person>' +
-            '<lintje-person></lintje-person><lintje-person empty="Nog niemand"></lintje-person></div>',
+            '<lintje-person></lintje-person><lintje-person empty-text="Nog niemand"></lintje-person></div>',
           setup(stage) {
             for (const person of stage.querySelectorAll('lintje-person[data-id]')) {
               person.person = PEOPLE[person.dataset.id]

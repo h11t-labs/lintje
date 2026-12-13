@@ -90,8 +90,8 @@ function drawer(stage, busy = false) {
 }
 
 const DRAWER_FOOTER = `
-  <lintje-button slot="footer" variant="tertiary" data-close>Annuleren</lintje-button>
-  <lintje-button slot="footer" variant="primary" data-save>Opslaan</lintje-button>`
+  <lintje-button slot="actions" variant="tertiary" data-close>Annuleren</lintje-button>
+  <lintje-button slot="actions" variant="primary" data-save>Opslaan</lintje-button>`
 
 export default {
   elements: [
@@ -260,6 +260,13 @@ export default {
           html: `<lintje-button variant="secondary" data-open>Opslaan proberen</lintje-button>
             <lintje-drawer heading="Betrokkene">${DRAWER_BODY}${DRAWER_FOOTER}</lintje-drawer>`,
           setup: (stage) => drawer(stage, true),
+        },
+        {
+          label: 'Met een zin in de voet',
+          note: 'Een zin over het resultaat staat in `footer`, de knoppen in `actions`, zoals in de dialoog.',
+          html: `<lintje-button variant="secondary" data-open>Betrokkene bewerken</lintje-button>
+            <lintje-drawer heading="Betrokkene">${DRAWER_BODY}<span slot="footer">Wordt bewaard in het zaaksysteem.</span>${DRAWER_FOOTER}</lintje-drawer>`,
+          setup: (stage) => drawer(stage),
         },
         {
           label: 'Van links',

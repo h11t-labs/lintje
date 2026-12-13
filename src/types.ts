@@ -422,6 +422,12 @@ export interface TableColumnData {
    * focus or without hover they stand whole. Without it, the whole change. Other formats ignore it.
    */
   tooltip?: string
+  /**
+   * `change` and `change-compact`: rising is bad (a wait time, refusals). A rise takes the error
+   * colour and a fall the success colour; the arrow keeps its direction, as with `inverted` on a
+   * KPI's trend.
+   */
+  inverted?: boolean
   decimals?: number
   /** Suffix after the value, e.g. "min". */
   unit?: string
@@ -1049,7 +1055,8 @@ export interface LogFilter {
 
 /**
  * Events: `lintje-log-filter-change` `LogFilter`, `lintje-log-select` `{ id }` (the chosen line,
- * `null` for none), `lintje-log-action` `{ value }` (one of `actions`), `lintje-log-retry`.
+ * `null` for none), `lintje-action` `{ value }` (one of `actions`), `lintje-retry`;
+ * `lintje-log-action` and `lintje-log-retry` are their old names, sent until 1.0.0 (deprecated).
  */
 export interface LogViewerData extends FrameSettings, TileData, ContentState {
   /** Oldest first. */

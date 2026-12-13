@@ -171,7 +171,7 @@ const deskScatter = (missing = false) => ({
   axisTitle: 'gemiddelde wachttijd in minuten', unit: 'min',
   xTitle: 'aanvragen per kwartaal',
   threshold: meta.thresholds.wait_time_threshold,
-  dataLabels: ['Amsterdam Centrum'],
+  namedPoints: ['Amsterdam Centrum'],
   series: DESK_SERIES.map((kind) => ({
     label: kind.label,
     color: kind.color,
@@ -673,6 +673,14 @@ const CHARTS = [
     },
   },
   {
+    id: 'pie-small', title: 'Kleine taart',
+    description: 'Afwijzingen naar grond: onvolledig dossier 14, niet aan voorwaarden voldaan 9, termijn verstreken 6, onjuiste gegevens 5, overig 3.',
+    spec: {
+      kind: 'pie', small: true, labelHeader: 'Grond',
+      segments: breakdown('rejection_grounds').map((row) => ({ label: row.label, value: row.value })),
+    },
+  },
+  {
     id: 'pie-legend', title: 'Taart zonder legendatabel',
     description: 'Aanvragen naar kanaal: online 412, balie 236, telefoon 158, post 61, overig 33.',
     spec: {
@@ -993,6 +1001,7 @@ const VARIANT_NAMES = {
   pie: 'Taart',
   donut: 'Donut met legendatabel',
   'pie-color': 'In de kleur van haar variabele',
+  'pie-small': 'Klein',
   'pie-legend': 'Zonder legendatabel',
   'pie-folded': 'Meer dan vijf delen',
   'donut-remainder': 'Donut met de rest van een geheel',
@@ -1044,6 +1053,7 @@ const VARIANT_NAMES = {
 
 // What a label cannot say, for the note under it.
 const VARIANT_NOTES = {
+  'pie-small': 'Met `small: true` de kleine standaardmaat, zoals elke soort met `small`.',
   'histogram-translucent': 'Beide sets zijn een doorzichtig vlak, elk met een doorgetrokken lijn: de lijn draagt het contrast, het vlak alleen haalt dat niet.',
   'histogram-lines': 'Zonder vulling zijn de staven een trap die aan beide uiteinden naar de as zakt; de vergelijking is gestreept.',
   'histogram-two-colour': 'Zuid is een tweede variabele: een doorgetrokken trap in donkergeel, met haar donkere rand. Zonder kleur zou ze een vergelijking zijn.',

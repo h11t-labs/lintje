@@ -181,6 +181,21 @@ describe('the scatter plot', () => {
     expect(none.querySelectorAll('.lintje-chart__data-label')).toHaveLength(0)
   })
 
+  it('names points with namedPoints, which beats the old dataLabels', () => {
+    const texts = (host: HTMLElement) =>
+      [...host.querySelectorAll('.lintje-chart__data-label')].map((label) =>
+        label.textContent?.trim(),
+      )
+    expect(texts(draw({ ...SPEC, namedPoints: ['Arnhem', 'Breda'] }).host)).toEqual([
+      'Breda',
+      'Arnhem',
+    ])
+    document.body.innerHTML = ''
+    expect(texts(draw({ ...SPEC, namedPoints: ['Breda'], dataLabels: ['Arnhem'] }).host)).toEqual([
+      'Breda',
+    ])
+  })
+
   it('names the point, its series and both values with their units in the tooltip', () => {
     const { host } = draw(SPEC)
     const drawing = host.querySelector('svg[tabindex="0"]') as SVGSVGElement

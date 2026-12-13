@@ -83,7 +83,7 @@ describe('lintje-cells', () => {
     expect(meter.getAttribute('aria-hidden')).toBe('true')
     expect(meter.steps).toBe(4)
     expect(meter.tone).toBe('warning')
-    expect(meter.words).toBe(false)
+    expect(meter.noWords).toBe(true)
     expect(dd.textContent!.replace(/\s+/g, ' ')).toContain('Zwak, 2 van 4')
     expect(dd.querySelector('.lintje-cells__detail')!.textContent).toBe('3 seconden achter')
   })

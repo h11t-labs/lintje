@@ -198,6 +198,9 @@
 .lintje-data-table__change--flat { color: var(--color-text-muted); }
 .lintje-data-table__change--up   { color: var(--color-success-text); }
 .lintje-data-table__change--down { color: var(--color-error-text); }
+/* Where rising is bad (`inverted`) the colours swap; the arrow keeps the direction. */
+.lintje-data-table__change--up.lintje-data-table__change--inverted   { color: var(--color-error-text); }
+.lintje-data-table__change--down.lintje-data-table__change--inverted { color: var(--color-success-text); }
 /* A compact change: the glyph, its words in the `title`. Where no pointer shows that — under the
    keyboard's focus, without hover — the words stand in the glyph's place, as a truncated value
    wraps whole. */

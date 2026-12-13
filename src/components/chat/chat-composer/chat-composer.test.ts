@@ -152,6 +152,16 @@ describe('lintje-chat-composer', () => {
     expect(sent).toHaveLength(1)
   })
 
+  it('send-only: only "Versturen", without the menu of options', async () => {
+    const element = document.createElement('lintje-chat-composer') as LintjeChatComposer
+    element.setAttribute('send-only', '')
+    document.body.append(element)
+    await element.updateComplete
+    expect(element.sendOnly).toBe(true)
+    expect(element.renderRoot.querySelector('lintje-menu-button')).toBeNull()
+    expect(element.renderRoot.querySelector('.lintje-chat-composer__send')).not.toBeNull()
+  })
+
   it('does not send an empty question', async () => {
     const element = await composer()
     const sent = heard(element, 'lintje-message-send')
@@ -205,6 +215,8 @@ describe('lintje-chat-composer', () => {
     stop?.click()
     await press(element, { key: 'Escape' })
     expect(stops).toHaveLength(2)
+    // A plain signal, as the events rule says: no detail.
+    expect(stops).toEqual([null, null])
   })
 
   it('gives the focus to the field when "Stoppen" leaves from under it', async () => {

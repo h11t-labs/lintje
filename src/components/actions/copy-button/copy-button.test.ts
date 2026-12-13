@@ -19,7 +19,7 @@ const status = (element: LintjeCopyButton): string =>
 /** Presses the button and waits for the clipboard and the render. */
 async function press(element: LintjeCopyButton): Promise<void> {
   const button = element.shadowRoot!.querySelector<HTMLElement>(
-    'lintje-button, lintje-icon-button',
+    'lintje-button, lintje-icon-button, .lintje-copy-button__square',
   )!
   button.click()
   await Promise.resolve()
@@ -71,11 +71,20 @@ describe('lintje-copy-button', () => {
   })
 
   it('passes why it is disabled on to the button it draws, in both forms', async () => {
-    for (const iconOnly of [false, true]) {
-      const element = await mount({ iconOnly, reason: 'Er is nog geen zaaknummer.' })
-      const button = element.shadowRoot!.querySelector('lintje-button, lintje-icon-button')!
-      expect(button.getAttribute('reason')).toBe('Er is nog geen zaaknummer.')
-    }
+    const labelled = await mount({ reason: 'Er is nog geen zaaknummer.' })
+    const button = labelled.shadowRoot!.querySelector('lintje-button')!
+    expect(button.getAttribute('reason')).toBe('Er is nog geen zaaknummer.')
+
+    const icon = await mount({
+      iconOnly: true,
+      description: 'zaaknummer',
+      reason: 'Er is nog geen zaaknummer.',
+    })
+    const square = icon.shadowRoot!.querySelector('.lintje-copy-button__square')!
+    expect(square.getAttribute('aria-disabled')).toBe('true')
+    expect(square.hasAttribute('aria-description')).toBe(false)
+    const reason = icon.shadowRoot!.getElementById(square.getAttribute('aria-describedby')!)!
+    expect(reason.textContent).toBe('zaaknummer. Er is nog geen zaaknummer.')
   })
 
   it('takes a focus on the host on the button it draws', async () => {
@@ -116,13 +125,15 @@ describe('lintje-copy-button', () => {
     expect(status(element)).toBe('Gekopieerd')
   })
 
-  it('swaps the icon button label in the icon-only form', async () => {
+  it('swaps the name in the icon-only form', async () => {
     const element = await mount({ text: 'abc', iconOnly: true })
-    const button = element.shadowRoot!.querySelector('lintje-icon-button')!
-    expect(button.label).toBe('Kopiëren')
+    const button = element.shadowRoot!.querySelector('.lintje-copy-button__square')!
+    expect(button.getAttribute('aria-label')).toBe('Kopiëren')
+    expect(button.getAttribute('title')).toBe('Kopiëren')
     await press(element)
-    expect(button.label).toBe('Gekopieerd')
-    expect(button.icon).toBe('functioneel-vinkje')
+    expect(button.getAttribute('aria-label')).toBe('Gekopieerd')
+    expect(button.getAttribute('title')).toBe('Gekopieerd')
+    expect(button.querySelector('.lintje-button__icon')).not.toBeNull()
   })
 
   it('keeps the name "Kopiëren" and reads its description after it', async () => {
@@ -134,12 +145,9 @@ describe('lintje-copy-button', () => {
     )
     expect(button.querySelector('.lintje-copy-button__label')?.textContent).toBe('Kopiëren')
     const icon = await mount({ text: 'Z-2026-0815', description: 'zaaknummer', iconOnly: true })
-    const iconButton = icon.shadowRoot!.querySelector('lintje-icon-button')!
-    await iconButton.updateComplete
-    expect(iconButton.label).toBe('Kopiëren')
-    expect(iconButton.shadowRoot!.querySelector('button')!.getAttribute('aria-description')).toBe(
-      'zaaknummer',
-    )
+    const square = icon.shadowRoot!.querySelector('.lintje-copy-button__square')!
+    expect(square.getAttribute('aria-label')).toBe('Kopiëren')
+    expect(square.getAttribute('aria-description')).toBe('zaaknummer')
   })
 
   it('draws the labelled form primary and compact where copying is the goal', async () => {
@@ -152,6 +160,38 @@ describe('lintje-copy-button', () => {
   it('draws the icon-only form flat beside other quiet tools', async () => {
     const element = await mount({ text: 'abc', iconOnly: true, variant: 'flat' })
     expect(element.shadowRoot!.querySelector('lintje-icon-button')!.variant).toBe('flat')
+  })
+
+  it('draws the icon-only form as a square as high as a button, in its variant and size', async () => {
+    const square = async (props: Record<string, unknown>): Promise<Element> =>
+      (await mount({ text: 'abc', iconOnly: true, ...props })).shadowRoot!.querySelector(
+        '.lintje-copy-button__square',
+      )!
+    const regular = await square({})
+    expect(regular.classList.contains('lintje-button--secondary')).toBe(true)
+    expect(regular.classList.contains('lintje-button--compact')).toBe(false)
+    expect(regular.hasAttribute('aria-disabled')).toBe(false)
+    expect((await square({ size: 'compact' })).classList.contains('lintje-button--compact')).toBe(
+      true,
+    )
+    expect(
+      (await square({ variant: 'tertiary' })).classList.contains('lintje-button--tertiary'),
+    ).toBe(true)
+  })
+
+  it('draws the labelled form tertiary and compact under the old name flat', async () => {
+    const element = await mount({ text: 'abc', variant: 'flat' })
+    const button = element.shadowRoot!.querySelector('lintje-button')!
+    expect(button.getAttribute('variant')).toBe('tertiary')
+    expect(button.getAttribute('size')).toBe('compact')
+  })
+
+  it('takes a focus on the host on the square in the icon-only form', async () => {
+    const element = await mount({ text: 'abc', iconOnly: true })
+    element.focus()
+    expect(element.shadowRoot!.activeElement).toBe(
+      element.shadowRoot!.querySelector('.lintje-copy-button__square'),
+    )
   })
 
   it('shows an error toast and sends lintje-copy-error when the browser refuses', async () => {

@@ -39,7 +39,7 @@ const HOURS = ['08:00', '10:00', '12:00', '14:00', '16:00', '18:00']
 /** Waiting-time norms in minutes: one handle, and its value is the chosen step itself. */
 const NORMS = [5, 10, 15, 20, 30]
 
-const PERIOD = { from: '01-09-2026', to: '08-09-2026' }
+const PERIOD = { from: '2026-09-01', to: '2026-09-08' }
 
 const INSTRUCTION = [
   'Een aanvraag komt binnen via het portaal of per post. Een aanvraag per post scant de postkamer dezelfde dag.',
@@ -89,8 +89,6 @@ function findInText(stage) {
   draw()
 }
 
-const LAST_DAY = new Date(2026, 8, 8)
-
 /** A field beside a disabled text input, so a disabled field reads as every other one. */
 const besideText = (field, error = '') =>
   `<div class="guide__fields">${field}<lintje-text-input label="Naam" value="Jansen" disabled${error ? ` error="${error}"` : ''}></lintje-text-input></div>`
@@ -123,16 +121,16 @@ const setSteps = (tag, steps) => (stage) => {
 const setSelected = (options, selected) => (stage) => {
   const control = stage.querySelector('lintje-multiselect')
   control.options = options
-  control.selected = selected
-  control.addEventListener('lintje-change', ({ detail }) => (control.selected = detail.value))
+  control.value = selected
+  control.addEventListener('lintje-change', ({ detail }) => (control.value = detail.value))
 }
 
 const setRange = (stage) => {
   const control = stage.querySelector('lintje-date-range')
-  control.range = PERIOD
-  control.today = LAST_DAY
-  control.maxDate = LAST_DAY
-  control.addEventListener('lintje-change', ({ detail }) => (control.range = detail.value))
+  control.value = PERIOD
+  control.today = '2026-09-08'
+  control.max = '2026-09-08'
+  control.addEventListener('lintje-change', ({ detail }) => (control.value = detail.value))
 }
 
 /** Three days of half-hour slots: one taken on each day with times, and Wednesday has none. */
@@ -242,7 +240,7 @@ const BIJLAGEN = [
 function bijlagen(stage, selected) {
   const group = stage.querySelector('lintje-checkbox-group')
   group.options = BIJLAGEN
-  group.selected = selected
+  group.value = selected
 }
 
 const CHANNELS = [
@@ -258,7 +256,7 @@ function channels(stage, chosen, text = '') {
   group.options = CHANNELS
   group.otherText = text
   if (group.localName === 'lintje-radio-group') group.value = chosen
-  else group.selected = chosen ? [chosen] : []
+  else group.value = chosen ? [chosen] : []
 }
 
 /** Writes the stage's choice and its "Anders" text into a log line under it. */
@@ -477,9 +475,8 @@ export default {
         },
         {
           label: 'Met label en hint',
-          note: 'Het label staat uit het zicht tot de host `hideLabel = false` zet.',
-          html: '<lintje-find label="Zoeken in de werkinstructie" hint="Ook in de bijlagen" value="aanvraag" total="7" current="2"></lintje-find>',
-          setup: (stage) => (stage.querySelector('lintje-find').hideLabel = false),
+          note: 'Het label staat uit het zicht tot de host `show-label` zet.',
+          html: '<lintje-find label="Zoeken in de werkinstructie" show-label hint="Ook in de bijlagen" value="aanvraag" total="7" current="2"></lintje-find>',
         },
         {
           label: 'Zoeken in een tekst',
@@ -565,10 +562,8 @@ export default {
         },
         {
           label: 'Eenheid zonder stapknoppen',
-          note: 'De stapknoppen gaan alleen uit als property: `stepper = false`.',
-          html: '<lintje-number-input name="p.norm" label="Norm zonder stepper" value="15" unit="min"></lintje-number-input>',
-          // A Boolean whose default is `true` can only be turned off as a property.
-          setup: (stage) => (stage.querySelector('lintje-number-input').stepper = false),
+          note: 'Zonder stapknoppen met `no-stepper`; een eenheid of prefix staat dan om de waarde.',
+          html: '<lintje-number-input name="p.norm" label="Norm zonder stepper" value="15" unit="min" no-stepper></lintje-number-input>',
         },
         {
           label: 'Uitgeschakeld',
@@ -604,13 +599,11 @@ export default {
         },
         {
           label: 'Prefix zonder stapknoppen',
-          html: '<lintje-number-input name="p.tarief" label="Tarief" value="85" prefix="€"></lintje-number-input>',
-          setup: (stage) => (stage.querySelector('lintje-number-input').stepper = false),
+          html: '<lintje-number-input name="p.tarief" label="Tarief" value="85" prefix="€" no-stepper></lintje-number-input>',
         },
         {
           label: 'Prefix en eenheid',
-          html: '<lintje-number-input name="p.uurtarief" label="Uurtarief" value="85" prefix="€" unit="per uur"></lintje-number-input>',
-          setup: (stage) => (stage.querySelector('lintje-number-input').stepper = false),
+          html: '<lintje-number-input name="p.uurtarief" label="Uurtarief" value="85" prefix="€" unit="per uur" no-stepper></lintje-number-input>',
         },
       ],
     },
@@ -928,8 +921,8 @@ export default {
               { value: 'api', label: 'Koppelvlakken', count: 0 },
               { value: 'dash', label: 'Dashboards', count: null },
             ]
-            group.selected = ['data']
-            group.addEventListener('lintje-change', (event) => (group.selected = event.detail.value))
+            group.value = ['data']
+            group.addEventListener('lintje-change', (event) => (group.value = event.detail.value))
           },
         },
         {
@@ -972,9 +965,9 @@ export default {
                 ],
               },
             ]
-            group.selected = ['hr']
+            group.value = ['hr']
             logChanges(stage, 'lintje-checkbox-group')
-            group.addEventListener('lintje-change', (event) => (group.selected = event.detail.value))
+            group.addEventListener('lintje-change', (event) => (group.value = event.detail.value))
           },
         },
         {
@@ -992,8 +985,8 @@ export default {
               { value: 'financien', label: 'Financiën', count: 1 },
               { value: 'vastgoed', label: 'Vastgoed', count: 0 },
             ]
-            group.selected = ['personeel']
-            group.addEventListener('lintje-change', (event) => (group.selected = event.detail.value))
+            group.value = ['personeel']
+            group.addEventListener('lintje-change', (event) => (group.value = event.detail.value))
           },
         },
         {
@@ -1006,7 +999,7 @@ export default {
               { value: 'personeel', label: 'Personeel', count: 3 },
               { value: 'taal', label: 'Taal', count: 3 },
             ]
-            group.selected = ['personeel']
+            group.value = ['personeel']
           },
         },
       ],

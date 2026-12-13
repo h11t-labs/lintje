@@ -1095,3 +1095,53 @@ describe('lintje-data-table level', () => {
     expect(tile()?.getAttribute('level')).toBe('2')
   })
 })
+
+describe('a change column where rising is bad', () => {
+  async function changes(
+    format: 'change' | 'change-compact',
+    inverted?: boolean,
+  ): Promise<Map<string, Element>> {
+    const element = document.createElement('lintje-data-table') as TableElement
+    element.data = {
+      caption: 'Wachttijd per loket',
+      columns: [
+        { key: 'name', header: 'Loket' },
+        { key: 'change', header: 'T.o.v. vorige week', format, inverted },
+      ],
+      rows: [
+        { name: 'Utrecht', change: 4 },
+        { name: 'Zwolle', change: -3 },
+      ],
+      rowKey: 'name',
+    }
+    document.body.append(element)
+    await element.updateComplete
+    const spans = new Map<string, Element>()
+    for (const row of element.shadowRoot!.querySelectorAll('.lintje-data-table__full tbody tr')) {
+      const name = row.querySelector('th')?.textContent?.trim()
+      const span = row.querySelector('.lintje-data-table__change')
+      if (name && span) spans.set(name, span)
+    }
+    return spans
+  }
+
+  for (const format of ['change', 'change-compact'] as const) {
+    it(`swaps the tone with \`inverted\` (${format}), the direction stays`, async () => {
+      const spans = await changes(format, true)
+      const up = spans.get('Utrecht')!.classList
+      expect(up.contains('lintje-data-table__change--up')).toBe(true)
+      expect(up.contains('lintje-data-table__change--inverted')).toBe(true)
+      const down = spans.get('Zwolle')!.classList
+      expect(down.contains('lintje-data-table__change--down')).toBe(true)
+      expect(down.contains('lintje-data-table__change--inverted')).toBe(true)
+    })
+
+    it(`is not inverted without \`inverted\` (${format})`, async () => {
+      const spans = await changes(format)
+      for (const span of spans.values()) {
+        expect(span.classList.contains('lintje-data-table__change--inverted')).toBe(false)
+      }
+      expect(spans.size).toBe(2)
+    })
+  }
+})

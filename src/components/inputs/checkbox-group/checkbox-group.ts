@@ -10,6 +10,8 @@
  * `{ text }` (the field's text, on leaving it or Enter), `lintje-values-change`
  * `{ [name]: value, [name-other]: text | null }` (with a `name`; the second key with `other`),
  * `lintje-reset` (the reset link was pressed).
+ *
+ * `selected`, the old name of `value`, works until 1.0.0.
  */
 import { html, nothing, type PropertyDeclarations, type TemplateResult } from 'lit'
 import { classMap } from 'lit/directives/class-map.js'
@@ -33,6 +35,7 @@ export class LintjeCheckboxGroup extends LintjeChoiceGroupElement {
 
   static override properties: PropertyDeclarations = {
     options: { attribute: false },
+    value: { attribute: false },
     selected: { attribute: false },
     variant: { type: String, reflect: true },
     truncate: { type: Boolean, reflect: true },
@@ -51,7 +54,7 @@ export class LintjeCheckboxGroup extends LintjeChoiceGroupElement {
    * hold is kept at the end, a parent's value is dropped. A property, not an attribute: a
    * server-rendered page sets it as data.
    */
-  selected: string[] = []
+  value: string[] = []
   /**
    * `tags`: short words as buttons beside each other, wrapping, for a filter of keywords; without
    * "Anders" and without descriptions.
@@ -60,8 +63,16 @@ export class LintjeCheckboxGroup extends LintjeChoiceGroupElement {
   /** Every row's label on one line, cut with an ellipsis: for a list that keeps its height. */
   truncate: boolean = false
 
+  /** @deprecated The old name of `value`; it works until 1.0.0. */
+  get selected(): string[] {
+    return this.value
+  }
+  set selected(next: string[] | undefined) {
+    this.value = next ?? []
+  }
+
   protected override get otherChosen(): boolean {
-    return (this.selected ?? []).includes(OTHER_VALUE)
+    return (this.value ?? []).includes(OTHER_VALUE)
   }
 
   protected override get otherOption(): HTMLElement | null {
@@ -76,7 +87,7 @@ export class LintjeCheckboxGroup extends LintjeChoiceGroupElement {
   }
 
   private toggle(values: string[], checked: boolean): void {
-    const chosen = new Set(this.selected)
+    const chosen = new Set(this.value)
     for (const value of values) {
       if (checked) chosen.add(value)
       else chosen.delete(value)
@@ -93,7 +104,7 @@ export class LintjeCheckboxGroup extends LintjeChoiceGroupElement {
       ...known.filter((item) => chosen.has(item)),
       ...[...chosen].filter((item) => !known.includes(item) && !parents.includes(item)),
     ]
-    this.selected = next
+    this.value = next
     this.announce(next)
   }
 
@@ -189,7 +200,7 @@ export class LintjeCheckboxGroup extends LintjeChoiceGroupElement {
   }
 
   protected override render(): TemplateResult {
-    const selected = this.selected ?? []
+    const selected = this.value ?? []
     const tags = this.variant === 'tags'
     return html`<div
       class="lintje-field"

@@ -47,6 +47,19 @@ describe('the tag reference', () => {
     expect(list.attributes.map((attribute) => attribute.name)).not.toContain('jobs')
   })
 
+  it('reads a property held by a getter and setter once, with the doc and type of its accessor', () => {
+    const range = of('lintje-date-range')
+    expect(range.members.filter((member) => member.name === 'range')).toEqual([
+      expect.objectContaining({
+        type: { text: 'DateRange' },
+        description: expect.stringContaining('@deprecated'),
+      }),
+    ])
+    expect(range.methods.map((method) => method.name)).not.toContain('range')
+    const selected = of('lintje-multiselect').members.find((member) => member.name === 'selected')
+    expect(selected?.description).toContain('@deprecated')
+  })
+
   it('finds the events a tag sends, also by a name it holds in a table', () => {
     const names = (tag: string) => of(tag).events.map((event) => event.name)
     expect(names('lintje-tile')).toEqual([

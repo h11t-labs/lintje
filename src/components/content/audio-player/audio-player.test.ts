@@ -471,3 +471,17 @@ describe('the time label of lintje-audio-player', () => {
     expect(document.activeElement).toBe(elsewhere)
   })
 })
+
+describe('plain on lintje-audio-player', () => {
+  it('draws no frame of its own, and the old flush still sets it', async () => {
+    const element = document.createElement('lintje-audio-player') as LintjeAudioPlayer
+    element.setAttribute('plain', '')
+    document.body.append(element)
+    await element.updateComplete
+    expect(root(element).querySelector('.lintje-audio-player--plain')).not.toBeNull()
+
+    const old = await mount({ flush: true })
+    expect(old.plain).toBe(true)
+    expect(root(old).querySelector('.lintje-audio-player--plain')).not.toBeNull()
+  })
+})

@@ -3,13 +3,19 @@
  * of links under a heading, and a row of the links every page carries (privacy, accessibility).
  *
  * It stands on the menu's own fill and runs edge to edge; in `lintje-shell` it goes in the
- * `footer` slot. Below 768 px the columns stand under each other. With `variant="compact"` it is
- * the foot of a form or a task page: the tagline and the fixed links on one row on the subtle
- * surface, without columns.
+ * `footer` slot. Below 768 px the columns stand under each other. With `compact` it is the foot
+ * of a form or a task page: the tagline and the fixed links on one row on the subtle surface,
+ * without columns. `variant="compact"` is the old form of `compact` and works until 1.0.0.
  *
  * Events: `lintje-navigate` `{ href }` (a plain click on a link).
  */
-import { html, nothing, type PropertyDeclarations, type TemplateResult } from 'lit'
+import {
+  html,
+  nothing,
+  type PropertyDeclarations,
+  type PropertyValues,
+  type TemplateResult,
+} from 'lit'
 import { classMap } from 'lit/directives/class-map.js'
 import { LintjeElement, define } from '../../../core/element'
 import { isPlainClick } from '../../../core/links'
@@ -43,13 +49,21 @@ export class LintjeFooter extends LintjeElement {
 
   static override properties: PropertyDeclarations = {
     data: { attribute: false },
-    variant: { type: String, reflect: true },
+    compact: { type: Boolean, reflect: true },
+    variant: { type: String },
   }
 
   /** The footer's tagline, link columns, bottom links and note (`FooterData`). */
   declare data?: FooterData
-  /** `compact`: the tagline and the fixed links on one row on the subtle surface; `columns` are left out. */
-  variant: 'default' | 'compact' = 'default'
+  /** The tagline and the fixed links on one row on the subtle surface, for a form or a task page; `columns` are left out. */
+  compact: boolean = false
+  /** @deprecated `variant="compact"` is the old form of `compact`; it sets that until 1.0.0. */
+  declare variant?: 'default' | 'compact'
+
+  protected override willUpdate(changed: PropertyValues<this>): void {
+    super.willUpdate(changed)
+    if (changed.has('variant') && this.variant != null) this.compact = this.variant === 'compact'
+  }
 
   private onLink(event: MouseEvent, href: string): void {
     if (isPlainClick(event)) this.followLink(href, event)
@@ -63,7 +77,7 @@ export class LintjeFooter extends LintjeElement {
 
   protected override render(): TemplateResult {
     const data = this.data ?? {}
-    const compact = this.variant === 'compact'
+    const compact = this.compact
     const columns = compact ? [] : (data.columns ?? [])
     const links = data.links ?? []
     return html`<footer class=${classMap({ 'lintje-footer': true, 'lintje-footer--compact': compact })}>

@@ -83,4 +83,17 @@ describe('lintje-language-nav', () => {
     expect(heard).toEqual(['en', '/en'])
     expect(element.open).toBe(false)
   })
+
+  it('sends the chosen code as value, with code as its old name', async () => {
+    const element = await mount()
+    element.open = true
+    await element.updateComplete
+    const details: unknown[] = []
+    element.addEventListener('lintje-language-change', (event) => {
+      details.push((event as CustomEvent).detail)
+    })
+    element.addEventListener('lintje-navigate', (event) => event.preventDefault())
+    element.shadowRoot!.querySelectorAll<HTMLElement>('.lintje-language-nav__row')[1]!.click()
+    expect(details).toEqual([{ value: 'en', code: 'en' }])
+  })
 })

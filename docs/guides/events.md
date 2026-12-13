@@ -121,7 +121,7 @@ Een *toestand* is iets wat je bewaart en terugzet op het element (en in de URL m
 | `lintje-area-select` | `lintje-map` (met `controls.lasso`, `controls.circle` of `controls.rect`) | toestand |
 | `lintje-node-select`, `lintje-node-toggle`, `lintje-node-expand`, `lintje-edge-select`, `lintje-edge-open` | `lintje-graph` | toestand, toestand, actie, toestand, actie |
 | `lintje-filters-open-change` | `lintje-filter-bar` | toestand |
-| `lintje-retry` | `lintje-error-summary`, `lintje-streaming-text`, `lintje-audio-player`, `lintje-video-player` | actie |
+| `lintje-retry` | `lintje-error-summary`, `lintje-streaming-text`, `lintje-audio-player`, `lintje-video-player`, `lintje-log-viewer` | actie |
 | `lintje-files-add`, `lintje-file-remove`, `lintje-file-cancel` | `lintje-file-upload` (`lintje-file-remove` en `lintje-file-cancel` ook `lintje-attachment`) | actie |
 | `lintje-file-open`, `lintje-file-retry` | `lintje-attachment` | actie |
 | `lintje-search` | `lintje-combobox` (`remote`), `lintje-app-search` | actie |
@@ -143,10 +143,10 @@ Een *toestand* is iets wat je bewaart en terugzet op het element (en in de URL m
 | `lintje-job-cancel`, `lintje-job-resume`, `lintje-job-retry`, `lintje-job-remove` | `lintje-job-list` | actie |
 | `lintje-jobs-empty` | `lintje-job-list`: de laatste taak ging met de focus erin; annuleer het en zet de focus zelf op een zichtbaar doel | actie |
 | `lintje-stop` | `lintje-streaming-text` | actie |
-| `lintje-log-filter-change`, `lintje-log-select`, `lintje-log-action`, `lintje-log-retry` | `lintje-log-viewer` | toestand, toestand, actie, actie |
+| `lintje-log-filter-change`, `lintje-log-select`, `lintje-log-action`, `lintje-log-retry` | `lintje-log-viewer` (`lintje-log-action` en `lintje-log-retry` zijn verouderd en vervallen in 1.0.0: luister naar `lintje-action` en `lintje-retry`) | toestand, toestand, actie, actie |
 | `lintje-text-change`, `lintje-languages-swap` | `lintje-translator` | toestand, actie |
 | `lintje-segment-edit`, `lintje-segment-save`, `lintje-segment-cancel`, `lintje-segment-speaker`, `lintje-speaker-new`, `lintje-speaker-rename` | `lintje-transcript` | actie |
-| `lintje-action` | `lintje-menu-button`, `lintje-user-menu`, `lintje-app-search`, `lintje-sub-nav`, `lintje-shell`, `lintje-text-input`, `lintje-toast` (zonder inhoud) | actie |
+| `lintje-action` | `lintje-menu-button`, `lintje-user-menu`, `lintje-app-search`, `lintje-sub-nav`, `lintje-shell`, `lintje-text-input`, `lintje-log-viewer`, `lintje-toast` (zonder inhoud) | actie |
 | `lintje-language-change` | `lintje-language-nav` | toestand |
 | `lintje-search-open`, `lintje-logout`, `lintje-notification-open`, `lintje-notifications-read` | de shell: `lintje-shell`, `lintje-user-menu`, `lintje-notifications` | actie |
 | `lintje-conflict-keep-mine`, `lintje-conflict-take-theirs`, `lintje-conflict-compare` | `lintje-conflict-alert` | actie |
@@ -156,7 +156,9 @@ Een *toestand* is iets wat je bewaart en terugzet op het element (en in de URL m
 **Eén vorm voor een rij.** De lijst en de tabel sturen hetzelfde: `lintje-row-action` draagt
 `{ id, label, action }` (`RowActionDetail`), de sleutel van de rij, haar naam en de `value` van de
 gekozen actie; `lintje-row-click` en `lintje-row-open` dragen `{ id, label, href? }`
-(`RowClickDetail`). Beide typen komen uit het pakket.
+(`RowClickDetail`). Beide typen komen uit het pakket. Een kaart is geen rij: `lintje-card-action`
+draagt `{ id, value }` (en `pressed` bij een actie die aan of uit staat), de sleutel van de kaart
+en de gekozen actie als `value`, zoals `lintje-action` die meestuurt.
 
 **Het verzoek en zijn antwoord.** Een opslag, een zoekactie, een bestand, een taak om te annuleren, een cel om op te slaan: het
 element stuurt het verzoek en wacht op de eigenschap die het beantwoordt (`.options`, `.jobs`,

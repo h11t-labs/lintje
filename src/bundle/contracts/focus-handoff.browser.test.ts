@@ -2854,7 +2854,10 @@ const HOST_FOCUS_ROWS: Row[] = [
     run: async () => {
       const element = await mount<HTMLElement>('lintje-copy-button', { text: 'AB-1234', iconOnly })
       element.focus()
-      return () => button(inside(element, iconOnly ? 'lintje-icon-button' : 'lintje-button'))
+      return () =>
+        iconOnly
+          ? inside(element, '.lintje-copy-button__square')
+          : button(inside(element, 'lintje-button'))
     },
   })),
   {

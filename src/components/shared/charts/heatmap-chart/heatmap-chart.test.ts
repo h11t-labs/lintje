@@ -65,6 +65,13 @@ afterEach(() => {
 })
 
 describe('the heatmap', () => {
+  it('takes small as compact, and an explicit compact before it', () => {
+    expect(gridOf(draw({ ...SPEC, small: true }).host).classList).toContain('is-compact')
+    document.body.innerHTML = ''
+    const grid = gridOf(draw({ ...SPEC, compact: false, small: true }).host)
+    expect(grid.classList).not.toContain('is-compact')
+  })
+
   it('says "geen meting" in an empty cell in words, not only in a title', () => {
     const { host } = draw(SPEC)
     const empty = host.querySelector('.lintje-heatmap__cell.is-empty')

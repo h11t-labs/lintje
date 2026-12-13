@@ -245,6 +245,26 @@ describe('lintje-tree-view', () => {
     expect(icon('b').style.getPropertyValue('--lintje-tree-icon-color')).toBe('')
   })
 
+  it('colours an icon by a colour name, a light colour by its edge', async () => {
+    const icon = 'functioneel-locatiemarker'
+    const element = await mount({
+      nodes: [
+        { id: 'a', label: 'Ministerie', icon, iconColor: 'violet' },
+        { id: 'b', label: 'Directie', icon, iconColor: 'yellow' },
+        { id: 'c', label: 'Afdeling', icon, iconColor: 'neutral' },
+        { id: 'd', label: 'Team', icon, iconColor: 'paars' },
+      ],
+    })
+    const color = (id: string): string =>
+      item(element, id)
+        .querySelector<HTMLElement>('.lintje-tree__icon')!
+        .style.getPropertyValue('--lintje-tree-icon-color')
+    expect(color('a')).toBe('var(--color-chart-violet)')
+    expect(color('b')).toBe('var(--color-chart-yellow-edge)')
+    expect(color('c')).toBe('')
+    expect(color('d')).toBe('')
+  })
+
   it('ends a row with its status, a dot for attention and a glyph for another tone', async () => {
     const element = await mount({
       nodes: [

@@ -270,6 +270,14 @@ describe('lintje-list as a work list', () => {
     expect(levels()).toEqual(['4', '4'])
   })
 
+  it('takes a run heading’s level from level', async () => {
+    const element = await mount({ items: WORK, level: 4 })
+    const headings = [
+      ...element.shadowRoot!.querySelectorAll('.lintje-list__group[role="heading"]'),
+    ]
+    expect(headings.map((node) => node.getAttribute('aria-level'))).toEqual(['4', '4'])
+  })
+
   it('keeps the host’s label on the whole of a grouped list', async () => {
     const element = await mount({ items: WORK, label: 'Eerder vertaald' })
     const group = element.shadowRoot!.querySelector('[role="group"]')!

@@ -341,7 +341,7 @@ export default {
                 { label: 'Prioriteit', mine: 'Normaal', theirs: 'Hoog' },
               ]
               const save = (choice) => {
-                alert.busy = choice
+                alert.busyChoice = choice
                 setTimeout(() => alert.remove(), 1500)
               }
               alert.addEventListener('lintje-conflict-keep-mine', () => save('mine'))

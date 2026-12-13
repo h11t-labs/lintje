@@ -86,7 +86,10 @@ export class LintjeUserMenu extends LintjeElement {
   declare logoutAction?: string
   /** The session's CSRF token, posted with "Afmelden" in a hidden `csrf_token` field. */
   csrf: string = ''
-  /** The content without button and popover, on the navigation's colours: for the mobile sheet. */
+  /**
+   * @deprecated The content without button and popover, on the navigation's colours. The shell no
+   * longer uses it: on a phone the menu opens as a sheet from below. It works until 1.0.0.
+   */
   inline: boolean = false
   /**
    * `bar`: the avatar in the navigation bar, the menu below it. `side`: the foot of the side

@@ -214,7 +214,7 @@ export function renderScatterChart(spec: ScatterSpec, options: ChartOptions): Te
 
   const dataLabels = placeDataLabels(
     points.map((entry, i) => ({ label: entry.point.label, ...at(i) })),
-    spec.dataLabels ?? [],
+    spec.namedPoints ?? spec.dataLabels ?? [],
     area,
     controller.font,
   )

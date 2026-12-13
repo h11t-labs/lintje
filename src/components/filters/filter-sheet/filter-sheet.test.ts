@@ -147,3 +147,43 @@ describe('lintje-filter-sheet words', () => {
     expect(text('.lintje-filter-sheet__action')).toBe('Wissen')
   })
 })
+
+describe('lintje-filter-sheet close', () => {
+  function record(): { name: string; reason: unknown; composed: boolean; bubbles: boolean }[] {
+    const seen: { name: string; reason: unknown; composed: boolean; bubbles: boolean }[] = []
+    for (const name of ['lintje-close', 'lintje-sheet-close'])
+      sheet.addEventListener(name, (event) =>
+        seen.push({
+          name,
+          reason: (event as CustomEvent<{ reason: string }>).detail?.reason,
+          composed: event.composed,
+          bubbles: event.bubbles,
+        }),
+      )
+    return seen
+  }
+
+  const closes: [string, () => void][] = [
+    [
+      'escape',
+      () => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })),
+    ],
+    [
+      'scrim',
+      () => sheet.shadowRoot!.querySelector<HTMLElement>('.lintje-filter-sheet__scrim')!.click(),
+    ],
+    ['button', () => closeButton().click()],
+  ]
+
+  for (const [reason, act] of closes) {
+    it(`sends lintje-close with reason ${reason}, then the old lintje-sheet-close, both local`, async () => {
+      await open()
+      const seen = record()
+      act()
+      expect(seen).toEqual([
+        { name: 'lintje-close', reason, composed: false, bubbles: true },
+        { name: 'lintje-sheet-close', reason, composed: false, bubbles: true },
+      ])
+    })
+  }
+})

@@ -187,7 +187,7 @@ export default {
           note: 'Met `flush` loopt een werklijst tot de rand van de tegel.',
           html: `<lintje-tile heading="Eerder vertaald" flush footnote="Je geschiedenis blijft op dit apparaat.">
             <lintje-button slot="actions" variant="link" size="compact" href="#el-tile">Alles bekijken</lintje-button>
-            <lintje-list heading-level="4" label="Eerder vertaalde teksten"></lintje-list>
+            <lintje-list level="4" label="Eerder vertaalde teksten"></lintje-list>
           </lintje-tile>`,
           setup(stage) {
             stage.querySelector('lintje-list').items = [
@@ -298,8 +298,8 @@ export default {
         },
         {
           label: 'Zonder eigen vlak',
-          note: 'Met `flat` is een uitklapper in een tegel geen tweede kaart en heeft hij geen lijnen.',
-          html: `<lintje-expander heading="Zonder eigen vlak (flat)" flat>
+          note: 'Met `plain` is een uitklapper in een tegel geen tweede kaart en heeft hij geen lijnen.',
+          html: `<lintje-expander heading="Zonder eigen vlak (plain)" plain>
             <lintje-prose text="In een tegel is een uitklapper geen tweede kaart."></lintje-prose>
           </lintje-expander>`,
         },

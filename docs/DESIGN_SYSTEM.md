@@ -373,7 +373,10 @@ raken, en eronder de bron achter een streepje (`<cite>` of `<footer>` in het `<b
   over de pagina. Alleen de gedefinieerde `--shadow-*`.
 
 **Er is één dichtheid.** De huisstijl heeft geen compacte weergave; een pagina die meer op het
-scherm nodig heeft, kiest wat ze toont, niet kleinere maten.
+scherm nodig heeft, kiest wat ze toont, niet kleinere maten. Een kleinere vorm van één element
+heet naar zijn soort: een bedieningselement kiest zijn maat met `size` (`regular` of `compact`),
+een blok wordt kleiner met de boolean `compact` (kaart, kaartlijst, lege toestand, audiospeler,
+voet). Een avatar heeft een schaal (`small`, `medium`, `large`), geen dichtheid.
 
 ## Navigatie en shell
 
@@ -469,7 +472,7 @@ Besluiten die voor beide gelden:
 - **De voet is die van de huisstijl**: op de vulling van het menu, de regel die zegt wat de site
   is cursief in het gewone gewicht, kolommen met een vette kop en links met een chevron ervoor,
   en onder een lijn de vaste links. Een formulier of een taakpagina krijgt de compacte voet
-  (`variant="compact"`): de regel en de vaste links op één rij, zonder kolommen, op het subtiele
+  (`compact`): de regel en de vaste links op één rij, zonder kolommen, op het subtiele
   oppervlak (in de nieuwe huisstijl op de waas van de primaire kleur). De regel is 32 px en de
   koppen 20 px, een stap onder de maten van de huisstijl: de voet van een applicatie vraagt
   minder ruimte dan die van een site.
@@ -657,10 +660,11 @@ De besluiten hieronder gelden voor alle elementen.
   zichzelf vanzelf omgekeerd, via de overervende `--lintje-button-*`-hooks die het vlak zet:
   primair wit met het woord in de primaire kleur, secundair wit omlijnd, tertiair een wit woord.
   Buiten zo'n vlak kiest een host die vorm zelf met `inverse` en `inverse-secondary`.
-- **De menuknop spreekt de woorden van de knop.** `variant` zegt alleen hoe hij eruitziet, in
-  elke vorm, ook de drie puntjes: primair gevuld, secundair omlijnd, tertiair zonder lijn.
-  `icon-only` laat de tekst weg; het label is dan de naam en het icoon is `leading-icon`, anders
-  de drie puntjes. `size` is de maat van de knop: `regular` is zo hoog als de knoppen ernaast,
+- **De menuknop en de kopieerknop spreken de woorden van de knop.** `variant` zegt alleen hoe hij
+  eruitziet, in elke vorm: primair gevuld, secundair omlijnd, tertiair zonder lijn; bij de menuknop
+  ook de drie puntjes. `icon-only` laat de tekst weg. Bij de menuknop is het label dan de naam en
+  het icoon `leading-icon`, anders de drie puntjes; de kopieerknop heet "Kopiëren" en toont het
+  kopieericoon. `size` is de maat van de knop: `regular` is zo hoog als de knoppen ernaast,
   `compact` zet het element dat hem tekent in een tabelrij, een lijst of een werkbalk tussen
   icoonknoppen. De knop raadt nooit zelf waar hij staat. Tertiair heeft in beide huisstijlen geen
   lijn, ook uitgeschakeld, zodat het woord in beide hetzelfde betekent.
@@ -720,7 +724,8 @@ De besluiten hieronder gelden voor alle elementen.
 - **Een lade schuift van rechts in, of van links** (`side="left"`), in de nieuwe huisstijl met
   de ene hoek (`--radius-corner`) bovenaan aan de kant van de pagina, zoals de huisstijl een lade
   tekent; op een telefoon is ze schermvullend en zonder hoek, en staan haar knoppen onder elkaar
-  over de hele breedte, het antwoord bovenaan, zoals in een dialoog.
+  over de hele breedte, het antwoord bovenaan, zoals in een dialoog. Haar voet is die van de
+  dialoog: de knoppen in `actions`, een zin over het resultaat in `footer`.
 - **De sluier onder een dialoog, een venster en een lade is het koelgrijs van de huisstijl op
   80 %** (Cool Gray 900); in donker is hij zwart op 60 %, omdat het koelgrijs een donkere pagina
   blauw kleurt. Het venster staat erop met zijn eigen oppervlak en rand.
@@ -785,7 +790,9 @@ De besluiten hieronder gelden voor alle elementen.
   dag, en begin en eind van een periode, zijn gevuld in de primaire kleur met een lichtere rand,
   en de dagen ertussen dragen een tint ervan die binnen een week doorloopt. Een dag is zelf een
   cel van het raster, geen knop: de cel neemt de focus, de pijlen lopen erlangs en Enter en
-  spatie kiezen hem, zoals het datumraster van de WAI-ARIA Authoring Practices.
+  spatie kiezen hem, zoals het datumraster van de WAI-ARIA Authoring Practices. De host geeft
+  elke dag in ISO, ook `min`, `max` en `today`; alleen de `lintje-change` van de periodekiezer
+  spreekt tot 1.0.0 nog dag-maand-jaar.
 - **Een greep is in rust grijs** (`--color-text-muted`), in beide huisstijlen; aangewezen, opgetild
   of gesleept neemt hij de kleur van het accent. Zo valt hij niet op naast de inhoud en zegt de
   kleur pas iets als je hem pakt: de greep van een sorteerbare rij en die van de split pane.
@@ -827,6 +834,10 @@ De besluiten hieronder gelden voor alle elementen.
 - **Laden houdt het vak.** Een skelet heeft de maat van waar het voor staat, zodat de pagina niet
   springt. Een deel dat al inhoud toont, houdt zijn hoogte tijdens een tweede ophaling, en een
   verversing waar niemand om vroeg, tekent geen skelet.
+- **`busy` is werk van de host dat loopt, `loading` is inhoud die nog komt.** Een knop, een
+  formulier, een dialoog, een lade, het chatvak en een zoekopdracht die op de host wachten, zijn
+  `busy`. Een kaart of kaartlijst die haar inhoud nog krijgt, is `loading` en toont een skelet,
+  en een tegel of kerncijfer heeft de toestand `loading`.
 - **Leeg zegt waarom**, en noemt de uitweg in woorden. Er is geen opnieuw-knop op een tegel: die
   herlaadt met de pagina.
 - **Een element met rijen zonder data is één regel**: de compacte lege toestand, met de tekst
@@ -918,7 +929,7 @@ De besluiten hieronder gelden voor alle elementen.
 - **De uitklapper is de accordeonrij van de huisstijl**: een lijn erboven en eronder, de pijl
   vooraan, de kop vet in de tekstkleur van het accent, de inhoud ingesprongen in lijn met de
   titel. Open of dicht, de kop houdt dezelfde kleur. Een losse uitklapper die een eigen vlak
-  nodig heeft, is de variant `card`: omlijnd op het oppervlak; in een tegel is hij `flat`, zonder
+  nodig heeft, is de variant `card`: omlijnd op het oppervlak; in een tegel is hij `plain`, zonder
   lijnen en zonder vlak.
 - **Een pijl vóór de titel wijst dicht naar de titel en open omlaag** (› ⌄), zoals een rij in een
   boom; een pijl aan het eind van een rij wijst omlaag en open omhoog (⌄ ⌃), want een › aan het
@@ -1041,6 +1052,8 @@ De besluiten hieronder gelden voor alle elementen.
   zonder hover staan ze voluit op de plaats van het pijltje. Een rij zonder bediening krijgt
   daarvoor zelf toetsenbordfocus; die focus maakt de rij niet klikbaar. Als enige meetwaarde van een rij
   onder 768 px staat de verandering er heel.
+- **Een verandering kleurt een stijging groen en een daling rood; waar stijgen slecht is
+  (`inverted`), draaien de kleuren om en de pijl niet**, zoals bij de trend van een KPI.
 - **Een korte kolomkop krijgt zijn uitleg achter een i** (`hint`), de toggletip, naast de
   sorteerknop en nooit erin: een tooltip op de kop zou de enige plek van die uitleg zijn, en de
   kop sorteert al bij een klik. De uitleg is ook de beschrijving van de kop voor een schermlezer;

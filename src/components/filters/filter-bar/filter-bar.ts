@@ -40,23 +40,11 @@ import { sentenceText, type SentencePart } from '../shared/sentence'
 import { LiveMessage } from '../../shared/live-message'
 import type { DateRange } from '../../inputs/date-range/date-range'
 import type { Period } from '../shared/period'
-import {
-  chosenValues,
-  isoToPicker,
-  leaves,
-  pickerToIso,
-  sameValue,
-  valueText,
-} from '../shared/values'
+import { chosenValues, leaves, pickerToIso, sameValue, valueText } from '../shared/values'
 import type { FilterBarData, FilterDefinition, FilterValue } from '../../../types'
 import layoutCss from '../shared/filter-layout.css?inline'
 
 type Values = Record<string, FilterValue>
-
-const isoToDate = (iso: string): Date => {
-  const [year, month, day] = iso.split('-').map(Number)
-  return new Date(year, month - 1, day)
-}
 
 function sentence(filters: FilterDefinition[], values: Values): SentencePart[] {
   const parts: SentencePart[] = [{ text: 'Je ziet: ', emphasis: false }]
@@ -286,7 +274,7 @@ export class LintjeFilterBar extends LintjeElement {
           hide-label
           label=${filter.label}
           .options=${filter.kind === 'tree' ? leaves(filter) : options}
-          .selected=${chosenValues(value)}
+          .value=${chosenValues(value)}
           @lintje-change=${(event: CustomEvent<{ value: string[] }>) => onChange(event.detail.value)}
         ></lintje-multiselect>`
       case 'date-range': {
@@ -296,8 +284,8 @@ export class LintjeFilterBar extends LintjeElement {
           hide-label
           label=${filter.label}
           ?bold=${modified}
-          .range=${{ from: isoToPicker(range?.from ?? null), to: isoToPicker(range?.to ?? null) }}
-          .maxDate=${typeof filter.max === 'string' ? isoToDate(filter.max) : undefined}
+          .value=${{ from: range?.from ?? null, to: range?.to ?? null }}
+          max=${typeof filter.max === 'string' ? filter.max : nothing}
           @lintje-change=${({ detail: { value: picked } }: CustomEvent<{ value: DateRange }>) =>
             onChange({ from: pickerToIso(picked.from), to: pickerToIso(picked.to) })}
         ></lintje-date-range>`
@@ -355,7 +343,7 @@ export class LintjeFilterBar extends LintjeElement {
           .max=${typeof filter.max === 'number' ? filter.max : undefined}
           .step=${filter.step ?? 1}
           unit=${filter.unit ?? nothing}
-          .stepper=${filter.unit === undefined}
+          ?no-stepper=${filter.unit !== undefined}
           @lintje-change=${(event: CustomEvent<{ value: number | null }>) => onChange(event.detail.value)}
         ></lintje-number-input>`
     }
@@ -407,7 +395,10 @@ export class LintjeFilterBar extends LintjeElement {
         .restoreFocus=${!this.#toZone}
         .sentence=${sentence(this.visible, this.draft)}
         ?reset-disabled=${this.visible.every((filter) => !this.isModified(this.draft, filter))}
-        @lintje-sheet-close=${() => this.setSheetOpen(false)}
+        @lintje-close=${(event: Event) => {
+          // A slotted control's own close bubbles through the sheet too.
+          if (event.target === event.currentTarget) this.setSheetOpen(false)
+        }}
         @lintje-filters-reset=${() => {
           this.draft = this.defaults
         }}

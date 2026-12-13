@@ -462,8 +462,8 @@ export default {
         },
         {
           label: 'Eenvoudig',
-          note: 'Met `plain` is er alleen Versturen, voor een vraag die geen gesprek is.',
-          html: '<lintje-chat-composer plain placeholder="Bijvoorbeeld: kan ik audio naar tekst omzetten?"></lintje-chat-composer>',
+          note: 'Met `send-only` is er alleen Versturen, voor een vraag die geen gesprek is.',
+          html: '<lintje-chat-composer send-only placeholder="Bijvoorbeeld: kan ik audio naar tekst omzetten?"></lintje-chat-composer>',
         },
         {
           label: 'Met bijlagen',

@@ -25,7 +25,15 @@ import type { ChartSpec } from '../shared/types'
 /** More parts than this fold into "Overig"; the ladder holds five. */
 const MAX_PARTS = 5
 
+const SIZE = 200
+const SMALL_SIZE = 180 // as --chart-h-small
+
 type PieSpec = Extract<ChartSpec, { kind: 'pie' }>
+
+/** The pie's size in the tile: the spec's own, or the default for its form. */
+export function pieSize(spec: PieSpec): number {
+  return spec.size ?? (spec.small ? SMALL_SIZE : SIZE)
+}
 type PieSegment = PieSpec['segments'][number]
 
 const isOther = (segment: PieSegment): boolean => {
@@ -86,12 +94,12 @@ export function renderPieChart(spec: PieSpec, options: ChartOptions): TemplateRe
         : ''
   }
 
-  // In the tile the pie has its own size (200, or the spec's). In the modal it grows with
+  // In the tile the pie has its own size (pieSize). In the modal it grows with
   // the body (the modal's height token, within 240–560); width is watched so the token is
   // read again once the modal has laid out; a legend above comes off that height.
   const expanded = Boolean(options.expanded)
   controller.measure(expanded ? { width: true, height: '--chart-h-main', fit: !legendTable } : {})
-  const size = expanded ? Math.max(240, Math.min(560, controller.height - 24)) : (spec.size ?? 200)
+  const size = expanded ? Math.max(240, Math.min(560, controller.height - 24)) : pieSize(spec)
 
   const total = segments.reduce((sum, segment) => sum + segment.value, 0)
   const radius = size / 2

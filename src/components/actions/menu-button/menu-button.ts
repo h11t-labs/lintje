@@ -209,6 +209,7 @@ export class LintjeMenuButton extends LintjeElement {
     leadingIcon: { type: String, attribute: 'leading-icon' },
     disabled: { type: Boolean, reflect: true },
     reason: { type: String },
+    busy: { type: Boolean, reflect: true },
     busyLabel: { type: String, attribute: 'busy-label' },
     placement: { type: String },
     items: { attribute: false },
@@ -253,9 +254,14 @@ export class LintjeMenuButton extends LintjeElement {
    */
   declare reason?: string
   /**
-   * An action is under way: the trigger is disabled and this sentence stands beside the spinner,
-   * read out when it appears. A split button keeps its size and colours: only its icon turns into
-   * the spinner, and the sentence is for the screen reader. Empty when none is.
+   * An action is under way: the trigger does not open and is `aria-busy`; a split button turns its
+   * icon into the ring.
+   */
+  busy: boolean = false
+  /**
+   * The sentence beside the spinner while `busy`, read out when it appears; a split button keeps
+   * it for the screen reader. A non-empty `busyLabel` alone also makes it busy until 1.0.0
+   * (deprecated: set `busy`).
    */
   busyLabel: string = ''
   /** Preferred menu position relative to the trigger; defaults to `bottom-start`. */
@@ -317,13 +323,17 @@ export class LintjeMenuButton extends LintjeElement {
     return this.iconOnly || this.icon || (!this.label && Boolean(this.leadingIcon))
   }
 
+  private get working(): boolean {
+    return this.busy || Boolean(this.busyLabel)
+  }
+
   private get unavailable(): boolean {
-    return this.disabled || Boolean(this.busyLabel)
+    return this.disabled || this.working
   }
 
   /** Busy says its own sentence: the reason is for a disabled trigger only. */
   private get reasoned(): boolean {
-    return this.disabled && !this.busyLabel && Boolean(this.reason)
+    return this.disabled && !this.working && Boolean(this.reason)
   }
 
   private get rows(): MenuItem[] {
@@ -586,7 +596,11 @@ export class LintjeMenuButton extends LintjeElement {
 
   protected override willUpdate(changed: PropertyValues<this>): void {
     super.willUpdate(changed)
-    if ((changed.has('disabled') || changed.has('busyLabel')) && this.unavailable) this.open = false
+    if (
+      (changed.has('disabled') || changed.has('busy') || changed.has('busyLabel')) &&
+      this.unavailable
+    )
+      this.open = false
     if (!this.open) {
       clearTimeout(this.hoverTimer)
       this.sub = null
@@ -640,7 +654,7 @@ export class LintjeMenuButton extends LintjeElement {
     // Busy, both halves are `aria-disabled` but keep their colours; only `disabled` greys them.
     const disabled = this.unavailable ? 'true' : nothing
     const actionOff = this.unavailable || this.actionDisabled
-    const busy = Boolean(this.busyLabel)
+    const busy = this.working
     const variant = this.look
     const arrowVariant = this.actionDisabled && variant === 'primary' ? 'secondary' : variant
     // Without its own icon the own half keeps its label: a square would be empty.
@@ -738,6 +752,7 @@ export class LintjeMenuButton extends LintjeElement {
     }
     // Only an icon: a square of the button's height, named by its label.
     const square = this.square
+    const working = this.working && !this.disabled
     const name = this.spokenName || this.label
     return html`<button
       type="button"
@@ -754,6 +769,7 @@ export class LintjeMenuButton extends LintjeElement {
       aria-expanded=${String(this.open)}
       aria-controls=${this.menuId}
       aria-disabled=${disabled}
+      aria-busy=${working ? 'true' : nothing}
       aria-describedby=${this.reasoned ? REASON_ID : nothing}
       @click=${this.onTriggerClick}
       @keydown=${this.onTriggerKeydown}
@@ -923,7 +939,7 @@ export class LintjeMenuButton extends LintjeElement {
   }
 
   protected override render(): TemplateResult {
-    const busy = Boolean(this.busyLabel)
+    const busy = this.working
     // The popover stands right after the trigger: its previous sibling is what it is placed by.
     return html`${this.renderTrigger()}<lintje-popover
         id=${this.menuId}
@@ -947,7 +963,9 @@ export class LintjeMenuButton extends LintjeElement {
         })}
         role="status"
       >${
-        busy ? html`<lintje-spinner></lintje-spinner><span>${this.busyLabel}</span>` : nothing
+        busy
+          ? html`<lintje-spinner></lintje-spinner>${this.busyLabel ? html`<span>${this.busyLabel}</span>` : nothing}`
+          : nothing
       }</div>${
         this.reasoned
           ? html`<span id=${REASON_ID} class="visually-hidden">${this.reason}</span>`

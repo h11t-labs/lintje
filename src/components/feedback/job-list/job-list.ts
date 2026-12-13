@@ -24,6 +24,7 @@ import { shadowCss } from '../../../core/styles'
 import '../../tables/list/list'
 import type { ListItem } from '../../tables/list/list'
 import type { RowActionDetail, RowClickDetail } from '../../../types'
+import type { HeadingLevel } from '../../shared/heading'
 import { WORK_STATE_LABEL, WORK_STATE_TONE, type WorkState } from '../../shared/tone'
 import type { BadgeTone } from '../badge/badge'
 import jobListCss from './job-list.css?inline'
@@ -114,6 +115,7 @@ export class LintjeJobList extends LintjeElement {
 
   static override properties: PropertyDeclarations = {
     jobs: { attribute: false },
+    level: { type: Number },
     headingLevel: { type: Number, attribute: 'heading-level' },
     spoken: { state: true },
   }
@@ -124,7 +126,9 @@ export class LintjeJobList extends LintjeElement {
    */
   jobs: Job[] | undefined = undefined
   /** The level of a group's heading ("Vandaag"), as on `lintje-list`. */
-  headingLevel: 2 | 3 | 4 | 5 | 6 = 3
+  level: HeadingLevel = 3
+  /** @deprecated The old name of `level` (`heading-level`); it sets that until 1.0.0. */
+  declare headingLevel?: HeadingLevel
   spoken: string = ''
 
   private known = new Map<string, JobState>()
@@ -133,6 +137,7 @@ export class LintjeJobList extends LintjeElement {
 
   protected override willUpdate(changed: PropertyValues<this>): void {
     super.willUpdate(changed)
+    if (changed.has('headingLevel') && this.headingLevel != null) this.level = this.headingLevel
     if (!changed.has('jobs')) return
     const list = this.renderRoot.querySelector('lintje-list')
     this.emptiedWithFocus = !this.jobs?.length && Boolean(list && holdsFocus(list))
@@ -184,7 +189,7 @@ export class LintjeJobList extends LintjeElement {
       jobs.length
         ? html`<lintje-list
             class="lintje-job-list"
-            heading-level=${this.headingLevel}
+            level=${this.level}
             .items=${jobs.map((job) =>
               jobRow(
                 job,

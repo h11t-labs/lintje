@@ -193,7 +193,13 @@ export type ChartSpec =
       legendTable?: boolean
       /** Header of the legend table's first column: what the segments are. */
       labelHeader?: string
+      /** The pie's size in px; default 200, or 180 with `small`. */
       size?: number
+      /**
+       * The small form, as every kind names it: a smaller default size (180 px, the height of
+       * `--chart-h-small`). `size` goes before it.
+       */
+      small?: boolean
     }
   | {
       kind: 'dual-axis'
@@ -218,6 +224,8 @@ export type ChartSpec =
       threshold?: number
       thresholdLabel?: string
       /** The labels of the points that show their name; all of them, or none when one does not fit. */
+      namedPoints?: string[]
+      /** @deprecated The old name of `namedPoints`; it sets that until 1.0.0. */
       dataLabels?: string[]
       small?: boolean
     }
@@ -228,7 +236,10 @@ export type ChartSpec =
       /** null = no measurement, never 0 (rule 15); the cell stays empty. */
       values: (number | null)[][]
       unit?: string
+      /** Without a pointer tooltip; always so below 768 px. */
       compact?: boolean
+      /** The small form, as every kind names it: the same as `compact`. */
+      small?: boolean
       /** The four ascending bounds between the classes; without them they move with the data. */
       bounds?: number[]
       /** One entry per cell, row for row: that cell's drilldown, or null. */

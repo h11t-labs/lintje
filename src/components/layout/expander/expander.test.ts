@@ -36,6 +36,7 @@ type Expander = HTMLElement & {
   heading: string
   card: boolean
   flat: boolean
+  plain: boolean
   leading: boolean
   updateComplete: Promise<unknown>
 }
@@ -234,5 +235,22 @@ describe('the form of lintje-expander', () => {
     } finally {
       delete document.documentElement.dataset.styleVersion
     }
+  })
+})
+
+describe('plain on lintje-expander', () => {
+  it('draws no surface of its own and is no card, under its new name and its old one', async () => {
+    const element = document.createElement('lintje-expander') as Expander
+    element.heading = 'Toelichting op de meting'
+    element.setAttribute('plain', '')
+    element.card = true
+    document.body.append(element)
+    await element.updateComplete
+    expect(section(element).classList.contains('lintje-expander--plain')).toBe(true)
+    expect(section(element).classList.contains('lintje-expander--card')).toBe(false)
+
+    const old = await expander(false, { flat: true, card: true })
+    expect(section(old).classList.contains('lintje-expander--plain')).toBe(true)
+    expect(section(old).classList.contains('lintje-expander--card')).toBe(false)
   })
 })

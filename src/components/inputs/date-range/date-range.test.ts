@@ -409,3 +409,66 @@ describe('lintje-date-range as a field', () => {
     expect(field(element).getAttribute('aria-label')).toBe('Periode, geen periode gekozen')
   })
 })
+
+describe('lintje-date-range in ISO', () => {
+  const posted = (element: LintjeDateRange): unknown =>
+    (element as unknown as { postedValue: unknown }).postedValue
+
+  it('shows an ISO value as dd-mm-yyyy in the field', async () => {
+    const element = await mount({ value: { from: '2026-10-01', to: '2026-10-07' } })
+    expect(field(element).getAttribute('aria-label')).toBe('Periode, 01-10-2026 – 07-10-2026')
+  })
+
+  it('still reads a dd-mm-yyyy value', async () => {
+    const element = await mount({ value: { from: '01-10-2026', to: '07-10-2026' } })
+    expect(field(element).getAttribute('aria-label')).toBe('Periode, 01-10-2026 – 07-10-2026')
+  })
+
+  it('reads an ISO value back through the old range as dd-mm-yyyy, and range sets value', async () => {
+    const element = await mount({ value: { from: '2026-10-01', to: '2026-10-07' } })
+    expect(element.range).toEqual({ from: '01-10-2026', to: '07-10-2026' })
+    element.range = { from: '02-10-2026', to: '03-10-2026' }
+    expect(element.value).toEqual({ from: '02-10-2026', to: '03-10-2026' })
+  })
+
+  it('blocks the days after the max attribute, as maxDate does', async () => {
+    const element = await mount()
+    element.setAttribute('max', '2026-10-07')
+    await element.updateComplete
+    field(element).click()
+    await element.updateComplete
+    expect(cell(element, 7).getAttribute('aria-disabled')).toBeNull()
+    expect(cell(element, 8).getAttribute('aria-disabled')).toBe('true')
+  })
+
+  it('blocks the days before min, and starts a preset there at the earliest', async () => {
+    const element = await openWith({ from: null, to: null }, { min: '2026-10-03' })
+    expect(cell(element, 2).getAttribute('aria-disabled')).toBe('true')
+    expect(cell(element, 3).getAttribute('aria-disabled')).toBeNull()
+    const preset = [
+      ...element.shadowRoot!.querySelectorAll<HTMLButtonElement>('.lintje-date-range__preset'),
+    ].find((button) => button.textContent?.trim() === 'Afgelopen 7 dagen')!
+    preset.click()
+    await element.updateComplete
+    expect(element.draft).toEqual({ from: '03-10-2026', to: '07-10-2026' })
+  })
+
+  it('marks the day of the today attribute', async () => {
+    const element = document.createElement('lintje-date-range')
+    element.label = 'Periode'
+    element.setAttribute('today', '2026-10-07')
+    document.body.append(element)
+    await element.updateComplete
+    field(element).click()
+    await element.updateComplete
+    expect(cell(element, 7).getAttribute('aria-current')).toBe('date')
+    expect(grid(element).getAttribute('aria-label')).toBe('oktober 2026')
+  })
+
+  it('posts ISO to a form for either format', async () => {
+    const element = await mount({ value: { from: '2026-10-01', to: '2026-10-07' } })
+    expect(posted(element)).toEqual({ from: '2026-10-01', to: '2026-10-07' })
+    element.value = { from: '01-10-2026', to: '07-10-2026' }
+    expect(posted(element)).toEqual({ from: '2026-10-01', to: '2026-10-07' })
+  })
+})

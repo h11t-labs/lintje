@@ -564,7 +564,7 @@ export class LintjeChatQuestions extends LintjeElement {
         other-placeholder=${question.otherPlaceholder ?? nothing}
         .options=${question.options ?? []}
         .description=${common.description}
-        .selected=${draft.values}
+        .value=${draft.values}
         .otherText=${draft.other}
         .otherError=${problem.otherError}
         ?required=${common.required}

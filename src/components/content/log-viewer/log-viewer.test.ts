@@ -287,11 +287,13 @@ describe('lintje-log-viewer menus', () => {
   it('clears only its own view, and shows the lines again on request', async () => {
     const element = await mount()
     const actions = listen(element, 'lintje-log-action')
+    const shared = listen(element, 'lintje-action')
     choose(menus(element)[2]!, 'log:clear')
     await element.updateComplete
     expect(rows(element)).toEqual([])
     expect(root(element).textContent).toContain('4 regels verborgen')
     expect(actions).toEqual([])
+    expect(shared).toEqual([])
     await add(element, line(5))
     expect(rows(element).map((row) => row.dataset.id)).toEqual(['r5'])
     const again = [...root(element).querySelectorAll<HTMLElement>('lintje-button')].find((b) =>
@@ -323,11 +325,19 @@ describe('lintje-log-viewer menus', () => {
       actions: [{ value: 'retry-import', label: 'Import opnieuw starten' }],
     })
     const actions = listen(element, 'lintje-log-action')
-    let leaked = false
-    element.addEventListener('lintje-action', () => (leaked = true))
+    const shared = listen(element, 'lintje-action')
     choose(menus(element)[2]!, 'retry-import')
     expect(actions).toEqual([{ value: 'retry-import' }])
-    expect(leaked).toBe(false)
+    expect(shared).toEqual([{ value: 'retry-import' }])
+  })
+
+  it('sends lintje-retry, then its old name, when the failed log is tried again', async () => {
+    const element = await mount({ state: 'error' })
+    const heard: string[] = []
+    for (const name of ['lintje-retry', 'lintje-log-retry'])
+      element.addEventListener(name, () => heard.push(name))
+    root(element).querySelector<HTMLElement>('lintje-announcement lintje-button')!.click()
+    expect(heard).toEqual(['lintje-retry', 'lintje-log-retry'])
   })
 
   it('switches the view without asking the host, except for "alleen treffers"', async () => {
