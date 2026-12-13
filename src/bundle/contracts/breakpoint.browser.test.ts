@@ -217,6 +217,9 @@ function lowerThird(element: Element): void {
 }
 
 async function viewport(width: number, height: number): Promise<void> {
+  // Firefox reports a media query's change against the last frame drawn: an element mounted and
+  // resized within one frame hears nothing.
+  await frames()
   await page.viewport(width, height)
   // WebKit resizes the frame after `viewport()` resolves.
   await expect.poll(() => window.innerWidth).toBe(width)
