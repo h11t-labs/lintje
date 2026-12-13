@@ -146,7 +146,7 @@ describe('lintje-chart names its bars', () => {
     'Nijmegen',
     'Ede',
   ]
-  const months = Array.from({ length: 12 }, (_, i) => `maand ${i + 1}`)
+  const months = Array.from({ length: 12 }, (_, i) => `maand ${i + 1} van dit jaar`)
   const counts = (labels: string[]) => labels.map((_, i) => 10 + i)
   const series = (labels: string[]) => [
     { label: 'Balie', values: counts(labels), color: 'sky-blue' as const },
