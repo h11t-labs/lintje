@@ -397,6 +397,9 @@ mechanisme gebruikt; `bundle/` mag elke laag importeren, dus ook de schil staat 
   klik erin niet.
 - `focus-handoff.browser.test.ts` — wanneer het bedieningselement met de focus verdwijnt, landt
   de focus op een benoemde buur, nooit op `body`.
+- `print-fonts.browser.test.ts` — de letter op papier: een pdf bevat RijksSans als lettertype en geen
+  Type3 (alleen in Chromium te toetsen), het scherm laadt de vaste gewichten niet, en elk gewicht is
+  even breed als het variabele.
 - `follow.browser.test.ts` — elk element dat zijn nieuwste inhoud volgt: wie omhoog scrolt,
   blijft staan terwijl het groeit, ook als de groei komt voordat de browser het event van die
   scroll stuurt, en ook als de scroll valt in het frame van de eigen sprong naar het einde.

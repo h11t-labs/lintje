@@ -16,6 +16,7 @@
  * `npx playwright install chromium webkit`.
  */
 import { fileURLToPath } from 'node:url'
+import { inflateSync } from 'node:zlib'
 import { playwright } from '@vitest/browser-playwright'
 import { defineConfig } from 'vitest/config'
 import type { BrowserCommand } from 'vitest/node'
@@ -25,6 +26,26 @@ type Engine = 'chromium' | 'firefox' | 'webkit'
 /** Lays the page out as it goes to paper, or back to the screen (`print.browser.test.ts`). */
 const emulatePrint: BrowserCommand<[on: boolean]> = async ({ page }, on) => {
   await page.emulateMedia({ media: on ? 'print' : 'screen' })
+}
+
+/**
+ * The fonts of the page as Chromium writes it to a PDF (`print-fonts.browser.test.ts`): the name
+ * of each embedded font, without its subset prefix, and `Type3` for one written as drawings.
+ */
+const pdfFonts: BrowserCommand<[]> = async ({ page }) => {
+  const pdf = await page.pdf({ printBackground: true })
+  let text = pdf.toString('latin1')
+  // Font objects stand in the open or in a compressed object stream.
+  for (const { index, 0: start } of text.matchAll(/(?<!end)stream\r?\n/g)) {
+    const end = pdf.indexOf('endstream', index)
+    try {
+      text += inflateSync(pdf.subarray(index + start.length, end)).toString('latin1')
+    } catch {
+      // Not a deflated stream.
+    }
+  }
+  const fonts = [...text.matchAll(/\/BaseFont\s*\/(?:[A-Z]{6}\+)?([\w-]+)|\/Subtype\s*\/(Type3)/g)]
+  return [...new Set(fonts.map(([, name, type3]) => name ?? type3!))].sort()
 }
 
 /** Parks the pointer outside the page, so nothing under it looks hovered (`styleguide/suite.ts`). */
@@ -119,7 +140,7 @@ export default defineConfig({
             // A failed test writes no picture into `src/`.
             screenshotFailures: false,
             viewport: { width: 1440, height: 900 },
-            commands: { emulatePrint, emulateForcedColors, parkPointer },
+            commands: { emulatePrint, emulateForcedColors, parkPointer, pdfFonts },
             // WebKit on the Linux runner of the CI misses a one-second poll now and then (a viewport
             // that has not flipped yet, a toast's close button not drawn yet); on macOS it never
             // does. One more try separates that from a real failure.

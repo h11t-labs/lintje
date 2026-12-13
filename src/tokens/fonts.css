@@ -1,10 +1,10 @@
 /*
- * The two `@font-face` rules. A shadow root ignores `@font-face` (Chromium), so they work only
- * on the page; the build writes this file to `dist-elements/fonts.css`.
+ * The `@font-face` rules. A shadow root ignores `@font-face` (Chromium), so they work only on
+ * the page; the build writes this file to `dist-elements/fonts.css`.
  */
 
 /* RijksSans from RVO's assets (`@nl-rvo/assets`): variable (weight 200–800), upright and italic.
-   The build copies both files to `fonts/` beside `fonts.css`. */
+   The build copies the files to `fonts/` beside `fonts.css`. */
 @font-face {
   font-family: 'RijksSans';
   font-style: normal;
@@ -18,4 +18,47 @@
   font-weight: 200 800;
   font-display: swap;
   src: url('../../node_modules/@nl-rvo/assets/fonts/RijksSansWeb-Italic.woff2') format('woff2');
+}
+
+/* Paper: the same letters at fixed weights, which `--font-ui` names first in print. Chromium writes
+   a variable font into a PDF as Type3, and Preview and Safari then break words apart when you
+   search or copy. A family of its own: with both under one name Chromium keeps picking the variable
+   italic. In `@media print`, so a screen loads none of them and an exported image embeds none.
+   `scripts/build-print-fonts.py` writes the files. */
+@media print {
+  @font-face {
+    font-family: 'RijksSans Print';
+    font-style: normal;
+    font-weight: 1 512;
+    font-display: swap;
+    src: url('../../assets/fonts/RijksSans-400.woff2') format('woff2');
+  }
+  @font-face {
+    font-family: 'RijksSans Print';
+    font-style: normal;
+    font-weight: 513 662;
+    font-display: swap;
+    src: url('../../assets/fonts/RijksSans-625.woff2') format('woff2');
+  }
+  @font-face {
+    font-family: 'RijksSans Print';
+    font-style: normal;
+    font-weight: 663 1000;
+    font-display: swap;
+    src: url('../../assets/fonts/RijksSans-700.woff2') format('woff2');
+  }
+  @font-face {
+    font-family: 'RijksSans Print';
+    font-style: italic;
+    font-weight: 1 550;
+    font-display: swap;
+    src: url('../../assets/fonts/RijksSans-Italic-400.woff2') format('woff2');
+  }
+  @font-face {
+    font-family: 'RijksSans Print';
+    font-style: italic;
+    font-weight: 551 1000;
+    font-display: swap;
+    src: url('../../assets/fonts/RijksSans-Italic-700.woff2') format('woff2');
+  }
 }

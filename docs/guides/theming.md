@@ -63,9 +63,14 @@ dat zijwaarts scrolt, zodat een brede tabel de pagina niet breder maakt dan het 
 
 ## Het lettertype
 
-RijksSans komt uit de set van RVO (`@nl-rvo/assets`). `fonts.css` bevat de twee `@font-face`-regels
-en noemt de twee bestanden in `fonts/` ernaast, waar het bouwen ze neerzet. Serveer `fonts/` met
+RijksSans komt uit de set van RVO (`@nl-rvo/assets`). `fonts.css` bevat de `@font-face`-regels
+en noemt de bestanden in `fonts/` ernaast, waar het bouwen ze neerzet. Serveer `fonts/` met
 `fonts.css` en link het op de pagina; een pagina zonder tekent in het reservelettertype van `--font-ui`.
+
+Het scherm gebruikt het variabele lettertype. Voor papier zijn er vaste gewichten (`RijksSans Print`:
+400, 625 en 700, en cursief 400 en 700), die de browser pas ophaalt als de pagina afdrukt: in een pdf
+blijft je tekst dan te doorzoeken en te kopiëren. `--font-ui` wisselt ze zelf, dus schrijf in je eigen CSS
+`var(--font-ui)` en niet de naam van het lettertype. Een ander gewicht drukt af in het dichtstbijzijnde.
 
 ## Het thema
 

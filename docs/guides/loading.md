@@ -22,7 +22,7 @@ bestanden ernaast. Het heeft geen verplichte afhankelijkheden: Lit, Leaflet, dag
 | `chunks/` | de code die die bestanden delen. Importeer er nooit uit: de namen veranderen elke keer dat je bouwt |
 | `workers/layout-worker.js` | de indeling van een groot entiteitendiagram (`lintje-graph`), buiten de pagina berekend. De module vindt hem naast zich; ontbreekt hij, of laat het beleid van de pagina geen worker toe, dan deelt de pagina de graaf zelf in |
 | `tokens.css` | de thema's en de tokens ([thema's](theming.md)) |
-| `fonts.css` | de twee `@font-face`-regels voor RijksSans, die wijzen naar `fonts/` ernaast. Optioneel |
+| `fonts.css` | de `@font-face`-regels voor RijksSans, voor het scherm en voor papier, die wijzen naar `fonts/` ernaast. Optioneel |
 | `prose.css` | de opmaak van `lintje-prose` voor tekst die je server in de pagina zet ([thema's](theming.md#tekst-die-je-server-schreef)). Optioneel |
 | `custom-elements.json` | de tag-referentie, gelezen uit de broncode |
 | `tokens.json` | elk token dat een pagina mag noemen, met zijn groep en zijn commentaar uit `tokens.css`; zonder waarde, want die hangt af van modus en thema |
