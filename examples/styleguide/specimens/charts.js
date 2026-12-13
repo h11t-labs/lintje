@@ -1289,6 +1289,12 @@ const missingValues = [
     chart: deskScatter(true),
   },
   {
+    label: 'Naam bij de norm',
+    note: 'Rotterdam zit net onder de norm. De naam staat onder het punt, zodat de lijn er niet doorheen loopt.',
+    description: 'Gemiddelde wachttijd tegen het aantal aanvragen per loket, met de namen van Rotterdam en Amsterdam Centrum. Rotterdam blijft met 14 minuten net onder de norm van 15 minuten, Amsterdam Centrum zit er met 18 minuten boven.',
+    chart: { ...deskScatter(), dataLabels: ['Rotterdam', 'Amsterdam Centrum'] },
+  },
+  {
     label: 'Ontbrekende waarde',
     note: 'De lijn breekt bij Tijdigheid, het vlak vervalt en de spaak is gearceerd.',
     description: 'Gemiddelde score per aspect in Q3 2026 tegen Q3 2025. Van Tijdigheid zijn geen gegevens.',
