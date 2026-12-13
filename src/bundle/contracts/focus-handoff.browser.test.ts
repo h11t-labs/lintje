@@ -3521,8 +3521,8 @@ const POPOVER_FIELDS: [string, object, (field: Field) => Promise<void>][] = [
     { range: { from: '02-03-2026', to: '13-03-2026' } },
     // The calendar opens with the focus on its field: the reader steps into it.
     async (field) => {
-      await pressToggle(field, '.lintje-date-range-picker__field')
-      const back = (): HTMLElement | null => inside(field, '.lintje-date-range-picker__nav')
+      await pressToggle(field, '.lintje-date-range__field')
+      const back = (): HTMLElement | null => inside(field, '.lintje-month-head__nav')
       await expect.poll(back).toBeTruthy()
       back()!.focus()
     },
