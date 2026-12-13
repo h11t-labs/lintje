@@ -37,6 +37,7 @@ import zoneCss from './filter-zone.css?inline'
 import { scrollRoot } from '../../../core/host-config'
 import { watchRoom } from '../../../core/scroll-room'
 import { holdsFocus, ownsEscape, standsIn } from '../../../core/focus'
+import { FrameResizeObserver } from '../../shared/frame-resize-observer'
 import { heightSettleMs } from '../../shared/transition'
 import { answerEscape, isFreshEscape } from '../../../core/escape'
 
@@ -98,7 +99,7 @@ export class LintjeFilterZone extends LintjeElement {
   /** The closed bar's height, measured: it wraps below a width, so it is not `--h-contextbar`. */
   #closedHeight = 0
   #closedRow: Element | null = null
-  #closedSize: ResizeObserver | null = null
+  readonly #closedSize = new FrameResizeObserver(() => this.#measureClosedBar())
 
   /**
    * Focuses the sentence, the zone's way to its filters: the phone's button or the closed bar's; the
@@ -166,8 +167,7 @@ export class LintjeFilterZone extends LintjeElement {
     this.watchPageScroll(false)
     clearTimeout(this.settleTimer)
     window.removeEventListener('resize', this.onResize)
-    this.#closedSize?.disconnect()
-    this.#closedSize = null
+    this.#closedSize.disconnect()
     this.#closedRow = null
     this.#unsubscribe?.()
     this.#unsubscribe = null
@@ -287,9 +287,8 @@ export class LintjeFilterZone extends LintjeElement {
   #watchClosedBar(): void {
     this.#sizePlaceholder()
     const row = this.renderRoot.querySelector('.lintje-summary-bar')
-    if (!row || row === this.#closedRow || typeof ResizeObserver === 'undefined') return
-    this.#closedSize ??= new ResizeObserver(() => this.#measureClosedBar())
-    if (this.#closedRow) this.#closedSize.unobserve(this.#closedRow)
+    if (!row || row === this.#closedRow) return
+    this.#closedSize.disconnect()
     this.#closedRow = row
     this.#closedSize.observe(row)
   }
