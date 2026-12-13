@@ -55,6 +55,20 @@ describe('lintje-chart CSV', () => {
     ])
   })
 
+  it('leaves a missing bar, row or segment empty in every kind, never 0', async () => {
+    const charts: ChartData['chart'][] = [
+      { kind: 'grouped-bar', labels: ['a'], series: [{ label: 'X', values: [null] }] },
+      { kind: 'stacked-bar', labels: ['a'], series: [{ label: 'X', values: [null] }] },
+      { kind: 'horizontal-bar', rows: [{ label: 'a', value: null }] },
+      { kind: 'target-progress', rows: [{ label: 'a', value: null }] },
+      { kind: 'pie', segments: [{ label: 'a', value: null }] },
+    ]
+    for (const chart of charts) {
+      expect((csv(await tile({ ...DATA, chart }))[1] as unknown[])[1]).toBeNull()
+      document.body.innerHTML = ''
+    }
+  })
+
   it('adds a column "Gebeurtenis" with the text on its category\'s row', async () => {
     const chart = { ...DATA.chart, events: [{ index: 1, label: 'Storing inlogdienst' }] }
     const rows = csv(await tile({ ...DATA, chart }))
@@ -776,4 +790,32 @@ describe('lintje-chart height of a row chart while loading', () => {
     )
     expect(await loading({ kind: 'horizontal-bar', rows: ROWS })).toBe('50px')
   })
+})
+
+describe('the key of a hatched mark', () => {
+  const labels = ['Utrecht', 'Zwolle']
+  const rows = (value: number | null) => [
+    { label: 'Utrecht', value },
+    { label: 'Zwolle', value: 8 },
+  ]
+  const series = (value: number | null) => [{ label: 'Aanvragen', values: [value, 8] }]
+  const specs: Record<string, (value: number | null) => ChartData['chart']> = {
+    'grouped-bar': (value) => ({ kind: 'grouped-bar', labels, series: series(value) }),
+    'stacked-bar': (value) => ({ kind: 'stacked-bar', labels, series: series(value) }),
+    'horizontal-bar': (value) => ({ kind: 'horizontal-bar', rows: rows(value) }),
+    'target-progress': (value) => ({ kind: 'target-progress', rows: rows(value), target: 80 }),
+  }
+
+  it.each(Object.keys(specs))(
+    'stands last in the legend of %s, where a value is missing',
+    async (kind) => {
+      const last = async (value: number | null): Promise<string | undefined> => {
+        const element = await tile({ ...DATA, chart: specs[kind](value) })
+        const items = element.renderRoot.querySelectorAll('.lintje-legend__item')
+        return [...items].at(-1)?.textContent?.trim()
+      }
+      expect(await last(null)).toBe('Geen gegevens')
+      expect(await last(4)).not.toBe('Geen gegevens')
+    },
+  )
 })

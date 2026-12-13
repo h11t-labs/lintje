@@ -42,7 +42,8 @@ jobs:
   # cannot, because it holds one pointer capture for the mouse across all its pages
   # (`vitest.config.ts`). Its files therefore run in four shards beside each other, each shard its
   # own `vitest` and so its own browser — the only parallelism Firefox has, and the reason its job
-  # was twice as long as the others.
+  # was twice as long as the others. Each shard also has its own Vite cache: in a shared one they
+  # replace each other's dependency folder while it is being read.
   browser:
     name: browser (${{ matrix.browser }})
     runs-on: ubuntu-24.04
@@ -75,7 +76,8 @@ jobs:
         run: |
           pids=()
           for shard in $(seq 1 "$SHARDS"); do
-            npm run test:browser -- --shard="$shard/$SHARDS" &
+            LINTJE_CACHE_DIR="node_modules/.vite/shard-$shard" \
+              npm run test:browser -- --shard="$shard/$SHARDS" &
             pids+=($!)
           done
           failed=0

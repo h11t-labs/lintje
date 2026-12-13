@@ -39,7 +39,7 @@ import menuButtonCss from './menu-button.css?inline'
 import screenOnlyCss from '../../shared/screen-only.css?inline'
 import keyCss from '../../shared/key.css?inline'
 import { isPlainClick } from '../../../core/links'
-import { holdsFocus, standsIn } from '../../../core/focus'
+import { holdsFocus, passFocus, standsIn } from '../../../core/focus'
 import { answerEscape } from '../../../core/escape'
 import { MOBILE, MediaController } from '../../../core/media'
 import { stopAfter } from '../../shared/focus-trap'
@@ -611,9 +611,15 @@ export class LintjeMenuButton extends LintjeElement {
     super.willUpdate(changed)
     if (
       (changed.has('disabled') || changed.has('busy') || changed.has('busyLabel')) &&
-      this.unavailable
-    )
+      this.unavailable &&
+      this.open
+    ) {
+      // The trigger is only `aria-disabled`, so it still takes the focus the menu or its
+      // submenu held; the submenu is a popover of its own.
+      for (const popover of this.renderRoot.querySelectorAll('lintje-popover'))
+        if (passFocus(popover, [this.trigger])) break
       this.open = false
+    }
     if (!this.open) {
       clearTimeout(this.hoverTimer)
       this.sub = null

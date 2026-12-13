@@ -54,7 +54,8 @@ export interface ChartEvent {
 
 export interface BarSeriesData {
   label: string
-  values: number[]
+  /** null = no data, never 0 (rule 15): its slot is hatched, a stack breaks there. */
+  values: (number | null)[]
   color?: ChartColor
   /** One entry per value: the drilldown of that bar or segment, or null. */
   links?: (ChartLink | null)[]
@@ -136,7 +137,8 @@ export type ChartSpec =
     }
   | {
       kind: 'horizontal-bar'
-      rows: { label: string; value: number; id?: string; href?: string }[]
+      /** A `value` of null = no data, never 0 (rule 15): its row is hatched. */
+      rows: { label: string; value: number | null; id?: string; href?: string }[]
       threshold?: number
       thresholdLabel?: string
       unit?: string
@@ -145,7 +147,8 @@ export type ChartSpec =
     }
   | {
       kind: 'target-progress'
-      rows: { label: string; value: number }[]
+      /** A `value` of null = no data, never 0 (rule 15): its row is hatched. */
+      rows: { label: string; value: number | null }[]
       target?: number
       /** The variable's colour; every bar takes it, whatever the goal. Default sky blue. */
       color?: ChartColor
@@ -182,9 +185,13 @@ export type ChartSpec =
     }
   | {
       kind: 'pie'
+      /**
+       * A `value` of null = no data, never 0 (rule 15): it is no slice and is listed as
+       * "geen gegevens". A negative value is no part of a whole and is left out.
+       */
       segments: {
         label: string
-        value: number
+        value: number | null
         color?: ChartColor
         remainder?: boolean
         id?: string

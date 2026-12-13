@@ -46,7 +46,7 @@
   border: 2px solid var(--color-selected-edge);
   pointer-events: none;
 }
-.lintje-gallery__thumb:focus-visible { outline: var(--focus-width) solid var(--color-focus); outline-offset: var(--focus-offset); }
+.lintje-gallery__thumb:focus-visible { outline: var(--focus-width) solid var(--lintje-focus, var(--color-focus)); outline-offset: var(--focus-offset); }
 .lintje-gallery__thumb-image {
   display: block;
   width: 100%;

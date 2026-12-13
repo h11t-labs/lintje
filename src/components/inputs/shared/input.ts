@@ -13,7 +13,13 @@ import {
   type TemplateResult,
 } from 'lit'
 import { classMap } from 'lit/directives/class-map.js'
-import { holdsFocus } from '../../../core/focus'
+import {
+  deepActiveElement,
+  focusBeside,
+  holdsFocus,
+  passFocus,
+  standsIn,
+} from '../../../core/focus'
 import { afterPress, trackPresses } from '../../../core/press'
 import { LintjeGridItemElement } from '../../shared/grid-item-element'
 import { describedWith, footDescribedBy, renderDescription, renderFieldFoot } from './field-foot'
@@ -107,10 +113,16 @@ export abstract class LintjeInputElement extends LintjeGridItemElement {
   /** Set while a validity sync waits for a part a child element draws. */
   #waiting = false
   #formDisabled = false
+  /** What had the focus when a fieldset went off: Chromium drops it before the field hears of it. */
+  #dropped: Element | null = null
 
   constructor() {
     super()
     trackPresses()
+    this.addEventListener('focusout', (event) => {
+      const off = event.relatedTarget === null && !this.isDisabled && this.matches(':disabled')
+      this.#dropped = off ? (event.composedPath()[0] as Element) : null
+    })
     this.addController({ hostUpdated: () => this.syncForm() })
   }
 
@@ -240,6 +252,22 @@ export abstract class LintjeInputElement extends LintjeGridItemElement {
   /** Off, by the host's `disabled` or by the form; what every part reads. */
   protected get isDisabled(): boolean {
     return this.disabled || this.#formDisabled
+  }
+
+  /**
+   * Hands on the focus of a panel the field closes because it is off or read-only, before the
+   * panel goes: to its own control while that still takes one, else past the field, whose
+   * controls are natively disabled and leave the tab order.
+   */
+  protected leavePanel(panel: Element | null): void {
+    const dropped = this.#dropped
+    this.#dropped = null
+    if (!panel) return
+    const nowhere = [null, document.body].includes(deepActiveElement())
+    if (dropped && nowhere && standsIn(dropped, panel)) focusBeside(this)
+    if (!holdsFocus(panel)) return
+    if (this.isDisabled) passFocus(this)
+    else passFocus(panel, [this.focusTarget])
   }
 
   protected get labelId(): string {

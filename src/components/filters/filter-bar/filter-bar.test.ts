@@ -55,6 +55,9 @@ describe('lintje-filter-bar', () => {
     const zone = element.shadowRoot!.querySelector('lintje-filter-zone')!
     zone.dispatchEvent(new CustomEvent('lintje-filters-reset', { bubbles: true }))
     expect(await said(element)).toBe('Je ziet: Regio Alle regio’s.')
+    // Back on the host's side, so the next reset changes something and the same words come again.
+    element.data = { ...element.data!, filters: [REGION] }
+    await element.updateComplete
     zone.dispatchEvent(new CustomEvent('lintje-filters-reset', { bubbles: true }))
     await element.updateComplete
     expect(region(element)).toBe('')
@@ -75,6 +78,22 @@ describe('lintje-filter-bar', () => {
       expect(zone.open).toBe(open)
     }
     expect(told).toEqual([{ open: true }, { open: false }])
+  })
+
+  it('sends nothing when the sheet applies a draft that changes nothing, as the column', async () => {
+    const element = await mount()
+    const heard: unknown[] = []
+    element.addEventListener('lintje-values-change', (event) =>
+      heard.push((event as CustomEvent).detail),
+    )
+    const zone = element.shadowRoot!.querySelector('lintje-filter-zone')!
+    zone.dispatchEvent(new CustomEvent('lintje-zone-sheet-open'))
+    await element.updateComplete
+    const sheet = element.shadowRoot!.querySelector('lintje-filter-sheet')!
+    sheet.dispatchEvent(new CustomEvent('lintje-filters-apply'))
+    await element.updateComplete
+    expect(heard).toEqual([])
+    expect(await said(element)).toBe('')
   })
 
   it('keeps quiet about data the host sends of itself', async () => {
