@@ -109,7 +109,7 @@
 /* The focus ring comes after the choice's line: whether the focus stands on a chosen row shows. */
 .lintje-sankey__source-head.is-selected:focus-visible,
 .lintje-sankey__row-mark.is-selected:focus-visible {
-  outline: var(--focus-width) solid var(--color-focus);
+  outline: var(--focus-width) solid var(--lintje-focus, var(--color-focus));
   outline-offset: var(--focus-offset);
 }
 

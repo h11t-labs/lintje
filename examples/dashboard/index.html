@@ -206,7 +206,10 @@
           pageName: 'Overzicht',
         }
         // The bar's values are the query's: this is the host's answer to a change.
-        filterBar.data = { filters: filters() }
+        filterBar.data = {
+          filters: filters(),
+          open: new URLSearchParams(search).get('filters') === 'open',
+        }
         applySettings()
       }
 
@@ -234,16 +237,23 @@
       ]
 
       // A value as the query holds it: an option's own string, and a date range as
-      // `from..to` in ISO dates. What the query does not hold, or holds wrongly — an
-      // unknown option, a date that does not exist, a range past `max` — is the default.
+      // `from..to` in ISO dates, or `alle` once "Wissen" emptied it. What the query does not
+      // hold, or holds wrongly — an unknown option, a date that does not exist, a range past
+      // `max` — is the default.
       const isDate = (text) => {
         const date = new Date(`${text}T00:00:00Z`)
         return /^\d{4}-\d{2}-\d{2}$/.test(text) && !Number.isNaN(date.getTime()) && date.toISOString().startsWith(text)
       }
-      const toParam = (filter, value) =>
-        filter.kind === 'date-range' ? `${value.from}..${value.to}` : value
+      // An emptied period is a state of its own: written as the default, the bar would keep
+      // "alle datums" over the default's figures, since an unchanged answer is no answer.
+      const ALL_DATES = 'alle'
+      const toParam = (filter, value) => {
+        if (filter.kind !== 'date-range') return value
+        return value?.from && value?.to ? `${value.from}..${value.to}` : ALL_DATES
+      }
       const fromParam = (filter, text) => {
         if (filter.kind === 'date-range') {
+          if (text === ALL_DATES) return { from: null, to: null }
           const [from, to, ...rest] = (text ?? '').split('..')
           const valid = rest.length === 0 && isDate(from) && isDate(to) && from <= to && to <= filter.max
           return valid ? { from, to } : filter.default
@@ -266,6 +276,15 @@
           if (text === toParam(filter, filter.default)) params.delete(filter.key)
           else params.set(filter.key, text)
         }
+        const query = params.toString()
+        setSearch(query ? `?${query}` : '')
+      })
+
+      // Expanded or not is the reader's too: a link opens the bar as it stood.
+      filterBar.addEventListener('lintje-filters-open-change', (event) => {
+        const params = new URLSearchParams(search)
+        if (event.detail.open) params.set('filters', 'open')
+        else params.delete('filters')
         const query = params.toString()
         setSearch(query ? `?${query}` : '')
       })
@@ -301,6 +320,12 @@
         history.replaceState(null, '', `${location.pathname}${search}`)
         renderLocation()
       }
+
+      // Back and Forward bring another query: it is drawn as any other answer.
+      window.addEventListener('popstate', () => {
+        search = location.search
+        renderLocation()
+      })
 
       renderLocation()
 

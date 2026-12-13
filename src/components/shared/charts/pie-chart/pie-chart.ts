@@ -7,7 +7,9 @@
  * is Overig". More than five parts fold into four and one "Overig" that is not clickable: a
  * merged slice has no single place to drill into. The legend
  * is a table, in the drawn order; without it the shared legend stands above the pie, one item per
- * slice and none a switch. The drawing takes the focus and the arrow keys walk its slices.
+ * slice and none a switch. The drawing takes the focus and the arrow keys walk its slices. A
+ * missing value (null) is no slice and is listed as "geen gegevens" (rule 15); a negative one is
+ * no part of a whole and is left out. With a total of 0 there are no slices and no shares.
  */
 import { html, svg, nothing, type TemplateResult } from 'lit'
 import { ref } from 'lit/directives/ref.js'
@@ -26,7 +28,13 @@ import type { ChartSpec } from '../shared/types'
 const MAX_PARTS = 5
 
 type PieSpec = Extract<ChartSpec, { kind: 'pie' }>
-type PieSegment = PieSpec['segments'][number]
+type PieSegment = PieSpec['segments'][number] & { value: number }
+
+const NO_DATA = 'geen gegevens'
+const NO_SHARE = '—'
+
+// Each spec's warning once, as the sankey warns.
+const warned = new WeakSet<PieSpec>()
 
 const isOther = (segment: PieSegment): boolean => {
   const label = segment.label.toLowerCase()
@@ -66,7 +74,16 @@ export function renderPieChart(spec: PieSpec, options: ChartOptions): TemplateRe
     labelHeader = 'Categorie',
   } = spec
   const id = controller.id
-  const prepared = prepare(spec.segments)
+  const known = spec.segments.filter((segment): segment is PieSegment => segment.value != null)
+  const negative = known.filter((segment) => segment.value < 0)
+  if (import.meta.env?.DEV && negative.length && !warned.has(spec)) {
+    warned.add(spec)
+    console.warn(
+      `lintje-chart (pie): een deel van een geheel is nooit negatief; weggelaten: ${negative.map((segment) => `"${segment.label}"`).join(', ')}`,
+    )
+  }
+  const missing = spec.segments.filter((segment) => segment.value == null)
+  const prepared = prepare(known.filter((segment) => segment.value >= 0))
   const segments = prepared.map((segment) => ({
     ...segment,
     color: chartColor(segment.color),
@@ -94,6 +111,7 @@ export function renderPieChart(spec: PieSpec, options: ChartOptions): TemplateRe
   const size = expanded ? Math.max(240, Math.min(560, controller.height - 24)) : (spec.size ?? 200)
 
   const total = segments.reduce((sum, segment) => sum + segment.value, 0)
+  const percent = (value: number) => (total > 0 ? formatPercent((value / total) * 100) : NO_SHARE)
   const radius = size / 2
   const innerRadius = donut ? radius * 0.62 : 0
   // A part takes the tint of its rank; a colour of its own replaces that tint and does not
@@ -125,7 +143,8 @@ export function renderPieChart(spec: PieSpec, options: ChartOptions): TemplateRe
     radius + r * Math.sin((degrees * Math.PI) / 180),
   ]
   let angle = -90
-  const arcs = segments.map((segment, i) => {
+  // Without a total there is nothing to divide: no slices.
+  const arcs = (total > 0 ? segments : []).map((segment, i) => {
     const part = segment.value / total
     const start = angle
     const end = angle + part * 360
@@ -173,7 +192,7 @@ export function renderPieChart(spec: PieSpec, options: ChartOptions): TemplateRe
     controller.requestUpdate()
   }
   const share = (segment: PieSegment) =>
-    `${formatNumber(segment.value)} · ${formatPercent((segment.value / total) * 100)}`
+    `${formatNumber(segment.value)} · ${percent(segment.value)}`
   const contentAt = (i: number): TooltipContent => ({
     title: segments[i].label,
     rows: [{ label: 'Aantal', value: share(segments[i]), color: colors[i] }],
@@ -193,12 +212,24 @@ export function renderPieChart(spec: PieSpec, options: ChartOptions): TemplateRe
           ? nothing
           : renderLegend({
               // Not a switch: a hidden slice would change the share of every other one.
-              items: segments.map((segment, i) => ({
-                label: segment.label,
-                color: colors[i],
-                key: String(i),
-              })),
-              onEmphasis: (key) => setHover(key == null ? null : Number(key)),
+              items: [
+                ...segments.map((segment, i) => ({
+                  label: segment.label,
+                  color: colors[i],
+                  key: String(i),
+                })),
+                ...(missing.length
+                  ? [
+                      {
+                        label: `Geen gegevens: ${missing.map((segment) => segment.label).join(', ')}`,
+                        shape: 'hatch' as const,
+                        fixed: true,
+                        key: '',
+                      },
+                    ]
+                  : []),
+              ],
+              onEmphasis: (key) => setHover(key ? Number(key) : null),
             })
       }
       <svg viewBox="0 0 ${size} ${size}" width=${size} height=${size} role=${drawingRole(selection.interactive)}
@@ -271,14 +302,32 @@ export function renderPieChart(spec: PieSpec, options: ChartOptions): TemplateRe
                   @mouseenter=${() => setHover(i)} @mouseleave=${() => setHover(null)}>
                 <th scope="row" class="lintje-pie-chart__label">${rowLabel(segment, i)}</th>
                 <td class="lintje-pie-chart__value">${formatNumber(segment.value)}</td>
-                <td class="lintje-pie-chart__value">${formatPercent((segment.value / total) * 100)}</td>
+                <td class="lintje-pie-chart__value">${percent(segment.value)}</td>
+              </tr>
+            `,
+            )}
+            ${missing.map(
+              (segment) => html`
+              <tr class="lintje-pie-chart__row lintje-pie-chart__row--missing">
+                <th scope="row" class="lintje-pie-chart__label">
+                  <span class="lintje-pie-chart__label-inner">
+                    <span class="lintje-pie-chart__marker lintje-pie-chart__marker--hatch"></span>${segment.label}
+                  </span>
+                </th>
+                <td class="lintje-pie-chart__value lintje-pie-chart__value--none">${NO_DATA}</td>
+                <td class="lintje-pie-chart__value"></td>
               </tr>
             `,
             )}
           </tbody>
           <tfoot>
             <tr>
-              <th scope="row" class="lintje-pie-chart__total-label">Totaal</th>
+              <!-- A total over a missing part names what it lacks, as the treemap's does. -->
+              <th scope="row" class="lintje-pie-chart__total-label">Totaal${
+                missing.length
+                  ? `, zonder ${missing.map((segment) => segment.label).join(', ')}`
+                  : ''
+              }</th>
               <td class="lintje-pie-chart__total">${formatNumber(total)}</td>
               <td class="lintje-pie-chart__total"></td>
             </tr>

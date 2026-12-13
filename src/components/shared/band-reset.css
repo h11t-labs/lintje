@@ -1,0 +1,44 @@
+/*
+ * A surface that opens above the page stands on the page's ground: whatever band it opens from
+ * (`lintje-page-header`, `lintje-hero tone="primary"`, the end of the shell's bar), it takes the
+ * standard ring, buttons and ink.
+ * Each overlay adopts this beside its own sheet; the list holds every hook a band sets.
+ */
+/* ------------------------------------------------------------------------ */
+.lintje-popover,
+.lintje-dialog,
+.lintje-drawer,
+.lintje-modal,
+.lintje-toggletip__popover.is-open {
+  --lintje-focus: var(--color-focus);
+  --lintje-focus-inner: var(--color-focus-inner);
+  --lintje-breadcrumbs-ink: initial;
+  --lintje-button-primary-bg: initial;
+  --lintje-button-primary-text: initial;
+  --lintje-button-primary-border: initial;
+  --lintje-button-primary-hover: initial;
+  --lintje-button-primary-pressed: initial;
+  --lintje-button-secondary-bg: initial;
+  --lintje-button-secondary-text: initial;
+  --lintje-button-secondary-border: initial;
+  --lintje-button-secondary-hover: initial;
+  --lintje-button-secondary-pressed: initial;
+  --lintje-button-tertiary-text: initial;
+  --lintje-button-tertiary-hover: initial;
+  --lintje-button-tertiary-pressed: initial;
+  --lintje-suggestions-ink: initial;
+  --lintje-suggestions-ink-muted: initial;
+  --lintje-suggestions-line: initial;
+  --lintje-suggestions-hover: initial;
+  --lintje-tabs-ink: initial;
+  --lintje-tabs-ink-line: initial;
+  --lintje-tabs-hover: initial;
+  --lintje-language-nav-ink: initial;
+  --lintje-icon-button-ink: initial;
+  --lintje-icon-button-hover: initial;
+  --lintje-icon-button-hover-ink: initial;
+  --lintje-icon-button-width: initial;
+  --lintje-icon-button-height: initial;
+  --lintje-icon-button-radius: initial;
+  --lintje-icon-button-glyph: initial;
+}

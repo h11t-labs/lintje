@@ -78,7 +78,12 @@ function shown(element: Element): boolean {
 }
 
 export function isTabbable(element: HTMLElement): boolean {
-  return element.matches(FOCUSABLE) && element.tabIndex >= 0 && shown(element)
+  return (
+    element.matches(FOCUSABLE) &&
+    !element.matches(':disabled') &&
+    element.tabIndex >= 0 &&
+    shown(element)
+  )
 }
 
 /** The children of `element` in the composed tree: a slot's assigned elements, a host's root. */
@@ -121,7 +126,19 @@ export function focusTarget(element: HTMLElement): HTMLElement {
   return tabbables(element.shadowRoot ?? element)[0] ?? element
 }
 
-/** The Tab stops before and after `element` in the document, outside it. */
+/**
+ * Whether `element` stands in a field that is off, through every shadow root: the field may draw
+ * that only in its next update, and would then drop a focus it was handed.
+ */
+function inOffField(element: Element): boolean {
+  for (let root = element.getRootNode(); root instanceof ShadowRoot;) {
+    if (root.host.matches(':disabled')) return true
+    root = root.host.getRootNode()
+  }
+  return false
+}
+
+/** The Tab stops before and after `element` in the document, outside it and not in a field off. */
 function stopsAround(element: Element): { before: HTMLElement | null; after: HTMLElement | null } {
   let before: HTMLElement | null = null
   let after: HTMLElement | null = null
@@ -132,7 +149,7 @@ function stopsAround(element: Element): { before: HTMLElement | null; after: HTM
       return false
     }
     if (node.hasAttribute('inert') || node.hasAttribute('hidden')) return false
-    if (node instanceof HTMLElement && isTabbable(node)) {
+    if (node instanceof HTMLElement && isTabbable(node) && !inOffField(node)) {
       if (passed) {
         after = node
         return true
@@ -158,6 +175,14 @@ function focusOn(place: HTMLElement): boolean {
   return holdsFocus(place) && deepActiveElement() !== (place.matches(FOCUSABLE) ? null : place)
 }
 
+/** Focuses the next Tab stop after `element`, else the one before it; whether there was one. */
+export function focusBeside(element: Element): boolean {
+  const { before, after } = stopsAround(element)
+  const next = after ?? before
+  next?.focus({ preventScroll: true })
+  return next !== null
+}
+
 /**
  * Hands the focus on before `going` disappears, so it never falls to `body`: when the focus is on
  * or inside `going`, it goes to the first of `places` that is on the page, shown and takes it;
@@ -170,11 +195,7 @@ export function passFocus(
 ): boolean {
   if (!holdsFocus(going)) return false
   for (const place of places) if (place && !standsIn(place, going) && focusOn(place)) return true
-  const { before, after } = stopsAround(going)
-  const next = after ?? before
-  if (!next) return false
-  next.focus({ preventScroll: true })
-  return true
+  return focusBeside(going)
 }
 
 /**
@@ -200,9 +221,5 @@ export function landFocus(lost: HTMLElement, within: HTMLElement): boolean {
     : []
   const twin = named.length === 1 ? named[0] : undefined
   for (const place of [twin, within]) if (place && focusOn(place)) return true
-  const { before, after } = stopsAround(within)
-  const next = after ?? before
-  if (!next) return false
-  next.focus({ preventScroll: true })
-  return true
+  return focusBeside(within)
 }

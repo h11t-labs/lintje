@@ -186,10 +186,13 @@ export class LintjeDateRange extends LintjeInputElement {
     this.open = false
   }
 
-  // A field turned off closes its popover, without giving the focus back to its button.
+  // A field turned off closes its popover; its button is off too, so the focus goes past it.
   protected override willUpdate(changed: PropertyValues<this>): void {
     super.willUpdate(changed)
-    if (this.open && this.isDisabled) this.open = false
+    if (this.open && this.isDisabled) {
+      this.leavePanel(this.renderRoot.querySelector('lintje-popover'))
+      this.open = false
+    }
   }
 
   private get day(): Date {

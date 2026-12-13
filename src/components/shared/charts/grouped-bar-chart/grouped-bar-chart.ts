@@ -15,6 +15,10 @@ import { nearestHit, type MarkBox } from '../shared/nearest-mark'
 import { plotKeys, renderPlotStatus } from '../shared/plot-keys'
 import type { ChartSpec } from '../shared/types'
 
+const NO_DATA = 'geen gegevens'
+const known = (values: (number | null)[]): number[] =>
+  values.filter((value): value is number => value != null)
+
 type GroupedBarSpec = Extract<ChartSpec, { kind: 'grouped-bar' }>
 
 export function renderGroupedBarChart(spec: GroupedBarSpec, options: ChartOptions): TemplateResult {
@@ -41,7 +45,7 @@ export function renderGroupedBarChart(spec: GroupedBarSpec, options: ChartOption
     visible.flatMap((row) => row.links ?? []),
   )
   // Every series sets the scale, so switching one off moves nothing up or down.
-  const { max, ticks } = axisScale(Math.max(...series.flatMap((row) => row.values), 1))
+  const { max, ticks } = axisScale(Math.max(...series.flatMap((row) => known(row.values)), 1))
   const axis = axisColumn(ticks, controller.width, { font: controller.font })
   const area = chartArea(options, { left: axis.width })
   const baseline = area.height - area.bottom
@@ -63,7 +67,9 @@ export function renderGroupedBarChart(spec: GroupedBarSpec, options: ChartOption
   const offsets = weights.map((_, j) => weights.slice(0, j).reduce((a, b) => a + b, 0) * unit)
   // Labels only if each fits its slot; adjacent slots are 2 px apart.
   const showLabels = visible.every((row) =>
-    row.values.every((value) => dataLabelFits(formatDataLabel(value, slotWidth), slotWidth - 2)),
+    known(row.values).every((value) =>
+      dataLabelFits(formatDataLabel(value, slotWidth), slotWidth - 2),
+    ),
   )
 
   const legend: LegendItem[] = series.map((row) => ({
@@ -78,13 +84,13 @@ export function renderGroupedBarChart(spec: GroupedBarSpec, options: ChartOption
     title: labels[i],
     rows: visible.map((row) => ({
       label: row.label,
-      value: formatNumber(row.values[i]),
+      value: row.values[i] == null ? NO_DATA : formatNumber(row.values[i]!),
       color: row.color,
     })),
   })
   const keys = plotKeys(controller, labels.length, (i) => ({
     x: band(i, labels.length, area).center,
-    y: yPosition(Math.max(0, ...visible.map((row) => row.values[i])), max, area),
+    y: yPosition(Math.max(0, ...known(visible.map((row) => row.values[i]))), max, area),
     content: contentAt(i),
   }))
 
@@ -98,9 +104,14 @@ export function renderGroupedBarChart(spec: GroupedBarSpec, options: ChartOption
          @mouseleave=${keys.leave}>
         ${series.map((row, j) => {
           const value = row.values[i]
-          const y = yPosition(value, max, area)
           const x = group.x + offsets[j]
           const width = Math.max(0, weights[j] * unit - 2)
+          // A missing value is no bar of height 0: its slot is hatched over the plot's height (rule 15).
+          if (value == null) {
+            return svg`<rect class="lintje-chart__missing" x=${x} y=${area.top} width=${width}
+                             height=${Math.max(0, baseline - area.top)} fill="url(#hatch-${id})" />`
+          }
+          const y = yPosition(value, max, area)
           // A bar switched off is no mark: not to the pointer, the keyboard or the reader.
           const mark = row.hidden
             ? undefined
