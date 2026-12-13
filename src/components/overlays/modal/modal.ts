@@ -18,12 +18,18 @@ import '../../actions/icon-button/icon-button'
 import { focusTarget } from '../../shared/focus-trap'
 import { DialogHold, ScrimClick } from '../../shared/dialog'
 import modalCss from './modal.css?inline'
+import bandResetCss from '../../shared/band-reset.css?inline'
 import dialogCloseCss from '../../shared/dialog-close.css?inline'
 
 export type ModalCloseReason = 'escape' | 'scrim' | 'button'
 
 export class LintjeModal extends LintjeElement {
-  static override styles = [iconStyles, shadowCss(dialogCloseCss), shadowCss(modalCss)]
+  static override styles = [
+    iconStyles,
+    shadowCss(dialogCloseCss),
+    shadowCss(bandResetCss),
+    shadowCss(modalCss),
+  ]
 
   static override properties: PropertyDeclarations = {
     open: { type: Boolean, reflect: true },

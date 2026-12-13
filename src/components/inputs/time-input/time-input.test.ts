@@ -333,3 +333,20 @@ describe('a refusal', () => {
     expect(control(element).value).toBe('14:35')
   })
 })
+
+describe('the list when the field is turned off', () => {
+  it.each(['disabled', 'readonly'] as const)(
+    'closes when %s, and stays closed when it is on again',
+    async (off) => {
+      const element = await mount({ value: '09:00', open: true })
+      element[off] = true
+      await element.updateComplete
+      expect(element.open).toBe(false)
+      expect(element.hasAttribute('open')).toBe(false)
+      element[off] = false
+      await element.updateComplete
+      expect(element.open).toBe(false)
+      expect(element.shadowRoot!.querySelector('lintje-popover')!.hasAttribute('open')).toBe(false)
+    },
+  )
+})

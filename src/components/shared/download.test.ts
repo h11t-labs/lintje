@@ -1,6 +1,7 @@
 /** The PNG's surface: the token where the chart stands, else the document's, never a literal. */
 import { afterEach, describe, expect, it } from 'vitest'
-import { surfaceColour } from './download'
+import { formatNumber, formatPercent } from '../../core/format'
+import { surfaceColour, toCsv } from './download'
 
 afterEach(() => {
   document.documentElement.style.removeProperty('--color-bg-surface')
@@ -27,5 +28,24 @@ describe('surfaceColour', () => {
 
   it('names no colour of its own when neither has one', () => {
     expect(surfaceColour(chart())).toBe('')
+  })
+})
+
+describe('toCsv', () => {
+  it('neutralises text a spreadsheet would read as a formula', () => {
+    const csv = toCsv([
+      ['=HYPERLINK("http://x.test","klik")', '+31 6 1234', '-1+2', '@SUM(A1)', '\tx', '\rx'],
+    ])
+    expect(csv).toBe(
+      `"'=HYPERLINK(""http://x.test"",""klik"")";'+31 6 1234;'-1+2;'@SUM(A1);'\tx;"'\rx"`,
+    )
+  })
+
+  it('leaves numbers and figures written as Dutch numbers alone', () => {
+    expect(toCsv([[-12.5, '-12,5', '-3%', '+1.200', 'Utrecht', '']])).toBe(
+      '-12,5;-12,5;-3%;+1.200;Utrecht;',
+    )
+    const figures = [formatNumber(-1234.5, 1), formatPercent(-3, 1)]
+    expect(toCsv([figures])).toBe(figures.join(';'))
   })
 })

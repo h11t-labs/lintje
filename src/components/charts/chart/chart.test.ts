@@ -55,6 +55,20 @@ describe('lintje-chart CSV', () => {
     ])
   })
 
+  it('leaves a missing bar, row or segment empty in every kind, never 0', async () => {
+    const charts: ChartData['chart'][] = [
+      { kind: 'grouped-bar', labels: ['a'], series: [{ label: 'X', values: [null] }] },
+      { kind: 'stacked-bar', labels: ['a'], series: [{ label: 'X', values: [null] }] },
+      { kind: 'horizontal-bar', rows: [{ label: 'a', value: null }] },
+      { kind: 'target-progress', rows: [{ label: 'a', value: null }] },
+      { kind: 'pie', segments: [{ label: 'a', value: null }] },
+    ]
+    for (const chart of charts) {
+      expect((csv(await tile({ ...DATA, chart }))[1] as unknown[])[1]).toBeNull()
+      document.body.innerHTML = ''
+    }
+  })
+
   it('adds a column "Gebeurtenis" with the text on its category\'s row', async () => {
     const chart = { ...DATA.chart, events: [{ index: 1, label: 'Storing inlogdienst' }] }
     const rows = csv(await tile({ ...DATA, chart }))

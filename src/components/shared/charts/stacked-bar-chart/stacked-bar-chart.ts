@@ -1,6 +1,8 @@
 /**
  * Stacked bars, sequential and normalized to 100 %: tints of one color, darkest at the bottom.
- * Past five parts in the ladder the smallest fold into "Overig" (`foldStack`).
+ * Past five parts in the ladder the smallest fold into "Overig" (`foldStack`). A missing value
+ * breaks its part and every part above it, as in a stacked area (rule 15); normalized, the whole
+ * column is hatched, since no share is known without the total.
  */
 import { html, svg, nothing, type TemplateResult } from 'lit'
 import { ref } from 'lit/directives/ref.js'
@@ -24,6 +26,9 @@ import { plotKeys, renderPlotStatus } from '../shared/plot-keys'
 import { tintSteps, tintsFor } from '../shared/tints'
 import { drawsAsOther, foldStack, isOtherPart, namesOther } from '../shared/fold'
 import type { ChartSpec } from '../shared/types'
+
+const NO_DATA = 'geen gegevens'
+const NO_SHARE = '—'
 
 type StackedBarSpec = Extract<ChartSpec, { kind: 'stacked-bar' }>
 
@@ -51,7 +56,6 @@ export function renderStackedBarChart(spec: StackedBarSpec, options: ChartOption
     const other = drawsAsOther(row)
     return {
       ...row,
-      values: row.values as number[],
       links: isOtherPart(row) ? undefined : row.links,
       folded: isOtherPart(row) ? row.folded : [],
       j,
@@ -65,9 +69,16 @@ export function renderStackedBarChart(spec: StackedBarSpec, options: ChartOption
     options,
     visible.flatMap((row) => row.links ?? []),
   )
-  // The axis and the shares hold the whole stack, so switching a part off leaves the frame.
-  const totals = labels.map((_, i) => series.reduce((sum, row) => sum + row.values[i], 0))
-  const shown = labels.map((_, i) => visible.reduce((sum, row) => sum + row.values[i], 0))
+  // The axis and the shares hold the whole stack, so switching a part off leaves the frame. A
+  // sum over a missing part is missing too, never the sum of the rest (rule 15).
+  const sumOf = (rows: typeof series, i: number): number | null =>
+    rows.some((row) => row.values[i] == null)
+      ? null
+      : rows.reduce((sum, row) => sum + row.values[i]!, 0)
+  const totals = labels.map((_, i) => sumOf(series, i))
+  const shown = labels.map((_, i) => sumOf(visible, i))
+  // The axis reaches the known parts together, as the stacked area's does.
+  const reach = labels.map((_, i) => series.reduce((sum, row) => sum + (row.values[i] ?? 0), 0))
   const share = (value: number, i: number) => (value / (totals[i] || 1)) * 100
   // A part switched off shrinks out and the parts above settle; its nodes stay, so switched
   // back on it grows in place rather than drawing in again.
@@ -79,7 +90,7 @@ export function renderStackedBarChart(spec: StackedBarSpec, options: ChartOption
   const motion = layerMotion(controller)
   const { max, ticks } = normalized
     ? { max: 100, ticks: [0, 25, 50, 75, 100] }
-    : axisScale(Math.max(...totals, 1))
+    : axisScale(Math.max(...reach, 1))
   const axis = axisColumn(ticks, controller.width, { font: controller.font })
   const area = chartArea(options, { left: axis.width })
   const baseline = area.height - area.bottom
@@ -88,7 +99,9 @@ export function renderStackedBarChart(spec: StackedBarSpec, options: ChartOption
   const hasTotals = totalOnTop && !normalized
   const showTotals =
     hasTotals &&
-    shown.every((total) => dataLabelFits(formatDataLabel(total, bandWidth), bandWidth - 4))
+    shown.every(
+      (total) => total == null || dataLabelFits(formatDataLabel(total, bandWidth), bandWidth - 4),
+    )
 
   // The ladder spreads with the number of parts in it, as the pie spreads its parts; the
   // stacking order carries meaning, so the parts keep it.
@@ -105,27 +118,38 @@ export function renderStackedBarChart(spec: StackedBarSpec, options: ChartOption
     return ink ? insideLabelClass(ink) : null
   }
 
+  // Normalized, a known part's share needs the whole stack known: without it, a dash.
+  const valueText = (value: number | null, i: number) =>
+    value == null
+      ? NO_DATA
+      : !normalized
+        ? formatNumber(value)
+        : totals[i] == null
+          ? NO_SHARE
+          : formatPercent(share(value, i))
   const contentAt = (i: number): TooltipContent => ({
     title: labels[i],
     rows: visible.flatMap((row) => [
-      {
-        label: row.label,
-        value: normalized ? formatPercent(share(row.values[i], i)) : formatNumber(row.values[i]),
-        color: colorFor(row),
-      },
+      { label: row.label, value: valueText(row.values[i], i), color: colorFor(row) },
       // The parts "Overig" holds, each named, indented under it.
       ...row.folded.map((part) => ({
         label: part.label,
-        value: normalized ? formatPercent(share(part.values[i], i)) : formatNumber(part.values[i]),
+        value: valueText(part.values[i], i),
         part: true,
       })),
     ]),
   })
-  const keys = plotKeys(controller, labels.length, (i) => ({
-    x: band(i, labels.length, area).center,
-    y: yPosition(normalized ? share(shown[i], i) : shown[i], max, area),
-    content: contentAt(i),
-  }))
+  const keys = plotKeys(controller, labels.length, (i) => {
+    const top = shown[i]
+    return {
+      x: band(i, labels.length, area).center,
+      y:
+        top == null || (normalized && totals[i] == null)
+          ? area.top
+          : yPosition(normalized ? share(top, i) : top, max, area),
+      content: contentAt(i),
+    }
+  })
 
   const legend: LegendItem[] = series.map((row) => ({
     label: row.label,
@@ -139,14 +163,19 @@ export function renderStackedBarChart(spec: StackedBarSpec, options: ChartOption
   const marks: SvgSlot = labels.map((label, i) => {
     const group = band(i, labels.length, area)
     let cumulative = 0
-    const segments = series.map((row) => {
+    // Normalized without the total nothing is drawn; otherwise up to the first part shown that
+    // is missing here, which breaks off with every part above it.
+    let broken = normalized && totals[i] == null
+    const segments = series.flatMap((row) => {
       const { j } = row
       const raw = row.values[i]
+      if (weights[j] > 0 && raw == null) broken = true
+      if (broken || raw == null) return []
       const value = normalized ? share(raw, i) : raw
       const y0 = yPosition(cumulative, max, area)
       cumulative += value * weights[j]
       const y1 = yPosition(cumulative, max, area)
-      return { row, j, value, y1, height: Math.max(0, y0 - y1) }
+      return [{ row, j, raw, value, y1, height: Math.max(0, y0 - y1) }]
     })
     const top = yPosition(cumulative, max, area)
     return svg`
@@ -167,7 +196,7 @@ export function renderStackedBarChart(spec: StackedBarSpec, options: ChartOption
               : selection.of(
                   segment.row.links?.[i],
                   `${label} · ${segment.row.label}`,
-                  `${label}, ${segment.row.label}: ${formatNumber(segment.row.values[i])}`,
+                  `${label}, ${segment.row.label}: ${formatNumber(segment.raw)}`,
                 )
             boxes.push({
               x: group.x,
@@ -187,6 +216,12 @@ export function renderStackedBarChart(spec: StackedBarSpec, options: ChartOption
           `
           })}
         </g>
+        ${
+          broken
+            ? svg`<rect class="lintje-chart__missing" x=${group.x} y=${area.top} width=${group.width}
+                        height=${Math.max(0, top - area.top)} fill="url(#hatch-${id})" />`
+            : nothing
+        }
         <!-- Percentages inside the segments when they are >= 16 px tall and fit the width. Each
              keeps its node and fades, so a switch does not draw it in again. -->
         ${
@@ -208,10 +243,10 @@ export function renderStackedBarChart(spec: StackedBarSpec, options: ChartOption
             : nothing
         }
         ${
-          hasTotals
+          hasTotals && shown[i] != null
             ? svg`<g class="lintje-chart__series ${showTotals ? '' : 'is-off'}">
                 <text x=${group.center} y=${top - 5} text-anchor="middle"
-                      class="lintje-chart__data-label" font-weight="700">${formatDataLabel(shown[i], group.bandWidth)}</text>
+                      class="lintje-chart__data-label" font-weight="700">${formatDataLabel(shown[i]!, group.bandWidth)}</text>
               </g>`
             : nothing
         }
