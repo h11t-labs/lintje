@@ -19,6 +19,7 @@ import { seriesColor } from '../../shared/charts/shared/colors'
 import { seriesShape, seriesShapePath } from '../../shared/charts/shared/series-shapes'
 import { pointRadius } from '../../shared/charts/map-chart/marks'
 import type { MapData, MapValue } from '../../../types'
+import { readFileSync } from 'node:fs'
 
 interface MapTile extends HTMLElement {
   renderRoot: DocumentFragment | HTMLElement
@@ -815,6 +816,22 @@ describe('lintje-map area', () => {
     await element.updateComplete
     expect(rows(element)).toHaveLength(0)
     expect(element.shadowRoot?.activeElement).toBe(button)
+  })
+
+  it('moves to the shape that starts with a typed letter', async () => {
+    const element = await mapTile(tileData({ controls: { lasso: true, circle: true } }))
+    const [button] = tools(element)
+    button.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }))
+    await element.updateComplete
+    await element.renderRoot.querySelector('lintje-popover')!.updateComplete
+    await Promise.resolve()
+    const menu = element.renderRoot.querySelector<HTMLElement>('.lintje-map-chart__menu')!
+    const [lasso, circle] = rows(element)
+    expect(element.shadowRoot?.activeElement).toBe(lasso)
+    menu.dispatchEvent(new KeyboardEvent('keydown', { key: 'c', bubbles: true }))
+    expect(element.shadowRoot?.activeElement).toBe(circle)
+    menu.dispatchEvent(new KeyboardEvent('keydown', { key: 'L', bubbles: true }))
+    expect(element.shadowRoot?.activeElement).toBe(lasso)
   })
 
   it("adopts the host's area: its marks are chosen, the area drawn and counted", async () => {
@@ -1620,7 +1637,9 @@ describe('lintje-map plain', () => {
     expect(element.renderRoot.querySelector('[role="status"]')?.textContent).toBe('Gegevens laden…')
     element.data = tileData({ state: 'empty', message: 'Geen loketten' })
     await element.updateComplete
-    expect(element.renderRoot.querySelector('lintje-empty-state')?.getAttribute('text')).toBe(
+    await new Promise(requestAnimationFrame)
+    await element.updateComplete
+    expect(element.renderRoot.querySelector('.lintje-empty-state')?.textContent?.trim()).toBe(
       'Geen loketten',
     )
     element.data = tileData({ state: 'error', message: 'Niet bereikbaar' })
@@ -1630,15 +1649,39 @@ describe('lintje-map plain', () => {
 
   it('says what is wrong in its own words when the host gives none', async () => {
     const element = await plainMap(tileData({ state: 'empty' }))
-    expect(element.renderRoot.querySelector('lintje-empty-state')?.getAttribute('text')).toBe(
-      'Geen gegevens.',
-    )
-    element.data = tileData({ state: 'error' })
+    await new Promise(requestAnimationFrame)
+    await element.updateComplete
+    // The tile's form: the same centred block, not a separate element.
+    expect(
+      element.renderRoot
+        .querySelector('.lintje-chart-state--empty .lintje-empty-state')
+        ?.textContent?.trim(),
+    ).toBe('Geen gegevens.')
+    element.data = tileData({ state: 'error', lastKnown: '12 om 07:45' })
     await element.updateComplete
     const announcement = element.renderRoot.querySelector('lintje-announcement') as
       | (HTMLElement & { data?: { text: string } })
       | null
     expect(announcement?.data?.text).toBe('Laden mislukt.')
+    expect(element.renderRoot.querySelector('.lintje-chart-state__last-known')?.textContent).toBe(
+      '12 om 07:45',
+    )
+  })
+
+  it('draws a returning empty state empty first, so it is announced again', async () => {
+    const element = await plainMap(tileData({ state: 'empty' }))
+    const said = () => element.renderRoot.querySelector('.lintje-empty-state')?.textContent?.trim()
+    await new Promise(requestAnimationFrame)
+    await element.updateComplete
+    expect(said()).toBe('Geen gegevens.')
+    element.data = tileData()
+    await element.updateComplete
+    element.data = tileData({ state: 'empty' })
+    await element.updateComplete
+    expect(said()).toBe('')
+    await new Promise(requestAnimationFrame)
+    await element.updateComplete
+    expect(said()).toBe('Geen gegevens.')
   })
 
   it('empties its live region once the map is loaded', async () => {
@@ -1656,5 +1699,46 @@ describe('lintje-map plain', () => {
     await click(element, element.renderRoot.querySelector('.lintje-map-chart__selection-close')!)
     await element.updateComplete
     expect((element.renderRoot as ShadowRoot).activeElement).toBe(point(element, 'ein'))
+  })
+})
+
+describe('lintje-map level', () => {
+  it('hands the heading level a host asks for to its tile', async () => {
+    const element = await mapTile(tileData())
+    const tile = (): Element | null => element.renderRoot.querySelector('lintje-tile')
+    expect(tile()?.hasAttribute('level')).toBe(false)
+    ;(element as MapTile & { level?: number }).level = 4
+    await element.updateComplete
+    expect(tile()?.getAttribute('level')).toBe('4')
+  })
+})
+
+describe('lintje-map zoom stack', () => {
+  it.each([
+    ['without tools', {}],
+    ['with a tool', { circle: true }],
+  ] as const)('is the shared stack, %s', async (_, controls) => {
+    const element = await mapTile(tileData({ controls }))
+    const root = element.renderRoot
+    expect(root.querySelector('.lintje-map-chart__zoom')?.classList).toContain('lintje-zoom-stack')
+    const tips = [...root.querySelectorAll('.lintje-map-chart__zoom > .lintje-zoom-stack__tip')]
+    expect(tips).toHaveLength(3)
+    for (const tip of tips) {
+      expect(tip.classList).toContain('lintje-map-chart__tip')
+      expect(tip.querySelector('button')?.classList).toContain('lintje-zoom-stack__button')
+    }
+    const tool = root.querySelector('.lintje-map-chart__tool')
+    if ('circle' in controls) {
+      expect(tool?.classList).toContain('lintje-zoom-stack__button')
+      // Its tooltip stands apart, so the stack's rounding ends on the reset.
+      expect(tool?.closest('lintje-tooltip')?.classList).not.toContain('lintje-zoom-stack__tip')
+    } else expect(tool).toBeNull()
+  })
+
+  it('keeps no copy of the shared stack or hint in its own sheet', () => {
+    const mapChartCss = readFileSync('src/components/shared/charts/map-chart/map-chart.css', 'utf8')
+    expect(mapChartCss).toContain('.lintje-map-chart__tool')
+    expect(mapChartCss).not.toMatch(/^\.lintje-map-chart__zoom-button\s*\{/m)
+    expect(mapChartCss).not.toMatch(/^\.lintje-map-chart__hint\s*\{/m)
   })
 })

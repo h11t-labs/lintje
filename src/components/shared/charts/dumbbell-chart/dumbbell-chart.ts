@@ -9,7 +9,7 @@ import { html, svg, nothing, type TemplateResult } from 'lit'
 import { ref } from 'lit/directives/ref.js'
 import { styleProps } from '../../../../core/style-props'
 import { formatNumber, textWidth, wrapToWidth } from '../../../../core/format'
-import { axisScale, rowLabelColumn } from '../shared/scale'
+import { axisScale, fractionDigits, rowLabelColumn } from '../shared/scale'
 import { staggerStyle } from '../shared/stagger'
 import { chartColor, DEFAULT_SERIES_COLOR, lineCasing } from '../shared/colors'
 import { renderTooltip } from '../shared/tooltip'
@@ -60,9 +60,6 @@ const OFF_AXIS = 'buiten de as'
 export function dumbbellHeight(count: number, mobile = false): number {
   return HEAD + count * (mobile ? PHONE_ROW : ROW) + FOOT
 }
-
-const fractionDigits = (value: number) =>
-  Number.isInteger(value) ? 0 : (String(value).split('.')[1]?.length ?? 0)
 
 /** As many decimals as the most precise value of the rows. */
 export function dumbbellDecimals(rows: DumbbellRow[]): number {
@@ -294,11 +291,13 @@ export function renderDumbbellChart(spec: DumbbellSpec, options: ChartOptions): 
     threshold != null && threshold >= min && threshold <= max
       ? (() => {
           const nx = x(threshold)
-          const label = spec.thresholdLabel ?? `norm ${formatNumber(threshold, normDecimals)}`
+          const label =
+            spec.thresholdLabel ??
+            `norm ${formatNumber(threshold, normDecimals)}${unit ? ` ${unit}` : ''}`
           // A label that would run into the difference column stands left of its line.
           const right = nx + 6 + textWidth(label, font) <= axisRight + EDGE
           return svg`<g class="lintje-chart__series ${normOn ? '' : 'is-off'}">
-            <line class="lintje-chart__reference lintje-dumbbell__norm" x1=${nx} x2=${nx}
+            <line class="lintje-chart__reference lintje-chart__threshold lintje-dumbbell__norm" x1=${nx} x2=${nx}
                   y1=${HEAD - 4} y2=${plotBottom} />
             <text x=${right ? nx + 6 : nx - 6} y=${HEAD - 9} text-anchor=${right ? 'start' : 'end'}
                   class="lintje-chart__axis-label lintje-chart__reference">${label}</text>

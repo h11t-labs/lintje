@@ -5,7 +5,7 @@
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import './filter-column'
-import type { LintjeFilterColumn } from './filter-column'
+import { chipsBehind, type LintjeFilterColumn } from './filter-column'
 import type { LintjeCheckboxGroup } from '../../inputs/checkbox-group/checkbox-group'
 import type { FilterColumnData, FilterDefinition, FilterValue } from '../../../types'
 
@@ -482,6 +482,29 @@ describe('lintje-filter-column: the long list', () => {
       await element.updateComplete
     }
     expect(sent.at(-1)!.eigenaar).toEqual(['o0', 'o1', 'o2', 'o3', 'zz'])
+  })
+})
+
+describe('lintje-filter-column: chips behind "+n"', () => {
+  const chip = (width: number) => ({ width, fixed: false })
+  const fixed = (width: number) => ({ width, fixed: true })
+  // "Filters wissen" and the count stay; "+n" is 33.1 px; the gap is 8 px.
+  const line = (...widths: number[]) => [...widths.map(chip), fixed(118), fixed(111.1)]
+
+  it('hides only the chip that does not fit', () => {
+    expect(chipsBehind(line(174.2, 170.3), 33.1, 8, 510)).toBe(1)
+  })
+
+  it('hides none when all fit', () => {
+    expect(chipsBehind(line(100, 100), 33.1, 8, 510)).toBe(0)
+  })
+
+  it('hides two when one less is not enough', () => {
+    expect(chipsBehind(line(174.2, 170.3, 60), 33.1, 8, 400)).toBe(2)
+  })
+
+  it('puts one chip wider than the line behind "+1"', () => {
+    expect(chipsBehind(line(600), 33.1, 8, 510)).toBe(1)
   })
 })
 

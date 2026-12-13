@@ -78,6 +78,16 @@ describe('the bar chart', () => {
     expect(segments[0].getAttribute('stroke-dasharray')).toBe('5 4')
   })
 
+  it('gives the trend its figure in the tooltip, with a dashed swatch', () => {
+    const host = draw({ kind: 'bar', labels: DAYS, values: VALUES, trend: VALUES })
+    const svg = host.querySelector('svg.lintje-chart__svg') as SVGElement
+    svg.dispatchEvent(new FocusEvent('focus'))
+    svg.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home' }))
+    const rows = [...host.querySelectorAll('.lintje-chart-tooltip__row')]
+    expect(rows.at(-1)?.textContent?.replace(/\s+/g, ' ').trim()).toBe(`Trend ${VALUES[0]}`)
+    expect(rows.at(-1)?.querySelector('.lintje-chart-tooltip__marker--dashed')).not.toBeNull()
+  })
+
   it('draws nothing for a trend without a single value', () => {
     const host = draw({ kind: 'bar', labels: DAYS, values: VALUES, trend: DAYS.map(() => null) })
     expect(host.querySelector('.lintje-chart__trend')).toBeNull()

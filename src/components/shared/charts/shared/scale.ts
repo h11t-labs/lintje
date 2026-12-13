@@ -98,6 +98,11 @@ function plotHeight(v: PlotArea): number {
   return v.height - v.top - v.bottom
 }
 
+/** The decimals a value is written with, so a norm of 7.5 does not read 8. */
+export function fractionDigits(value: number): number {
+  return Number.isInteger(value) ? 0 : (String(value).split('.')[1]?.length ?? 0)
+}
+
 export function axisScale(max: number, steps = 4): { max: number; ticks: number[] } {
   if (max <= 0) return { max: 1, ticks: [0, 1] }
   const raw = max / steps

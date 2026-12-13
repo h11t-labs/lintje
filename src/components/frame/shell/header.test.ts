@@ -100,6 +100,15 @@ describe('renderNavBar', () => {
     expect(root.querySelector('nav')!.getAttribute('aria-label')).toBe('Hoofdnavigatie')
   })
 
+  it('names its submenu in aria-controls only while the group is open and the submenu is there', () => {
+    const closed = draw().querySelector('.lintje-navbar__entry--group')!
+    expect(closed.getAttribute('aria-expanded')).toBe('false')
+    expect(closed.hasAttribute('aria-controls')).toBe(false)
+    const root = draw({ open: 1 })
+    const open = root.querySelector('.lintje-navbar__entry--group')!
+    expect(root.querySelector(`#${open.getAttribute('aria-controls')}`)).not.toBeNull()
+  })
+
   it('draws a page, a page that is not there yet and a page without access', () => {
     const root = draw({ open: 1 })
     const pages = [...root.querySelectorAll('.lintje-navbar__page')]

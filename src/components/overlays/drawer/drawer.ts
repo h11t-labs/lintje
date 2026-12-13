@@ -3,8 +3,10 @@
  * or (`side="left"`) the left, with the one corner of the new house style (`--radius-corner`)
  * at its top towards the page.
  *
- * The host holds `open`: Escape, the close button and the scrim only ask. While `busy` none
- * of them asks. Focus goes to the first field, else the close button.
+ * The host holds `open` and puts its buttons in `footer`: Escape, the close button and the scrim
+ * only ask. While `busy` none of them asks. Focus goes to the slotted element with `autofocus`,
+ * else the first field, else the close button. Below 768 px the buttons stack with the last on
+ * top, as in `<lintje-dialog>`: put the safe one first.
  *
  * Events: `lintje-close` `{ reason: 'escape' | 'button' | 'scrim' }`.
  */
@@ -16,8 +18,10 @@ import {
   type TemplateResult,
 } from 'lit'
 import { LintjeElement, define } from '../../../core/element'
+import { MediaController, MOBILE } from '../../../core/media'
 import { shadowCss } from '../../../core/styles'
 import { iconStyles, renderIcon } from '../../../icons/render'
+import { AttributeHold, PropertyHold } from '../../shared/controls'
 import { DialogHold } from '../../shared/dialog'
 import { focusTarget, tabbables } from '../../shared/focus-trap'
 import drawerCss from './drawer.css?inline'
@@ -54,12 +58,19 @@ export class LintjeDrawer extends LintjeElement {
   heading: string = ''
   /** Optional secondary text beneath the drawer's heading. */
   declare subtitle?: string
-  /** Saving: every way of closing is blocked. */
+  /**
+   * Saving: nothing asks to close, the last primary or danger button in `footer` turns busy and
+   * the others disabled.
+   */
   busy: boolean = false
   protected footerSlotted: boolean = false
 
   /** Only the dialog on top answers Escape: a confirmation over the drawer goes first. */
   readonly #hold = new DialogHold(() => this.close('escape'))
+  readonly #mobile = new MediaController(this, MOBILE)
+  readonly #busy = new PropertyHold('busy')
+  readonly #disabled = new PropertyHold('disabled')
+  readonly #block = new AttributeHold('block')
 
   private close(reason: DrawerCloseReason): void {
     if (this.busy) return
@@ -70,11 +81,16 @@ export class LintjeDrawer extends LintjeElement {
     return this.renderRoot.querySelector<HTMLElement>('.lintje-drawer')
   }
 
+  private get buttons(): HTMLElement[] {
+    return Array.from(this.querySelectorAll<HTMLElement>(':scope > lintje-button[slot="footer"]'))
+  }
+
   private onFooterSlotChange(event: Event): void {
     const nodes = (event.target as HTMLSlotElement).assignedNodes({ flatten: true })
     this.footerSlotted = nodes.some(
       (node) => node.nodeType !== Node.TEXT_NODE || (node.textContent ?? '').trim() !== '',
     )
+    this.#holdButtons()
   }
 
   /** Read once on opening, before the slot exists to report; `slotchange` keeps it current. */
@@ -94,6 +110,7 @@ export class LintjeDrawer extends LintjeElement {
     super.updated(changed)
     if (this.open && !this.#hold.held) this.#open()
     else if (!this.open && this.#hold.held) this.#release()
+    this.#holdButtons()
   }
 
   private focusFirst(): void {
@@ -125,6 +142,33 @@ export class LintjeDrawer extends LintjeElement {
 
   #release(): void {
     this.#hold.release()
+    this.#busy.release()
+    this.#disabled.release()
+    this.#block.release()
+  }
+
+  /** The dialog's hold. A button the host already set busy or disabled stays the host's. */
+  #holdButtons(): void {
+    if (!this.open) return
+    const buttons = this.buttons
+    if (this.busy) {
+      const answers = buttons.filter((button) =>
+        ['primary', 'danger'].includes(button.getAttribute('variant') ?? ''),
+      )
+      const answer = answers.at(-1) ?? buttons.at(-1)
+      const own = (button: HTMLElement, property: string): boolean =>
+        (button as unknown as Record<string, unknown>)[property] !== true
+      this.#busy.apply(answer && own(answer, 'busy') ? [answer] : [], true)
+      this.#disabled.apply(
+        buttons.filter((button) => button !== answer && own(button, 'disabled')),
+        true,
+      )
+    } else {
+      this.#busy.release()
+      this.#disabled.release()
+    }
+    if (this.#mobile.matches) this.#block.apply(buttons, true)
+    else this.#block.release()
   }
 
   protected override render(): TemplateResult | typeof nothing {

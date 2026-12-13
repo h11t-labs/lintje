@@ -149,6 +149,30 @@ describe('lintje-menu-button', () => {
     expect(element.open).toBe(false)
   })
 
+  it('reads why the trigger is disabled with it, only while disabled and not busy', async () => {
+    const element = await mount({ disabled: true, reason: 'Kies eerst een zaak.' })
+    const why = () => trigger(element).getAttribute('aria-describedby')
+    expect(element.shadowRoot!.getElementById(why()!)?.textContent).toBe('Kies eerst een zaak.')
+    element.busyLabel = 'Bezig'
+    await element.updateComplete
+    expect(why()).toBeNull()
+    element.busyLabel = ''
+    element.disabled = false
+    await element.updateComplete
+    expect(why()).toBeNull()
+  })
+
+  it('takes a focus on the host on its first button: the trigger, or a split own half', async () => {
+    const plain = await mount()
+    plain.focus()
+    expect(plain.shadowRoot!.activeElement).toBe(trigger(plain))
+    const split = await mount({ split: true, label: 'Downloaden', action: 'docx' })
+    split.focus()
+    expect(split.shadowRoot!.activeElement).toBe(
+      split.shadowRoot!.querySelector('.lintje-menu-button__main'),
+    )
+  })
+
   it('puts the disabled row with its reason in a tooltip the arrows reach', async () => {
     const element = await mount({ open: true })
     const disabled = rows(element)[2]!

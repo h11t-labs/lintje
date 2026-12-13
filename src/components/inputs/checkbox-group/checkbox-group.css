@@ -10,7 +10,8 @@
 /* Tags: short words beside each other, wrapping. Chosen is quiet, as in the segmented control:
    an edge in the accent line, two pixels thick, and the bold word in the accent text; the word
    keeps the room of its bold form, so choosing moves nothing. */
-.lintje-checkbox-group--tags { flex-direction: row; flex-wrap: wrap; gap: var(--space-2); }
+/* The row gap lets the tags' hit areas meet without overlapping, as the date range's presets. */
+.lintje-checkbox-group--tags { flex-direction: row; flex-wrap: wrap; gap: calc(var(--h-option) - var(--h-chip)) var(--space-2); }
 .lintje-checkbox-group__tag {
   flex-wrap: nowrap; align-items: center;
   gap: var(--space-2);
@@ -23,6 +24,12 @@
   background: var(--color-bg-surface);
   white-space: nowrap;
   transition: background var(--dur-hover) var(--ease-in-motion);
+}
+/* A transparent hit area, above and below only, reaches the height of a dense row's option. */
+.lintje-checkbox-group__tag::after {
+  content: '';
+  position: absolute;
+  inset: min(0px, calc((100% - var(--h-option)) / 2)) 0;
 }
 .lintje-checkbox-group__tag:hover:not(.is-disabled) { background: var(--color-bg-subtle); }
 .lintje-checkbox-group__tag.is-chosen {

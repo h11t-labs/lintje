@@ -117,13 +117,23 @@ describe('lintje-pagination', () => {
     expect(first!.getAttribute('aria-current')).toBe('page')
     expect(second!.getAttribute('aria-label')).toBe('Ga naar pagina 2')
     expect(second!.hasAttribute('aria-current')).toBe(false)
-    expect(step(element, 'previous').disabled).toBe(true)
+    // Disabled stays focusable: `aria-disabled`, never `disabled`.
+    expect(step(element, 'previous').getAttribute('aria-disabled')).toBe('true')
+    expect(step(element, 'previous').disabled).toBe(false)
     expect(step(element, 'previous').classList.contains('is-disabled')).toBe(true)
-    expect(step(element, 'next').disabled).toBe(false)
+    expect(step(element, 'next').hasAttribute('aria-disabled')).toBe(false)
     expect(root.querySelector('.lintje-pagination__count')!.textContent).toBe(
       '1–20 van 131 resultaten',
     )
     expect(root.querySelector('.lintje-pagination__where')!.textContent).toBe('Pagina 1 van 7')
+  })
+
+  it('sends nothing from a disabled step', async () => {
+    const element = await mount({ page: 1, pageCount: 7 })
+    const changes = collect(element, 'lintje-page-change')
+    step(element, 'previous').click()
+    expect(changes).toEqual([])
+    expect(element.page).toBe(1)
   })
 
   it('sends the chosen page, without a template no navigate', async () => {
@@ -182,7 +192,7 @@ describe('lintje-pagination', () => {
     next.focus()
     next.click()
     await settle(element)
-    expect(next.disabled).toBe(true)
+    expect(next.getAttribute('aria-disabled')).toBe('true')
     expect(focused(element)).toBe(named(element, 'Pagina 20, huidige pagina'))
   })
 
@@ -253,7 +263,7 @@ describe('lintje-pagination', () => {
     await element.updateComplete
     const next = step(element, 'next')
     expect(next.tagName).toBe('BUTTON')
-    expect(next.disabled).toBe(true)
+    expect(next.getAttribute('aria-disabled')).toBe('true')
   })
 
   it('leaves a click with a modifier key to the browser', async () => {

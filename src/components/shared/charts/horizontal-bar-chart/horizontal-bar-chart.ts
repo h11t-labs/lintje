@@ -86,10 +86,10 @@ export function renderHorizontalBarChart(
         ${
           threshold != null
             ? svg`
-          <line x1=${barStart + scale(threshold)} x2=${barStart + scale(threshold)} y1=${4} y2=${rows.length * rowHeight + 2}
-                stroke="var(--color-chart-emphasis)" stroke-width="1" stroke-dasharray="3 3" />
+          <line class="lintje-chart__threshold" x1=${barStart + scale(threshold)} x2=${barStart + scale(threshold)}
+                y1=${4} y2=${rows.length * rowHeight + 2} />
           <text x=${barStart + scale(threshold) + 6} y=${rows.length * rowHeight + 16} class="lintje-chart__axis-label">
-            ${thresholdLabel ?? `norm ${formatNumber(threshold)}`}
+            ${thresholdLabel ?? `norm ${withUnit(threshold)}`}
           </text>
         `
             : nothing

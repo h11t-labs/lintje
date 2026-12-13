@@ -70,3 +70,17 @@ describe('lintje-checkbox, count', () => {
     ).not.toBeNull()
   })
 })
+
+describe('lintje-checkbox, mark', () => {
+  it('draws the tick and the dash as 16 px icons, not as characters of the font', async () => {
+    for (const indeterminate of [false, true]) {
+      const element = await mount({
+        checked: !indeterminate,
+        indeterminate,
+      } as Partial<LintjeCheckbox>)
+      const mark = element.shadowRoot!.querySelector('.lintje-choice__mark')!
+      expect(mark.textContent!.trim()).toBe('')
+      expect(mark.querySelector('svg')?.getAttribute('width')).toBe('16')
+    }
+  })
+})

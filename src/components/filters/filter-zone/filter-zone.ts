@@ -31,6 +31,7 @@ import {
   type ZoneAction,
   type ZoneState,
 } from './zone-state'
+import buttonCss from '../../actions/button/button.css?inline'
 import zoneCss from './filter-zone.css?inline'
 import { scrollRoot } from '../../../core/host-config'
 import { watchRoom } from '../../../core/scroll-room'
@@ -44,7 +45,8 @@ function stickTop(element: Element): number {
 }
 
 export class LintjeFilterZone extends LintjeElement {
-  static override styles = [iconStyles, badgeStyles, shadowCss(zoneCss)]
+  // The button's sheet first: the zone's own `:host` rules come after its `:host`.
+  static override styles = [iconStyles, badgeStyles, shadowCss(buttonCss), shadowCss(zoneCss)]
 
   static override properties: PropertyDeclarations = {
     total: { type: Number },
@@ -349,7 +351,7 @@ export class LintjeFilterZone extends LintjeElement {
               this.modified > 0
                 ? renderBadge({
                     value: this.modified,
-                    label: `${this.modified} aangepast`,
+                    label: `${this.modified} afwijkend`,
                     tone: 'attention',
                   })
                 : nothing
@@ -410,13 +412,7 @@ export class LintjeFilterZone extends LintjeElement {
                   <span class="lintje-filter-bar__dot"></span>
                   ${this.modified} van ${this.total} afwijkend
                 </span>
-                <button
-                  type="button"
-                  class="lintje-filter-bar__reset"
-                  @click=${() => this.emitLocal('lintje-filters-reset')}
-                >
-                  Herstel standaard
-                </button>`
+                ${this.renderReset('lintje-filter-bar__reset', 'Herstel standaard')}`
               : nothing
           }
           ${this.renderToggle(true)}
@@ -447,20 +443,26 @@ export class LintjeFilterZone extends LintjeElement {
       ${
         this.modified > 0
           ? html`<span class="lintje-summary-bar__counter">
-            <span class="lintje-summary-bar__dot"></span>
-            ${this.modified} afwijkend ·
-            <button
-              type="button"
-              class="lintje-summary-bar__reset"
-              @click=${() => this.emitLocal('lintje-filters-reset')}
-            >
-              herstel
-            </button>
-          </span>`
+              <span class="lintje-summary-bar__dot"></span>
+              ${this.modified} afwijkend
+            </span>
+            ${this.renderReset('lintje-summary-bar__reset', 'herstel')}`
           : nothing
       }
       ${this.renderToggle(false)}
     </div>`
+  }
+
+  // Native buttons in the button's classes, not `lintje-button`: the focus calls, the summary
+  // bar's own click and `aria-controls` need the button in this root.
+  private renderReset(className: string, word: string): TemplateResult {
+    return html`<button
+      type="button"
+      class="lintje-button lintje-button--tertiary lintje-button--compact ${className}"
+      @click=${() => this.emitLocal('lintje-filters-reset')}
+    >
+      <span class="lintje-button__label">${word}</span>
+    </button>`
   }
 
   // `expanded` is the rendered state, not `open`: stuck and collapsed the zone is closed
@@ -468,13 +470,22 @@ export class LintjeFilterZone extends LintjeElement {
   private renderToggle(expanded: boolean): TemplateResult {
     return html`<button
       type="button"
-      class=${classMap({ 'lintje-filter-toggle': true, 'is-expanded': expanded })}
+      class=${classMap({
+        'lintje-button': true,
+        'lintje-button--secondary': true,
+        'lintje-button--compact': true,
+        'lintje-filter-toggle': true,
+        'is-expanded': expanded,
+      })}
       aria-expanded=${expanded}
       aria-controls="filter-body"
       @click=${() => this.act({ type: expanded ? 'collapse' : 'expand' })}
     >
-      Filters
-      ${renderIcon('functioneel-delta-omlaag', { size: 16, className: 'lintje-filter-toggle__chevron' })}
+      <span class="lintje-button__label">Filters</span>
+      ${renderIcon('functioneel-delta-omlaag', {
+        size: 16,
+        className: 'lintje-button__icon lintje-filter-toggle__chevron',
+      })}
     </button>`
   }
 }

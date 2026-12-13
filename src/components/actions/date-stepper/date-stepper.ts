@@ -24,6 +24,7 @@ import { shadowCss } from '../../../core/styles'
 import { iconStyles, renderIcon } from '../../../icons/render'
 import '../../overlays/popover/popover'
 import buttonCss from '../button/button.css?inline'
+import { BUTTON_ICON_SIZE } from '../shared/button-icon'
 import monthGridCss from '../../shared/month-grid.css?inline'
 import dateStepperCss from './date-stepper.css?inline'
 import {
@@ -115,6 +116,11 @@ export class LintjeDateStepper extends LintjeElement {
     return this.renderRoot.querySelector<HTMLElement>('.lintje-date-stepper__date')
   }
 
+  // The date, not the first arrow `delegatesFocus` would land on.
+  override focus(options?: FocusOptions): void {
+    this.dateButton?.focus(options)
+  }
+
   private toggle(): void {
     if (this.open) {
       this.open = false
@@ -155,7 +161,7 @@ export class LintjeDateStepper extends LintjeElement {
     const available = this.allows(addDays(this.day, count))
     return html`<button
       type="button"
-      class=${classMap({ 'lintje-date-stepper__step': true, 'is-unavailable': !available })}
+      class=${classMap({ 'lintje-date-stepper__step': true, 'is-disabled': !available })}
       aria-label=${count < 0 ? 'Vorige dag' : 'Volgende dag'}
       aria-disabled=${available ? nothing : 'true'}
       @click=${() => this.step(count)}
@@ -217,7 +223,10 @@ export class LintjeDateStepper extends LintjeElement {
           aria-expanded=${this.open ? 'true' : 'false'}
           @click=${this.toggle}
         >
-          ${renderIcon('functioneel-kalender', { size: 18, className: 'lintje-date-stepper__icon' })}
+          ${renderIcon('functioneel-kalender', {
+            size: BUTTON_ICON_SIZE,
+            className: 'lintje-date-stepper__icon',
+          })}
           <span class="lintje-date-stepper__text" aria-hidden=${short ? 'true' : nothing}
             >${shownDayLabel(this.day, today, short)}</span
           >
@@ -226,7 +235,10 @@ export class LintjeDateStepper extends LintjeElement {
               ? html`<span class="visually-hidden">${shownDayLabel(this.day, today)}</span>`
               : nothing
           }
-          ${renderIcon('functioneel-delta-omlaag', { size: 16 })}
+          ${renderIcon('functioneel-delta-omlaag', {
+            size: BUTTON_ICON_SIZE,
+            rotate: this.open ? 180 : undefined,
+          })}
         </button>
         <lintje-popover
           ?open=${this.open}

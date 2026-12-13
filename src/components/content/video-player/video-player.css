@@ -112,14 +112,16 @@
   aspect-ratio: auto;
 }
 
-@media screen and (max-width: 767px) {
-  .lintje-video-player { border-left: 0; border-right: 0; }
-}
-
 /* Forced colours drop fills and shadows: the speed and the mark keep an outline, the captions'
    line becomes a border. */
 @media (forced-colors: active) {
   .lintje-video-player__speed,
   .lintje-video-player__failed-mark { outline: 1px solid CanvasText; }
   .lintje-video-player__captions.is-on { border-bottom: 3px solid Highlight; }
+}
+
+@media print {
+  .lintje-video-player__buttons,
+  .lintje-video-player__big-play,
+  .lintje-video-player__retry { display: none; }
 }

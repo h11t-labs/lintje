@@ -137,6 +137,19 @@ describe('lintje-modal focus', () => {
     expect(deepActiveElement()).toBe(modal.shadowRoot!.querySelector('.lintje-modal'))
   })
 
+  it('gives the focus to a slotted element with autofocus', async () => {
+    opener = document.createElement('button')
+    document.body.append(opener)
+    modal = document.createElement('lintje-modal') as LintjeModal
+    modal.heading = 'Aanvragen per uur'
+    modal.innerHTML = '<input id="field"><button id="chosen" autofocus>Kies</button>'
+    document.body.append(modal)
+    modal.open = true
+    await modal.updateComplete
+    await new Promise((resolve) => setTimeout(resolve))
+    expect(deepActiveElement()).toBe(modal.querySelector('#chosen'))
+  })
+
   it('counts the slotted content and the buttons inside shadow roots, in reading order', async () => {
     await open()
     const order = tabbables(modal.shadowRoot!.querySelector('.lintje-modal')!)

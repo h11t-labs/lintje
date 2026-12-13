@@ -51,7 +51,7 @@ describe('lintje-level-meter', () => {
     ).shadowRoot!
     expect(root.querySelectorAll('.lintje-level-meter__step')).toHaveLength(4)
     expect(root.querySelectorAll('.lintje-level-meter__step.is-lit')).toHaveLength(2)
-    expect(root.querySelector('.lintje-level-meter.is-warning')).not.toBeNull()
+    expect(root.querySelector('.lintje-level-meter--warning')).not.toBeNull()
     expect(root.querySelector('[role="img"]')!.getAttribute('aria-label')).toBe(
       'Verbinding: zwak, 2 van 4',
     )

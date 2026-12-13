@@ -22,7 +22,7 @@ export class LintjeSelect extends LintjeInputElement {
     return MISSING_CHOICE
   }
 
-  static override styles = [iconStyles, shadowCss(selectCss), shadowCss(inputCss)]
+  static override styles = [iconStyles, shadowCss(inputCss), shadowCss(selectCss)]
 
   static override properties: PropertyDeclarations = {
     value: { type: String },

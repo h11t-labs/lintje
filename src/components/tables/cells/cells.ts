@@ -244,7 +244,7 @@ export class LintjeCells extends LintjeGridItemElement {
         'is-wide': item.span === 2,
         'is-fill': Boolean(fill),
         'is-large': Boolean(item.large),
-        [`is-${tone}`]: Boolean(tone),
+        [`lintje-cells__cell--${tone}`]: Boolean(tone),
       })}
       ${styleProps(
         fill

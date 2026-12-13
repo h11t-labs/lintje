@@ -1,5 +1,5 @@
 /** Progress against a target. The axis runs to 110 so a bar visibly crosses the line. */
-import { html, svg, type TemplateResult } from 'lit'
+import { html, svg, nothing, type TemplateResult } from 'lit'
 import { ref } from 'lit/directives/ref.js'
 import { styleProps } from '../../../../core/style-props'
 import { formatPercent } from '../../../../core/format'
@@ -35,6 +35,8 @@ export function renderTargetProgressChart(
   const axisMax = 110
   const scale = (value: number) => (Math.max(40, width - barStart - 70) * value) / axisMax
   const targetX = barStart + scale(target)
+  // No room right of the bar: the label goes inside it.
+  const labelInside = (value: number) => barStart + scale(value) + 46 > width
   const colorOf = (value: number) =>
     value >= target ? 'var(--color-chart-green)' : 'var(--color-attention)'
   const contentAt = (i: number): TooltipContent => ({
@@ -61,9 +63,8 @@ export function renderTargetProgressChart(
           const y = i * rowHeight + 4
           const barWidth = scale(row.value)
           const color = colorOf(row.value)
-          // No room right of the bar: the label goes inside, in the text its fill carries —
-          // white on the green, ink on the attention orange (white is 3.2:1 there).
-          const labelOutside = barStart + barWidth + 46 > width
+          // Inside, the label takes the text its fill carries — white on the green, ink on the
+          // attention orange (white is 3.2:1 there).
           const inside =
             row.value >= target
               ? 'lintje-chart__data-label--inside'
@@ -76,15 +77,26 @@ export function renderTargetProgressChart(
               <text x=${labelEnd} y=${y + barHeight - 3} text-anchor="end" class="lintje-chart__axis-label">${column.fit(row.label)}</text>
               <rect class="lintje-chart__bar lintje-chart__bar--horizontal" ${styleProps(staggerStyle(i, rows.length))}
                     x=${barStart} y=${y} width=${Math.max(0, barWidth)} height=${barHeight} fill=${color} />
-              <text x=${labelOutside ? barStart + barWidth - 6 : barStart + barWidth + 6} y=${y + barHeight - 3}
-                    text-anchor=${labelOutside ? 'end' : 'start'}
-                    class="lintje-chart__data-label ${labelOutside ? inside : ''}" font-weight="700">${formatPercent(row.value)}</text>
+              ${
+                labelInside(row.value)
+                  ? svg`<text x=${barStart + barWidth - 6} y=${y + barHeight - 3} text-anchor="end"
+                              class="lintje-chart__data-label ${inside}" font-weight="700">${formatPercent(row.value)}</text>`
+                  : nothing
+              }
             </g>
           `
         })}
-        <line x1=${targetX} x2=${targetX} y1=${0} y2=${rows.length * rowHeight + 2}
-              stroke="var(--color-chart-emphasis)" stroke-width="1" stroke-dasharray="3 3" />
-        <text x=${targetX + 6} y=${rows.length * rowHeight + 16} class="lintje-chart__axis-label">norm ${target}</text>
+        <line class="lintje-chart__threshold" x1=${targetX} x2=${targetX} y1=${0} y2=${rows.length * rowHeight + 2} />
+        <text x=${targetX + 6} y=${rows.length * rowHeight + 16} class="lintje-chart__axis-label">doel ${formatPercent(target)}</text>
+        <!-- Over the line, so the halo cuts it where a label right of its bar crosses it. -->
+        ${rows.map((row, i) =>
+          labelInside(row.value)
+            ? nothing
+            : svg`<text x=${barStart + scale(row.value) + 6} y=${i * rowHeight + 4 + barHeight - 3}
+                        class="lintje-chart__data-label lintje-chart__data-label--halo" font-weight="700"
+                        @mousemove=${(event: MouseEvent) => keys.point(event, i)}
+                        @mouseleave=${keys.leave}>${formatPercent(row.value)}</text>`,
+        )}
       </svg>
       ${renderTooltip(controller)}
       ${renderPlotStatus(controller)}

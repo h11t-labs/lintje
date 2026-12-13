@@ -11,6 +11,9 @@ export const MOBILE = 'screen and (max-width: 767px)'
 /** From here the menu can be pinned. The frame's markup changes at both breakpoints. */
 export const WIDE = '(min-width: 1440px)'
 
+/** Below this height a sticking footer stops sticking and stands after the content. */
+export const LOW = '(height < 30rem)'
+
 const lists = new Map<string, MediaQueryList>()
 
 /** The elements that held the focus when a query changed, landed together. */

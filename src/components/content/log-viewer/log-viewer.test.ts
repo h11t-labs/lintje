@@ -250,7 +250,9 @@ describe('lintje-log-viewer filter and find', () => {
   it('says a filter leaves no lines, and offers to clear it', async () => {
     const element = await mount({ entries: [], live: false, filter: { level: 'debug' } })
     const seen = listen(element, 'lintje-log-filter-change')
-    expect(root(element).textContent).toContain('Geen regels voor dit filter')
+    const empty = root(element).querySelector('lintje-empty-state')!
+    expect(empty.heading).toBe('Geen regels voor dit filter')
+    expect(empty.icon).toBe('functioneel-zoek')
     const clear = [...root(element).querySelectorAll<HTMLElement>('lintje-button')].find((b) =>
       b.textContent?.includes('Filter wissen'),
     )!
@@ -422,5 +424,48 @@ describe('lintje-log-viewer choosing a line', () => {
     expect(foot(element)).toContain('Regel van 14:03:22.000 gekozen')
     root(element).querySelector<HTMLElement>('.lintje-log-viewer__foot lintje-icon-button')!.click()
     expect(seen).toEqual([{ id: null }])
+  })
+})
+
+describe('lintje-log-viewer copying', () => {
+  const copyLine = (element: LintjeLogViewer): HTMLElement =>
+    root(element).querySelector<HTMLElement>('.lintje-log-viewer__foot lintje-button')!
+
+  function clipboard(writeText?: (text: string) => Promise<void>): void {
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: writeText ? { writeText } : undefined,
+    })
+  }
+
+  it('copies the chosen line and says so', async () => {
+    const written: string[] = []
+    clipboard(async (text) => void written.push(text))
+    const element = await mount({ selected: 'r2' })
+    copyLine(element).click()
+    expect(await spoken(element)).toBe('Gekopieerd')
+    expect(copyLine(element).textContent).toBe('Gekopieerd')
+    expect(written).toHaveLength(1)
+    expect(written[0]).toContain('Timeout na 3000 ms')
+  })
+
+  it('without a clipboard: says the copy failed, never "Gekopieerd"', async () => {
+    clipboard()
+    const element = await mount({ selected: 'r2' })
+    copyLine(element).click()
+    expect(await spoken(element)).toBe('Kopiëren is niet gelukt')
+    expect(copyLine(element).textContent).toBe('Regel kopiëren')
+  })
+
+  it('a refused copy says it failed, and takes back the "Gekopieerd" of the one before', async () => {
+    let refuse = false
+    clipboard(() => (refuse ? Promise.reject(new Error('denied')) : Promise.resolve()))
+    const element = await mount({ selected: 'r2' })
+    copyLine(element).click()
+    expect(await spoken(element)).toBe('Gekopieerd')
+    refuse = true
+    copyLine(element).click()
+    expect(await spoken(element)).toBe('Kopiëren is niet gelukt')
+    expect(copyLine(element).textContent).toBe('Regel kopiëren')
   })
 })

@@ -131,8 +131,9 @@ describe('the map', () => {
     const container = root(element).querySelector<HTMLElement>('.leaflet-container')!
     await keyboardFocus(container)
     // A layer over the panes, inside the map: an outline would lie under them.
-    await expect.poll(() => getComputedStyle(container, '::after').borderTopStyle).toBe('solid')
-    expect(getComputedStyle(container, '::after').borderTopWidth).toBe('3px')
+    await expect.poll(() => getComputedStyle(container, '::after').outlineStyle).toBe('solid')
+    expect(getComputedStyle(container, '::after').outlineWidth).toBe('3px')
+    expect(getComputedStyle(container, '::after').outlineOffset).toBe('-3px')
     expect(getComputedStyle(container, '::after').zIndex).toBe('1000')
   })
 
@@ -473,8 +474,9 @@ describe('the map on a basemap', () => {
     const container = root(element).querySelector<HTMLElement>('.leaflet-container')!
     await keyboardFocus(container)
     // A layer over the panes, inside the map: an outline would lie under them.
-    await expect.poll(() => getComputedStyle(container, '::after').borderTopStyle).toBe('solid')
-    expect(getComputedStyle(container, '::after').borderTopWidth).toBe('3px')
+    await expect.poll(() => getComputedStyle(container, '::after').outlineStyle).toBe('solid')
+    expect(getComputedStyle(container, '::after').outlineWidth).toBe('3px')
+    expect(getComputedStyle(container, '::after').outlineOffset).toBe('-3px')
     expect(getComputedStyle(container, '::after').zIndex).toBe('1000')
   })
 

@@ -53,11 +53,11 @@
 .lintje-chat-steps__square {
   box-sizing: border-box;
   width: 10px; height: 10px;
-  background: var(--color-border-field);
+  background: var(--color-text-muted);
 }
 .lintje-chat-steps__square--open {
   background: none;
-  border: 2px solid var(--color-border-field);
+  border: 2px solid var(--color-text-muted);
 }
 .lintje-chat-steps__cross { color: var(--color-error-line); }
 .lintje-chat-steps__spinner { display: flex; }
@@ -88,7 +88,7 @@
   content: '';
   flex: 0 0 calc((1lh - var(--lintje-chat-steps-mark)) / 2);
   width: 2px;
-  background: var(--color-border-default);
+  background: var(--color-border-heavy);
 }
 .lintje-chat-steps__step:first-child .lintje-chat-steps__rail::before { visibility: hidden; }
 .lintje-chat-steps__rail .lintje-chat-steps__mark { height: var(--lintje-chat-steps-mark); }
@@ -96,7 +96,7 @@
   flex: 1 1 auto;
   width: 2px;
   margin-bottom: calc(var(--space-1) * -1);
-  background: var(--color-border-default);
+  background: var(--color-border-heavy);
 }
 .lintje-chat-steps__step.is-last .lintje-chat-steps__line { visibility: hidden; }
 
@@ -122,6 +122,7 @@
   outline: var(--focus-width) solid var(--color-focus);
   outline-offset: var(--focus-offset);
 }
+.lintje-chat-steps__link:hover { color: var(--color-link-hover); }
 
 /* A phone: the button takes the full width and the touch height, with the chevron at its edge,
    and a step never cuts. */

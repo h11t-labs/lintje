@@ -6,11 +6,13 @@
  */
 import { afterEach, describe, expect, it } from 'vitest'
 import { server, userEvent } from 'vitest/browser'
-import { deepActiveElement } from '../../core/focus'
+import { deepActiveElement, tabbables } from '../../core/focus'
 import { TAB } from '../../core/test-keys'
 import '../../components/content/code/code'
 import '../../components/content/prose/prose'
 import '../../components/layout/tile/tile'
+import '../../components/tables/data-table/data-table'
+import '../../components/content/document-viewer/document-viewer'
 import { pageProse } from '../../../scripts/page-prose.mjs'
 import proseCss from '../../components/content/prose/prose.css?raw'
 import resetCss from '../../components/content/prose/prose-page.css?raw'
@@ -37,6 +39,13 @@ function slotted(html: string): HTMLElement {
   element.innerHTML = html
   return element
 }
+
+/** A page of a document that needs no request. */
+const PAGE =
+  'data:image/svg+xml,' +
+  encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" width="160" height="90"><rect width="160" height="90" fill="#ccc"/></svg>',
+  )
 
 const pageSheet = document.createElement('style')
 pageSheet.textContent = pageProse(proseCss, resetCss)
@@ -96,6 +105,42 @@ const ROWS: Row[] = [
     onlyWhenScrolling: true,
   },
   {
+    name: 'lintje-data-table :: a table wider than its tile',
+    mount: () =>
+      Object.assign(document.createElement('lintje-data-table'), {
+        data: {
+          caption: 'Loketten met hun cijfers',
+          columns: Array.from({ length: 6 }, (_, i) => ({
+            key: `c${i}`,
+            header: `Kolom met een lange kop ${i}`,
+          })),
+          rows: [
+            Object.fromEntries(
+              Array.from({ length: 6 }, (_, i) => [`c${i}`, `een_lange_waarde_${i}`]),
+            ),
+          ],
+        },
+      }),
+    scroller: (element) => element.shadowRoot?.querySelector('.lintje-data-table__scroller'),
+    label: 'Loketten met hun cijfers',
+    key: '{ArrowRight}',
+    onlyWhenScrolling: true,
+  },
+  {
+    name: 'lintje-document-viewer',
+    mount: () => {
+      const viewer = Object.assign(document.createElement('lintje-document-viewer'), {
+        name: 'Besluit.pdf',
+        pages: [PAGE, PAGE],
+      })
+      viewer.style.height = '240px'
+      return viewer
+    },
+    scroller: (element) => element.shadowRoot?.querySelector('.lintje-document-viewer__view'),
+    label: 'Besluit.pdf',
+    key: '{ArrowDown}',
+  },
+  {
     name: 'lintje-tile :: content-scroll',
     mount: () => {
       const tile = Object.assign(document.createElement('lintje-tile'), {
@@ -141,15 +186,22 @@ describe.each(ROWS)('$name', (row) => {
     await expect.poll(() => row.scroller(element)).toBeTruthy()
     const scroller = row.scroller(element)!
     const sideways = row.key === '{ArrowRight}'
-    // There is something to scroll to.
-    expect(
-      sideways
-        ? scroller.scrollWidth > scroller.clientWidth
-        : scroller.scrollHeight > scroller.clientHeight,
-    ).toBe(true)
+    // There is something to scroll to, once a page's picture has loaded.
+    await expect
+      .poll(() =>
+        sideways
+          ? scroller.scrollWidth > scroller.clientWidth
+          : scroller.scrollHeight > scroller.clientHeight,
+      )
+      .toBe(true)
 
     // A click, not `focus()`: it gives the test's frame the keyboard in WebKit.
     await userEvent.click(before)
+    // Tab comes from the stop before the scroller: the element's toolbar may stand in between.
+    if (row.onlyWhenScrolling) await expect.poll(() => scroller.getAttribute('tabindex')).toBe('0')
+    const order = tabbables(document.body)
+    const at = order.indexOf(scroller)
+    if (at > 0) order[at - 1]!.focus()
     await userEvent.keyboard(TAB)
     await expect.poll(() => deepActiveElement()).toBe(scroller)
     expect(scroller.getAttribute('role')).toBe('region')

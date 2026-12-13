@@ -266,8 +266,8 @@ export function renderScatterChart(spec: ScatterSpec, options: ChartOptions): Te
       ? svg`
         <g class="lintje-chart__series ${thresholdOff ? 'is-off' : ''}">
           <g class="lintje-chart__reference">
-            <line x1=${area.left} x2=${area.width - area.right} y1=${thresholdY} y2=${thresholdY}
-                  stroke="var(--color-chart-emphasis)" stroke-width="1" stroke-dasharray="3 3" />
+            <line class="lintje-chart__threshold" x1=${area.left} x2=${area.width - area.right}
+                  y1=${thresholdY} y2=${thresholdY} />
             <text x=${area.left + 6} y=${thresholdY - 6}
                   class="lintje-chart__axis-label lintje-chart__axis-label--halo">
               ${thresholdLabel ?? `norm ${withUnit(threshold, unit)}`}
@@ -331,7 +331,7 @@ export function renderScatterChart(spec: ScatterSpec, options: ChartOptions): Te
   ]
 
   return html`
-    <div class="lintje-chart-wrap ${small ? 'lintje-chart--small' : ''}"
+    <div class="lintje-chart-wrap"
          ${ref(controller.attach)} ?data-in-view=${controller.inView} data-tooltip-anchor
          @keydown=${(event: KeyboardEvent) => controller.dismiss(event) || selection.escape(event)}>
       ${renderLegend({ items: legend, onToggle: (key) => controller.toggleSeries(key) })}

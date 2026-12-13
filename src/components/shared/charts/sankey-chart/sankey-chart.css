@@ -13,7 +13,7 @@
 .lintje-sankey__band.is-dimmed,
 .lintje-sankey__stub.is-dimmed { opacity: .45; }
 /* The mark the arrow keys reached takes the ring a focused mark has. */
-.lintje-sankey:focus-visible .is-current { filter: var(--lintje-focus-ring); }
+.lintje-sankey:focus-visible :where(.lintje-sankey__band, .lintje-sankey__stub, .lintje-sankey__node, .lintje-sankey__label).is-current { filter: var(--lintje-focus-ring); }
 .lintje-sankey__hit { fill: transparent; }
 .lintje-sankey__hit.is-clickable { cursor: pointer; }
 /* A thin band's target: its centre line, 8 px wide. */

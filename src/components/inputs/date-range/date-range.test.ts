@@ -87,7 +87,7 @@ async function mount(props: Partial<LintjeDateRange> = {}): Promise<LintjeDateRa
 }
 
 const field = (element: LintjeDateRange): HTMLButtonElement =>
-  element.shadowRoot!.querySelector('.lintje-date-range-picker__field')!
+  element.shadowRoot!.querySelector('.lintje-date-range__field')!
 const days = (element: LintjeDateRange): HTMLElement[] => [
   ...element.shadowRoot!.querySelectorAll<HTMLElement>('.lintje-month-grid__day'),
 ]
@@ -180,7 +180,10 @@ describe('lintje-date-range', () => {
   it('gives the focus back to the field on Escape and after Toepassen', async () => {
     const element = await openWith({ from: '05-10-2026', to: '07-10-2026' })
     cell(element, 5).focus()
-    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    // From where the focus is, as a key comes: the popover hears it from inside its panel.
+    cell(element, 5).dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, composed: true }),
+    )
     await element.updateComplete
     await element.updateComplete
     expect(element.open).toBe(false)
@@ -230,7 +233,78 @@ describe('lintje-date-range', () => {
     element.disabled = true
     await element.updateComplete
     expect(element.open).toBe(false)
-    expect(element.shadowRoot!.querySelector('.lintje-date-range-picker__popover')).toBeNull()
+    expect(element.shadowRoot!.querySelector('lintje-popover')!.open).toBe(false)
+    expect(element.shadowRoot!.querySelector('.lintje-month-panel')).toBeNull()
+  })
+
+  it('draws the shared month panel and head in a popover dialog named by the label', async () => {
+    const element = await openWith({ from: null, to: null })
+    const popover = element.shadowRoot!.querySelector('lintje-popover')!
+    expect(popover.open).toBe(true)
+    expect(popover.getAttribute('panel-role')).toBe('dialog')
+    expect(popover.label).toBe('Periode')
+    // It hangs under the field, its previous sibling.
+    expect(popover.previousElementSibling).toBe(field(element))
+    const panel = popover.querySelector(':scope > .lintje-month-panel')!
+    expect(panel.querySelector(':scope > .lintje-month-head + .lintje-month-grid')).not.toBeNull()
+    const navs = [...panel.querySelectorAll<HTMLButtonElement>('.lintje-month-head__nav')]
+    expect(navs.map((nav) => nav.getAttribute('aria-label'))).toEqual([
+      'Vorige maand',
+      'Volgende maand',
+    ])
+    expect(popover.querySelector(':scope > .lintje-date-range__presets')).not.toBeNull()
+    expect(popover.querySelector(':scope > .lintje-date-range__footer')).not.toBeNull()
+  })
+
+  it('turns the month with the head, the tab stop along', async () => {
+    const element = await openWith({ from: '05-10-2026', to: '07-10-2026' })
+    const nav = (name: string): HTMLButtonElement =>
+      element.shadowRoot!.querySelector(`.lintje-month-head__nav[aria-label="${name}"]`)!
+    nav('Volgende maand').click()
+    await element.updateComplete
+    expect(grid(element).getAttribute('aria-label')).toBe('november 2026')
+    expect(element.shadowRoot!.querySelector('.lintje-month-head__label')!.textContent).toBe(
+      'november 2026',
+    )
+    expect(cell(element, 5).getAttribute('tabindex')).toBe('0')
+    nav('Vorige maand').click()
+    await element.updateComplete
+    nav('Vorige maand').click()
+    await element.updateComplete
+    expect(grid(element).getAttribute('aria-label')).toBe('september 2026')
+  })
+
+  it('closes on Escape with the focus still on the field, which keeps it', async () => {
+    const element = await openWith({ from: null, to: null })
+    field(element).focus()
+    field(element).dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, composed: true }),
+    )
+    await element.updateComplete
+    expect(element.open).toBe(false)
+    expect(element.shadowRoot!.activeElement).toBe(field(element))
+  })
+
+  it('closes on a press outside, and keeps it to itself', async () => {
+    const element = await openWith({ from: null, to: null })
+    let heard = 0
+    document.addEventListener('lintje-close', () => heard++, { once: true })
+    const outside = document.body.appendChild(document.createElement('button'))
+    outside.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, composed: true }))
+    await element.updateComplete
+    expect(element.open).toBe(false)
+    expect(heard).toBe(0)
+  })
+
+  it('counts a range of one day as "1 dag", and more as "dagen"', async () => {
+    const element = await openWith({ from: '07-10-2026', to: '07-10-2026' })
+    const footer = (): string =>
+      element.shadowRoot!.querySelector('.lintje-date-range__footer [aria-live]')!.textContent!
+    expect(footer()).toBe('07-10-2026 – 07-10-2026 · 1 dag')
+    cell(element, 1).click()
+    cell(element, 2).click()
+    await element.updateComplete
+    expect(footer()).toBe('01-10-2026 – 02-10-2026 · 2 dagen')
   })
 
   it('applies "Wissen" over a chosen range, and nothing over an empty one', async () => {
@@ -314,7 +388,7 @@ describe('lintje-date-range', () => {
 describe('lintje-date-range as a field', () => {
   it('is a field: the error bar and a setting row reach it', async () => {
     const element = await mount({ error: 'Kies een periode.', layout: 'row' })
-    const root = element.shadowRoot!.querySelector('.lintje-date-range-picker')!
+    const root = element.shadowRoot!.querySelector('.lintje-date-range')!
     expect(root.classList.contains('lintje-field')).toBe(true)
     expect(root.querySelector(':scope > .lintje-field__error')).not.toBeNull()
     expect(element.getAttribute('layout')).toBe('row')

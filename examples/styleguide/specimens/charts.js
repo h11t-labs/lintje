@@ -574,7 +574,7 @@ const CHARTS = [
   },
   {
     id: 'target-progress', title: 'Voortgang tegen een doel',
-    description: 'Bezetting per regio als percentage van de norm; de stippellijn is de norm van 100 %.',
+    description: 'Bezetting per regio als percentage van de norm; de gestreepte lijn is het doel van 100 %.',
     spec: {
       kind: 'target-progress',
       rows: breakdown('staffing_per_region').map((row) => ({ label: row.label, value: row.value })),
@@ -1379,7 +1379,7 @@ export default {
 {
       tag: 'lintje-chart',
       wide: true,
-      title: 'Een grafiek in haar tegel: veertien soorten, één tag',
+      title: 'Een grafiek in haar tegel: zestien soorten, één tag',
       // One kind at a time, chosen by the question it answers; the states switch on its specimens.
       groups: {
         label: 'Soort',

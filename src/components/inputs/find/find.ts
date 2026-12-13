@@ -10,7 +10,8 @@
  *
  * Events: `lintje-change` `{ value: string }` (the term, 300 ms after the last key; `''` when
  * cleared), `lintje-values-change` `{ [name]: term }` (with a `name`), `lintje-find-step`
- * `{ direction: 1 | -1 }` (to the next or the previous hit; the host answers with `current`).
+ * `{ direction: 1 | -1 }` (to the next or the previous hit; the host answers with `current`),
+ * `lintje-reset` (the reset link was pressed).
  */
 import {
   html,
@@ -180,7 +181,7 @@ export class LintjeFind extends LintjeInputElement {
     // `aria-disabled`: a button that stops working under the focus keeps it.
     return html`<button
       type="button"
-      class="lintje-find__button lintje-find__button--${modifier}"
+      class="lintje-find__button lintje-find__button--${modifier} focus-inset"
       title=${label}
       aria-label=${label}
       aria-disabled=${available ? nothing : 'true'}

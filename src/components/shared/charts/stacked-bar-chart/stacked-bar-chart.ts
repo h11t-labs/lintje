@@ -220,7 +220,7 @@ export function renderStackedBarChart(spec: StackedBarSpec, options: ChartOption
   })
 
   return html`
-    <div class="lintje-chart-wrap ${small ? 'lintje-chart--small' : ''}"
+    <div class="lintje-chart-wrap"
          ${ref(controller.attach)} ?data-in-view=${controller.inView} data-tooltip-anchor
          @keydown=${(event: KeyboardEvent) => controller.dismiss(event) || selection.escape(event)}>
       ${renderLegend({ items: legend, onToggle: (key) => controller.toggleSeries(key) })}

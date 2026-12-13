@@ -17,7 +17,7 @@ export function chartIcon(
   return glyph === nothing ? text : glyph
 }
 
-/** The map's zoom controls, in the order the map and its skeleton draw them. */
+/** The zoom controls of the map and the graph, in the order they and the map's skeleton draw them. */
 export const ZOOM_CONTROLS = [
   { action: 'in', name: 'functioneel-plus', text: '+', label: 'Inzoomen' },
   { action: 'out', name: 'functioneel-minus', text: '−', label: 'Uitzoomen' },

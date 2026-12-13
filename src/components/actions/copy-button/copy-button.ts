@@ -20,7 +20,7 @@ import { shadowCss } from '../../../core/styles'
 import '../button/button'
 import '../icon-button/icon-button'
 import '../../feedback/toast/toast'
-import { ANNOUNCE_GAP, COPIED_FOR } from '../../shared/copied'
+import { ANNOUNCE_GAP, COPIED_FOR, copyText } from '../../shared/copied'
 import copyButtonCss from './copy-button.css?inline'
 import screenOnlyCss from '../../shared/screen-only.css?inline'
 
@@ -39,6 +39,7 @@ export class LintjeCopyButton extends LintjeElement {
     size: { type: String },
     description: { type: String },
     disabled: { type: Boolean, reflect: true },
+    reason: { type: String },
     copied: { state: true },
     failed: { state: true },
     status: { state: true },
@@ -62,6 +63,8 @@ export class LintjeCopyButton extends LintjeElement {
   declare description?: string
   /** Prevents copying even when there is text to copy. */
   disabled: boolean = false
+  /** Why it is disabled, read with the button. Say it on the page as well: a mouse does not hear it. */
+  declare reason?: string
   copied: boolean = false
   failed: boolean = false
   protected status: string = ''
@@ -117,8 +120,8 @@ export class LintjeCopyButton extends LintjeElement {
     if (this.unavailable) return
     const text = this.resolveText()
     try {
-      if (!text || !navigator.clipboard) throw new Error('no clipboard')
-      await navigator.clipboard.writeText(text)
+      if (!text) throw new Error('nothing to copy')
+      await copyText(text)
     } catch {
       this.failed = true
       this.emit('lintje-copy-error', { text })
@@ -140,6 +143,11 @@ export class LintjeCopyButton extends LintjeElement {
     this.emit('lintje-copy', { text })
   }
 
+  // Not `delegatesFocus`: a press on the error toast would hand the focus back to the button.
+  override focus(options?: FocusOptions): void {
+    this.renderRoot.querySelector<HTMLElement>('lintje-button, lintje-icon-button')?.focus(options)
+  }
+
   private onToastClose(event: Event): void {
     event.stopPropagation()
     this.failed = false
@@ -153,6 +161,7 @@ export class LintjeCopyButton extends LintjeElement {
         icon=${icon}
         label=${this.copied ? COPIED : LABEL}
         description=${this.description || nothing}
+        reason=${this.reason || nothing}
         ?disabled=${this.unavailable}
         @click=${this.copy}
       ></lintje-icon-button>`
@@ -163,6 +172,7 @@ export class LintjeCopyButton extends LintjeElement {
       size=${this.size === 'compact' ? 'compact' : 'regular'}
       icon=${icon}
       description=${this.description || nothing}
+      reason=${this.reason || nothing}
       ?disabled=${this.unavailable}
       @click=${this.copy}
       ><span class="lintje-copy-button__labels"

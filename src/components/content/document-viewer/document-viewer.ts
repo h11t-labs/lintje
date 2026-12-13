@@ -27,6 +27,8 @@ import { FrameResizeObserver } from '../../shared/frame-resize-observer'
 import '../../actions/button/button'
 import '../../feedback/skeleton/skeleton'
 import '../../feedback/empty-state/empty-state'
+import '../../feedback/announcement/announcement'
+import type { AnnouncementViewData } from '../../../types'
 import documentViewerCss from './document-viewer.css?inline'
 
 export type ZoomLevel = number | 'fit'
@@ -69,6 +71,11 @@ export function pageLabel(page: number, count: number): string {
 }
 
 const FAILED = 'Het document kan niet worden getoond'
+// A failed load is the announcement, as in the audio player; the status region already says it.
+const FAILED_NOTICE: AnnouncementViewData = {
+  kind: 'outage',
+  text: `${FAILED}. Download het bestand om het te bekijken.`,
+}
 export class LintjeDocumentViewer extends LintjeElement {
   static override styles = [iconStyles, shadowCss(iconButtonCss), shadowCss(documentViewerCss)]
 
@@ -362,14 +369,14 @@ export class LintjeDocumentViewer extends LintjeElement {
           () => this.zoomBy(-1),
           2,
           {
-            disabled: current <= ZOOM_MIN,
+            disabled: this.failed || current <= ZOOM_MIN,
           },
         )}
         <span class="lintje-document-viewer__figure lintje-document-viewer__zoom"
           >${zoomLabel(zoom, this.naturalWidth ? this.fitPercent : undefined)}</span
         >
         ${this.renderButton('functioneel-vergrootglas-plus', 'Inzoomen', () => this.zoomBy(1), 3, {
-          disabled: current >= ZOOM_MAX,
+          disabled: this.failed || current >= ZOOM_MAX,
         })}
         <button
           type="button"
@@ -379,10 +386,14 @@ export class LintjeDocumentViewer extends LintjeElement {
             'lintje-icon-button--text': true,
             'lintje-document-viewer__button': true,
             'is-active': zoom === 'fit',
+            'is-disabled': this.failed,
           })}
           tabindex=${this.tool === 4 ? '0' : '-1'}
           aria-pressed=${String(zoom === 'fit')}
-          @click=${() => this.setZoom('fit')}
+          aria-disabled=${this.failed ? 'true' : nothing}
+          @click=${() => {
+            if (!this.failed) this.setZoom('fit')
+          }}
         >
           <span class="lintje-icon-button__label">Passend</span>
         </button>
@@ -402,19 +413,15 @@ export class LintjeDocumentViewer extends LintjeElement {
       ></lintje-empty-state>`
     }
     if (this.failed) {
-      return html`<lintje-empty-state
-        class="lintje-document-viewer__failed"
-        icon="op-kantoor-document-blanco"
-        heading=${FAILED}
-        text="Download het bestand om het te bekijken."
-      >
+      return html`<lintje-announcement class="lintje-document-viewer__failed" .data=${FAILED_NOTICE}>
         <lintje-button
-          variant="primary"
+          slot="action"
+          variant="secondary"
           icon="functioneel-downloaden"
           @click=${() => this.download()}
           >Downloaden</lintje-button
         >
-      </lintje-empty-state>`
+      </lintje-announcement>`
     }
     const count = this.count
     const page = clampPage(this.page, count)

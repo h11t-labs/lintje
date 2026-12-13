@@ -294,6 +294,38 @@ describe('lintje-tree-view', () => {
     expect(classes('dh')).toEqual(['lintje-tree__arrow', 'lintje-tree__label'])
   })
 
+  it('prints every branch whose children it has open, and folds back after', async () => {
+    const toggles: unknown[] = []
+    const element = await mount({ expanded: [] })
+    element.addEventListener('lintje-node-toggle', (event) => toggles.push(event))
+    const settings = (
+      window as unknown as { happyDOM: { settings: { device: { mediaType: string } } } }
+    ).happyDOM.settings.device
+    const media = (type: string): void => {
+      settings.mediaType = type
+      window.dispatchEvent(new Event('resize'))
+    }
+    try {
+      media('print')
+      // Drawn at once, before any queued update: "Zalen" waits for its children and stays shut.
+      expect(items(element).map((node) => node.dataset.id)).toEqual([
+        'dh',
+        'verdiepingen',
+        'v1',
+        'v2',
+        'v3',
+        'zalen',
+        'ut',
+        'ut-1',
+      ])
+    } finally {
+      media('screen')
+    }
+    expect(items(element).map((node) => node.dataset.id)).toEqual(['dh', 'ut'])
+    expect(element.expanded).toEqual([])
+    expect(toggles).toEqual([])
+  })
+
   it('takes a new expanded list from the host', async () => {
     const element = await mount()
     element.expanded = []

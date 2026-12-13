@@ -231,6 +231,16 @@ describe('the other marks', () => {
     const green = draw({ kind: 'target-progress', rows: [{ label: 'Noord', value: 125 }] })
     expect(labelClasses(green)).toEqual(['lintje-chart__data-label--inside'])
   })
+
+  it('names the target-progress line a goal and lets a label right of its bar cut it', () => {
+    const host = draw({ kind: 'target-progress', rows: [{ label: 'Noord', value: 60 }] })
+    const line = host.querySelector('line.lintje-chart__threshold')!
+    expect(line.nextElementSibling?.textContent?.trim()).toBe('doel 100%')
+    const label = host.querySelector('.lintje-chart__data-label')!
+    expect(label.classList).toContain('lintje-chart__data-label--halo')
+    // Drawn after the line, so its halo lies over it.
+    expect(line.compareDocumentPosition(label) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
 })
 
 const axisLabels = (host: Element) =>
@@ -286,8 +296,22 @@ describe('the legend', () => {
     legendButtons(host)[1].click()
     expect(off('.lintje-chart__line')).toBe(true)
     legendButtons(host)[2].click()
-    expect(host.querySelector('line[stroke-dasharray="4 3"]')?.classList).toContain('is-off')
+    expect(off('line.lintje-chart__threshold')).toBe(true)
     expect(axisLabels(host)).toEqual(before)
+  })
+
+  it('writes the dual-axis norm in Dutch with its unit, in the legend and beside its line', () => {
+    const host = draw({
+      kind: 'dual-axis',
+      labels: ['ma', 'di'],
+      left: { label: 'Aanvragen', values: [10, 20] },
+      right: { label: 'Doorlooptijd', values: [3, 4], unit: 'min' },
+      threshold: 7.5,
+    })
+    expect(legendButtons(host).at(-1)?.textContent?.trim()).toBe('Norm 7,5 min')
+    expect(host.querySelector('.lintje-chart__reference text')?.textContent?.trim()).toBe(
+      'norm 7,5 min',
+    )
   })
 
   it('narrows a grouped bar switched off, its neighbour closing up, on the same axis', () => {

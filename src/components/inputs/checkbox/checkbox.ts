@@ -81,7 +81,9 @@ export class LintjeCheckbox extends LintjeInputElement {
           @change=${this.change}
         />
         <span class="lintje-choice__box" aria-hidden="true"
-          ><span class="lintje-choice__mark">${dash ? '–' : '✓'}</span></span
+          ><span class="lintje-choice__mark"
+            >${renderIcon(dash ? 'functioneel-minus' : 'functioneel-vinkje', { size: 16 })}</span
+          ></span
         >
         ${
           this.icon && !this.hideLabel

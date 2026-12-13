@@ -239,7 +239,7 @@ describe('below 768 px, the sentence', () => {
     // The figure is seen, the sentence heard.
     const badge = end.querySelector('.lintje-badge--attention')!
     expect(badge.querySelector('[aria-hidden="true"]')?.textContent).toBe('3')
-    expect(badge.querySelector('.visually-hidden')?.textContent).toBe('3 aangepast')
+    expect(badge.querySelector('.visually-hidden')?.textContent).toBe('3 afwijkend')
     expect(end.lastElementChild?.tagName.toLowerCase()).toBe('svg')
   })
 })

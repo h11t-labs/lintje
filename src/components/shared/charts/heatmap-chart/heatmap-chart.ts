@@ -7,8 +7,9 @@ import { gridStaggerStyle } from '../shared/stagger'
 import { renderLegend } from '../shared/axes'
 import { renderTooltip } from '../shared/tooltip'
 import { formatWithUnit, heatmapClassFor, heatmapClasses } from './heatmap-classes'
-import type { ChartOptions } from '../shared/controller'
+import { screenScale, type ChartOptions, type TooltipContent } from '../shared/controller'
 import { markSelection } from '../shared/mark-select'
+import { plotKeys, renderPlotStatus, type PlotPoint } from '../shared/plot-keys'
 import type { ChartSpec } from '../shared/types'
 
 export type { HeatmapClass } from './heatmap-classes'
@@ -71,6 +72,84 @@ export function renderHeatmap(spec: HeatmapSpec, options: ChartOptions): Templat
   const classKey = (ramp: number) => `class-${ramp}`
   const isOff = (klass: number) => controller.hiddenSeries.includes(classKey(classes[klass].ramp))
 
+  const cellName = (row: number, column: number) => `${rowLabels[row]} · ${columnLabels[column]}`
+  const cellSentence = (row: number, column: number, value: number) =>
+    `${rowLabels[row]} ${columnLabels[column]}: ${formatWithUnit(value, unit)}, klasse ${classes[classFor(value)].label}`
+  const contentAt = (row: number, column: number): TooltipContent => {
+    const value = values[row]?.[column]
+    if (value == null) {
+      return { title: cellName(row, column), rows: [{ label: '', value: 'geen meting' }] }
+    }
+    const klass = classes[classFor(value)]
+    return {
+      title: cellName(row, column),
+      rows: [
+        { label: `klasse ${klass.label}`, value: formatWithUnit(value, unit), color: klass.color },
+      ],
+    }
+  }
+  const marks = rowLabels.map((_, row) =>
+    columnLabels.map((__, column) => selection.of(links?.[row]?.[column], cellName(row, column))),
+  )
+  const chooseCell = (row: number, column: number) => {
+    const isSelected = selected?.row === row && selected?.column === column
+    controller.selectedCell = isSelected ? null : { row, column }
+    controller.requestUpdate()
+    return !isSelected
+  }
+
+  /*
+   * The grid is one Tab stop and the arrow keys walk its cells, every cell, an empty one too, so
+   * up and down keep the column. A cell that drills is a stop of its own, as a mark is.
+   */
+  const columns = columnLabels.length
+  const at = (index: number, drawing: Element): PlotPoint => {
+    const row = Math.floor(index / columns)
+    const column = index % columns
+    const value = values[row]?.[column]
+    const box = drawing.getBoundingClientRect()
+    const cell =
+      drawing.querySelectorAll('.lintje-heatmap__slot')[index]?.getBoundingClientRect() ?? box
+    const scale = screenScale(drawing)
+    return {
+      x: (cell.left + cell.width / 2 - box.left) / scale,
+      y: (cell.top + cell.height / 2 - box.top) / scale,
+      content: contentAt(row, column),
+      // An empty cell is said as its tooltip reads: "ma · 2: geen meting".
+      sentence: value == null ? undefined : cellSentence(row, column, value),
+    }
+  }
+  const keys = plotKeys(controller, rowLabels.length * columns, at, { columns })
+  const keydown = (event: KeyboardEvent) => {
+    // Enter or space on the grid chooses the cell the keys stand on.
+    const index = controller.hoverIndex
+    if ((event.key === 'Enter' || event.key === ' ') && event.target === event.currentTarget) {
+      if (index == null) return
+      const row = Math.floor(index / columns)
+      const column = index % columns
+      const value = values[row]?.[column]
+      if (value == null) return
+      const mark = marks[row][column]
+      let chosen: boolean
+      if (mark.clickable) {
+        // A link answers Enter only, as `mark.keydown` does.
+        if (typeof mark.keydown !== 'function' || (event.key === ' ' && mark.role === 'link'))
+          return
+        mark.keydown(event)
+        chosen = !mark.state.includes('is-selected')
+      } else {
+        event.preventDefault()
+        chosen = chooseCell(row, column)
+      }
+      // The choice is seen; it is said too, as the focus stays on the grid.
+      controller.sayStatus(
+        chosen ? `${rowLabels[row]} ${columnLabels[column]} gekozen` : 'Keuze opgeheven',
+      )
+      return
+    }
+    keys.keydown(event)
+  }
+
   return html`
     <div class="lintje-heatmap" ${ref(controller.attach)} ?data-in-view=${controller.inView}
          data-tooltip-anchor
@@ -86,7 +165,8 @@ export function renderHeatmap(spec: HeatmapSpec, options: ChartOptions): Templat
         })),
         onToggle: (key) => controller.toggleSeries(key),
       })}
-      <table class="lintje-heatmap__grid ${compact ? 'is-compact' : ''}">
+      <table class="lintje-heatmap__grid ${compact ? 'is-compact' : ''}" tabindex="0"
+             @keydown=${keydown} @focus=${keys.focus} @blur=${keys.blur}>
         <caption class="visually-hidden">${description}</caption>
         <thead>
           <tr>
@@ -120,21 +200,20 @@ export function renderHeatmap(spec: HeatmapSpec, options: ChartOptions): Templat
                 /*
                  * A cell that drills is the host's: `aria-pressed` follows `selectedId`. The
                  * button activates on Enter and Space itself, so the mark's key handler stays
-                 * off, or it would fire twice.
+                 * off, or it would fire twice. Any other cell is reached by the grid's keys.
                  */
-                const mark = selection.of(
-                  links?.[row]?.[column],
-                  `${rowLabel} · ${columnLabels[column]}`,
-                )
+                const mark = marks[row][column]
                 const isSelected =
                   !mark.clickable && selected?.row === row && selected?.column === column
+                const index = row * columns + column
                 return html`
                   <td class="lintje-heatmap__slot">
                     <button
                       type="button"
-                      class="lintje-heatmap__cell lintje-heatmap__cell--class-${classes[klass].ramp} ${isSelected ? 'is-selected' : ''} ${isOff(klass) ? 'is-dimmed' : ''} ${mark.state}"
+                      class="lintje-heatmap__cell lintje-heatmap__cell--class-${classes[klass].ramp} ${isSelected ? 'is-selected' : ''} ${isOff(klass) ? 'is-dimmed' : ''} ${controller.hoverIndex === index ? 'is-hovered' : ''} ${mark.state}"
                       data-mark-id=${mark.markId}
                       role=${mark.role === 'link' ? 'link' : nothing}
+                      tabindex=${mark.clickable ? mark.tabIndex : -1}
                       ${styleProps({
                         '--lintje-cell': classes[klass].color,
                         ...gridStaggerStyle(column, row, columnLabels.length, rowLabels.length),
@@ -142,9 +221,13 @@ export function renderHeatmap(spec: HeatmapSpec, options: ChartOptions): Templat
                       @click=${
                         mark.clickable
                           ? mark.click
-                          : () => {
-                              controller.selectedCell = isSelected ? null : { row, column }
-                              controller.requestUpdate()
+                          : (event: MouseEvent) => {
+                              chooseCell(row, column)
+                              // The grid keeps the focus, so the arrow keys go on from here.
+                              controller.liftAt(index)
+                              ;(event.currentTarget as Element)
+                                .closest<HTMLElement>('.lintje-heatmap__grid')
+                                ?.focus({ preventScroll: true })
                             }
                       }
                       @auxclick=${mark.click}
@@ -152,20 +235,11 @@ export function renderHeatmap(spec: HeatmapSpec, options: ChartOptions): Templat
                         compact
                           ? undefined
                           : (event: MouseEvent) =>
-                              controller.showTooltip(event, {
-                                title: `${rowLabel} · ${columnLabels[column]}`,
-                                rows: [
-                                  {
-                                    label: `klasse ${classes[klass].label}`,
-                                    value: formatWithUnit(value, unit),
-                                    color: classes[klass].color,
-                                  },
-                                ],
-                              })
+                              controller.showTooltip(event, contentAt(row, column))
                       }
                       @mouseleave=${compact ? undefined : () => controller.pointerLeft()}
                       aria-pressed=${mark.clickable ? mark.pressed : isSelected}
-                      aria-label="${rowLabel} ${columnLabels[column]}: ${formatWithUnit(value, unit)}, klasse ${classes[klass].label}"
+                      aria-label=${cellSentence(row, column, value)}
                     >${formatNumber(value)}</button>
                   </td>
                 `
@@ -190,6 +264,7 @@ export function renderHeatmap(spec: HeatmapSpec, options: ChartOptions): Templat
       }
 
       ${renderTooltip(controller)}
+      ${renderPlotStatus(controller)}
     </div>
   `
 }

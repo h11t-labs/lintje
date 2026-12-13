@@ -268,6 +268,27 @@ export function buildManifest(srcDir) {
     return new Set([file, ...helpers, ...chain.map((entry) => entry.file)])
   }
 
+  /** Whether a class is an element: its chain reaches `LintjeElement`. */
+  function isElement(name) {
+    for (let at = name; classes.has(at); at = classes.get(at).cls.superClass?.name)
+      if (at === 'LintjeElement') return true
+    return false
+  }
+  const emitterCache = new Map()
+  /**
+   * Whether a tag sends an event its module names. An event that only an element class outside
+   * the tag's chain sends is that class's: a sibling under a shared base, or the owner of a part
+   * in one file. The tag a folder is named after keeps what its parts send: it bubbles through
+   * it. One sent elsewhere, or by a name not written out, stays the module's.
+   */
+  function sentBy(module, name, tagName, chainNames) {
+    if (tagName === `lintje-${basename(dirname(module.path))}`) return true
+    if (!emitterCache.has(module)) emitterCache.set(module, emittersOf(module))
+    const senders = emitterCache.get(module).get(name)
+    if (!senders) return true
+    return [...senders].some((sender) => !isElement(sender) || chainNames.has(sender))
+  }
+
   const modules = []
   for (const file of files) {
     if (!file.tags.length) continue
@@ -298,6 +319,7 @@ export function buildManifest(srcDir) {
         .flatMap((entry) => ownMethods(entry.file, entry.cls))
       const events = new Map()
       const slots = new Map()
+      const chainNames = new Set(chain.map((entry) => entry.cls.id.name))
       for (const module of modulesOf(file, chain)) {
         // A folder of shared helpers serves many tags; only a tag's own folder speaks for it.
         const own = module === file || tagFolders.has(dirname(module.path))
@@ -305,7 +327,8 @@ export function buildManifest(srcDir) {
         // The base element only passes on what a tag asks it to send.
         if (module.classes.some((cls) => cls.id.name === 'LintjeElement')) continue
         for (const [name, event] of module.events)
-          events.set(name, { ...event, ...events.get(name) })
+          if (sentBy(module, name, tagName, chainNames))
+            events.set(name, { ...event, ...events.get(name) })
         if (module.dynamicEvents)
           for (const name of module.literals)
             if (!tagNames.has(name) && !events.has(name)) events.set(name, { composed: true })
@@ -388,6 +411,36 @@ export function declarationsByTag(manifest) {
   return new Map(
     manifest.modules.flatMap((module) => module.declarations.map((d) => [d.tagName, d])),
   )
+}
+
+const EMITTERS = new Set(['emit', 'emitLocal', 'emitOwn'])
+
+/** The classes that send each event a module writes out by name; `''` stands for outside a class. */
+function emittersOf(file) {
+  const { program } = parseSync(file.path, file.text)
+  const owners = new Map()
+  const visit = (node, owner) => {
+    if (!node || typeof node !== 'object') return
+    if (Array.isArray(node)) {
+      for (const child of node) visit(child, owner)
+      return
+    }
+    if (node.type === 'ClassDeclaration' && node.id) owner = node.id.name
+    if (node.type === 'CallExpression' && node.callee.type === 'MemberExpression') {
+      const method = node.callee.property?.name
+      const [name] = node.arguments
+      const event =
+        method === 'followLink'
+          ? 'lintje-navigate'
+          : EMITTERS.has(method) && name?.type === 'Literal'
+            ? name.value
+            : undefined
+      if (event) owners.set(event, new Set([...(owners.get(event) ?? []), owner]))
+    }
+    for (const key in node) if (key !== 'type') visit(node[key], owner)
+  }
+  visit(program, '')
+  return owners
 }
 
 /** Source text on one line; a member that ended at a line break gets its `;` back. */

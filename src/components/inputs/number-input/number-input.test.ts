@@ -89,7 +89,7 @@ describe('lintje-number-input', () => {
     const [down, up] = steps(element)
     expect(down.disabled).toBe(false)
     expect(down.getAttribute('aria-disabled')).toBe('true')
-    expect(down.classList.contains('is-limit')).toBe(true)
+    expect(down.classList.contains('is-disabled')).toBe(true)
     expect(up.hasAttribute('aria-disabled')).toBe(false)
     down.focus()
     down.click()

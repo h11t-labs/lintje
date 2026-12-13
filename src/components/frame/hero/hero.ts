@@ -18,10 +18,11 @@ import { LintjeElement, define } from '../../../core/element'
 import { shadowCss } from '../../../core/styles'
 import { isPlainClick } from '../../../core/links'
 import { iconStyles, renderIcon } from '../../../icons/render'
+import bandInkCss from '../shared/band-ink.css?inline'
 import heroCss from './hero.css?inline'
 
 export class LintjeHero extends LintjeElement {
-  static override styles = [iconStyles, shadowCss(heroCss)]
+  static override styles = [iconStyles, shadowCss(bandInkCss), shadowCss(heroCss)]
 
   static override properties: PropertyDeclarations = {
     heading: { type: String },

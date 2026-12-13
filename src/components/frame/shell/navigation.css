@@ -184,7 +184,6 @@
   color: var(--color-nav-active-text);
   /* Not bold: the bold cut sets narrower and reads as another font size beside its neighbours. */
 }
-.lintje-nav__item:focus-visible { outline-offset: var(--focus-inset); box-shadow: inset 0 0 0 var(--focus-offset) var(--lintje-focus-inner, var(--color-focus-inner)); }
 
 .lintje-nav__item.is-no-page { color: var(--color-nav-disabled); cursor: default; }
 .lintje-nav__item.is-no-access { color: var(--color-nav-disabled); text-decoration: line-through; cursor: not-allowed; }
@@ -201,7 +200,7 @@
   animation: lintje-nav-text-in var(--dur-base) var(--ease-in-motion) 80ms backwards;
 }
 @keyframes lintje-nav-text-in { from { opacity: 0; transform: translateX(-8px); } }
-.lintje-nav__metric { font-size: 0.875rem; color: var(--color-nav-text-sub); flex: none; 
+.lintje-nav__metric { font: var(--text-small); color: var(--color-nav-text-sub); flex: none; 
   transition: color var(--dur-hover) var(--ease-in-motion);
 }
 /* Why an entry cannot be opened: a small line under its label, not only its lighter colour. */
@@ -249,7 +248,7 @@
 .lintje-nav--rail:not(.is-expanded) .lintje-nav__environment-short { opacity: 1; transition: opacity var(--lintje-rail-fade) var(--ease-in-motion) var(--lintje-rail-late); }
 
 .lintje-nav__feedback { flex: none; }
-.lintje-nav__version { font-family: var(--font-mono); font-size: 0.875rem; letter-spacing: .02em; margin-left: auto; }
+.lintje-nav__version { font: var(--text-small); font-family: var(--font-mono); letter-spacing: .02em; margin-left: auto; }
 /* Without a contact the version gets a row with the menu row's geometry, so the user block does
    not move; not `.lintje-nav__item`, which carries a hover. */
 .lintje-nav__version-row {

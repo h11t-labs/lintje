@@ -10,6 +10,9 @@ import { resolve as resolvePath } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import './multiselect'
 import type { LintjeMultiselect } from './multiselect'
+import type { LintjePopover } from '../../overlays/popover/popover'
+import type { LintjeTextInput } from '../text-input/text-input'
+import { deepActiveElement } from '../../../core/focus'
 import type { FilterOption } from '../../../types'
 import { loadIcon, putIcons } from '../../../icons/loader'
 
@@ -26,9 +29,19 @@ async function mount(given: FilterOption[] = options): Promise<LintjeMultiselect
   document.body.append(element)
   await element.updateComplete
   element.open = true
-  await element.updateComplete
+  await settle(element)
   return element
 }
+
+/** Waits for the element, its popover and the search in it to draw, and for the focus to move. */
+async function settle(element: LintjeMultiselect): Promise<void> {
+  await element.updateComplete
+  await element.renderRoot.querySelector<LitLike>('lintje-popover')?.updateComplete
+  await element.renderRoot.querySelector<LitLike>('lintje-text-input')?.updateComplete
+  await new Promise((resolve) => setTimeout(resolve))
+}
+
+type LitLike = HTMLElement & { updateComplete: Promise<unknown> }
 
 const rows = (element: LintjeMultiselect): string[] =>
   [...element.renderRoot.querySelectorAll('lintje-checkbox')].map(
@@ -68,74 +81,80 @@ describe('lintje-multiselect popover', () => {
 
   it('draws a row for every option, under the select-all row', async () => {
     const element = await mount()
-    expect(rows(element)).toEqual(['Alles selecteren (3)', 'laag', 'gemiddeld', 'hoog'])
+    expect(rows(element)).toEqual(['Alles selecteren', 'laag', 'gemiddeld', 'hoog'])
     expect(element.renderRoot.querySelector('.lintje-multiselect__no-results')).toBeNull()
   })
 
   it('falls back to the value where an option carries no label', async () => {
     const element = await mount([{ value: 'laag' } as FilterOption])
-    expect(rows(element)).toEqual(['Alles selecteren (1)', 'laag'])
+    expect(rows(element)).toEqual(['Alles selecteren', 'laag'])
   })
 
   it('keeps the rows the query matches', async () => {
     const element = await mount()
     element.query = 'ho'
     await element.updateComplete
-    expect(rows(element)).toEqual(['Alles selecteren (3)', 'hoog'])
+    expect(rows(element)).toEqual(['Alles selecteren', 'hoog'])
   })
 
   it('says so when the query matches nothing', async () => {
     const element = await mount()
     element.query = 'asdf'
     await element.updateComplete
-    expect(rows(element)).toEqual(['Alles selecteren (3)'])
+    expect(rows(element)).toEqual(['Alles selecteren'])
     const message = element.renderRoot.querySelector('.lintje-multiselect__no-results')
     expect(message?.textContent).toContain('asdf')
   })
 
-  it('anchors the popover to the field instead of leaving it in the flow', async () => {
+  it('stands in lintje-popover under the field, at least as wide as the field', async () => {
     const element = await mount()
-    const popover = element.renderRoot.querySelector<HTMLElement>('.lintje-multiselect__popover')
-    expect(popover).not.toBeNull()
-    expect(popover?.style.left).toMatch(/px$/)
-    expect(popover?.style.width).toMatch(/px$/)
-    expect(popover?.style.getPropertyValue('--lintje-multiselect-space')).toMatch(/px$/)
+    const popover = element.renderRoot.querySelector<LintjePopover>('lintje-popover')!
+    expect(popover.open).toBe(true)
+    expect(popover.matchWidth).toBe(true)
+    expect(popover.previousElementSibling).toBe(trigger(element))
+    expect(popover.querySelector('.lintje-multiselect__popover')).not.toBeNull()
   })
 
-  it('is never taller than the room there is, even below 180 px', async () => {
-    const height = Object.getOwnPropertyDescriptor(window, 'innerHeight')
-    Object.defineProperty(window, 'innerHeight', { configurable: true, value: 200 })
-    try {
-      const element = document.createElement('lintje-multiselect') as LintjeMultiselect
-      element.label = 'Ernst'
-      element.options = options
-      document.body.append(element)
-      await element.updateComplete
-      const field = element.renderRoot.querySelector<HTMLElement>('.lintje-multiselect__field')!
-      field.getBoundingClientRect = () =>
-        ({ top: 20, bottom: 60, left: 16, right: 216, width: 200, height: 40 }) as DOMRect
-      element.open = true
-      await element.updateComplete
-      const popover = element.renderRoot.querySelector<HTMLElement>('.lintje-multiselect__popover')!
-      // Below the field: 200 - 60 - 4 (gap) - 8 (edge), more than the 8 above it.
-      expect(popover.style.top).toBe('64px')
-      expect(popover.style.getPropertyValue('--lintje-multiselect-space')).toBe('128px')
-      expect(popover.style.width).toBe('260px')
-    } finally {
-      if (height) Object.defineProperty(window, 'innerHeight', height)
-      else delete (window as { innerHeight?: number }).innerHeight
-    }
+  it('keeps its column inside the room the popover has, with a list of seven rows at most', () => {
+    expect(multiselectCss).toContain('max-height: calc(var(--lintje-popover-space) - 2px)')
+    expect(multiselectCss).toContain('max-height: calc(7 * var(--h-option) + var(--space-2))')
+    expect(multiselectCss).not.toMatch(/z-index|position: fixed|260px/)
   })
 
-  it('reads the CSS variable the popover is given for its height', () => {
-    expect(multiselectCss).toContain('max-height: var(--lintje-multiselect-space, none)')
+  it('shows the number of options beside select-all, not in its label', async () => {
+    const element = await mount()
+    const all = element.renderRoot.querySelector<HTMLElement & { count?: number }>(
+      'lintje-checkbox',
+    )!
+    expect(all.getAttribute('label')).toBe('Alles selecteren')
+    expect(all.count).toBe(3)
+    const option = element.renderRoot.querySelectorAll<HTMLElement & { count?: number }>(
+      'lintje-checkbox',
+    )[1]!
+    expect(option.count).toBeUndefined()
   })
 })
 
 const trigger = (element: LintjeMultiselect): HTMLButtonElement =>
   element.renderRoot.querySelector<HTMLButtonElement>('.lintje-multiselect__field')!
+const searchField = (element: LintjeMultiselect): LintjeTextInput =>
+  element.renderRoot.querySelector<LintjeTextInput>('.lintje-multiselect__search-input')!
 const search = (element: LintjeMultiselect): HTMLInputElement =>
-  element.renderRoot.querySelector<HTMLInputElement>('.lintje-multiselect__search-input')!
+  searchField(element).renderRoot.querySelector<HTMLInputElement>('input')!
+/** Types into the search as a reader does: the field's own input, then its `input` event. */
+async function type(element: LintjeMultiselect, text: string): Promise<void> {
+  search(element).value = text
+  search(element).dispatchEvent(new Event('input', { bubbles: true, composed: true }))
+  await settle(element)
+}
+/** Escape where the focus is, down and up, as a key press goes. */
+function escape(): void {
+  for (const kind of ['keydown', 'keyup']) {
+    ;(deepActiveElement() ?? document.body).dispatchEvent(
+      new KeyboardEvent(kind, { key: 'Escape', bubbles: true, composed: true }),
+    )
+  }
+}
 const status = (element: LintjeMultiselect): string =>
   element.renderRoot.querySelector('[role="status"]')?.textContent?.trim() ?? ''
 
@@ -165,13 +184,9 @@ describe('lintje-multiselect for a screen reader', () => {
   it('says the number of results, or that there is none, and the count after a choice', async () => {
     const element = await mount()
     expect(status(element)).toBe('')
-    search(element).value = 'ho'
-    search(element).dispatchEvent(new Event('input'))
-    await element.updateComplete
+    await type(element, 'ho')
     expect(status(element)).toBe('1 resultaat')
-    search(element).value = 'asdf'
-    search(element).dispatchEvent(new Event('input'))
-    await element.updateComplete
+    await type(element, 'asdf')
     expect(status(element)).toBe('Geen waarde met “asdf”')
     const row = element.renderRoot.querySelector('lintje-checkbox')!
     row.dispatchEvent(new CustomEvent('lintje-change', { detail: { value: true } }))
@@ -181,34 +196,74 @@ describe('lintje-multiselect for a screen reader', () => {
 })
 
 describe('lintje-multiselect and the focus', () => {
+  it('moves the focus to its search field when it opens', async () => {
+    const element = await mount()
+    expect(deepActiveElement()).toBe(search(element))
+  })
+
   it('gives the focus back to the field on Escape', async () => {
     const element = await mount()
-    search(element).focus()
-    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
-    await element.updateComplete
-    await element.updateComplete
+    escape()
+    await settle(element)
     expect(element.open).toBe(false)
     expect(element.shadowRoot!.activeElement).toBe(trigger(element))
   })
 
-  it('closes when the focus leaves the element, not when it moves inside, to nothing or around it', async () => {
+  it('clears a typed search on the first Escape and closes on the second', async () => {
     const element = await mount()
+    await type(element, 'ho')
+    expect(rows(element)).toEqual(['Alles selecteren', 'hoog'])
+    escape()
+    await settle(element)
+    expect(element.open).toBe(true)
+    expect(element.query).toBe('')
+    expect(rows(element)).toEqual(['Alles selecteren', 'laag', 'gemiddeld', 'hoog'])
+    escape()
+    await settle(element)
+    expect(element.open).toBe(false)
+  })
+
+  it('brings every row back when the cross clears a search it never committed', async () => {
+    const element = await mount()
+    await type(element, 'ho')
+    searchField(element)
+      .renderRoot.querySelector<HTMLButtonElement>('.lintje-text-input__clear')!
+      .click()
+    await settle(element)
+    expect(element.query).toBe('')
+    expect(rows(element)).toEqual(['Alles selecteren', 'laag', 'gemiddeld', 'hoog'])
+  })
+
+  it('names its search after the field, as the filter column does', async () => {
+    const element = await mount()
+    expect(searchField(element).getAttribute('type')).toBe('search')
+    expect(searchField(element).getAttribute('label')).toBe('Zoek in ernst')
+    expect(searchField(element).getAttribute('placeholder')).toBe('Zoek in ernst')
+  })
+
+  it('closes when the focus lands outside, not when it moves inside, to its field or around it', async () => {
+    const box = Object.assign(document.createElement('div'), { tabIndex: -1 })
+    document.body.append(box)
+    const element = await mount()
+    box.append(element)
+    element.open = true
+    await settle(element)
     const outside = document.createElement('button')
     document.body.append(outside)
-    const leave = (to: Node | null): void => {
-      search(element).dispatchEvent(
-        new FocusEvent('focusout', { relatedTarget: to, bubbles: true, composed: true }),
-      )
-    }
-    leave(element.renderRoot.querySelector('lintje-checkbox'))
-    leave(null)
-    // A press on an option's text, inside a focusable box such as the shell's main region.
-    leave(document.body)
-    await element.updateComplete
+    trigger(element).focus()
+    await settle(element)
     expect(element.open).toBe(true)
-    leave(outside)
-    await element.updateComplete
+    element.renderRoot.querySelector<HTMLElement>('lintje-checkbox')!.focus()
+    await settle(element)
+    expect(element.open).toBe(true)
+    // A press on an option's text, inside a focusable box such as the shell's main region.
+    box.focus()
+    await settle(element)
+    expect(element.open).toBe(true)
+    outside.focus()
+    await settle(element)
     expect(element.open).toBe(false)
+    expect(element.query).toBe('')
   })
 
   it('offers no select-all without options, and says there is nothing to choose', async () => {
@@ -253,6 +308,19 @@ describe('lintje-multiselect and the focus', () => {
     expect(trigger(element).title).toBe('laag, elders')
   })
 
+  it('draws the cross of a chip as the icon, and none while turned off', async () => {
+    const element = await mount()
+    element.selected = ['laag']
+    await element.updateComplete
+    const cross = element.renderRoot.querySelector('.lintje-multiselect__chip-remove')!
+    expect(cross.querySelector('svg, .lintje-icon')).not.toBeNull()
+    expect(cross.textContent?.trim()).toBe('')
+    element.disabled = true
+    await element.updateComplete
+    expect(element.renderRoot.querySelector('.lintje-multiselect__chip')).not.toBeNull()
+    expect(element.renderRoot.querySelector('.lintje-multiselect__chip-remove')).toBeNull()
+  })
+
   it('closes when it is turned off while open', async () => {
     const element = await mount()
     element.disabled = true
@@ -261,13 +329,22 @@ describe('lintje-multiselect and the focus', () => {
     expect(element.renderRoot.querySelector('.lintje-multiselect__popover')).toBeNull()
   })
 
+  it('stays open on a press on its own label', async () => {
+    const element = await mount()
+    element.renderRoot
+      .querySelector('.lintje-label')!
+      .dispatchEvent(new MouseEvent('mousedown', { bubbles: true, composed: true }))
+    await settle(element)
+    expect(element.open).toBe(true)
+  })
+
   it('closes on a press outside without anything over the page, and forgets its search', async () => {
     const element = await mount()
     element.query = 'la'
     await element.updateComplete
     expect(element.renderRoot.querySelector('.lintje-multiselect__scrim')).toBeNull()
     document.body.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, composed: true }))
-    await element.updateComplete
+    await settle(element)
     expect(element.open).toBe(false)
     expect(element.query).toBe('')
   })
@@ -321,12 +398,7 @@ describe('an icon before the label', () => {
 
   it('searches the label only: an icon name finds nothing', async () => {
     const element = await mount(PEOPLE)
-    element.renderRoot.querySelector<HTMLInputElement>('.lintje-multiselect__search-input')!.value =
-      'persoon'
-    element.renderRoot
-      .querySelector('.lintje-multiselect__search-input')!
-      .dispatchEvent(new Event('input'))
-    await element.updateComplete
-    expect(rows(element)).toEqual(['Alles selecteren (4)'])
+    await type(element, 'persoon')
+    expect(rows(element)).toEqual(['Alles selecteren'])
   })
 })

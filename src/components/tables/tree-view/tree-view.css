@@ -8,10 +8,14 @@
 .lintje-tree { font: var(--text-ui); color: var(--color-text-primary); }
 
 /* The treeitem holds its row and its children, so the ring is drawn inside the row alone. */
-.lintje-tree__item:focus-visible { outline: none; }
+.lintje-tree__item:focus-visible { outline: none; box-shadow: none; }
 .lintje-tree__item:focus-visible > .lintje-tree__row {
   outline: var(--focus-width) solid var(--color-focus);
   outline-offset: var(--focus-inset); box-shadow: inset 0 0 0 var(--focus-offset) var(--lintje-focus-inner, var(--color-focus-inner));
+}
+/* A selected row keeps its edge under the ring. */
+.lintje-tree__item:focus-visible > .lintje-tree__row.is-selected {
+  box-shadow: inset 0 0 0 var(--focus-offset) var(--lintje-focus-inner, var(--color-focus-inner)), inset 4px 0 0 var(--color-selected-edge);
 }
 
 /* A minimum height: a wrapped label grows the row. The padding centres one line as before, and
@@ -102,4 +106,9 @@
   .lintje-tree__row { border-left: 4px solid Canvas; }
   .lintje-tree__status--attention::before { forced-color-adjust: none; background: CanvasText; }
   .lintje-tree__row.is-selected { border-left-color: Highlight; }
+}
+
+/* The fold is a control: it does not print, but keeps its place, so the labels keep their column. */
+@media print {
+  .lintje-tree__arrow--toggle { visibility: hidden; }
 }

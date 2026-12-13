@@ -81,6 +81,14 @@
    with a width of its own keeps that room at rest too, so an error moves nothing beside it. */
 :host { --lintje-field-error-room: calc(var(--field-error-bar) + var(--field-error-inset)); }
 :host(lintje-toggle) { --lintje-choice-control: 40px; }
+/* A setting's row reads its own width, not the screen's: in a drawer it stays a column. */
+:host([layout='row']) { width: 100%; flex-shrink: 1; container-type: inline-size; }
+/* Stacked in the filter sheet: the full width and the touch height. */
+:host([stacked]) {
+  width: 100%;
+  flex-shrink: 1;
+  --h-control: var(--h-touch);
+}
 
 /* --- */
 
@@ -192,11 +200,10 @@
   border-radius: 0 calc(var(--radius-control) - var(--lintje-field-error-border)) calc(var(--radius-control) - var(--lintje-field-error-border)) 0;
 }
 .lintje-field__toggle:hover:not(:disabled) { background: var(--color-bg-subtle); }
+.lintje-field__toggle:active:not(:disabled) { background: var(--color-action-tertiary-pressed); }
 .lintje-field__toggle:disabled { color: var(--color-text-disabled); cursor: not-allowed; }
 
 /* --- A setting's row: name and hint on the left, the control on the right ----- */
-/* A row reads its own width, not the screen's: in a drawer it stays a column. */
-:host([layout='row']) { width: 100%; flex-shrink: 1; container-type: inline-size; }
 @container (min-width: 35rem) {
   :host([layout='row']) .lintje-field {
     display: grid;
@@ -328,8 +335,9 @@
 }
 /* The mark is always drawn and grows in when the box is checked, so checking and unchecking both
    move. Its own size and line: the box keeps the label's, by which it stands on the first line. */
+/* The tick and the dash are icon files, in currentColor, so forced colours draw them too. */
 .lintje-choice__mark {
-  font-size: 0.875rem; line-height: 1;
+  display: flex;
   opacity: 0; transform: scale(0.4);
   transition: opacity var(--dur-hover) var(--ease-in-motion),
     transform var(--dur-hover) var(--ease-in-motion);
@@ -355,7 +363,7 @@
   width: var(--lintje-choice-control); height: var(--lintje-choice-control); flex: none;
   margin-block: calc((1lh - var(--lintje-choice-control)) / 2);
   border: var(--border-choice-width) solid var(--color-border-choice);
-  border-radius: 50%;
+  border-radius: var(--radius-round);
   background: var(--color-bg-surface);
   display: flex; align-items: center; justify-content: center;
 }
@@ -364,7 +372,7 @@
    fill would sink into the dark surface. */
 .lintje-choice__input:checked ~ .lintje-choice__radio { border-color: var(--color-accent-line); }
 .lintje-choice__input:checked ~ .lintje-choice__radio::after {
-  content: ''; width: 12px; height: 12px; border-radius: 50%; background: var(--color-accent-line);
+  content: ''; width: 12px; height: 12px; border-radius: var(--radius-round); background: var(--color-accent-line);
 }
 
 /* Off: edged with the field's edge (3:1, WCAG 1.4.11) as an inset ring, keeping the box size. */
@@ -376,7 +384,7 @@
   --lintje-choice-switch-height: 22px;
   width: var(--lintje-choice-control); height: var(--lintje-choice-switch-height); flex: none;
   margin-block: calc((1lh - var(--lintje-choice-switch-height)) / 2);
-  border-radius: 11px;
+  border-radius: calc(var(--lintje-choice-switch-height) / 2);
   /* Off is a filled track, not a pale one with a ring: the fill alone reaches 3:1. */
   background: var(--color-choice-off);
   display: flex; align-items: center;
@@ -385,7 +393,7 @@
 }
 .lintje-choice__knob {
   width: 18px; height: 18px; display: block;
-  border-radius: 50%;
+  border-radius: var(--radius-round);
   background: var(--color-bg-surface);
   transition: transform var(--dur-hover) var(--ease-in-motion);
 }
@@ -421,13 +429,6 @@
 }
 /* After the checked rule, so a disabled switch also loses its inset ring. */
 .lintje-choice__input:disabled ~ .lintje-choice__switch { background: var(--color-border-default); box-shadow: none; }
-
-/* --- Stacked in the filter sheet ----------------------------------------- */
-:host([stacked]) {
-  width: 100%;
-  flex-shrink: 1;
-  --h-control: var(--h-touch);
-}
 
 /* --- Forced colours ------------------------------------------------------- */
 /* Fills and box-shadows are dropped: the dot, pill and knob keep their drawing in system

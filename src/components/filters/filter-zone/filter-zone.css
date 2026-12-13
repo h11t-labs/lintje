@@ -5,6 +5,7 @@
 :host {
   display: block;
 }
+:host([hidden]) { display: none; }
 /* Below 768 px the host sticks, not the bar inside it: a sticky box stays within its parent, and
    the host's parent is the page. The shell names the height of its bar. */
 :host(:state(phone)) {
@@ -50,17 +51,12 @@
   font: var(--text-small); color: var(--color-text-primary);
 }
 .lintje-filter-bar__dot {
-  width: 6px; height: 6px; border-radius: 50%;
+  width: 6px; height: 6px; border-radius: var(--radius-round);
   background: var(--color-attention-line); flex: none;
 }
-.lintje-filter-bar__reset {
-  display: flex; align-items: center;
-  min-height: var(--h-target);
-  font-size: 0.875rem; font-weight: 700;
-  color: var(--color-link); text-decoration: underline;
-  margin: 0 var(--space-2);
-}
-.lintje-filter-bar__reset:hover { color: var(--color-link-hover); }
+/* The resets and the toggle are drawn by the button's classes (`button.css`). */
+.lintje-filter-bar__reset,
+.lintje-summary-bar__reset { flex: none; }
 
 /* Too narrow for one line (larger text, or a narrow host): the hint takes its own line under the
    row instead of a column of single words. In em, so the switch scales with the text. Paper keeps
@@ -169,40 +165,12 @@
   font: var(--text-small); color: var(--color-text-muted); flex: none;
 }
 .lintje-summary-bar__dot {
-  width: 6px; height: 6px; border-radius: 50%;
+  width: 6px; height: 6px; border-radius: var(--radius-round);
   background: var(--color-attention-line); flex: none;
 }
-.lintje-summary-bar__reset {
-  display: flex; align-items: center;
-  min-height: var(--h-target);
-  font-size: 0.875rem; font-weight: 700;
-  color: var(--color-link); text-decoration: underline;
-  margin: 0 var(--space-2);
-}
-.lintje-summary-bar__reset:hover { color: var(--color-link-hover); }
 /* --- The one filter toggle ----------------------------------------------- */
 /* Last in the row in both states, so the second click lands on the toggle again. */
-.lintje-filter-toggle {
-  position: relative;
-  display: flex; align-items: center; gap: var(--space-2);
-  height: var(--h-button-compact);
-  padding: 0 var(--space-3);
-  border-radius: var(--radius-control);
-  border: 1px solid var(--color-border-strong);
-  background: transparent;
-  font-size: 0.875rem; font-weight: 400;
-  color: var(--color-text-primary);
-  flex: none;
-  transition: background var(--dur-hover) var(--ease-in-motion),
-              border-color var(--dur-hover) var(--ease-in-motion);
-}
-.lintje-filter-toggle:hover { background: var(--color-bg-subtle); }
-/* A transparent hit area above and below reaches the full target height. */
-.lintje-filter-toggle::after {
-  content: '';
-  position: absolute;
-  inset: min(0px, calc((100% - var(--h-target)) / 2)) 0;
-}
+.lintje-filter-toggle { flex: none; }
 .lintje-filter-toggle__chevron {
   transform-origin: 50% 50%;
   transition: transform var(--dur-collapse) var(--ease-in-motion);
@@ -272,13 +240,20 @@
 /* On paper the sentence stands at the paper's edge, in line with the content under it. */
 @media print {
   .lintje-filter-bar.is-sticky, .lintje-filter-bar--fixed.is-sticky { position: static; box-shadow: none; }
-  .lintje-filter-toggle, .lintje-filter-bar__reset, .lintje-filter-bar__counter { display: none; }
+  .lintje-filter-toggle,
+  .lintje-filter-bar__reset,
+  .lintje-filter-bar__counter,
+  .lintje-summary-bar__reset,
+  .lintje-summary-bar__counter { display: none; }
   .lintje-filter-bar__header,
   .lintje-filter-bar__summary,
   .lintje-summary-bar { padding-inline: 0; }
 }
 
-/* Forced colours drop the fill and the inset shadow, so the row takes a real border. */
+/* Forced colours drop the fill and the inset shadow, so the row takes a real border. The dot
+   keeps its drawing in CanvasText, as the field's does. */
 @media (forced-colors: active) {
   .lintje-filter-bar__header { border-bottom: 1px solid CanvasText; }
+  .lintje-filter-bar__dot,
+  .lintje-summary-bar__dot { forced-color-adjust: none; background: CanvasText; }
 }

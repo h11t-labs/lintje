@@ -32,6 +32,8 @@ import playerCss from '../shared/player.css?inline'
 import videoPlayerCss from './video-player.css?inline'
 import { titleWhenCut } from '../../shared/cut-text'
 import { FrameResizeObserver } from '../../shared/frame-resize-observer'
+import { TONE_ICON } from '../../shared/tone'
+import { BUTTON_ICON_SIZE } from '../../actions/shared/button-icon'
 
 export interface TimedText {
   start: number
@@ -243,7 +245,7 @@ export class LintjeVideoPlayer extends LintjePlayerElement {
     // It answers a failed load, so it is spoken.
     return html`<div class="lintje-video-player__failed" role="alert">
       <span class="lintje-video-player__failed-mark"
-        >${renderIcon('functioneel-waarschuwing', { size: 14 })}</span
+        >${renderIcon(TONE_ICON.error, { size: 14 })}</span
       >
       <p class="lintje-video-player__failed-text">De video kan niet worden geladen.</p>
       <button
@@ -251,7 +253,10 @@ export class LintjeVideoPlayer extends LintjePlayerElement {
         class="lintje-button lintje-button--primary lintje-video-player__retry"
         @click=${this.onRetry}
       >
-        ${renderIcon('functioneel-refresh', { size: 20 })}
+        ${renderIcon('functioneel-refresh', {
+          size: BUTTON_ICON_SIZE,
+          className: 'lintje-button__icon',
+        })}
         <span class="lintje-button__label" @pointerenter=${titleWhenCut}>Opnieuw proberen</span>
       </button>
     </div>`

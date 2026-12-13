@@ -28,6 +28,16 @@ import '../../components/map/map/map'
 import '../../components/tables/card/card'
 import '../../components/tables/data-table/data-table'
 import '../../components/filters/filter-column/filter-column'
+import '../../components/filters/filter-zone/filter-zone'
+import '../../components/graph/graph/graph'
+import '../../components/feedback/announcement/announcement'
+import '../../components/inputs/text-editor/text-editor'
+import '../../components/tables/sortable-list/sortable-list'
+import '../../components/tables/tree-view/tree-view'
+import '../../components/content/audio-player/audio-player'
+import '../../components/content/video-player/video-player'
+import '../../components/content/document-viewer/document-viewer'
+import type { TreeNode } from '../../components/tables/tree-view/tree-view'
 import type {
   DataTableData,
   ExplainerData,
@@ -52,13 +62,22 @@ async function mount<T extends HTMLElement>(tag: string, setup?: (element: T) =>
   return element
 }
 
+/** An emulated switch reports the print query's `change` a frame or more after the media flips. */
+async function emulatePrint(on: boolean): Promise<void> {
+  const query = matchMedia('print')
+  const changed = new Promise<void>((resolve) =>
+    query.addEventListener('change', () => resolve(), { once: true }),
+  )
+  await commands.emulatePrint(on)
+  await changed
+  await frames()
+}
+
 async function onPaper<R>(read: () => R): Promise<{ screen: R; paper: R }> {
   const screen = read()
-  await commands.emulatePrint(true)
-  await frames()
+  await emulatePrint(true)
   const paper = read()
-  await commands.emulatePrint(false)
-  await frames()
+  await emulatePrint(false)
   return { screen, paper }
 }
 
@@ -140,11 +159,119 @@ describe('controls leave the paper', () => {
   }
 })
 
+/** Drawn and not hidden: what a reader would see on the sheet. */
+const drawn = (element: Element): boolean =>
+  element.getClientRects().length > 0 && getComputedStyle(element).visibility !== 'hidden'
+
+const PAGE =
+  'data:image/svg+xml,' +
+  encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" width="160" height="90"><rect width="160" height="90" fill="#ccc"/></svg>',
+  )
+
+/** An element's own controls, drawn by hand: they go, and what they belong to stays. */
+const HAND_BUILT: {
+  tag: string
+  setup: (element: HTMLElement) => void
+  gone: string[]
+  stays: string[]
+}[] = [
+  {
+    tag: 'lintje-announcement',
+    setup: (element) =>
+      Object.assign(element, { data: { text: 'Vanavond onderhoud.', dismissible: true } }),
+    gone: ['.lintje-announcement__close'],
+    stays: ['.lintje-announcement'],
+  },
+  {
+    tag: 'lintje-text-editor',
+    setup: (element) => Object.assign(element, { label: 'Toelichting', value: 'Een regel.' }),
+    gone: ['.lintje-text-editor__toolbar'],
+    stays: ['.lintje-text-editor__surface'],
+  },
+  {
+    tag: 'lintje-sortable-list',
+    setup: (element) =>
+      Object.assign(element, {
+        items: [
+          { id: 'a', label: 'Eerste' },
+          { id: 'b', label: 'Tweede' },
+        ],
+      }),
+    gone: ['.lintje-sortable-list__grip'],
+    stays: [],
+  },
+  {
+    tag: 'lintje-audio-player',
+    setup: (element) => Object.assign(element, { name: 'Hoorzitting' }),
+    gone: ['.lintje-player__play', '.lintje-player__icon-button', '.lintje-audio-player__level'],
+    stays: ['.lintje-player__bar', '.lintje-player__time'],
+  },
+  {
+    tag: 'lintje-video-player',
+    setup: (element) => Object.assign(element, { name: 'Uitleg' }),
+    gone: ['.lintje-video-player__buttons'],
+    stays: ['.lintje-player__bar', '.lintje-player__time'],
+  },
+  {
+    tag: 'lintje-document-viewer',
+    setup: (element) => Object.assign(element, { name: 'Besluit.pdf', pages: [PAGE, PAGE] }),
+    gone: ['.lintje-document-viewer__button', '.lintje-document-viewer__zoom'],
+    stays: [
+      '.lintje-document-viewer__name',
+      '.lintje-document-viewer__figure:not(.lintje-document-viewer__zoom)',
+    ],
+  },
+]
+
+describe('hand-built controls leave the paper', () => {
+  for (const { tag, setup, gone, stays } of HAND_BUILT) {
+    it(`${tag} prints without its own controls`, async () => {
+      const element = await mount(tag, setup)
+      const parts = (selectors: string[]): Element[] =>
+        selectors.flatMap((selector) => [...element.shadowRoot!.querySelectorAll(selector)])
+      expect(parts(gone).length, 'the controls are there').toBeGreaterThan(0)
+      const read = () => ({ gone: parts(gone).map(drawn), stays: parts(stays).map(drawn) })
+      const { screen, paper } = await onPaper(read)
+      expect(screen.gone.every(Boolean), 'the controls on screen').toBe(true)
+      expect(paper.gone.some(Boolean), 'a control on paper').toBe(false)
+      expect(paper.stays.every(Boolean), 'what they belong to, on paper').toBe(true)
+    })
+  }
+})
+
+describe('the filter zone on paper', () => {
+  it('prints the sentence of a closed bar, without its counter, reset and toggle', async () => {
+    const zone = await mount<HTMLElement & { open: boolean }>('lintje-filter-zone', (element) => {
+      Object.assign(element, {
+        total: 3,
+        modified: 1,
+        open: false,
+        sentence: [
+          { text: 'Je ziet ', emphasis: false },
+          { text: 'Utrecht', emphasis: true },
+        ],
+      })
+    })
+    const part = (selector: string): Element | null => zone.shadowRoot!.querySelector(selector)
+    const read = () => ({
+      counter: drawn(part('.lintje-summary-bar__counter')!),
+      reset: drawn(part('.lintje-summary-bar__reset')!),
+      toggle: drawn(part('.lintje-filter-toggle')!),
+      sentence: drawn(part('.lintje-summary-bar__sentence')!),
+    })
+    const { screen, paper } = await onPaper(read)
+    expect(screen).toEqual({ counter: true, reset: true, toggle: true, sentence: true })
+    expect(paper).toEqual({ counter: false, reset: false, toggle: false, sentence: true })
+  })
+})
+
 /** What stays on one sheet where it fits, and what breaks between its rows. */
 const BREAKS: { tag: string; value: string; setup?: (element: HTMLElement) => void }[] = [
   { tag: 'lintje-tile', value: 'avoid' },
   { tag: 'lintje-chart', value: 'avoid' },
   { tag: 'lintje-map', value: 'avoid' },
+  { tag: 'lintje-graph', value: 'avoid' },
   { tag: 'lintje-kpi', value: 'avoid' },
   { tag: 'lintje-card', value: 'avoid' },
   { tag: 'lintje-note', value: 'avoid' },
@@ -291,6 +418,72 @@ describe('what folds shut is printed open', () => {
     const { screen, paper } = await onPaper(() => getComputedStyle(body).visibility)
     expect(screen).toBe('hidden')
     expect(paper).toBe('visible')
+  })
+})
+
+describe('what folds shut is printed open: a tree and a grouped table', () => {
+  it('prints a closed branch open without its arrow, and leaves a branch to fetch shut', async () => {
+    const nodes: TreeNode[] = [
+      {
+        id: 'rijk',
+        label: 'Rijksoverheid',
+        children: [{ id: 'bzk', label: 'Binnenlandse Zaken' }],
+      },
+      { id: 'gem', label: 'Gemeenten', count: 342 },
+    ]
+    const tree = await mount<HTMLElement & { nodes: TreeNode[]; expanded: string[] }>(
+      'lintje-tree-view',
+      (element) => Object.assign(element, { label: 'Organisaties', nodes, expanded: [] }),
+    )
+    const toggles: unknown[] = []
+    tree.addEventListener('lintje-node-toggle', (event) => toggles.push(event))
+    const root = tree.shadowRoot!
+    const read = () => ({
+      child: root.querySelector('[data-id="bzk"]') !== null,
+      fetched: root.querySelector('[data-id="gem"]')?.getAttribute('aria-expanded'),
+      arrow: drawn(root.querySelector('[data-id="rijk"] .lintje-tree__arrow--toggle')!),
+    })
+    const { screen, paper } = await onPaper(read)
+    expect(screen).toEqual({ child: false, fetched: 'false', arrow: true })
+    expect(paper).toEqual({ child: true, fetched: 'false', arrow: false })
+    expect(read().child, 'back on screen').toBe(false)
+    expect(tree.expanded).toEqual([])
+    expect(toggles).toHaveLength(0)
+  })
+
+  it('prints every group of a grouped table open, without the chevron', async () => {
+    const table = await mount<HTMLElement & { data: DataTableData }>(
+      'lintje-data-table',
+      (element) =>
+        (element.data = {
+          caption: 'Aanvragen per afdeling',
+          rowKey: 'id',
+          groupBy: 'unit',
+          columns: [
+            { key: 'id', header: 'Aanvraag' },
+            { key: 'unit', header: 'Afdeling' },
+          ],
+          rows: [
+            { id: '1041', unit: 'Inkoop' },
+            { id: '1042', unit: 'Inkoop' },
+            { id: '2051', unit: 'Verkoop' },
+          ],
+        }),
+    )
+    const root = table.shadowRoot!
+    const toggle = root.querySelector<HTMLElement>(
+      '.lintje-data-table__full .lintje-data-table__group-toggle',
+    )!
+    toggle.click()
+    await (table as unknown as { updateComplete: Promise<unknown> }).updateComplete
+    const read = () => ({
+      rows: root.querySelectorAll('.lintje-data-table__full .lintje-data-table__row').length,
+      chevron: drawn(toggle.querySelector('.lintje-icon')!),
+    })
+    const { screen, paper } = await onPaper(read)
+    expect(screen).toEqual({ rows: 1, chevron: true })
+    expect(paper).toEqual({ rows: 3, chevron: false })
+    expect(read().rows, 'back on screen').toBe(1)
   })
 })
 

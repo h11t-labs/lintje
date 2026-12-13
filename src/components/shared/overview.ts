@@ -37,6 +37,8 @@ const INSET = 8
 /** What stays free between the buttons above and the overview, and beside the panel. */
 const ABOVE = 16
 const BESIDE = 8
+/** The width of the overview's border (`overview.css`). */
+const EDGE = 1
 
 /** The scale and offset that put the whole box in the middle of an overview of `size`. */
 export function overviewMap(
@@ -134,14 +136,33 @@ function worldPoint(event: PointerEvent, map: OverviewMap): OverviewPoint {
   }
 }
 
-/** The frame's place in the overview, for the template and for a move between renders. */
-export function frameStyle(map: OverviewMap, seen: OverviewBox): Record<string, string> {
+/**
+ * The frame's place in the overview, for the template and for a move between renders. With the
+ * overview's `size` it stays inside the box: a view wider than the drawing puts its sides on the
+ * box's edge, where `overflow: hidden` would otherwise cut them off.
+ */
+export function frameStyle(
+  map: OverviewMap,
+  seen: OverviewBox,
+  size?: { width: number; height: number },
+): Record<string, string> {
+  let left = map.x + seen.x * map.scale
+  let top = map.y + seen.y * map.scale
+  let right = left + seen.width * map.scale
+  let bottom = top + seen.height * map.scale
+  if (size) {
+    // The frame stands inside the box's border.
+    left = Math.max(0, left)
+    top = Math.max(0, top)
+    right = Math.min(size.width - 2 * EDGE, right)
+    bottom = Math.min(size.height - 2 * EDGE, bottom)
+  }
   const round = (value: number) => `${Math.round(value)}px`
   return {
-    left: round(map.x + seen.x * map.scale),
-    top: round(map.y + seen.y * map.scale),
-    width: round(seen.width * map.scale),
-    height: round(seen.height * map.scale),
+    left: round(left),
+    top: round(top),
+    width: round(Math.max(0, right - left)),
+    height: round(Math.max(0, bottom - top)),
   }
 }
 
@@ -170,6 +191,6 @@ export function renderOverview(options: OverviewOptions): TemplateResult {
     @pointerup=${() => drag.up()}
     @pointercancel=${() => drag.up()}>
     ${options.content(map) ?? nothing}
-    <span class="lintje-overview__frame" ${styleProps(frameStyle(map, seen))}></span>
+    <span class="lintje-overview__frame" ${styleProps(frameStyle(map, seen, size))}></span>
   </div>`
 }

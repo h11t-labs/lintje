@@ -54,7 +54,7 @@
 .lintje-user-menu__trigger-name,
 .lintje-user-menu__trigger-role { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lintje-user-menu__trigger-name { font-weight: 700; }
-.lintje-user-menu__trigger-role { font-size: 0.875rem; color: var(--color-nav-text-sub); }
+.lintje-user-menu__trigger-role { font: var(--text-small); color: var(--color-nav-text-sub); }
 /* Where no pointer shows the tooltip, under the keyboard's focus or without hover, they wrap. */
 .lintje-user-menu__trigger--side:focus-visible :is(.lintje-user-menu__trigger-name, .lintje-user-menu__trigger-role) {
   white-space: normal; overflow-wrap: anywhere;
@@ -92,7 +92,7 @@
 .lintje-user-menu__who:has(+ .lintje-user-menu__menu.is-empty) { border-bottom: 0; }
 .lintje-user-menu__names { flex: 1; min-width: 0; }
 .lintje-user-menu__name { margin: 0; font-weight: 700; overflow-wrap: anywhere; }
-.lintje-user-menu__role { margin: 0; font-size: 0.875rem; color: var(--color-text-muted); }
+.lintje-user-menu__role { margin: 0; font: var(--text-small); color: var(--color-text-muted); }
 
 .lintje-user-menu__group { display: flex; flex-direction: column; padding: var(--space-1) 0; }
 .lintje-user-menu__group--logout { border-top: 1px solid var(--color-border-default); }
@@ -114,7 +114,7 @@
   margin: 0;
   padding: var(--space-2) var(--space-4);
   border-top: 1px solid var(--color-border-default);
-  font-size: 0.875rem;
+  font: var(--text-small);
   color: var(--color-text-muted);
 }
 
@@ -138,6 +138,12 @@
 }
 /* The check takes the menu's ink: the accent it has in a menu is the theme fill it stands on here. */
 .lintje-user-menu__panel.is-inline .lintje-menu__check { color: var(--color-nav-text); }
+/* So the radio: a white disc on the fill would read as chosen. */
+.lintje-user-menu__panel.is-inline .lintje-menu__radio {
+  background: transparent;
+  border-color: var(--color-nav-text);
+}
+.lintje-user-menu__panel.is-inline .lintje-menu__radio.is-checked::after { background: var(--color-nav-text); }
 .lintje-user-menu__panel.is-inline .lintje-menu__row:hover,
 .lintje-user-menu__panel.is-inline .lintje-user-menu__logout-button:hover { background: var(--color-nav-hover); }
 .lintje-user-menu__panel.is-inline .lintje-menu__row.is-disabled,
@@ -156,6 +162,7 @@
   .lintje-user-menu__trigger:focus-visible,
   .lintje-user-menu__panel.is-inline :focus-visible { outline-color: Highlight; }
   .lintje-user-menu__trigger.is-open:not(:focus-visible) { outline: 1px solid Highlight; outline-offset: -1px; }
+  .lintje-user-menu__panel.is-inline .lintje-menu__radio.is-checked::after { background: Highlight; }
 }
 
 /* In the foot, the menu is as wide as the side menu, inset by the viewport's own edge on both

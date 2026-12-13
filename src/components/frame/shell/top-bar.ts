@@ -9,6 +9,7 @@ import { classMap } from 'lit/directives/class-map.js'
 import { renderIcon } from '../../../icons/render'
 import '../../inputs/radio-group/radio-group'
 import type { ModeSetting, ShellData, ShellView } from '../../../types'
+import { copyText } from '../../shared/copied'
 import { renderSheetHead } from '../../shared/sheet'
 import type { LintjeShell } from './shell'
 
@@ -422,12 +423,15 @@ export function renderShare(shell: LintjeShell): TemplateResult {
         type="button"
         class="lintje-share__item"
         @click=${() => {
-          void navigator.clipboard?.writeText(window.location.href)
-          shell.showToast('Link naar deze weergave gekopieerd')
+          // The panel closes at once; the toast waits for the clipboard's answer.
+          copyText(window.location.href).then(
+            () => shell.showToast('Link naar deze weergave gekopieerd'),
+            () => shell.showToast('Kopiëren is niet gelukt', 'error'),
+          )
           done()
         }}
       >
-        ${shareGlyph('functioneel-externe-link')}Link naar deze weergave
+        ${shareGlyph('functioneel-kopieren')}Link naar deze weergave
       </button>
       <button
         type="button"

@@ -7,16 +7,17 @@
  * `lintje-row-click` or `lintje-row-open`, which is cancelable: a host that routes itself cancels
  * it. A modifier or middle click on such a row opens the `href` in a new tab, without that event.
  *
- * Events: `lintje-sort-change` `{ key, direction } | null`, `lintje-row-click`
- * `{ id, label, href? }`, `lintje-row-open` `{ id, label, href? }`, `lintje-checked-change`
- * `{ ids }`, `lintje-cell-edit` `{ id, column, value }`, `lintje-row-action`
- * `{ id, label, action }`, `lintje-bulk-action` `{ ids, action }`, `lintje-filter-change`
- * `{ column, value }`, `lintje-columns-change` `{ order, hidden }`; with `paging: 'host'` also
- * `lintje-page-change` `{ page }` and `lintje-tile-download`.
- *
  * With `paging: 'host'` the host sorts and pages: `rows` is one page, drawn in the given order. A
  * header or a page shows the choice at once and sends its event. The table is busy until the
  * host's first `data` that is not `loading`; while it loads, the old rows stand.
+ *
+ * Events: `lintje-sort-change` `{ key, direction } | null`, `lintje-row-click`
+ * `{ id, label, href? }`, `lintje-row-open` `{ id, label, href? }`, `lintje-navigate`
+ * `{ href, newTab? }` (to that row's `href`; cancelable), `lintje-checked-change` `{ ids }`,
+ * `lintje-cell-edit` `{ id, column, value }`, `lintje-row-action` `{ id, label, action }`,
+ * `lintje-bulk-action` `{ ids, action }`, `lintje-filter-change` `{ column, value }`,
+ * `lintje-columns-change` `{ order, hidden }`; with `paging: 'host'` also `lintje-page-change`
+ * `{ page }` and `lintje-tile-download`.
  */
 import {
   html,
@@ -32,7 +33,7 @@ import { isNewTabClick } from '../../../core/links'
 import { fromSlotted } from '../../../core/slots'
 import { shadowCss } from '../../../core/styles'
 import { spanStyles } from '../../shared/grid-item-element'
-import { LintjeContentTileElement } from '../../shared/content-tile'
+import { LintjeContentTileElement, plainStateStyles } from '../../shared/content-tile'
 import { formatNumber, formatPercent } from '../../../core/format'
 import { renderChartSkeleton } from '../../shared/charts/shared/chart-states'
 import { chartFrameStyles } from '../../shared/charts/shared/chart-styles'
@@ -46,7 +47,6 @@ import skeletonCss from '../../feedback/skeleton/skeleton.css?inline'
 import buttonCss from '../../actions/button/button.css?inline'
 import { badgeStyles, renderBadge } from '../../feedback/badge/badge'
 import '../../feedback/announcement/announcement'
-import '../../feedback/empty-state/empty-state'
 import '../description-list/description-list'
 import '../cells/cells'
 import '../../actions/menu-button/menu-button'
@@ -96,6 +96,8 @@ import {
   type FilterValue,
   type PanelLeave,
 } from './filters'
+import { onPrintMedia } from '../../../core/print'
+import type { HeadingLevel } from '../../shared/heading'
 
 type Row = Record<string, CellValue>
 
@@ -358,6 +360,7 @@ export class LintjeDataTable extends LintjeContentTileElement {
     spanStyles,
     shadowCss(buttonCss),
     shadowCss(tileHostCss),
+    ...plainStateStyles,
     shadowCss(skeletonCss),
     shadowCss(inputCss),
     // The states are the charts' states: they need its shimmer keyframes and `visually-hidden`.
@@ -371,6 +374,7 @@ export class LintjeDataTable extends LintjeContentTileElement {
     data: { attribute: false },
     bare: { type: Boolean },
     plain: { type: Boolean, reflect: true },
+    level: { type: Number },
     sort: { state: true },
     checkedIds: { state: true },
     page: { state: true },
@@ -394,6 +398,8 @@ export class LintjeDataTable extends LintjeContentTileElement {
    * heading names it.
    */
   plain: boolean = false
+  /** The title's heading level, 2 to 6; `h3` when unset. It changes the element, not the look. */
+  declare level?: HeadingLevel
 
   /** The sort and checked rows are shown before the host confirms them. */
   sort: SortState | null = null
@@ -458,12 +464,32 @@ export class LintjeDataTable extends LintjeContentTileElement {
     return this.data ?? undefined
   }
 
+  override connectedCallback(): void {
+    super.connectedCallback()
+    // Drawn at once: the paper is laid out before a queued update would land.
+    this.#offPrint = onPrintMedia((printing) => {
+      this.#printing = printing
+      this.requestUpdate()
+      this.performUpdate()
+    })
+  }
+
   override disconnectedCallback(): void {
     cancelAnimationFrame(this.#barFrame)
     this.#barFrame = 0
     this.#edges.disconnect()
     this.#modalEdges.disconnect()
+    this.#offPrint?.()
+    this.#offPrint = null
     super.disconnectedCallback()
+  }
+
+  /** On paper every group stands open; the reader's folds come back after. */
+  #printing = false
+  #offPrint: (() => void) | null = null
+
+  private get shutGroups(): string[] {
+    return this.#printing ? [] : this.collapsedGroups
   }
 
   protected override expandChanged(open: boolean): void {
@@ -1085,6 +1111,7 @@ export class LintjeDataTable extends LintjeContentTileElement {
     return html`<lintje-tile
       class="lintje-data-table__tile"
       breakable
+      level=${this.level ?? nothing}
       id=${this.id ? `${this.id}-tile` : nothing}
       span=${data.span ?? nothing}
       heading=${data.title ?? nothing}
@@ -1161,26 +1188,20 @@ export class LintjeDataTable extends LintjeContentTileElement {
 
   /**
    * The table, or its state. In a tile the skeleton goes in the tile's `loading` slot and empty
-   * and error are the tile's; `plain`, without a tile, composes the elements itself.
+   * and error are the tile's; `plain`, without a tile, draws them in the tile's form.
    */
   private content(inTile = false): TemplateResult | typeof nothing {
     const data = this.data as DataTableData
+    // Asked in every state, so an empty state that comes back is announced again.
+    const stated = inTile ? nothing : this.renderPlainState({ ...data, state: this.shownState })
     switch (this.shownState) {
       case 'loading':
         return inTile
           ? html`<div slot="loading">${renderChartSkeleton({ kind: 'table', status: false })}</div>`
           : renderChartSkeleton({ kind: 'table', status: false })
       case 'empty':
-        return inTile
-          ? nothing
-          : html`<lintje-empty-state compact status text=${data.message ?? nothing}></lintje-empty-state>`
       case 'error':
-        return inTile
-          ? nothing
-          : html`<lintje-announcement
-              compact
-              .data=${{ kind: 'error', text: data.message ?? '', live: true }}
-            ></lintje-announcement>`
+        return stated
       default:
         return this.table(this.#edges)
     }
@@ -1207,7 +1228,7 @@ export class LintjeDataTable extends LintjeContentTileElement {
       (this.mobilePage + 1) * mobileSize,
     )
     // Only the rows that are drawn: Tab between editable cells must not land in a collapsed group.
-    const collapsed = new Set(this.collapsedGroups)
+    const collapsed = new Set(this.shutGroups)
     const visible = grouped
       ? pageGroups.filter((group) => !collapsed.has(group.key)).flatMap((group) => group.rows)
       : host
@@ -1242,7 +1263,7 @@ export class LintjeDataTable extends LintjeContentTileElement {
         })}
       >
         <div
-          class="lintje-data-table__scroller"
+          class="lintje-data-table__scroller focus-inset"
           ${ref(edges.watch)}
           tabindex=${scrolls ? 0 : nothing}
           role=${scrolls ? 'region' : nothing}
@@ -1532,7 +1553,7 @@ export class LintjeDataTable extends LintjeContentTileElement {
           ? (() => {
               let first = 0
               return groups.map((group) => {
-                const open = !this.collapsedGroups.includes(group.key)
+                const open = !this.shutGroups.includes(group.key)
                 const start = first
                 first += open ? group.rows.length : 0
                 return html`<tbody class="lintje-data-table__group">
@@ -1637,7 +1658,7 @@ export class LintjeDataTable extends LintjeContentTileElement {
     if (column.sortable === false) return column.header
     return html`<button
       type="button"
-      class="lintje-data-table__sort-button"
+      class="lintje-data-table__sort-button focus-inset"
       aria-describedby=${hintId ?? nothing}
       @click=${() => this.toggleSort(column)}
     >
@@ -1782,7 +1803,8 @@ export class LintjeDataTable extends LintjeContentTileElement {
     const selected = id === data.selectedId
     const isChecked = this.checkedIds.includes(id)
     const isOpen = detailColumns.length > 0 && this.openRows.includes(id)
-    const detailId = `lintje-data-table-${copy}-row-${id}`
+    // Encoded: aria-controls is a list of ids, so a key with a space would name several.
+    const detailId = `lintje-data-table-${copy}-row-${encodeURIComponent(id)}`
     const span =
       columns.length +
       (selectable ? 1 : 0) +
@@ -1792,6 +1814,7 @@ export class LintjeDataTable extends LintjeContentTileElement {
         class=${classMap({
           'lintje-data-table__row': true,
           'lintje-data-table__row--in-group': inGroup,
+          'focus-inset': true,
           'is-clickable': clickable,
           'is-selected': selected,
           'is-checked': isChecked,
@@ -1815,7 +1838,7 @@ export class LintjeDataTable extends LintjeContentTileElement {
                 @click=${(event: Event) => event.stopPropagation()}
                 @keydown=${(event: Event) => event.stopPropagation()}
               >
-                ${this.rowToggle(row, isOpen, detailId, 'lintje-data-table__detail-toggle')}
+                ${this.rowToggle(row, isOpen, detailId, 'lintje-data-table__detail-toggle focus-inset', true)}
               </td>`
             : nothing
         }
@@ -1887,8 +1910,11 @@ export class LintjeDataTable extends LintjeContentTileElement {
     isOpen: boolean,
     detailId: string,
     className: string,
+    leading = false,
   ): TemplateResult {
     const { id, label } = this.rowDetail(row)
+    // Before the name it points at the row and open down (› ⌄); at the row's end down and up (⌄ ⌃).
+    const rotate = leading ? (isOpen ? undefined : 270) : isOpen ? 180 : undefined
     return html`<button
       type="button"
       class=${className}
@@ -1897,7 +1923,7 @@ export class LintjeDataTable extends LintjeContentTileElement {
       aria-controls=${detailId}
       @click=${() => this.toggleRow(id)}
     >
-      ${renderIcon('functioneel-delta-omlaag', { size: 16, rotate: isOpen ? 180 : undefined })}
+      ${renderIcon('functioneel-delta-omlaag', { size: 16, rotate })}
     </button>`
   }
 
@@ -1953,7 +1979,7 @@ export class LintjeDataTable extends LintjeContentTileElement {
     const count = group.rows.length
     const heading = html`<button
       type="button"
-      class="lintje-data-table__group-toggle"
+      class="lintje-data-table__group-toggle focus-inset"
       aria-expanded=${open ? 'true' : 'false'}
       @click=${() => this.toggleGroup(group.key)}
     >
@@ -2211,7 +2237,7 @@ export class LintjeDataTable extends LintjeContentTileElement {
       ${
         groups
           ? groups.map((group) => {
-              const open = !this.collapsedGroups.includes(group.key)
+              const open = !this.shutGroups.includes(group.key)
               return html`<tbody class="lintje-data-table__group">
                 ${this.mobileGroupRow(group, open, measureColumn, span)}
                 ${
@@ -2319,7 +2345,7 @@ export class LintjeDataTable extends LintjeContentTileElement {
     const detail = this.rowDetail(row)
     const status = this.mobileStatus(measureColumn, row)
     const isOpen = others.length > 0 && this.openRows.includes(id)
-    const detailId = `lintje-data-table-${copy}-detail-${id}`
+    const detailId = `lintje-data-table-${copy}-detail-${encodeURIComponent(id)}`
     // The cells on a line of their own name their row, as a <th scope="row"> only reaches its own line.
     const nameId = `lintje-data-table-${copy}-name-${encodeURIComponent(id)}`
     const selected = id === data.selectedId
@@ -2339,6 +2365,7 @@ export class LintjeDataTable extends LintjeContentTileElement {
     return html`<tr
         class=${classMap({
           'lintje-data-table__mobile-row': true,
+          'focus-inset': true,
           'has-slot-line': slotLine,
           'is-clickable': clickable,
           'is-selected': selected,
@@ -2444,7 +2471,7 @@ export class LintjeDataTable extends LintjeContentTileElement {
     const count = group.rows.length
     const toggle = html`<button
       type="button"
-      class="lintje-data-table__group-toggle"
+      class="lintje-data-table__group-toggle focus-inset"
       aria-expanded=${open ? 'true' : 'false'}
       @click=${() => this.toggleGroup(group.key)}
     >
@@ -2826,7 +2853,11 @@ export class LintjeDataTable extends LintjeContentTileElement {
         }}
       />
       <span class="lintje-choice__box" aria-hidden="true"
-        ><span class="lintje-choice__mark">${indeterminate && !checked ? '–' : '✓'}</span></span
+        ><span class="lintje-choice__mark"
+          >${renderIcon(indeterminate && !checked ? 'functioneel-minus' : 'functioneel-vinkje', {
+            size: 16,
+          })}</span
+        ></span
       >
       <span class="lintje-choice__label">${label}</span>
     </label>`

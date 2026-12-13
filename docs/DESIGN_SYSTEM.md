@@ -600,7 +600,7 @@ De besluiten hieronder gelden voor alle elementen.
   verdwijnt de melding pas na het loslaten, zodat wat hij indrukt niet onder hem wegschuift.
 - **Een leeg verplicht veld houdt het formulier tegen, met de woorden van Lintje.** In een gewoon
   formulier en in `lintje-form`, met Enter, de verzendknop en `submit()`, in elke soort veld:
-  `lintje-form` stuurt dan geen `lintje-submit`, zet de melding onder het veld en in de
+  `lintje-form` stuurt dan geen `lintje-submit`, zet de melding bij het veld en in de
   foutsamenvatting en de focus op het eerste lege veld, zoals bij geweigerde tekst. De melding is
   nooit de tekst van de browser maar die van Lintje, per soort: "Vul dit veld in." bij tekst,
   "Kies een optie." bij een keuze uit opties, "Vink dit aan." bij een vinkje. Een
@@ -719,7 +719,8 @@ De besluiten hieronder gelden voor alle elementen.
   beschikbaar is, verdwijnt niet: ze blijft staan, uitgeschakeld, met het woord erbij ("Vol").
 - **Een lade schuift van rechts in, of van links** (`side="left"`), in de nieuwe huisstijl met
   de ene hoek (`--radius-corner`) bovenaan aan de kant van de pagina, zoals de huisstijl een lade
-  tekent; op een telefoon is ze schermvullend en zonder hoek.
+  tekent; op een telefoon is ze schermvullend en zonder hoek, en staan haar knoppen onder elkaar
+  over de hele breedte, het antwoord bovenaan, zoals in een dialoog.
 - **De sluier onder een dialoog, een venster en een lade is het koelgrijs van de huisstijl op
   80 %** (Cool Gray 900); in donker is hij zwart op 60 %, omdat het koelgrijs een donkere pagina
   blauw kleurt. Het venster staat erop met zijn eigen oppervlak en rand.
@@ -735,9 +736,14 @@ De besluiten hieronder gelden voor alle elementen.
 - **Een dialoog met een formulier is smal** en zo hoog als zijn inhoud; de knoppen staan links in
   de voet, het antwoord eerst, zoals de huisstijl een dialoog tekent, en een zin over het
   resultaat erachter. De titel staat in de primaire kleur; het grote venster heeft geen lijnen
-  tussen kop, inhoud en voet.
+  tussen kop, inhoud en voet. Een groot venster is op een telefoon schermvullend, zonder rand en
+  met de binnenruimte van een lade en een blad.
+- **`busy` betekent op een dialoog en een lade hetzelfde**: niets vraagt om te sluiten, de laatste
+  primaire of gevaarlijke knop is bezig en de andere knoppen zijn uitgeschakeld.
 - **Een bezige knop houdt zijn breedte en zijn kleuren**; alleen de inhoud maakt plaats voor de
   ring.
+- **Een focus op de tag zelf gaat naar zijn eerste bedieningselement**: `focus()` op een knop,
+  menuknop, kopieerknop of datumstapper zet de focus op wat je bedient, zoals bij elk veld.
 - **Een limiet waarschuwt en blokkeert nooit**: een geplakte tekst komt er heel in.
 - **Het concept van een formulier is van de lezer zelf**: alleen in de browser bewaard als de host
   erom vraagt, en nooit in de URL.
@@ -794,7 +800,9 @@ De besluiten hieronder gelden voor alle elementen.
 - **De actie van een melding staat naast de tekst waar de melding breed is**, en eronder waar ze
   smal is, zodat de volgende stap binnen bereik blijft zonder een eigen regel.
 - **Een melding kiest haar marge naar haar eigen breedte**, op dezelfde grens als haar actie:
-  smal is ze krap, breed ruim. De host kiest geen compacte vorm.
+  smal is ze krap, breed ruim. De host kiest geen compacte vorm. Ook de foutsamenvatting van een
+  formulier kiest haar marge naar haar eigen breedte, op dezelfde grens als een melding, met het
+  teken op de maat van elk statusblok.
 - **Wat vanzelf verdwijnt, is een toast; wat bij een veld hoort, is de foutregel van het veld.**
 - **Blijvende toasts staan op elkaar in de volgorde waarin ze kwamen**, de eerste onderaan; een
   toast die vanzelf verdwijnt, staat erboven. Zijn het er meer dan drie, dan staan de nieuwste drie
@@ -805,6 +813,9 @@ De besluiten hieronder gelden voor alle elementen.
   en past een open stapel niet in het venster, dan scrolt hij daarbinnen boven zijn voet.
 - **Een toast heeft één breedte voor een stapel en mag een titel hebben**; met een titel staat de
   actie onder de tekst, zodat de uitleg de hele breedte houdt.
+- **Een kopieerknop bevestigt pas als het klembord de kopie heeft aangenomen**: een pagina zonder
+  klembord of een geweigerde schrijfactie is een mislukte kopie, die de lezer meldt als
+  "Kopiëren is niet gelukt" en nooit als "Gekopieerd".
 - **Een statusbericht draagt het gekleurde teken van de huisstijl voor zijn soort**: de vorm
   gevuld in de lijnkleur van de status met het teken erin wit, op de tint, met in diezelfde
   kleur de balk links: een driehoek voor een waarschuwing, een cirkel met een kruis voor een
@@ -1097,16 +1108,20 @@ De besluiten hieronder gelden voor alle elementen.
   middelpunt er is.
 - **Een knoop is een kaart**: het icoon van haar soort, haar naam in hooguit twee regels, en alleen
   een tweede regel voor een status of een groep. Uitgezoomd is ze een merkteken met het icoon, de
-  naam ernaast waar hij past; ver uitgezoomd alleen het icoon, de naam in de tooltip.
+  naam ernaast waar hij past; ver uitgezoomd alleen het icoon, de naam in de tooltip. De naam
+  naast een merkteken loopt nooit onder de knoppen of over de rand van de tekening, ook niet die
+  van de gekozen knoop of de knoop onder de aanwijzer.
 - **Soortkleur staat aan**: het icoon en het merkteken nemen de datakleur van hun soort, in de
   volgorde waarin de host zijn soorten noemt. De legenda boven de tekening noemt per soort icoon,
   naam en aantal, en zet een soort uit; wat blijft, staat waar het stond.
 - **Het middelpunt is de drukste knoop zoals de host de graaf stuurt, en ligt vast.** Achter een
   knoop hangt wat het middelpunt alleen via die knoop bereikt, welke kant de pijlen ook op wijzen;
   daar staat een teller voor, in de kaart aan het eind van de naamregel, de enige plek waar nooit
-  een lijn komt. Dicht toont hij een plusteken en het aantal en staat hij er altijd; open toont hij
-  een minteken, alleen onder de aanwijzer, met focus of als de knoop gekozen is. Hij heeft de
-  opmaak van de avatar. Op een merkteken staat hij rechtsboven op de rand.
+  een lijn komt. Dicht toont hij een plusteken en het aantal en staat hij er altijd, behalve op een
+  merkteken waar hij een andere knoop zou bedekken: daar wacht hij, zoals een open teller, op de
+  aanwijzer, de focus of de keuze. Open toont hij een minteken, alleen onder de aanwijzer, met
+  focus of als de knoop gekozen is. Hij is een klein knopje: de kleine hoek van een knop, de lichte
+  vulling en de gewone rand. Op een merkteken staat hij rechtsboven op de rand.
 - **Meer dan vijf bladeren van één soort aan één knoop zijn één groep**, als een stapeltje kaarten
   met hun meervoud als naam: het "Overig" van de taart, toegepast op een graaf. De teller opent ze.
 - **Wat de host nog niet laadde, haalt de teller op**: de knoop vraagt het met een event en de
@@ -1308,7 +1323,8 @@ de stijlgids. Past geen soort, dan is het een tabel.
   nadruk voor trend, drempel en doel.
 - **De legenda staat boven de grafiek** en is klikbaar. Het symbool zegt welk teken het is: een
   vierkant voor een staaf of vlak, een lijn voor een lijn, de vorm van de reeks voor een punt,
-  gestreept voor een drempel of vergelijking. Elke reeks en elke referentielijn (drempel,
+  gestreept voor een drempel of vergelijking. Een drempel of doel is in elke soort dezelfde lijn:
+  dun en gestreept in de nadrukkleur, ook de norm van het spinnendiagram en de halter. Elke reeks en elke referentielijn (drempel,
   mediaan) is een schakelaar; een sleutel als "geen gegevens" niet, en één reeks zonder
   referentielijn ernaast ook niet, want uitgezet laat ze een lege grafiek achter. Een raming en
   haar marge zijn sleutels, geen schakelaars: ze zeggen hoe de reeks getekend is. Alleen de reeks
@@ -1631,7 +1647,7 @@ desktopweergave. Een grafiek tekent zich pas in als hij een maat heeft en in bee
 tegel die openklapt.
 
 **Een sheet die bij een telefoon hoort, sluit als het scherm 768 px of breder wordt** — het menu
-van de shell, de lijst van de meldingen — en geeft de focus aan zijn knop als die blijft staan,
+van de shell, de lijst van de meldingen, het gebruikersmenu — en geeft de focus aan zijn knop als die blijft staan,
 zoals de bel.
 
 **Bij weinig hoogte plakt de actiebalk van een formulier niet**: onder een viewporthoogte van
@@ -1858,6 +1874,8 @@ kleinste correctie, en leg die hier vast.
 - **Een knop die initialen toont, begint zijn naam met wat te zien is** (2.5.3): het
   gebruikersmenu in de balk heet "JV, menu van J. de Vries", het rijtje personen "AB SY MJ +3,
   Meelezers: A. Bakker, …". Zonder initialen is het alleen de naam.
+- **Een venster, een dialoog en een lade hebben altijd een naam**: zonder titel noemen ze zich
+  "Venster", "Dialoog" of "Zijpaneel", tekenen ze geen lege kop en waarschuwt de ontwikkelversie.
 - **Een paneel met gereedschap is een disclosure, geen menu** ("Weergave", "Delen"):
   `aria-expanded` zonder `aria-haspopup`, Tab loopt erdoorheen en sluit het bij het verlaten, en
   Escape of een afgerond item geeft de focus terug aan zijn knop.
@@ -1906,6 +1924,10 @@ kleinste correctie, en leg die hier vast.
   spreidingsdiagram en tussen de staven; een stroom op de kaart vangt de aanwijzer op een
   onzichtbare lijn van `--h-target-text`; de rij in de legendatabel van een taart opent wat haar
   punt opent. Een gekozen cel tekent haar keuze binnen de cel, zodat de focusring erover blijft.
+- **In een heatmap is het rooster één Tab-stop**: links en rechts lopen door een rij, omhoog en
+  omlaag door een kolom, Home en End gaan naar de eerste en de laatste cel, ook langs een lege
+  cel ("geen meting"); Enter of spatie kiest de cel. Een cel die doorklikt, blijft een eigen
+  Tab-stop, zoals een markering.
 - **Een entiteitendiagram is één Tab-stop met zijn teller erna**: de gekozen knoop, anders het
   middelpunt. De pijlen gaan naar de buur die het meest in hun richting ligt, Home naar het
   middelpunt, Enter kiest en Escape maakt het ongedaan. Elke knoop is een knop met haar naam en

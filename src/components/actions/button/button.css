@@ -34,6 +34,9 @@
   border: var(--lintje-button-border) solid transparent;
   font-family: var(--font-ui);
   font-size: 1rem;
+  /* The line of `--text-ui`: a root that adopts the class may stand in a looser one. Not the
+     shorthand, which would drop the root's tabular figures. */
+  line-height: 1.4;
   font-weight: 700;
   text-decoration: none;
   cursor: pointer;

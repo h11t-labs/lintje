@@ -106,6 +106,44 @@ describe('lintje-user-menu', () => {
     expect(root.activeElement?.getAttribute('aria-label')).toBe('Afmelden')
   })
 
+  it('closes the sheet when the viewport widens to 768 px, and gives the trigger the focus', async () => {
+    const viewport = (width: number): void =>
+      (
+        window as unknown as { happyDOM: { setViewport(size: { width: number }): void } }
+      ).happyDOM.setViewport({ width })
+    try {
+      const element = await mount()
+      viewport(390)
+      await element.updateComplete
+      trigger(element).click()
+      await element.updateComplete
+      expect(element.open).toBe(true)
+      viewport(1024)
+      await element.updateComplete
+      expect(element.open).toBe(false)
+      expect(element.shadowRoot!.activeElement).toBe(trigger(element))
+    } finally {
+      viewport(1024)
+    }
+  })
+
+  it('moves to the next row that starts with a typed letter', async () => {
+    const element = await mount({ open: true })
+    const root = element.shadowRoot!
+    const panel = root.querySelector('.lintje-user-menu__panel')!
+    const press = (key: string): void => {
+      panel.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }))
+    }
+    const label = () => root.activeElement?.querySelector('.lintje-menu__label')?.textContent
+    press('Home')
+    press('s')
+    expect(label()).toBe('Sneltoetsen')
+    press('V')
+    expect(label()).toBe('Vragen of feedback')
+    press('a')
+    expect(root.activeElement?.getAttribute('aria-label')).toBe('Afmelden')
+  })
+
   it('asks to log out without logout-action, and posts a form with the token with it', async () => {
     const asking = await mount({ open: true })
     let logouts = 0

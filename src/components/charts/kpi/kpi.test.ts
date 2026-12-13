@@ -349,22 +349,22 @@ describe('what a KPI says of its state', () => {
     await element.updateComplete
     expect(region(element)).toBe('')
     element.state = 'error'
-    expect(await said(element)).toBe('Niet geladen')
+    expect(await said(element)).toBe('Laden mislukt.')
     element.state = 'loading'
-    expect(await said(element)).toBe('Laden')
+    expect(await said(element)).toBe('Gegevens laden…')
     element.message = 'Geen aanvragen deze week'
     element.state = 'empty'
     expect(await said(element)).toBe('Geen aanvragen deze week')
     // The same state twice is said twice: the region empties first.
     element.state = 'loading'
-    expect(await said(element)).toBe('Laden')
+    expect(await said(element)).toBe('Gegevens laden…')
     element.state = 'ready'
     await element.updateComplete
     element.state = 'loading'
-    expect(await said(element)).toBe('Laden')
+    expect(await said(element)).toBe('Gegevens laden…')
   })
 
-  it('leaves the speaking to its row, which says "Laden" once for all', async () => {
+  it('leaves the speaking to its row, which says "Gegevens laden…" once for all', async () => {
     const row = document.createElement('lintje-kpi-row')
     const kpi = (label: string, state?: 'loading' | 'error') => ({ label, value: '12', state })
     row.data = { kpis: [kpi('Aanvragen'), kpi('Bezwaren'), kpi('Wachttijd')] }
@@ -377,10 +377,10 @@ describe('what a KPI says of its state', () => {
     row.data = {
       kpis: [kpi('Aanvragen', 'loading'), kpi('Bezwaren', 'loading'), kpi('Wachttijd', 'loading')],
     }
-    expect(await said(row)).toBe('Laden')
+    expect(await said(row)).toBe('Gegevens laden…')
     row.data = {
       kpis: [kpi('Aanvragen'), kpi('Bezwaren', 'error'), kpi('Wachttijd')],
     }
-    expect(await said(row)).toBe('Bezwaren: Niet geladen')
+    expect(await said(row)).toBe('Bezwaren: Laden mislukt.')
   })
 })

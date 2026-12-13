@@ -217,23 +217,27 @@ export function drawingRole(interactive: boolean | undefined): 'group' | 'img' {
 }
 
 /**
- * The focus ring of a mark: 3 px of `--color-focus` outside a 1 px gap in the surface, so it
- * stands apart from an orange mark too. A filter, as an outline does not follow a slice; the
- * drawing hands its id to the CSS as `--lintje-focus-ring` (`focusRingStyle`). Any alpha
- * counts as the shape, so a muted mark's ring is as strong as any other.
+ * The focus ring of a mark: `--focus-width` of `--color-focus` outside a 1 px gap in the
+ * surface, so it stands apart from an orange mark too. A filter, as an outline does not follow a
+ * slice; the drawing hands its id to the CSS as `--lintje-focus-ring` (`focusRingStyle`). Any
+ * alpha counts as the shape, so a muted mark's ring is as strong as any other. A dilation radius
+ * cannot read a token, so the classic third pixel is a band of its own that the new style hides.
  */
 export function renderFocusRing(id: string): SVGTemplateResult {
   return svg`
     <filter id="focus-${id}" filterUnits="userSpaceOnUse" x="-10%" y="-10%" width="120%" height="120%"
             color-interpolation-filters="sRGB">
       <feComponentTransfer in="SourceAlpha" result="shape"><feFuncA type="linear" slope="100" /></feComponentTransfer>
-      <feMorphology in="shape" operator="dilate" radius="4" result="outer" />
+      <feMorphology in="shape" operator="dilate" radius="4" result="outer-wide" />
+      <feFlood class="lintje-chart__focus-ring lintje-chart__focus-ring--wide" />
+      <feComposite in2="outer-wide" operator="in" result="ring-wide" />
+      <feMorphology in="shape" operator="dilate" radius="3" result="outer" />
       <feFlood class="lintje-chart__focus-ring" />
       <feComposite in2="outer" operator="in" result="ring" />
       <feMorphology in="shape" operator="dilate" radius="1" result="inner" />
       <feFlood class="lintje-chart__focus-gap" />
       <feComposite in2="inner" operator="in" result="gap" />
-      <feMerge><feMergeNode in="ring" /><feMergeNode in="gap" /><feMergeNode in="SourceGraphic" /></feMerge>
+      <feMerge><feMergeNode in="ring-wide" /><feMergeNode in="ring" /><feMergeNode in="gap" /><feMergeNode in="SourceGraphic" /></feMerge>
     </filter>
   `
 }

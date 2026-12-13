@@ -50,6 +50,22 @@ describe('lintje-language-nav', () => {
     expect(rows[1]!.getAttribute('href')).toBe('/en')
   })
 
+  it('moves to the next language that starts with a typed letter', async () => {
+    const element = await mount()
+    element.open = true
+    await element.updateComplete
+    const root = element.shadowRoot!
+    const list = root.querySelector('[role="menu"]')!
+    const rows = [...root.querySelectorAll<HTMLElement>('.lintje-language-nav__row')]
+    rows[0]!.focus()
+    list.dispatchEvent(new KeyboardEvent('keydown', { key: 'e', bubbles: true }))
+    expect(root.activeElement).toBe(rows[1])
+    list.dispatchEvent(new KeyboardEvent('keydown', { key: 'F', bubbles: true }))
+    expect(root.activeElement).toBe(rows[2])
+    list.dispatchEvent(new KeyboardEvent('keydown', { key: 'q', bubbles: true }))
+    expect(root.activeElement).toBe(rows[2])
+  })
+
   it('tells the choice, follows the link as lintje-navigate, and closes', async () => {
     const element = await mount()
     element.open = true

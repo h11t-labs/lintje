@@ -146,7 +146,7 @@ const HOSTS: Host[] = [
   },
   {
     tag: 'lintje-date-range',
-    control: '.lintje-date-range-picker__field',
+    control: '.lintje-date-range__field',
     wide: AUTO,
     phone: AUTO,
   },

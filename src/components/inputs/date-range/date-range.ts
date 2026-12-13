@@ -2,9 +2,9 @@
  * `<lintje-date-range>` — the date range picker: a field and a popover with a calendar, presets
  * and "Wissen"/"Toepassen".
  *
- * The popover is fixed to the viewport, so a scrolling filter bar or tile around it does not cut it
- * off. Escape closes only the popover; it and "Toepassen" give the focus back to the field. Tab out
- * of the element closes the popover.
+ * The calendar is the shared month grid in a `lintje-popover`, as in the date input. Escape closes
+ * only the popover; it and "Toepassen" give the focus back to the field. Tab out of the element
+ * closes the popover.
  *
  * Events: `lintje-change` `{ value: { from, to } }`, `lintje-values-change` `{ [name]: value }`
  * (with a `name`), `lintje-reset` (the reset link was pressed).
@@ -22,26 +22,19 @@ import { holdsFocus, standsIn } from '../../../core/focus'
 import { shadowCss } from '../../../core/styles'
 import { iconStyles, renderIcon } from '../../../icons/render'
 import { LintjeInputElement } from '../shared/input'
-import { ownsEscape } from '../../shared/focus-trap'
-import { answerEscape, isFreshEscape, isTopLayer, setLayerOpen } from '../../../core/escape'
-import { place, samePlace, stand, viewport, type Place } from '../../shared/place'
 import '../../actions/button/button'
-import '../../actions/icon-button/icon-button'
+import '../../overlays/popover/popover'
 import inputCss from '../shared/input.css?inline'
 import monthGridCss from '../../shared/month-grid.css?inline'
 import {
   addMonths,
   formatDate as formatIso,
-  monthLabel,
   parseDate,
   startOfMonth,
   todayIso,
 } from '../../shared/date-format'
-import { focusGridDay, renderMonthGrid } from '../../shared/month-grid'
+import { focusGridDay, renderMonthGrid, renderMonthHead } from '../../shared/month-grid'
 import pickerCss from './date-range.css?inline'
-
-/** The popover's distance from the field. */
-const GAP = 4
 
 function addDays(date: Date, days: number): Date {
   const result = new Date(date)
@@ -168,98 +161,35 @@ export class LintjeDateRange extends LintjeInputElement {
   /** The day cell that holds the grid's one tab stop, yyyy-mm-dd; `''` until a key or a click. */
   protected focusDay: string = ''
 
-  /** Where the popover stands; not reactive, as it is measured after a render. */
-  private spot: Place | null = null
-  private reflowFrame: number = 0
-
-  private readonly onOutsideClick = (event: MouseEvent): void => {
-    if (!this.open) return
-    if (!event.composedPath().includes(this)) this.open = false
-  }
-
-  private readonly onEscape = (event: KeyboardEvent): void => {
-    if (!this.open || !isFreshEscape(event) || !ownsEscape(this) || !isTopLayer(this)) return
-    answerEscape(event)
-    event.stopPropagation()
-    void this.close()
-  }
-
   /** Closes the popover; the focus it held goes back to the field instead of to the page. */
   private async close(): Promise<void> {
-    const popover = this.renderRoot.querySelector('.lintje-date-range-picker__popover')
+    const popover = this.renderRoot.querySelector('lintje-popover')
     const had = popover !== null && holdsFocus(popover)
     this.open = false
     await this.updateComplete
-    if (had) this.renderRoot.querySelector<HTMLElement>('.lintje-date-range-picker__field')?.focus()
+    if (had) this.renderRoot.querySelector<HTMLElement>('.lintje-date-range__field')?.focus()
+  }
+
+  // An outside press or focus only closes; Escape also gives the focus back to the field.
+  private onPopoverClose(event: CustomEvent<{ reason: string }>): void {
+    event.stopPropagation()
+    if (event.detail?.reason === 'escape') void this.close()
+    else this.open = false
   }
 
   // Only a focus that lands elsewhere closes. A press on the popover that takes no focus (its
   // padding, the month heading) blurs to nothing, or to a focusable box around the element, such
-  // as the shell's main region: neither is elsewhere. A press outside closes in `onOutsideClick`.
+  // as the shell's main region: neither is elsewhere. The popover closes on a press outside.
   private onFocusOut(event: FocusEvent): void {
     const next = event.relatedTarget as Node | null
     if (!this.open || !next || this.renderRoot.contains(next) || standsIn(this, next)) return
     this.open = false
   }
 
-  // Scroll is captured so a scrolling box around the element counts; one measurement per frame.
-  private readonly onReflow = (): void => {
-    if (!this.open || this.reflowFrame) return
-    this.reflowFrame = requestAnimationFrame(() => {
-      this.reflowFrame = 0
-      this.measure()
-    })
-  }
-
-  override connectedCallback(): void {
-    super.connectedCallback()
-    if (this.open) setLayerOpen(this, true)
-    document.addEventListener('mousedown', this.onOutsideClick)
-    document.addEventListener('keydown', this.onEscape, true)
-    window.addEventListener('scroll', this.onReflow, { capture: true, passive: true })
-    window.addEventListener('resize', this.onReflow)
-  }
-
-  override disconnectedCallback(): void {
-    document.removeEventListener('mousedown', this.onOutsideClick)
-    document.removeEventListener('keydown', this.onEscape, true)
-    window.removeEventListener('scroll', this.onReflow, { capture: true })
-    window.removeEventListener('resize', this.onReflow)
-    if (this.reflowFrame) cancelAnimationFrame(this.reflowFrame)
-    this.reflowFrame = 0
-    super.disconnectedCallback()
-  }
-
-  /**
-   * Places the popover at the field. Written straight onto the panel, through the CSSOM as a
-   * strict `style-src` allows: a reactive property set after a render would draw it twice.
-   */
-  private measure(): void {
-    const field = this.renderRoot.querySelector('.lintje-date-range-picker__field')
-    const panel = this.renderRoot.querySelector<HTMLElement>('.lintje-date-range-picker__popover')
-    if (!field || !panel) {
-      this.spot = null
-      return
-    }
-    const box = { width: panel.offsetWidth, height: panel.offsetHeight }
-    const next = place(field.getBoundingClientRect(), box, viewport(), 'bottom-start', GAP)
-    if (samePlace(this.spot, next)) return
-    this.spot = next
-    stand(panel, next)
-    panel.style.setProperty('--lintje-date-range-space', `${next.space}px`)
-  }
-
   // A field turned off closes its popover, without giving the focus back to its button.
   protected override willUpdate(changed: PropertyValues<this>): void {
     super.willUpdate(changed)
     if (this.open && this.isDisabled) this.open = false
-  }
-
-  // The panel exists only now, so its size is known; a closed one forgets its place.
-  protected override updated(changed: PropertyValues<this>): void {
-    super.updated(changed)
-    if (changed.has('open')) setLayerOpen(this, this.open)
-    this.measure()
   }
 
   private get day(): Date {
@@ -337,14 +267,14 @@ export class LintjeDateRange extends LintjeInputElement {
     // "Wissen" empties the draft: over a chosen range that is a change to apply.
     const applicable = days > 0 || (chosen && !this.draft.from && !this.draft.to)
 
-    return html`<div class="lintje-field lintje-date-range-picker" @focusout=${this.onFocusOut}>
+    return html`<div class="lintje-field lintje-date-range" @focusout=${this.onFocusOut}>
       ${this.label ? this.renderLabel() : nothing}
       ${this.renderMessages()}
       <button
         type="button"
         aria-label=${fieldName ? `${fieldName}, ${chosen ? rangeLabel : 'geen periode gekozen'}` : nothing}
         class=${classMap({
-          'lintje-date-range-picker__field': true,
+          'lintje-date-range__field': true,
           'is-filled': Boolean(this.range.from),
           'is-bold': this.bold,
           'is-error': Boolean(this.error),
@@ -357,98 +287,80 @@ export class LintjeDateRange extends LintjeInputElement {
         @click=${this.toggle}
       >
         <span>${rangeLabel}</span>
-        ${renderIcon('functioneel-kalender', { size: 16, className: 'lintje-date-range-picker__icon' })}
+        ${renderIcon('functioneel-kalender', { size: 16, className: 'lintje-date-range__icon' })}
       </button>
 
-      ${
-        this.open
-          ? html`<div
-            class="lintje-date-range-picker__popover"
-            role="dialog"
-            aria-label=${fieldName || 'Periode'}
-          >
-            <div class="lintje-date-range-picker__month">
-              <button
-                type="button"
-                class="lintje-date-range-picker__nav"
-                aria-label="Vorige maand"
-                @click=${() => this.shiftMonth(month, -1, focus)}
-              >
-                ${renderIcon('functioneel-delta-rechts', { size: 16, flip: 'horizontal' })}
-              </button>
-              <span aria-live="polite">${monthLabel(`${shown}-01`)}</span>
-              <button
-                type="button"
-                class="lintje-date-range-picker__nav"
-                aria-label="Volgende maand"
-                @click=${() => this.shiftMonth(month, 1, focus)}
-              >
-                ${renderIcon('functioneel-delta-rechts', { size: 16 })}
-              </button>
-            </div>
+      <lintje-popover
+        ?open=${this.open}
+        panel-role="dialog"
+        label=${fieldName || 'Periode'}
+        @lintje-close=${this.onPopoverClose}
+      >
+        ${
+          this.open
+            ? html`<div class="lintje-month-panel">
+                  ${renderMonthHead(focus, (count) => this.shiftMonth(month, count, focus))}
+                  ${renderMonthGrid({
+                    focus,
+                    today,
+                    multiselectable: true,
+                    day: (day) => {
+                      const start = day === from
+                      const end = day === to
+                      const inRange = from !== null && to !== null && day > from && day < to
+                      return {
+                        selected: start || end,
+                        inRange,
+                        blocked: last !== null && day > last,
+                        note: rangePart(start, end, inRange),
+                      }
+                    },
+                    onPick: (day) => this.pick(day),
+                    onMove: (day) => this.moveTo(day),
+                  })}
+                </div>
 
-            <div class="lintje-date-range-picker__calendar">
-              ${renderMonthGrid({
-                focus,
-                today,
-                multiselectable: true,
-                day: (day) => {
-                  const start = day === from
-                  const end = day === to
-                  const inRange = from !== null && to !== null && day > from && day < to
-                  return {
-                    selected: start || end,
-                    inRange,
-                    blocked: last !== null && day > last,
-                    note: rangePart(start, end, inRange),
-                  }
-                },
-                onPick: (day) => this.pick(day),
-                onMove: (day) => this.moveTo(day),
-              })}
-            </div>
+                <div class="lintje-date-range__presets">
+                  ${PRESETS.map(
+                    ([name]) => html`<button
+                      type="button"
+                      class="lintje-date-range__preset"
+                      @click=${() => this.applyPreset(name)}
+                    >
+                      ${name}
+                    </button>`,
+                  )}
+                </div>
 
-            <div class="lintje-date-range-picker__presets">
-              ${PRESETS.map(
-                ([name]) => html`<button
-                  type="button"
-                  class="lintje-date-range-picker__preset"
-                  @click=${() => this.applyPreset(name)}
-                >
-                  ${name}
-                </button>`,
-              )}
-            </div>
-
-            <div class="lintje-date-range-picker__footer">
-              <span aria-live="polite"
-                >${
-                  days > 0
-                    ? `${this.draft.from} – ${this.draft.to} · ${days} dagen`
-                    : 'Kies een begin- en einddatum'
-                }</span
-              >
-              <div class="lintje-date-range-picker__actions">
-                <lintje-button
-                  variant="tertiary"
-                  size="compact"
-                  @click=${() => {
-                    this.draft = { from: null, to: null }
-                  }}
-                  >Wissen</lintje-button
-                >
-                <lintje-button
-                  variant="primary"
-                  size="compact"
-                  ?disabled=${!applicable}
-                  @click=${this.apply}
-                  >Toepassen</lintje-button
-                >
-              </div>
-            </div>
-          </div>`
-          : nothing
-      }
+                <div class="lintje-date-range__footer">
+                  <span aria-live="polite"
+                    >${
+                      days > 0
+                        ? `${this.draft.from} – ${this.draft.to} · ${days} ${days === 1 ? 'dag' : 'dagen'}`
+                        : 'Kies een begin- en einddatum'
+                    }</span
+                  >
+                  <div class="lintje-date-range__actions">
+                    <lintje-button
+                      variant="tertiary"
+                      size="compact"
+                      @click=${() => {
+                        this.draft = { from: null, to: null }
+                      }}
+                      >Wissen</lintje-button
+                    >
+                    <lintje-button
+                      variant="primary"
+                      size="compact"
+                      ?disabled=${!applicable}
+                      @click=${this.apply}
+                      >Toepassen</lintje-button
+                    >
+                  </div>
+                </div>`
+            : nothing
+        }
+      </lintje-popover>
       ${this.renderFoot()}
     </div>`
   }

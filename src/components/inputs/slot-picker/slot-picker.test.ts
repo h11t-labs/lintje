@@ -67,6 +67,14 @@ describe('lintje-slot-picker', () => {
     expect(chip.querySelector('.lintje-slot-picker__full')!.textContent).toBe('Vol')
   })
 
+  it('draws a value that names a full time as no choice', async () => {
+    const element = await mount({ value: '2026-10-12T09:30' })
+    const [, full] = radios(element)
+    expect(full!.checked).toBe(false)
+    const chip = full!.closest<HTMLElement>('.lintje-slot-picker__slot')!
+    expect(chip.classList.contains('is-chosen')).toBe(false)
+  })
+
   it('names a time after its day, and says when a day has none', async () => {
     const element = await mount()
     const [first] = radios(element)

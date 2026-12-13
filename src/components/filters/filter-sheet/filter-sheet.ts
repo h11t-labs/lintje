@@ -85,8 +85,10 @@ export class LintjeFilterSheet extends LintjeElement {
   protected override updated(): void {
     if (this.open && !this.#hold.held) {
       const sheet = this.renderRoot.querySelector<HTMLElement>('.lintje-filter-sheet')
-      // Shares the overlay counter, so a modal over the sheet shares the lock.
-      if (sheet) this.#hold.hold(sheet, { focus: true, scroller: this.scrollLock })
+      // Shares the overlay counter, so a modal over the sheet shares the lock. The focus goes to
+      // the close button, as in the other sheets.
+      const close = sheet?.querySelector<HTMLElement>('.lintje-filter-sheet__close')
+      if (sheet) this.#hold.hold(sheet, { focus: close ?? true, scroller: this.scrollLock })
     } else if (!this.open && this.#hold.held) {
       this.#hold.release(this.restoreFocus)
     }

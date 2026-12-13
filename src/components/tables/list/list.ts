@@ -483,6 +483,7 @@ export class LintjeList extends LintjeElement {
                   ? html`<lintje-menu-button
                       class="lintje-list__action"
                       data-part="action"
+                      variant="tertiary"
                       icon-only
                       size="compact"
                       placement="bottom-end"

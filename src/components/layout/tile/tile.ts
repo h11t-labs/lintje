@@ -36,6 +36,7 @@ import { emptyStateBlockStyles, renderEmptyStateBlock } from '../../shared/empty
 import { renderHeading, type HeadingLevel } from '../../shared/heading'
 import type { ContentStateKind } from '../../shared/tone'
 import surfaceCss from './tile.css?inline'
+import contentStateCss from '../../shared/content-state.css?inline'
 
 /** The same four as `ContentState` in the contract. */
 export type ContentState = ContentStateKind
@@ -51,6 +52,7 @@ export class LintjeTile extends LintjeGridItemElement {
     spanStyles,
     iconStyles,
     shadowCss(surfaceCss),
+    shadowCss(contentStateCss),
     announcementBlockStyles,
     emptyStateBlockStyles,
   ]

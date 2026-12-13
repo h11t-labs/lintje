@@ -92,7 +92,8 @@ export class LintjeSlotPicker extends LintjeInputElement {
   }
 
   private renderSlot(day: SlotDay, slot: TimeSlot): TemplateResult {
-    const chosen = slot.value === this.value
+    // A full slot is off: a value that names it counts as no value.
+    const chosen = !slot.full && slot.value === this.value
     const disabled = this.isDisabled || Boolean(slot.full)
     return html`<label
       class=${classMap({

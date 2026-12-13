@@ -14,7 +14,8 @@
  * `lintje-draft-change` `{ text }` (200 ms after the last key), `lintje-files-add` `{ files }`;
  * from its chips `lintje-file-remove` `{ id }`, `lintje-file-cancel` `{ id }` and
  * `lintje-file-retry` `{ id }`; with `variant="edit"` instead `lintje-submit` `{ text, terms }` and
- * `lintje-cancel`.
+ * `lintje-cancel`. Not composed, for the `lintje-chat` around it: `lintje-composer-expand` and
+ * `lintje-composer-collapse` (the folded box opens or folds again).
  */
 import {
   html,
@@ -821,7 +822,6 @@ export class LintjeChatComposer extends LintjeElement {
           <span>${files ? `${this.placeholderText} · ${files}` : this.placeholderText}</span>
           ${renderIcon('functioneel-delta-omlaag', {
             size: 16,
-            rotate: 180,
             className: 'lintje-chat-composer__expand-icon',
           })}
         </button>

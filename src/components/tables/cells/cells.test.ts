@@ -108,7 +108,7 @@ describe('lintje-cells', () => {
       ],
     })
     const cells = element.shadowRoot!.querySelectorAll('.lintje-cells__cell')
-    expect(cells[0]!.classList.contains('is-warning')).toBe(true)
+    expect(cells[0]!.classList.contains('lintje-cells__cell--warning')).toBe(true)
     expect(cells[0]!.querySelector('dd .lintje-icon')).not.toBeNull()
     expect(cells[1]!.textContent).toContain('Aangepast')
     const action = cells[1]!.querySelector<HTMLAnchorElement>('.lintje-cells__action')!

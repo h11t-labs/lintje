@@ -4,6 +4,9 @@
   flex: none;
 }
 :host([hidden]) { display: none; }
+
+/* --- */
+
 .lintje-icon {
   display: block;
 }

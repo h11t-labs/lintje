@@ -293,15 +293,26 @@ describe('lintje-document-viewer', () => {
     expect(root(element).querySelector('lintje-skeleton')).toBeNull()
   })
 
-  it('shows the empty state with Downloaden when a page cannot be shown', async () => {
+  it('shows the announcement with Downloaden when a page cannot be shown', async () => {
     const element = await mount({ src: '/bijlage.jpg', pages: [] })
     const downloads = collect(element, 'lintje-download')
     root(element).querySelector('img')!.dispatchEvent(new Event('error'))
     await element.updateComplete
-    const empty = root(element).querySelector('lintje-empty-state')!
-    expect(empty.heading).toBe('Het document kan niet worden getoond')
-    empty.querySelector('lintje-button')!.click()
+    expect(root(element).querySelector('lintje-empty-state')).toBeNull()
+    const notice = root(element).querySelector('lintje-announcement')!
+    expect(notice.data?.kind).toBe('outage')
+    expect(notice.data?.text).toContain('Het document kan niet worden getoond')
+    notice.querySelector('lintje-button')!.click()
     button(element, 'Downloaden').click()
     expect(downloads).toHaveLength(2)
+  })
+
+  it('switches the zoom off while a page cannot be shown', async () => {
+    const element = await mount({ src: '/bijlage.jpg', pages: [] })
+    root(element).querySelector('img')!.dispatchEvent(new Event('error'))
+    await element.updateComplete
+    expect(off(element, 'Inzoomen')).toBe(true)
+    expect(off(element, 'Uitzoomen')).toBe(true)
+    expect(off(element, 'Downloaden')).toBe(false)
   })
 })

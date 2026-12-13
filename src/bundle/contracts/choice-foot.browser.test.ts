@@ -236,7 +236,8 @@ describe('the icon before a label', () => {
     const root = box.renderRoot
     const label = root.querySelector('.lintje-choice__label')!
     const line = firstLine(label)
-    const icon = root.querySelector(ICON)!.getBoundingClientRect()
+    // Inside its own span: the box's tick is an icon too.
+    const icon = root.querySelector(`.lintje-choice__icon ${ICON}`)!.getBoundingClientRect()
     const hint = root.querySelector('.lintje-field__hint')!.getBoundingClientRect()
     expect(Math.round(label.getBoundingClientRect().height / line.height)).toBeGreaterThanOrEqual(2)
     expect(Math.abs(middle(icon) - middle(line))).toBeLessThan(2)

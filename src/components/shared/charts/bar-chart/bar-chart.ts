@@ -118,6 +118,17 @@ export function renderBarChart(spec: BarSpec, options: ChartOptions): TemplateRe
         ...(isForecast(i) ? { marker: 'open' as const } : {}),
       },
       ...(isForecast(i) && spec.forecast ? [intervalRow(spec.forecast, i)] : []),
+      // The trend's figure, as the CSV gives it; the swatch is its dashed line.
+      ...(trend
+        ? [
+            {
+              label: 'Trend',
+              value: trend[i] == null ? 'geen gegevens' : formatNumber(trend[i]!),
+              color: 'var(--color-chart-emphasis)',
+              marker: 'dashed' as const,
+            },
+          ]
+        : []),
     ],
   })
   const keys = plotKeys(controller, labels.length, (i) => ({
@@ -211,7 +222,7 @@ export function renderBarChart(spec: BarSpec, options: ChartOptions): TemplateRe
   ]
 
   return html`
-    <div class="lintje-chart-wrap ${small ? 'lintje-chart--small' : ''}"
+    <div class="lintje-chart-wrap"
          ${ref(controller.attach)} ?data-in-view=${controller.inView} data-tooltip-anchor
          @keydown=${(event: KeyboardEvent) => controller.dismiss(event) || selection.escape(event)}>
       ${

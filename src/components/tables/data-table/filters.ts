@@ -132,7 +132,7 @@ export function renderFunnel(
       aria-expanded=${expanded ? 'true' : 'false'}
       @click=${(event: Event) => onOpen(event.currentTarget as HTMLElement)}
     >
-      ${renderIcon('functioneel-trechter', { size: 14 })}
+      ${renderIcon('functioneel-trechter', { size: 16 })}
     </button>`
 }
 
@@ -171,7 +171,9 @@ export function renderFilterField(
           }}
         />
         <span class="lintje-choice__box" aria-hidden="true"
-          ><span class="lintje-choice__mark">✓</span></span
+          ><span class="lintje-choice__mark"
+            >${renderIcon('functioneel-vinkje', { size: 16 })}</span
+          ></span
         >
         <span class="lintje-choice__label">${optionLabel(column, option.value)}</span>
         ${
@@ -342,7 +344,7 @@ export function renderChooserButton(
       aria-expanded=${expanded ? 'true' : 'false'}
       @click=${(event: Event) => onOpen(event.currentTarget as HTMLElement)}
     >
-      ${renderIcon('functioneel-kolommen', { size: 18 })}
+      ${renderIcon('functioneel-kolommen', { size: 16 })}
     </button></lintje-tooltip
   >`
 }

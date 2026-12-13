@@ -128,6 +128,25 @@ describe('the tab bar in the shell', () => {
     expect(menu.hasAttribute('aria-current')).toBe(false)
   })
 
+  it('marks a tab without a page or without access by its state, and strikes the latter through', async () => {
+    viewport(390)
+    const shell = await mount(
+      { 'mobile-tabs': '' },
+      {
+        navigation: [
+          page('Zaken'),
+          page('Archief', { noAccess: true }),
+          page('Agenda', { href: undefined }),
+        ],
+      },
+    )
+    const [, archive, agenda] = tabs(shell)
+    expect(archive.classList.contains('is-no-access')).toBe(true)
+    expect(archive.textContent).toContain('geen toegang')
+    expect(agenda.classList.contains('is-no-page')).toBe(true)
+    expect(agenda.textContent).toContain('niet beschikbaar')
+  })
+
   it('sends lintje-action with the name of an entry with action', async () => {
     viewport(390)
     const shell = await mount({ 'mobile-tabs': '' })

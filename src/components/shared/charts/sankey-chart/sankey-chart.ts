@@ -777,7 +777,7 @@ function renderDrawing(
   ]
 
   return html`
-    <div class="lintje-chart-wrap ${text.small ? 'lintje-chart--small' : ''}"
+    <div class="lintje-chart-wrap"
          ${ref(controller.attach)} ?data-in-view=${controller.inView} data-tooltip-anchor
          @keydown=${(event: KeyboardEvent) => controller.dismiss(event) || selection.escape(event)}>
       ${renderLegend({ items: legend })}

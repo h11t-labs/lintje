@@ -17,7 +17,7 @@
 
 /* A name in 14 px bold or 12 px, an amount in 12 px; dimmed, the label keeps its words in the
    text colour. */
-.lintje-treemap__label { font-size: 0.75rem; font-weight: 400; pointer-events: none; }
+.lintje-treemap__label { font: var(--text-axis); font-variant-numeric: tabular-nums; pointer-events: none; }
 .lintje-treemap__label--14 { font-size: 0.875rem; }
 .lintje-treemap__label--bold { font-weight: 700; }
 .lintje-treemap__label--muted { fill: var(--color-text-primary); }

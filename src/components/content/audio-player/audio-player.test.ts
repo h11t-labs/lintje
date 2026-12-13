@@ -5,6 +5,7 @@
  */
 import { readFileSync } from 'node:fs'
 import { describe, expect, it, vi } from 'vitest'
+import { frames } from '../../../core/test-frames'
 import './audio-player'
 import type { LintjeAudioPlayer } from './audio-player'
 
@@ -78,6 +79,50 @@ describe('lintje-audio-player', () => {
     expect(root(element).querySelector('.lintje-audio-player--compact')).not.toBeNull()
     expect(root(element).querySelector('.lintje-audio-player__controls')).toBeNull()
     expect(root(element).querySelector('.lintje-player__time')!.textContent).toContain('47:12')
+  })
+
+  it('takes the narrow form when its own row is narrower than the wide one needs', async () => {
+    const element = await mount()
+    await loaded(element)
+    const row = root(element).querySelector<HTMLElement>('.lintje-audio-player__controls')!
+    let width = 400
+    Object.defineProperty(row, 'clientWidth', { configurable: true, get: () => width })
+    Object.defineProperty(row, 'scrollWidth', {
+      configurable: true,
+      get: () => Math.max(width, 500),
+    })
+    const fit = (): void => (element as unknown as { fit(): void }).fit()
+    fit()
+    await element.updateComplete
+    expect(root(element).querySelector('.lintje-audio-player__level')).toBeNull()
+    expect(root(element).querySelector('.lintje-audio-player__times')).not.toBeNull()
+    width = 480
+    fit()
+    await element.updateComplete
+    expect(root(element).querySelector('.lintje-audio-player__level')).toBeNull()
+    width = 520
+    fit()
+    await element.updateComplete
+    expect(root(element).querySelector('.lintje-audio-player__level')).not.toBeNull()
+  })
+
+  it('takes the narrow form when a longer duration makes the row overflow at the same width', async () => {
+    const element = await mount({ duration: 90 })
+    await loaded(element, 90)
+    const row = root(element).querySelector<HTMLElement>('.lintje-audio-player__controls')!
+    let needed = 492
+    Object.defineProperty(row, 'clientWidth', { configurable: true, get: () => 492 })
+    Object.defineProperty(row, 'scrollWidth', { configurable: true, get: () => needed })
+    element.duration = 91
+    await element.updateComplete
+    await frames()
+    expect(root(element).querySelector('.lintje-audio-player__level')).not.toBeNull()
+    needed = 508
+    element.duration = 36000
+    await element.updateComplete
+    await frames()
+    await element.updateComplete
+    expect(root(element).querySelector('.lintje-audio-player__level')).toBeNull()
   })
 
   it('stands play between the two 15-second skips', async () => {

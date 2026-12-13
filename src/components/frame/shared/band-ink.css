@@ -1,0 +1,27 @@
+/* The band's inverse ring, the trail's ink and the buttons' reverse, one set for the hero's band
+   and the page head's band. They reach what stands on the band by inheritance: a token set on a
+   slotted element loses to the dark re-declaration in that element's own root. In the hero only
+   the text column: a panel or a picture beside it brings its own surface and ring. */
+.lintje-hero--primary .lintje-hero__body,
+.lintje-page-header--band {
+  --lintje-focus: var(--color-hero-primary-focus);
+  --lintje-focus-inner: var(--color-hero-primary-focus-inner);
+  --lintje-breadcrumbs-ink: var(--color-hero-primary-text);
+  --lintje-button-primary-bg: var(--color-action-inverse);
+  --lintje-button-primary-text: var(--color-action-inverse-text);
+  --lintje-button-primary-border: var(--color-action-inverse);
+  --lintje-button-primary-hover: var(--color-action-inverse-hover);
+  --lintje-button-primary-pressed: var(--color-action-inverse-pressed);
+  --lintje-button-secondary-bg: transparent;
+  --lintje-button-secondary-text: var(--color-hero-primary-text);
+  --lintje-button-secondary-border: var(--color-hero-primary-text);
+  --lintje-button-secondary-hover: var(--color-action-inverse-secondary-hover);
+  --lintje-button-secondary-pressed: var(--color-action-inverse-secondary-pressed);
+  --lintje-button-tertiary-text: var(--color-hero-primary-text);
+  --lintje-button-tertiary-hover: var(--color-action-inverse-secondary-hover);
+  --lintje-button-tertiary-pressed: var(--color-action-inverse-secondary-pressed);
+  --lintje-suggestions-ink: var(--color-hero-primary-text);
+  --lintje-suggestions-ink-muted: var(--color-hero-primary-text);
+  --lintje-suggestions-line: var(--color-hero-primary-text);
+  --lintje-suggestions-hover: var(--color-action-inverse-secondary-hover);
+}

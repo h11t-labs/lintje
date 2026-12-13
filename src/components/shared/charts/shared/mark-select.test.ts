@@ -165,6 +165,12 @@ describe.each(KINDS)('cross-drill · $name', ({ chart, id, inert }) => {
     // mark keeps it; the CSS reaches it through the custom property.
     const ring = drawing.querySelector('filter[id^="focus-"]')
     expect(ring?.querySelector('.lintje-chart__focus-gap')).not.toBeNull()
+    // A 3 px ring in classic; its third pixel is a band the new style hides (2 px).
+    const radii = [...(ring?.querySelectorAll('feMorphology') ?? [])].map((step) =>
+      step.getAttribute('radius'),
+    )
+    expect(radii).toEqual(['4', '3', '1'])
+    expect(ring?.querySelector('.lintje-chart__focus-ring--wide')).not.toBeNull()
     expect((drawing as SVGSVGElement).style.getPropertyValue('--lintje-focus-ring')).toBe(
       `url(#${ring?.id})`,
     )

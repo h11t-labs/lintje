@@ -80,7 +80,6 @@
 
 .lintje-menu__tip { display: flex; }
 
-/* The heading stands in line with the labels: the row's padding, the icon and the gap. */
 /* A group's name stands at the menu's edge, over the checks and circles of its rows. */
 .lintje-menu__heading {
   padding: var(--space-1) var(--space-4);

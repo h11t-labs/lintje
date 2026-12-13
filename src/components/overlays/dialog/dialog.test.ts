@@ -2,7 +2,7 @@
  * The small dialog: named by its heading, every way out a request to the owner, the focus on
  * what the host chose or on the safe place, and its buttons waiting while it is busy.
  */
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import './dialog'
 import '../../actions/button/button'
 import '../../inputs/text-input/text-input'
@@ -65,6 +65,20 @@ describe('lintje-dialog', () => {
     expect(label.textContent!.trim()).toBe('Melding verwijderen?')
     expect(dialog.hasAttribute('aria-describedby')).toBe(false)
     expect(part(element, '.lintje-dialog__close')).not.toBeNull()
+  })
+
+  it('without a heading: named "Dialoog", no empty heading, and a warning', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    try {
+      const element = await mount({ heading: '' })
+      const dialog = part(element, '[role="dialog"]')
+      expect(dialog.getAttribute('aria-label')).toBe('Dialoog')
+      expect(dialog.hasAttribute('aria-labelledby')).toBe(false)
+      expect(element.shadowRoot!.querySelector('h2')).toBeNull()
+      expect(warn).toHaveBeenCalledOnce()
+    } finally {
+      warn.mockRestore()
+    }
   })
 
   it('as an alert: an alertdialog described by its text, without a close button', async () => {
@@ -157,6 +171,15 @@ describe('lintje-dialog', () => {
     bare.remove()
     const element = await mount()
     expect(part(element, '.lintje-dialog__footer').hidden).toBe(false)
+  })
+
+  it('hides the empty button box, so a lone sentence keeps its place at the left', async () => {
+    const note = await mount({}, 'Tekst.<span slot="footer">Alleen een zin.</span>')
+    expect(part(note, '.lintje-dialog__footer').hidden).toBe(false)
+    expect(part(note, '.lintje-dialog__actions').hidden).toBe(true)
+    note.remove()
+    const element = await mount()
+    expect(part(element, '.lintje-dialog__actions').hidden).toBe(false)
   })
 
   it('stands the header content between the heading and the close button, and only when there is some', async () => {

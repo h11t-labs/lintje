@@ -46,7 +46,7 @@
    ring does not sit tight against the text. It keeps growing; the surface decides the height. */
 :host([variant='plain']) .lintje-field { flex: 1; }
 .lintje-textarea__control--plain { flex: 1; }
-.lintje-textarea__control--plain:focus-visible { outline: none; }
+.lintje-textarea__control--plain:focus-visible { outline: none; box-shadow: none; }
 .lintje-textarea__control--plain,
 .lintje-textarea__control--plain.is-readonly,
 .lintje-textarea__control--plain:disabled {

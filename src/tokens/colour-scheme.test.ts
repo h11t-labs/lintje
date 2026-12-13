@@ -1331,7 +1331,7 @@ describe('a mark on a surface other than the plain one', () => {
       ...['success', 'info', 'attention', 'warning', 'error'].flatMap((tone) =>
         ['link', 'action'].map((part): [string, string, string, string] => [
           `${C}/tables/cells/cells.css`,
-          `.lintje-cells__cell.is-${tone} .lintje-cells__${part}`,
+          `.lintje-cells__cell--${tone} .lintje-cells__${part}`,
           'color',
           '--color-link-on-status',
         ]),
@@ -1404,13 +1404,13 @@ describe('a mark on a surface other than the plain one', () => {
       ],
       [
         `${C}/forms/stepper/stepper.css`,
-        '.lintje-stepper__marker--done.is-error',
+        '.lintje-stepper__marker.is-done.is-error',
         'border-color',
         '--color-error-line',
       ],
       [
         `${C}/forms/stepper/stepper.css`,
-        '.lintje-stepper__marker--done.is-error',
+        '.lintje-stepper__marker.is-done.is-error',
         'color',
         '--color-error-text',
       ],
@@ -1432,7 +1432,6 @@ describe('a mark on a surface other than the plain one', () => {
         '--lintje-range-edge',
         '--color-error-line',
       ],
-      [`${C}/charts/kpi/kpi.css`, '.lintje-kpi__dot', 'background', '--color-error-line'],
       [
         `${C}/feedback/status-dot/status-dot.css`,
         '.lintje-status__dot--error',
@@ -1487,13 +1486,13 @@ describe('a mark on a surface other than the plain one', () => {
         `${C}/chat/chat-steps/chat-steps.css`,
         '.lintje-chat-steps__square',
         'background',
-        '--color-border-field',
+        '--color-text-muted',
       ],
       [
         `${C}/chat/chat-steps/chat-steps.css`,
         '.lintje-chat-steps__square--open',
         'border',
-        '--color-border-field',
+        '--color-text-muted',
       ],
       [
         `${C}/content/audio-player/audio-player.css`,
@@ -1530,7 +1529,7 @@ describe('a mark on a surface other than the plain one', () => {
           ['inputs/shared/input.css', '.lintje-field__box.is-error'],
           ['inputs/segmented/segmented.css', '.lintje-segmented.is-error'],
           ['inputs/number-input/number-input.css', '.lintje-number-input.is-error'],
-          ['inputs/date-range/date-range.css', '.lintje-date-range-picker__field.is-error'],
+          ['inputs/date-range/date-range.css', '.lintje-date-range__field.is-error'],
           ['inputs/text-editor/text-editor.css', '.lintje-text-editor.is-error'],
           ['inputs/combobox/combobox.css', '.lintje-combobox__control.is-error'],
           ['inputs/textarea/textarea.css', '.lintje-textarea__control.is-error'],

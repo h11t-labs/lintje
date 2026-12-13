@@ -184,7 +184,7 @@ export function renderMapLegend(options: MapLegendOptions): TemplateResult {
   const { drawings, hiddenLayers, hiddenSeries, expanded, mobile, open } = options
   const folded = !expanded && !open && drawings.length > LEGEND_ROWS
   const shown = folded ? drawings.slice(0, LEGEND_ROWS) : drawings
-  const classes = ['lintje-map-legend', mobile ? 'lintje-map-legend--narrow' : ''].join(' ')
+  const classes = ['lintje-map-legend', mobile ? 'is-phone' : ''].join(' ')
   return html`
     <div class=${classes} role="group" aria-label="Legenda">
       ${shown.map((drawing) => {
@@ -216,7 +216,7 @@ export function renderMapLegend(options: MapLegendOptions): TemplateResult {
           ? html`<button type="button" class="lintje-map-legend__more" aria-expanded=${!folded}
                    @click=${() => options.onOpen(folded)}>
               ${folded ? `Nog ${drawings.length - LEGEND_ROWS} ${drawings.length - LEGEND_ROWS === 1 ? 'laag' : 'lagen'}` : 'Minder lagen'}
-              ${renderIcon('functioneel-delta-omlaag', { size: 12, rotate: folded ? undefined : 180 })}
+              ${renderIcon('functioneel-delta-omlaag', { size: 16, rotate: folded ? undefined : 180 })}
             </button>`
           : nothing
       }

@@ -29,7 +29,7 @@
 }
 /* Without a file for its icon the label becomes the text; the square grows as wide as the word. */
 .lintje-icon-button--text { width: auto; min-width: var(--h-icon-button); padding: 0 var(--space-3); }
-.lintje-icon-button__label { font-size: 0.875rem; font-weight: 700; white-space: nowrap; }
+.lintje-icon-button__label { font-size: var(--label-size); font-weight: var(--label-weight); white-space: nowrap; }
 
 /* The box is a line (3:1), the glyph stands in for a word (4.5:1): different tokens. */
 .lintje-icon-button--outlined {
@@ -51,6 +51,8 @@
   color: var(--lintje-icon-button-ink, var(--color-text-primary));
   transition: background var(--dur-hover) var(--ease-in-motion);
 }
+/* A flat text fallback grows as wide as its word, as the outlined one does. */
+.lintje-icon-button--flat.lintje-icon-button--text { width: auto; }
 /* Only the element's own glyph: the players and the document viewer draw theirs larger. */
 .lintje-icon-button--flat .lintje-icon-button__glyph {
   width: var(--lintje-icon-button-glyph, var(--space-4));

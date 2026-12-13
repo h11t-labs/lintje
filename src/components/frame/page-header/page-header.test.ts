@@ -313,4 +313,11 @@ describe('the kind before the title', () => {
     expect(root.querySelector('.lintje-page-header__icon')).not.toBeNull()
     expect(root.querySelector('.lintje-icon-surface')).toBeNull()
   })
+
+  it('draws the chevron of the more link as the icon file, not as a character', async () => {
+    const root = await header({ title: 'Vergunning', more: { href: '#meer' } })
+    const more = root.querySelector('.lintje-page-header__more')!
+    expect(more.textContent!.trim()).toBe('Meer over deze cijfers')
+    expect(more.querySelector('svg')).not.toBeNull()
+  })
 })

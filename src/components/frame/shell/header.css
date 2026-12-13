@@ -141,6 +141,7 @@
 }
 .lintje-navbar__entry.is-open .lintje-navbar__label { text-decoration: none; }
 .lintje-navbar__entry.is-unavailable { color: var(--color-nav-disabled); cursor: default; }
+.lintje-navbar__entry.is-no-access { cursor: not-allowed; }
 .lintje-navbar__entry.is-no-access .lintje-navbar__label { text-decoration: line-through; }
 /* Why an entry cannot be opened, in words behind the label in the bar, under it in a submenu. */
 .lintje-navbar__note { font: var(--text-small); }
@@ -223,6 +224,7 @@
 }
 .lintje-navbar__page.is-unavailable,
 .lintje-navbar__page.is-unavailable .lintje-navbar__metric-value { color: var(--color-text-muted); cursor: default; }
+.lintje-navbar__page.is-no-access { cursor: not-allowed; }
 .lintje-navbar__page.is-no-access .lintje-navbar__label { text-decoration: line-through; }
 
 /* Fixed to the viewport: the header may stand in a box of its own height above the page. */

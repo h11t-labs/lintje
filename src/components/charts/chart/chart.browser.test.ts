@@ -191,16 +191,20 @@ describe('a chosen heatmap cell', () => {
     await expect.poll(() => cell().getClientRects().length).toBeGreaterThan(0)
     await userEvent.click(cell())
     await expect.poll(() => cell().classList.contains('is-selected')).toBe(true)
-    // A scripted focus gets no ring in WebKit and Firefox: Tab comes to the cell, from before it.
+    // A scripted focus gets no ring in WebKit and Firefox: Tab comes to the grid, from before it,
+    // and the grid's keys stand on its first cell.
+    const grid = (): HTMLElement =>
+      tile.shadowRoot!.querySelector<HTMLElement>('.lintje-heatmap__grid')!
     const before = document.createElement('button')
     before.textContent = 'Ervoor'
     document.body.prepend(before)
     before.focus()
-    for (let i = 0; i < 12 && tile.shadowRoot!.activeElement !== cell(); i++) {
+    for (let i = 0; i < 12 && tile.shadowRoot!.activeElement !== grid(); i++) {
       await userEvent.keyboard(TAB)
     }
-    expect(tile.shadowRoot!.activeElement).toBe(cell())
-    expect(cell().matches(':focus-visible')).toBe(true)
+    expect(tile.shadowRoot!.activeElement).toBe(grid())
+    await expect.poll(() => cell().classList.contains('is-hovered')).toBe(true)
+    expect(grid().matches(':focus-visible')).toBe(true)
     const probe = document.createElement('span')
     probe.style.color = 'var(--color-focus)'
     tile.shadowRoot!.append(probe)

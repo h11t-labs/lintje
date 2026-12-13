@@ -249,16 +249,12 @@ export function renderLineChart(spec: LineSpec, options: ChartOptions): Template
           label: row.label,
           value: row.values[i] == null ? 'geen gegevens' : formatNumber(row.values[i]!),
           color: colorOf(row),
-          // With a forecast the swatch says how the point is drawn, as the legend does.
-          ...(from != null
-            ? {
-                marker: row.comparison
-                  ? ('dashed' as const)
-                  : isForecast(row, i)
-                    ? ('dotted' as const)
-                    : ('line' as const),
-              }
-            : {}),
+          // The swatch says how the point is drawn, as the legend does; dotted in a forecast.
+          marker: row.comparison
+            ? ('dashed' as const)
+            : isForecast(row, i)
+              ? ('dotted' as const)
+              : ('line' as const),
         },
         ...(isForecast(row, i) && row.forecast ? [intervalRow(row.forecast, i)] : []),
       ]),
@@ -501,7 +497,7 @@ export function renderLineChart(spec: LineSpec, options: ChartOptions): Template
   ]
 
   return html`
-    <div class="lintje-chart-wrap ${small ? 'lintje-chart--small' : ''}"
+    <div class="lintje-chart-wrap"
          ${styleProps({ '--lintje-event-size': `${EVENT_CHIP}px` })}
          ${ref(controller.attach)} ?data-in-view=${controller.inView} data-tooltip-anchor
          @keydown=${(event: KeyboardEvent) => controller.dismiss(event)}>

@@ -227,6 +227,19 @@ describe('lintje-icon-button', () => {
     expect(inner(sized).outerHTML).toBe(inner(plain).outerHTML)
   })
 
+  it('shows its label as a native tooltip, except inside a Lintje tooltip', async () => {
+    const plain = await make('lintje-icon-button', { label: 'Sluiten' })
+    expect(inner(plain).getAttribute('title')).toBe('Sluiten')
+    const tooltip = document.createElement('lintje-tooltip')
+    const wrapped = document.createElement('lintje-icon-button') as Pressable
+    wrapped.label = 'Talen omwisselen'
+    tooltip.append(wrapped)
+    document.body.append(tooltip)
+    await wrapped.updateComplete
+    expect(inner(wrapped).hasAttribute('title')).toBe(false)
+    expect(inner(wrapped).getAttribute('aria-label')).toBe('Talen omwisselen')
+  })
+
   it('is focusable and aria-disabled while disabled, and lets no click through', async () => {
     const element = await make('lintje-icon-button', { label: 'Sluiten', disabled: true })
     const button = inner(element)
@@ -240,6 +253,31 @@ describe('lintje-icon-button', () => {
   it('passes the click on when it is enabled', async () => {
     const element = await make('lintje-icon-button', { label: 'Sluiten' })
     expect(clicksHeard(element)).toEqual({ heard: 4, prevented: false })
+  })
+
+  it('reads the description and then why it is disabled, only while disabled', async () => {
+    const element = await make('lintje-icon-button', {
+      label: 'Kopiëren',
+      disabled: true,
+      reason: 'Er is nog niets om te kopiëren.',
+      description: 'zaaknummer',
+    })
+    const ids = inner(element).getAttribute('aria-describedby')!.split(' ')
+    const texts = ids.map((id) => element.shadowRoot!.getElementById(id)?.textContent)
+    expect(texts).toEqual(['zaaknummer', 'Er is nog niets om te kopiëren.'])
+    expect(inner(element).hasAttribute('aria-description')).toBe(false)
+    element.disabled = false
+    await element.updateComplete
+    expect(inner(element).hasAttribute('aria-describedby')).toBe(false)
+    expect(inner(element).getAttribute('aria-description')).toBe('zaaknummer')
+  })
+
+  // happy-dom ignores the option, so the test reads it; the browser contract presses it.
+  it('hands a focus on the host to its button, as lintje-button does', () => {
+    for (const tag of ['lintje-button', 'lintje-icon-button']) {
+      const type = customElements.get(tag) as unknown as { shadowRootOptions: ShadowRootInit }
+      expect(type.shadowRootOptions.delegatesFocus).toBe(true)
+    }
   })
 
   it('draws moving bars beside the icon while live, and none at rest', async () => {
@@ -448,6 +486,27 @@ describe('the icon in a button', () => {
       expect(sizes(button)).toEqual(['16', '16'])
     },
   )
+
+  it('turns a trailing chevron up while what the button opens is open', async () => {
+    const button = await make('lintje-button', {
+      label: 'Delen',
+      ...({ iconRight: 'functioneel-delta-omlaag', expanded: false } as object),
+    })
+    const chevron = () => button.shadowRoot!.querySelector('.lintje-button__icon')!
+    expect(chevron().classList.contains('lintje-icon--rotate-180')).toBe(false)
+    Object.assign(button, { expanded: true })
+    await button.updateComplete
+    expect(chevron().classList.contains('lintje-icon--rotate-180')).toBe(true)
+  })
+
+  it('leaves another trailing icon as it is when expanded', async () => {
+    const button = await make('lintje-button', {
+      label: 'Verder',
+      ...({ iconRight: 'functioneel-pijl-rechts', expanded: true } as object),
+    })
+    const icon = button.shadowRoot!.querySelector('.lintje-button__icon')!
+    expect(icon.classList.contains('lintje-icon--rotate-180')).toBe(false)
+  })
 
   it('is 16 px in the menu button and in its split form', async () => {
     const plain = await make('lintje-menu-button', {

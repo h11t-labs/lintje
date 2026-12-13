@@ -138,7 +138,7 @@ export class LintjeNumberInput extends LintjeFormInputElement {
       class=${classMap({
         'lintje-number-input__step': true,
         [`lintje-number-input__step--${down ? 'down' : 'up'}`]: true,
-        'is-limit': limit,
+        'is-disabled': limit,
       })}
       aria-label=${down ? 'Verlagen' : 'Verhogen'}
       ?disabled=${this.isDisabled}
@@ -170,7 +170,7 @@ export class LintjeNumberInput extends LintjeFormInputElement {
         <input
           type="number"
           id=${this.controlId}
-          class="lintje-number-input__control focus-inset"
+          class="lintje-number-input__control"
           .value=${this.value === null ? '' : String(this.value)}
           min=${this.min ?? nothing}
           max=${this.max ?? nothing}

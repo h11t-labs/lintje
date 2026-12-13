@@ -1175,6 +1175,18 @@ export default {
           setup: (stage) => actions(stage, { title: undefined }),
         },
         {
+          label: 'Fout op een applicatiepagina',
+          note: 'Zonder tegel staan leeg en fout zoals in de tegel, met de laatst bekende waarde eronder.',
+          html: '<lintje-data-table plain></lintje-data-table>',
+          setup: (stage) =>
+            table(stage, {
+              ...tableData,
+              state: 'error',
+              lastKnown: 'Laatst bekend: 11 min, gemeten om 07:45.',
+              rows: [],
+            }),
+        },
+        {
           label: 'Selectiebalk',
           note: 'Twee rijen zijn gekozen. Shift+klik kiest een reeks.',
           html: '<lintje-data-table></lintje-data-table>',
@@ -1728,6 +1740,20 @@ export default {
           },
         },
         {
+          label: 'Met een toon',
+          note: 'Een toon zet zijn glyph vóór de waarde; de woorden blijven die van de host. `changed` zegt "Aangepast".',
+          html: '<lintje-description-list></lintje-description-list>',
+          setup(stage) {
+            stage.querySelector('lintje-description-list').items = [
+              { label: 'Status', value: 'Afgerond', tone: 'success' },
+              { label: 'Termijn', value: 'Verloopt over 2 dagen', tone: 'warning' },
+              { label: 'Controle', value: 'Handtekening ontbreekt', tone: 'error' },
+              { label: 'Bron', value: 'Overgenomen uit het vorige dossier', tone: 'info' },
+              { label: 'Bewaartermijn', value: '10 jaar', tone: 'changed' },
+            ]
+          },
+        },
+        {
           label: 'In het raster',
           note: 'De twee lijsten nemen `span="8"` en `span="4"` van het raster.',
           html: `<lintje-grid>
@@ -1805,7 +1831,7 @@ export default {
         },
         {
           label: 'Toestanden',
-          note: 'Wat ontbreekt is een streep, een meter zonder meting ligt plat, en een fout en een geslaagde stap vullen hun vlak en dragen hun glyph.',
+          note: 'Wat ontbreekt is een streep, een meter zonder meting ligt plat, en een fout, een geslaagde stap, een melding en een aandachtspunt vullen hun vlak en dragen hun glyph.',
           html: '<lintje-cells columns="4"></lintje-cells>',
           setup(stage) {
             stage.querySelector('lintje-cells').items = [
@@ -1813,6 +1839,8 @@ export default {
               { label: 'Geluid', value: null, meter: { level: null } },
               { label: 'Fouten', value: '3', tone: 'error', action: { href: '#el-cells', label: 'Bekijk fouten' } },
               { label: 'Verzonden', value: 'Klaar', detail: '640 MB, 4:12', tone: 'success' },
+              { label: 'Versie', value: '4.3', detail: 'Sinds gisteren', tone: 'info' },
+              { label: 'Opslag', value: 'Bijna vol', detail: '58 van 64 GB', tone: 'attention' },
             ]
             stage.querySelector('lintje-cells').addEventListener('lintje-navigate', (event) => event.preventDefault())
           },
@@ -1898,7 +1926,7 @@ export default {
           },
         },
         {
-          label: 'Bezig',
+          label: 'Laden',
           html: '<lintje-tree-view label="Eenheden"></lintje-tree-view>',
           setup(stage) {
             const tree = stage.querySelector('lintje-tree-view')
