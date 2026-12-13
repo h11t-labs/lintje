@@ -1926,7 +1926,7 @@ describe('data and status colour', () => {
         }
         // The largest whole share of neutral-4 over neutral-3 that stays under them.
         const grey = (n: number) => mix(dark['--neutral-4'], n / 100, dark['--neutral-3'])
-        const share = [...Array(101).keys()].findLast((n) => quiet(grey(n)))
+        const share = [...Array(101).keys()].filter((n) => quiet(grey(n))).at(-1)
         expect(comparison).toBe(grey(share!))
         // Still its own grey beside "Overig", the hatch and the grid.
         for (const token of ['--color-chart-other', '--color-chart-hatch', '--color-chart-grid']) {
