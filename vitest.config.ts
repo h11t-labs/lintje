@@ -58,6 +58,9 @@ const FRESH_WINDOW = [
 ]
 
 export default defineConfig({
+  // Runs beside each other each need their own: Vite renames its dependency folder into place, and
+  // two runs sharing one collide (check.yml). Unset, it is Vite's default.
+  cacheDir: process.env.LINTJE_CACHE_DIR,
   test: {
     projects: [
       {
