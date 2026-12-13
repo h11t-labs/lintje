@@ -198,6 +198,8 @@ export class ChartController {
   /** Where the next arrow key starts while no category is shown: the place before new data. */
   keyFrom: number | null = null
   hiddenSeries: string[] = []
+  /** The categories whose bar the last drawing left without its name under the axis. */
+  thinnedLabels: string[] = []
   /** The series the reader points at or focuses in the legend; `null` for none. */
   emphasis: string | null = null
   /** The layers of a stacked map switched off in its legend, by their place in the stack. */

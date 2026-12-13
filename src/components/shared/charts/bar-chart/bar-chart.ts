@@ -22,6 +22,7 @@ import {
   renderAsOfMarker,
   renderChartFrame,
   renderLegend,
+  thinNames,
   type LegendItem,
   type SvgSlot,
 } from '../shared/axes'
@@ -289,7 +290,10 @@ export function renderBarChart(spec: BarSpec, options: ChartOptions): TemplateRe
               ? `${description} ${forecastDescription(labels, from, forecastLabel)}`
               : description,
           formatTick: axis.format,
-          xLabels: labels.map((label, i) => ({ label, x: band(i, labels.length, area).center })),
+          xLabels: thinNames(
+            labels.map((label, i) => ({ label, x: band(i, labels.length, area).center })),
+            controller,
+          ),
           underlay:
             from != null
               ? svg`<rect class="lintje-chart__forecast-ground" x=${boundaryX} y=${area.top}
