@@ -232,7 +232,9 @@ letter of naar domein: welke variabele hemelblauw is, beslist de pagina.
   de rol van een reeks die in kleur niets draagt, zoals gelijkwaardige bronnen op een kaart: ze
   tekent datzelfde grijs en is nooit een nieuwe datakleur.
 - Vast is de kleur van een variabele. De grijzen (`--data-comparison`, `--data-other`), het
-  raster en de nadrukkleur volgen de modus. **Geel is nooit tekst.** Het grijs van "Overig"
+  raster en de nadrukkleur volgen de modus. **Het vergelijkingsgrijs is in donker stiller dan elke
+  datakleur die zelf 3:1 haalt**, en haalt zelf 3:1 op de tegel, de pagina en de kaart: de reeks
+  die het verhaal draagt, valt het eerst op. **Geel is nooit tekst.** Het grijs van "Overig"
   (`--data-other`, in een treemap en bij de sprekers) is in donker zo licht dat bijna-zwart erop
   4.5:1 haalt, en een label op de rest van een geheel (`remainder`) neemt de tekstkleur.
 - **Een lichte kleur krijgt als lijn of teken een rand in haar eigen donkere kleur**

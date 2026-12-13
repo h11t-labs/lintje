@@ -1208,6 +1208,10 @@
     --color-chart-pink-edge: var(--data-pink);
     --color-chart-yellow-edge: var(--data-yellow);
     --color-chart-light-blue-edge: var(--data-light-blue);
+    /* The comparison stays the quiet one: neutral-5 drew louder than the series it is compared
+       with. The largest share of neutral-4 that stays under every data colour that reaches 3:1
+       itself, so a dashed line keeps what contrast it can have (3.2:1 on #282828). */
+    --data-comparison: color-mix(in srgb, var(--neutral-4) 90%, var(--neutral-3));
     /* A label on "Overig" is ink: neutral-4 holds it at 4.16:1, so the gray takes the smallest
        share of neutral-5 that reaches 4.5:1. */
     --data-other: color-mix(in srgb, var(--neutral-5) 11%, var(--neutral-4));
