@@ -392,6 +392,13 @@ describe('a point’s label beside the norm', () => {
   it('never covers the norm’s word', () => {
     // Over the line at the left: the word has the room above the point, so it goes below.
     expect(place([['Loket D', 60, 99]])).toEqual([['Loket D', 68, 117, 'start']])
+    // With that room taken too, none shows: on the word neither could be read.
+    expect(
+      place([
+        ['Loket D', 60, 99],
+        ['Loket C', 80, 112],
+      ]),
+    ).toEqual([])
   })
 
   it('leaves a later label its room, so moving one never hides them all', () => {
