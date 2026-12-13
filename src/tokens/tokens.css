@@ -1118,9 +1118,10 @@
        a panel or tab on it is lighter than its ground. */
     --primary-wash: oklch(from var(--primary) 0.241 min(c, 0.02) h);
     /* The band in the primary colour is damped, as the house style damps a communication colour
-       in dark: on the wash's lightness, a step above the page, with more of the theme's hue in it
-       than the wash has and white on it in every theme. */
-    --color-hero-primary-bg: oklch(from var(--primary) 0.3 min(c, 0.05) h);
+       in dark: more of the theme's hue than the wash has, and white on it in every theme. Its
+       lightness is the lowest that sets it 1.25:1 apart from the wash and the subtle grey in both
+       styles: on the wash's own lightness only the hue told the two heroes apart. */
+    --color-hero-primary-bg: oklch(from var(--primary) 0.39 min(c, 0.05) h);
     --color-hero-primary-text: var(--neutral-6);
 
     /* The filter zone must read as a band, so in dark it steps UP to neutral-2 (neutral-1 turned
