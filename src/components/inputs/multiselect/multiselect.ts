@@ -8,6 +8,8 @@
  *
  * Events: `lintje-change` `{ value: string[] }`, `lintje-values-change` `{ [name]: value }` (with a
  * `name`), `lintje-reset` (the reset link was pressed).
+ *
+ * `selected`, the old name of `value`, works until 1.0.0.
  */
 import {
   html,
@@ -55,6 +57,7 @@ export class LintjeMultiselect extends LintjeInputElement {
     stacked: { type: Boolean, reflect: true },
     open: { type: Boolean, reflect: true },
     options: { attribute: false },
+    value: { attribute: false },
     selected: { attribute: false },
     query: { state: true },
     news: { state: true },
@@ -71,10 +74,18 @@ export class LintjeMultiselect extends LintjeInputElement {
   /** Choices in the popup, each with a value and label. */
   declare options?: FilterOption[]
   /** Values of the selected options; unset means no selection. */
-  declare selected?: string[]
+  declare value?: string[]
   query: string = ''
   /** What the status region says: the result count of a search, the count after a choice. */
   protected news: string = ''
+
+  /** @deprecated The old name of `value`; it works until 1.0.0. */
+  get selected(): string[] {
+    return this.value ?? []
+  }
+  set selected(next: string[] | undefined) {
+    this.value = next
+  }
 
   #resize = new FrameResizeObserver(() => this.fit())
 
@@ -186,7 +197,7 @@ export class LintjeMultiselect extends LintjeInputElement {
 
   // Select-all ticks and unticks the options only: a chosen value outside them stays chosen.
   private chooseAll(checked: boolean): void {
-    const selected = this.selected ?? []
+    const selected = this.value ?? []
     const values = (this.options ?? []).map((option) => option.value)
     this.choose(
       checked
@@ -196,7 +207,7 @@ export class LintjeMultiselect extends LintjeInputElement {
   }
 
   private toggleOption(value: string): void {
-    const selected = this.selected ?? []
+    const selected = this.value ?? []
     this.choose(
       selected.includes(value) ? selected.filter((item) => item !== value) : [...selected, value],
     )
@@ -224,7 +235,7 @@ export class LintjeMultiselect extends LintjeInputElement {
 
   protected override render(): TemplateResult {
     const options = this.options ?? []
-    const selected = this.selected ?? []
+    const selected = this.value ?? []
     const query = this.query.trim().toLowerCase()
     const visible = options.filter((option) => optionLabel(option).toLowerCase().includes(query))
     // Counted over the options: a chosen value outside them ticks nothing.

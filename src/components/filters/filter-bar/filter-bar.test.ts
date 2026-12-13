@@ -152,3 +152,26 @@ describe('the date range in the filter bar', () => {
     expect(range.bold).toBe(true)
   })
 })
+
+describe('the filter sheet of the filter bar', () => {
+  it('closes on the sheet’s lintje-close, not on one that bubbles from a control in it', async () => {
+    const element = await mount()
+    // The sheet is the phone's.
+    ;(element as unknown as { mobile: { matches: boolean } }).mobile.matches = true
+    const zone = element.shadowRoot!.querySelector('lintje-filter-zone')!
+    const sheet = element.shadowRoot!.querySelector('lintje-filter-sheet')!
+    zone.dispatchEvent(new CustomEvent('lintje-zone-sheet-open'))
+    await element.updateComplete
+    expect(sheet.open).toBe(true)
+    sheet.firstElementChild!.dispatchEvent(
+      new CustomEvent('lintje-close', { detail: { reason: 'escape' }, bubbles: true }),
+    )
+    await element.updateComplete
+    expect(sheet.open).toBe(true)
+    sheet.dispatchEvent(
+      new CustomEvent('lintje-close', { detail: { reason: 'button' }, bubbles: true }),
+    )
+    await element.updateComplete
+    expect(sheet.open).toBe(false)
+  })
+})

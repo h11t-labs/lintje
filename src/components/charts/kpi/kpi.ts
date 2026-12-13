@@ -147,6 +147,7 @@ export class LintjeKpi extends LintjeGridItemElement {
     layout: { type: String },
     emphasis: { type: String },
     dividers: { type: Boolean },
+    noDividers: { type: Boolean, attribute: 'no-dividers' },
     trend: { attribute: false },
     sparkline: { attribute: false },
     gauge: { attribute: false },
@@ -180,8 +181,10 @@ export class LintjeKpi extends LintjeGridItemElement {
   layout: 'row' | 'column' = 'row'
   /** `primary`: the first figure at full size, the others smaller below a line. */
   emphasis: 'equal' | 'primary' = 'equal'
-  /** Default `true`: bind as `.dividers=${false}`, an attribute cannot turn it off. */
+  /** @deprecated Use `no-dividers`; until 1.0.0, `.dividers=${false}` still turns the lines off. */
   dividers: boolean = true
+  /** No lines between the figures. */
+  noDividers: boolean = false
   /** The trend's direction and sentence, with optional inverted meaning. */
   declare trend?: KpiTrend
   /** The figure's recent values as a line with its area, under the figure. */
@@ -443,7 +446,7 @@ export class LintjeKpi extends LintjeGridItemElement {
             : this.lines(false)
         }
         ${
-          rest.length > 0 && this.dividers
+          rest.length > 0 && this.dividers && !this.noDividers
             ? html`<span class="lintje-kpi__divider" aria-hidden="true"></span>`
             : nothing
         }
@@ -458,7 +461,7 @@ export class LintjeKpi extends LintjeGridItemElement {
       `
     }
     return html`
-      ${this.itemList(figures, false, this.dividers && figures.length > 1, 0)}
+      ${this.itemList(figures, false, this.dividers && !this.noDividers && figures.length > 1, 0)}
       ${this.renderSparkline()}
       ${
         loading

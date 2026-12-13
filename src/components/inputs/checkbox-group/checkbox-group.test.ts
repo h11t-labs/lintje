@@ -5,7 +5,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import './checkbox-group'
 import '../../forms/form/form'
-import type { LintjeCheckboxGroup } from './checkbox-group'
+import { LintjeCheckboxGroup } from './checkbox-group'
 import type { LintjeCheckbox } from '../checkbox/checkbox'
 import { formEntries, readControl, writeControl } from '../../shared/controls'
 import type { FilterOption } from '../../../types'
@@ -318,5 +318,27 @@ describe('lintje-checkbox-group, tags', () => {
     element.truncate = false
     await element.updateComplete
     expect(boxes.some((box) => box.truncate)).toBe(false)
+  })
+
+  it('holds its checked values in `value`, with `selected` as the old name', async () => {
+    const element = await mount({ value: ['loon'] })
+    expect(rows(element).map((row) => row.checked)).toEqual([false, true, false])
+    await press(element, 0)
+    expect(element.value).toEqual(['id', 'loon'])
+    expect(element.selected).toEqual(['id', 'loon'])
+    element.selected = ['huur']
+    expect(element.value).toEqual(['huur'])
+    writeControl(element, ['id'])
+    expect(element.value).toEqual(['id'])
+  })
+
+  it('takes a `selected` set before the element upgraded into `value`', async () => {
+    const element = document.createElement('lintje-checkbox-group-early') as LintjeCheckboxGroup
+    Object.assign(element, { label: 'Bijlagen', options: OPTIONS, selected: ['huur'] })
+    document.body.append(element)
+    customElements.define('lintje-checkbox-group-early', class extends LintjeCheckboxGroup {})
+    await element.updateComplete
+    expect(element.value).toEqual(['huur'])
+    expect(rows(element).map((row) => row.checked)).toEqual([false, false, true])
   })
 })

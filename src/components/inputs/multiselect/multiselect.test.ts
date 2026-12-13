@@ -299,6 +299,17 @@ describe('lintje-multiselect and the focus', () => {
     expect(seen).toEqual([['laag', 'elders', 'gemiddeld', 'hoog'], ['elders']])
   })
 
+  it('draws its chips from `value`, with `selected` as the old name', async () => {
+    const element = await mount()
+    element.value = ['laag', 'hoog']
+    await settle(element)
+    const chips = [...element.renderRoot.querySelectorAll('.lintje-multiselect__chip-label')]
+    expect(chips.map((chip) => chip.textContent?.trim())).toEqual(['laag', 'hoog'])
+    element.selected = ['gemiddeld']
+    expect(element.value).toEqual(['gemiddeld'])
+    expect(element.selected).toEqual(['gemiddeld'])
+  })
+
   it('shows a chosen value outside the options as itself in its chip', async () => {
     const element = await mount()
     element.selected = ['laag', 'elders']

@@ -483,6 +483,11 @@ export class LintjeFilterColumn extends LintjeElement {
     this.moreOpen = false
   }
 
+  // A slotted control's own close bubbles through the sheet too.
+  #onSheetClose(event: Event): void {
+    if (event.target === event.currentTarget) this.sheetOpen = false
+  }
+
   #onMoreClose(event: CustomEvent<{ reason: string }>): void {
     event.stopPropagation()
     this.moreOpen = false
@@ -553,7 +558,7 @@ export class LintjeFilterColumn extends LintjeElement {
           .max=${typeof filter.max === 'number' ? filter.max : undefined}
           .step=${filter.step ?? 1}
           unit=${filter.unit ?? nothing}
-          .stepper=${filter.unit === undefined}
+          ?no-stepper=${filter.unit !== undefined}
           @lintje-change=${(event: CustomEvent<{ value: number | null }>) => onChange(event.detail.value)}
         ></lintje-number-input>`
       case 'slider':
@@ -600,7 +605,7 @@ export class LintjeFilterColumn extends LintjeElement {
       ?hide-label=${hide}
       variant=${filter.kind === 'tags' ? 'tags' : 'lines'}
       .options=${filter.options ?? []}
-      .selected=${chosenValues(value)}
+      .value=${chosenValues(value)}
       @lintje-change=${(event: CustomEvent<{ value: string[] }>) =>
         onChange(ordered(filter, event.detail.value))}
     ></lintje-checkbox-group>`
@@ -648,7 +653,7 @@ export class LintjeFilterColumn extends LintjeElement {
                 label=${filter.label}
                 ?truncate=${nameAbove(scope)}
                 .options=${shown}
-                .selected=${selected}
+                .value=${selected}
                 @lintje-change=${(event: CustomEvent<{ value: string[] }>) =>
                   // The group keeps a checked value its rows lack (search, the room of five).
                   onChange(ordered(filter, [...new Set(event.detail.value)]))}
@@ -952,7 +957,7 @@ export class LintjeFilterColumn extends LintjeElement {
         reset-label="Wissen"
         .restoreFocus=${!this.#toColumn}
         ?reset-disabled=${this.visible.every((filter) => sameValue(this.draft[filter.key], filter.default))}
-        @lintje-sheet-close=${() => (this.sheetOpen = false)}
+        @lintje-close=${this.#onSheetClose}
         @lintje-filters-reset=${() => {
           this.draft = this.defaults
           this.queries = this.#withoutScope(this.queries, 'sheet')

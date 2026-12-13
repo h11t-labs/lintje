@@ -1,6 +1,6 @@
 /*
  * The host is the avatar button's `--h-touch` box in the navigation bar; the menu is a fixed popover
- * and takes no space. `inline`, it is a block at the bottom of the mobile navigation.
+ * and takes no space. `inline` (deprecated) draws the bare content on the navigation's colours.
  * `menu-button.css` is adopted beside this file: the rows are its `.lintje-menu__row`.
  */
 :host { display: inline-flex; flex: none; vertical-align: middle; }

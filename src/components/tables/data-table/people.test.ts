@@ -70,7 +70,7 @@ describe('a person column', () => {
     expect(jv.person?.href).toBeUndefined()
     const nobody = byName.get('Kapvergunning')!.querySelector<LintjePerson>('lintje-person')!
     expect(nobody.person).toBeNull()
-    expect(nobody.getAttribute('empty')).toBe('Niet toegewezen')
+    expect(nobody.getAttribute('empty-text')).toBe('Niet toegewezen')
     const unknown = byName.get('Uitrit')!
     expect(unknown.querySelector('lintje-person')).toBeNull()
     expect(unknown.textContent!.trim()).toBe('onbekend')
@@ -80,8 +80,8 @@ describe('a person column', () => {
     const element = await mount({
       columns: [data.columns[0]!, { ...handler, empty: 'Nog niemand' }],
     })
-    const empty = shadow(element).querySelector<LintjePerson>('lintje-person[empty]')!
-    expect(empty.getAttribute('empty')).toBe('Nog niemand')
+    const empty = shadow(element).querySelector<LintjePerson>('lintje-person[empty-text]')!
+    expect(empty.getAttribute('empty-text')).toBe('Nog niemand')
   })
 
   it('sorts by the name as written, nobody lowest', async () => {

@@ -92,7 +92,16 @@ export interface CardMedia {
   kind?: 'image' | 'logo'
 }
 
-export type CardLayout = 'vertical' | 'horizontal'
+/**
+ * `column` the picture above the body, `row` beside it. `vertical` and `horizontal` are
+ * deprecated: they work as `column` and `row` until 1.0.0.
+ */
+export type CardLayout = 'column' | 'row' | 'vertical' | 'horizontal'
+
+/** Whether a card stands in a row, under the deprecated name too. */
+export function isRowLayout(layout: CardLayout | undefined): boolean {
+  return layout === 'row' || layout === 'horizontal'
+}
 
 /**
  * `icon` is the kind of thing the card is, beside the title; with `iconColor` on a square surface
@@ -122,6 +131,7 @@ export class LintjeCard extends LintjeElement {
   static override properties: PropertyDeclarations = {
     data: { attribute: false },
     layout: { type: String, reflect: true },
+    level: { type: Number },
     headingLevel: { type: Number, attribute: 'heading-level' },
     compact: { type: Boolean, reflect: true },
     loading: { type: Boolean, reflect: true },
@@ -130,12 +140,14 @@ export class LintjeCard extends LintjeElement {
   /** The card's title, facts, media and actions (`CardData`). */
   declare data?: CardData
   /**
-   * `horizontal`: the picture or logo in a column on the left, for a long list; below 768 px the
-   * vertical card. It wants a column of at least `--w-card-wide`, as `lintje-card-list` keeps.
+   * `row`: the picture or logo in a column on the left, for a long list; below 768 px the
+   * `column` card. It wants a column of at least `--w-card-wide`, as `lintje-card-list` keeps.
    */
-  layout: CardLayout = 'vertical'
+  layout: CardLayout = 'column'
   /** The level of the title, 2 to 4: a card stands under the page's or a section's heading. */
-  headingLevel: 2 | 3 | 4 = 3
+  level: 2 | 3 | 4 = 3
+  /** @deprecated The old name of `level` (`heading-level`); it sets that until 1.0.0. */
+  declare headingLevel?: 2 | 3 | 4
   /** The muted line, title, status and the first action only: a narrow column or a phone. */
   compact: boolean = false
   /** Draws the card's shape in skeletons, at the size the content will take. */
@@ -151,6 +163,14 @@ export class LintjeCard extends LintjeElement {
 
   protected override willUpdate(changed: PropertyValues<this>): void {
     super.willUpdate(changed)
+    // Mirrored back so the old name still reads the level a card list hands the card.
+    if (
+      changed.has('headingLevel') &&
+      this.headingLevel != null &&
+      this.headingLevel !== this.level
+    )
+      this.level = this.headingLevel
+    else if (changed.has('level')) this.headingLevel = this.level
     const busy = this.busy
     if (busy) this.hasRegion = true
     if (busy === this.wasBusy) return
@@ -162,7 +182,7 @@ export class LintjeCard extends LintjeElement {
 
   /** A phone has no room for a column beside the text: there every card stands upright. */
   private get horizontal(): boolean {
-    return this.layout === 'horizontal' && !this.#mobile.matches
+    return isRowLayout(this.layout) && !this.#mobile.matches
   }
 
   private get actions(): CardAction[] {
@@ -234,7 +254,7 @@ export class LintjeCard extends LintjeElement {
           >${data.title}</a
         >`
       : html`${data.title}`
-    return renderHeading(this.headingLevel, 'lintje-card__title', content)
+    return renderHeading(this.level, 'lintje-card__title', content)
   }
 
   private renderStatus(status: CardStatus): TemplateResult {

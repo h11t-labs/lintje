@@ -50,6 +50,15 @@ describe('lintje-hero', () => {
     expect(root.querySelector('.lintje-hero__action')).toBeNull()
   })
 
+  it('draws `intro` as the introduction, and takes it from the old `description`', async () => {
+    const element = await mount({ heading: 'Vertalen', intro: 'Typ een tekst.' })
+    const paragraph = element.shadowRoot!.querySelector('.lintje-hero__description')!
+    expect(paragraph.textContent).toBe('Typ een tekst.')
+
+    const old = await mount({ heading: 'Vertalen', description: 'Plak een tekst.' })
+    expect(old.intro).toBe('Plak een tekst.')
+  })
+
   it('draws the action only with an href, and sends a plain click as lintje-navigate', async () => {
     const without = await mount({ heading: 'Vertalen', action: 'Start een live gesprek' })
     expect(without.shadowRoot!.querySelector('.lintje-hero__action')).toBeNull()

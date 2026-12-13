@@ -66,7 +66,7 @@ export class LintjeRepeaterRow extends LintjeElement {
   index: number = 0
   /** Row name set by the repeater; also names the group and its remove button. */
   label: string = ''
-  /** Whether the row can be removed; the repeater clears it at the minimum row count. */
+  /** Set by the repeater: false while the rows are at `min`. */
   removable: boolean = true
   /** Disables the row's remove button while the repeater is disabled. */
   disabled: boolean = false

@@ -4,7 +4,9 @@
  * Nothing applies before "Toepassen": the owner keeps the draft and supplies the controls. Escape
  * in an open popover closes only that popover. Without a `sentence` it draws no summary.
  *
- * Events: `lintje-filters-apply`, `lintje-sheet-close`, `lintje-filters-reset`.
+ * Events: `lintje-filters-apply`, `lintje-close` `{ reason: 'escape' | 'scrim' | 'button' }`,
+ * `lintje-filters-reset`. `lintje-sheet-close`, the old name of `lintje-close`, is still sent until
+ * 1.0.0.
  */
 import { html, nothing, type PropertyDeclarations, type TemplateResult } from 'lit'
 import { LintjeElement, define } from '../../../core/element'
@@ -19,6 +21,9 @@ import dialogCloseCss from '../../shared/dialog-close.css?inline'
 import sharedSheetCss from '../../shared/sheet.css?inline'
 import { SheetLeave, renderSheetHead } from '../../shared/sheet'
 import { classMap } from 'lit/directives/class-map.js'
+
+/** What closed the sheet. */
+export type FilterSheetCloseReason = 'escape' | 'scrim' | 'button'
 
 export class LintjeFilterSheet extends LintjeElement {
   static override styles = [
@@ -62,7 +67,7 @@ export class LintjeFilterSheet extends LintjeElement {
   readonly #leave = new SheetLeave(this, () => this.open)
 
   readonly #hold = new DialogHold(() => {
-    if (!this.hasOpenPopover()) this.close()
+    if (!this.hasOpenPopover()) this.close('escape')
   })
 
   private hasOpenPopover(): boolean {
@@ -78,8 +83,10 @@ export class LintjeFilterSheet extends LintjeElement {
     super.disconnectedCallback()
   }
 
-  private close(): void {
-    this.emitLocal('lintje-sheet-close')
+  // Local, as the old name: the close stays inside the owner's shadow root.
+  private close(reason: FilterSheetCloseReason): void {
+    this.emitLocal('lintje-close', { reason })
+    this.emitLocal('lintje-sheet-close', { reason })
   }
 
   protected override updated(): void {
@@ -104,7 +111,7 @@ export class LintjeFilterSheet extends LintjeElement {
           'lintje-filter-sheet__scrim': true,
           'is-leaving': leaving,
         })}
-        @click=${() => this.close()}
+        @click=${() => this.close('scrim')}
       ></div>
       <div
         class=${classMap({ 'lintje-sheet': true, 'lintje-filter-sheet': true, 'is-leaving': leaving })}
@@ -122,7 +129,7 @@ export class LintjeFilterSheet extends LintjeElement {
           extra: this.hint
             ? html`<span class="lintje-filter-sheet__hint">${this.hint}</span>`
             : nothing,
-          onClose: () => this.close(),
+          onClose: () => this.close('button'),
         })}
 
         <div class="lintje-filter-sheet__body">

@@ -433,7 +433,7 @@
       </div>
       <div slot="footer" class="dock" id="dock" data-sticky="bottom" hidden>
         <div class="dock__inner">
-          <lintje-audio-player id="player" flush no-legend></lintje-audio-player>
+          <lintje-audio-player id="player" plain no-legend></lintje-audio-player>
         </div>
       </div>
     </lintje-shell>
@@ -501,8 +501,8 @@
         <lintje-multiselect id="lists" class="adjust-grid__field" label="Woordenlijsten" hint="Namen en afkortingen die dan goed geschreven worden." placeholder="Geen woordenlijst"></lintje-multiselect>
         <lintje-toggle id="soft" label="Zachte spraak versterken" hint="Voor wie zacht of ver van de microfoon praat."></lintje-toggle>
       </div>
-      <lintje-button slot="footer" id="adjust-reset" variant="tertiary">Terug naar de standaard</lintje-button>
-      <lintje-button slot="footer" id="adjust-done" variant="primary">Klaar</lintje-button>
+      <lintje-button slot="actions" id="adjust-reset" variant="tertiary">Terug naar de standaard</lintje-button>
+      <lintje-button slot="actions" id="adjust-done" variant="primary">Klaar</lintje-button>
     </lintje-drawer>
 
     <lintje-drawer id="reprocess-drawer" heading="Opnieuw verwerken" subtitle="Met andere instellingen. Het transcript wordt opnieuw gemaakt; je eigen verbeteringen vervallen.">
@@ -513,8 +513,8 @@
         <lintje-checkbox label="Woordenlijst: Namen team Planning" checked></lintje-checkbox>
         <lintje-checkbox label="Zachte spraak versterken"></lintje-checkbox>
       </div>
-      <lintje-button slot="footer" id="re-cancel" variant="tertiary">Annuleren</lintje-button>
-      <lintje-button slot="footer" id="re-start" variant="primary">Opnieuw verwerken</lintje-button>
+      <lintje-button slot="actions" id="re-cancel" variant="tertiary">Annuleren</lintje-button>
+      <lintje-button slot="actions" id="re-start" variant="primary">Opnieuw verwerken</lintje-button>
     </lintje-drawer>
 
     <script type="module" src="app.js"></script>

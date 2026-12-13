@@ -81,7 +81,7 @@ export class LintjeKpiRow extends LintjeGridItemElement {
           .detail=${kpi.detail}
           layout=${kpi.layout ?? 'row'}
           emphasis=${kpi.emphasis ?? 'equal'}
-          .dividers=${kpi.dividers ?? true}
+          ?no-dividers=${kpi.dividers === false}
           variable=${kpi.variable ?? 'sky-blue'}
           state=${kpi.state ?? 'ready'}
           .message=${kpi.message}

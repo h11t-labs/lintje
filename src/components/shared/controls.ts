@@ -116,15 +116,15 @@ const VALUE_ACCESS: Record<string, ValueAccess> = {
   'lintje-checkbox': BY_CHECKED,
   'lintje-toggle': BY_CHECKED,
   'lintje-multiselect': {
-    read: (control) => [...((control.selected as string[] | undefined) ?? [])],
+    read: (control) => [...((control.value as string[] | undefined) ?? [])],
     write: (control, value) => {
-      control.selected = Array.isArray(value) ? [...(value as string[])] : []
+      control.value = Array.isArray(value) ? [...(value as string[])] : []
     },
   },
   'lintje-checkbox-group': {
-    read: (control) => [...((control.selected as string[] | undefined) ?? [])],
+    read: (control) => [...((control.value as string[] | undefined) ?? [])],
     write: (control, value) => {
-      control.selected = Array.isArray(value) ? [...(value as string[])] : []
+      control.value = Array.isArray(value) ? [...(value as string[])] : []
     },
   },
   // A value that names an option that is off counts as no value, so no form takes it.
@@ -138,9 +138,10 @@ const VALUE_ACCESS: Record<string, ValueAccess> = {
         : control.value,
   },
   'lintje-date-range': {
+    // dd-mm-yyyy until 1.0.0, as `lintje-change` sends it.
     read: (control) => ({ ...(control.range as object) }),
     write: (control, value) => {
-      control.range = { from: null, to: null, ...(value as object) }
+      control.value = { from: null, to: null, ...(value as object) }
     },
   },
   'lintje-range': {

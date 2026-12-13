@@ -81,7 +81,8 @@ export class LintjeAudioPlayer extends LintjePlayerElement {
     segments: { attribute: false },
     noLegend: { type: Boolean, attribute: 'no-legend' },
     compact: { type: Boolean, reflect: true },
-    flush: { type: Boolean, reflect: true },
+    plain: { type: Boolean, reflect: true },
+    flush: { type: Boolean },
     hoverTime: { state: true },
     waveWidth: { state: true },
     volume: { state: true },
@@ -101,7 +102,9 @@ export class LintjeAudioPlayer extends LintjePlayerElement {
   /** Everything on one line, for a row or a tile; a phone has no room and keeps the column. */
   compact: boolean = false
   /** No frame of its own: the page's bar around it is the frame. */
-  flush: boolean = false
+  plain: boolean = false
+  /** @deprecated The old name of `plain`; it sets that until 1.0.0. */
+  declare flush?: boolean
 
   protected hoverTime: number | null = null
   protected waveWidth: number = 0
@@ -153,6 +156,11 @@ export class LintjeAudioPlayer extends LintjePlayerElement {
     if (!isFreshEscape(event) || this.hoverTime === null) return
     answerEscape(event)
     this.hoverTime = null
+  }
+
+  protected override willUpdate(changed: PropertyValues<this>): void {
+    super.willUpdate(changed)
+    if (changed.has('flush') && this.flush != null) this.plain = this.flush
   }
 
   protected override updated(changed: PropertyValues<this>): void {
@@ -566,7 +574,7 @@ export class LintjeAudioPlayer extends LintjePlayerElement {
       class=${classMap({
         'lintje-audio-player': true,
         'lintje-audio-player--compact': compact,
-        'lintje-audio-player--flush': this.flush,
+        'lintje-audio-player--plain': this.plain,
       })}
       role="group"
       aria-label=${this.name || 'Opname'}

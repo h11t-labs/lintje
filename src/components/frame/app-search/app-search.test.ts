@@ -197,6 +197,28 @@ describe('lintje-app-search', () => {
     )
   })
 
+  it('shows the spinner and holds the results while busy; the old `loading` sets `busy`', async () => {
+    const element = await mount({ open: true, query: 'teamoverleg', groups: GROUPS })
+    element.busy = true
+    await element.updateComplete
+    expect(element.hasAttribute('busy')).toBe(true)
+    expect(element.shadowRoot!.querySelector('lintje-spinner')).not.toBeNull()
+    expect(
+      element.shadowRoot!.querySelector('.lintje-app-search__list')!.hasAttribute('hidden'),
+    ).toBe(true)
+    expect(input(element).hasAttribute('aria-activedescendant')).toBe(false)
+
+    element.busy = false
+    await element.updateComplete
+    expect(element.hasAttribute('busy')).toBe(false)
+    expect(element.shadowRoot!.querySelector('lintje-spinner')).toBeNull()
+
+    element.loading = true
+    await element.updateComplete
+    expect(element.busy).toBe(true)
+    expect(element.hasAttribute('busy')).toBe(true)
+  })
+
   it('puts the language of a result on its label, and none without one', async () => {
     const element = await mount({
       open: true,

@@ -80,9 +80,9 @@
   <body>
     <lintje-shell id="shell">
       <lintje-hero slot="full" id="hero" heading="Wat zoek je?"
-        description="Stel je vraag in gewone taal. De catalogus zoekt in alle dataproducten, AI-diensten en dashboards — ook die waar je nog geen toegang toe hebt."
+        intro="Stel je vraag in gewone taal. De catalogus zoekt in alle dataproducten, AI-diensten en dashboards — ook die waar je nog geen toegang toe hebt."
         action="Of blader door de hele catalogus">
-        <lintje-chat-composer id="question" class="ask" plain
+        <lintje-chat-composer id="question" class="ask" send-only
           placeholder="Bijvoorbeeld: is er data over verzuim die ik mag gebruiken?"></lintje-chat-composer>
         <lintje-chat-suggestions id="examples" align="start" label="Je kunt bijvoorbeeld vragen"></lintje-chat-suggestions>
       </lintje-hero>
@@ -108,23 +108,23 @@
         <!-- The reader's favourites, once there are any. -->
         <section class="section" id="favourites-section" aria-labelledby="favourites-title" hidden>
           <h2 class="section__title" id="favourites-title">Je favorieten</h2>
-          <lintje-card-list id="favourites" heading-level="3"></lintje-card-list>
+          <lintje-card-list id="favourites" level="3"></lintje-card-list>
         </section>
         <section class="section" aria-labelledby="kinds-title">
           <!-- `tabindex`: the focus comes here when the last favourite goes. -->
           <h2 class="section__title" id="kinds-title" tabindex="-1">Bladeren per soort</h2>
-          <lintje-card-list id="kinds" heading-level="3"></lintje-card-list>
+          <lintje-card-list id="kinds" level="3"></lintje-card-list>
         </section>
         <section class="section" aria-labelledby="popular-title">
           <h2 class="section__title" id="popular-title">Veel gebruikt deze maand</h2>
-          <lintje-card-list id="popular" heading-level="3"></lintje-card-list>
+          <lintje-card-list id="popular" level="3"></lintje-card-list>
         </section>
       </div>
 
       <!-- The catalogue: every product, with the filters in a column beside the cards. -->
       <div class="view" id="catalogue-view" hidden>
         <lintje-filter-column id="filters">
-          <lintje-card-list id="catalogue" layout="horizontal" label="Producten" heading-level="2"
+          <lintje-card-list id="catalogue" layout="row" label="Producten" level="2"
             empty-heading="Geen producten gevonden" empty-icon="functioneel-zoek"
             empty-text="Geen product past bij je zoekterm en je filters. Wis een filter of zoek op een ander woord.">
             <lintje-button slot="empty" id="reset" variant="secondary">Alle filters wissen</lintje-button>

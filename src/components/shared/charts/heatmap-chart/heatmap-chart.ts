@@ -55,7 +55,7 @@ export function renderHeatmap(spec: HeatmapSpec, options: ChartOptions): Templat
   const values = swap?.values ?? spec.values
   // The swap has its own cells, so it carries its own drilldowns.
   const links = swap ? swap.links : spec.links
-  const compact = swap ? true : (spec.compact ?? false)
+  const compact = swap ? true : (spec.compact ?? spec.small ?? false)
   const { unit } = spec
   const selection = markSelection(options, (links ?? []).flat())
 

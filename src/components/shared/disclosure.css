@@ -139,8 +139,8 @@
 /* The header's own height gives the title its room; closed, the card is as deep above as below,
    and open, the content ends a tile's padding above the edge. */
 .lintje-expander--card .lintje-disclosure__content { padding-bottom: calc(var(--tile-pad-y) - var(--space-2)); }
-/* `flat`: an expander inside a tile is not a second card, and draws no lines. */
-.lintje-expander--flat { background: none; border: none; padding: 0; }
+/* `plain`: an expander inside a tile is not a second card, and draws no lines. */
+.lintje-expander--plain { background: none; border: none; padding: 0; }
 /* The actions stand beside the title's button, never inside it. */
 .lintje-expander__top { display: flex; align-items: flex-start; gap: var(--space-2); 
   transition: background var(--dur-hover) var(--ease-in-motion);

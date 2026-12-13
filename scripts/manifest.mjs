@@ -62,6 +62,9 @@ function ownMethods(file, cls) {
       return []
     if (member.accessibility === 'private' || member.accessibility === 'protected') return []
     if (member.kind !== 'method' && member.kind !== 'get') return []
+    // An accessor for a reactive property (a deprecated alias) is read as that property.
+    if (member.kind === 'get' && ownProperties(file, cls).some((p) => p.name === member.key.name))
+      return []
     // A lifecycle callback is the browser's to call, not a host's.
     if (member.key.name.endsWith('Callback')) return []
     const description = docBefore(file, member.start)
@@ -335,6 +338,11 @@ function ownProperties(file, cls) {
       .filter((m) => !m.static && m.key.type !== 'PrivateIdentifier')
       .map((m) => [keyName(m), m]),
   )
+  // A property may be a getter/setter pair instead of a field; its doc sits on either half.
+  const accessors = cls.body.body.filter(
+    (m) => m.type === 'MethodDefinition' && !m.static && (m.kind === 'get' || m.kind === 'set'),
+  )
+  const accessorOf = (name) => accessors.filter((m) => keyName(m) === name)
 
   return declared.properties.flatMap((entry) => {
     const name = keyName(entry)
@@ -343,7 +351,10 @@ function ownProperties(file, cls) {
     )
     if (!name || options.state?.value === true) return []
     const field = fields.get(name)
-    const annotation = field?.typeAnnotation?.typeAnnotation
+    const pair = accessorOf(name)
+    const annotation =
+      field?.typeAnnotation?.typeAnnotation ??
+      pair.find((m) => m.kind === 'get')?.value.returnType?.typeAnnotation
     const initial = field?.value && file.text.slice(field.value.start, field.value.end)
     const attribute =
       options.attribute?.value === false
@@ -358,7 +369,9 @@ function ownProperties(file, cls) {
         default: initial && initial.length <= 40 && !initial.includes('\n') ? initial : undefined,
         attribute,
         reflects: options.reflect?.value === true || undefined,
-        description: field ? docBefore(file, field.start) : undefined,
+        description: field
+          ? docBefore(file, field.start)
+          : pair.map((m) => docBefore(file, m.start)).find(Boolean),
       },
     ]
   })

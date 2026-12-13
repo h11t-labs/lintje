@@ -1,7 +1,7 @@
 /**
  * `<lintje-app-search>` — one search field over everything in an application, opened with `/`.
  *
- * The host holds `open`, `groups` and `loading`: the element asks to be opened and closed, and
+ * The host holds `open`, `groups` and `busy`: the element asks to be opened and closed, and
  * searches nothing itself. It is a dialog that traps the focus; below 768 px it opens from below
  * as a sheet.
  *
@@ -66,9 +66,9 @@ export const SEARCH_DELAY = 200
 const connected: LintjeAppSearch[] = []
 let unregisterSlash: (() => void) | null = null
 
-/** What the live region says; while loading the spinner's own status speaks. */
-export function resultsMessage(count: number, query: string, loading: boolean): string {
-  if (loading) return ''
+/** What the live region says; while busy the spinner's own status speaks. */
+export function resultsMessage(count: number, query: string, busy: boolean): string {
+  if (busy) return ''
   if (count === 0) return query.trim() ? `Geen resultaten voor “${query.trim()}”` : ''
   return resultsText(count)
 }
@@ -86,7 +86,8 @@ export class LintjeAppSearch extends LintjeElement {
     open: { type: Boolean, reflect: true },
     label: { type: String },
     query: { type: String },
-    loading: { type: Boolean, reflect: true },
+    busy: { type: Boolean, reflect: true },
+    loading: { type: Boolean },
     groups: { attribute: false },
     active: { state: true },
   }
@@ -97,8 +98,10 @@ export class LintjeAppSearch extends LintjeElement {
   label: string = 'Zoeken'
   /** Current search text; typing sends it in `lintje-search` after a short delay. */
   query: string = ''
-  /** The host is answering a search. */
-  loading: boolean = false
+  /** The host is answering a search: a spinner, and the results wait. */
+  busy: boolean = false
+  /** @deprecated The old name of `busy`; it sets that until 1.0.0. */
+  declare loading?: boolean
   /** Groups of results supplied by the host for the current query. */
   groups: SearchGroup[] = []
   /** The chosen row across all groups; -1 is none. */
@@ -159,8 +162,9 @@ export class LintjeAppSearch extends LintjeElement {
 
   protected override willUpdate(changed: PropertyValues<this>): void {
     super.willUpdate(changed)
-    if (changed.has('groups') || changed.has('loading')) {
-      this.active = !this.loading && this.results.length ? 0 : -1
+    if (changed.has('loading') && this.loading != null) this.busy = this.loading
+    if (changed.has('groups') || changed.has('busy') || changed.has('loading')) {
+      this.active = !this.busy && this.results.length ? 0 : -1
     }
   }
 
@@ -205,7 +209,7 @@ export class LintjeAppSearch extends LintjeElement {
       case 'Enter': {
         event.preventDefault()
         const item = this.results[this.active]
-        if (item && !this.loading) this.choose(item)
+        if (item && !this.busy) this.choose(item)
         else this.#debounce.flush()
       }
     }
@@ -275,7 +279,7 @@ export class LintjeAppSearch extends LintjeElement {
     const term = this.query.trim()
     return html`
       ${
-        this.loading
+        this.busy
           ? html`<div class="lintje-app-search__busy">
             <lintje-spinner label="Zoeken"></lintje-spinner>
           </div>`
@@ -288,7 +292,7 @@ export class LintjeAppSearch extends LintjeElement {
         class="lintje-app-search__list"
         role="listbox"
         aria-label="Resultaten"
-        ?hidden=${this.loading || !count}
+        ?hidden=${this.busy || !count}
       >
         ${this.groups.map((group, position) => {
           if (!group.items.length) return nothing
@@ -308,7 +312,7 @@ export class LintjeAppSearch extends LintjeElement {
     const sheet = this.#mobile.matches
     const listId = `${this.#id}-list`
     const count = this.results.length
-    const expanded = !this.loading && count > 0
+    const expanded = !this.busy && count > 0
     const dialog = html`<div
         class=${classMap({ 'lintje-app-search': true, 'lintje-sheet': sheet, 'is-leaving': leaving })}
         role=${leaving ? nothing : 'dialog'}
@@ -349,13 +353,13 @@ export class LintjeAppSearch extends LintjeElement {
         </div>
         <div
           class="lintje-app-search__results"
-          ?hidden=${!this.loading && !count && !this.query.trim()}
+          ?hidden=${!this.busy && !count && !this.query.trim()}
           @mousedown=${(event: MouseEvent) => event.preventDefault()}
         >
           ${this.renderResults()}
         </div>
         <p class="visually-hidden" aria-live="polite">
-          ${resultsMessage(count, this.query, this.loading)}
+          ${resultsMessage(count, this.query, this.busy)}
         </p>
         ${
           // A phone has no arrow keys and no Esc: the sheet's head carries the close button.

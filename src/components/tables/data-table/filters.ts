@@ -252,8 +252,8 @@ export function renderFiltersSheet(options: {
         )}
       </section>`,
     )}
-    <lintje-button slot="footer" variant="tertiary" @click=${options.onClear}>Wissen</lintje-button>
-    <lintje-button slot="footer" variant="primary" @click=${options.onApply}>Toepassen</lintje-button>
+    <lintje-button slot="actions" variant="tertiary" @click=${options.onClear}>Wissen</lintje-button>
+    <lintje-button slot="actions" variant="primary" @click=${options.onApply}>Toepassen</lintje-button>
   </lintje-drawer>`
 }
 

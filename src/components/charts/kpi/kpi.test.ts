@@ -161,6 +161,26 @@ describe('lintje-kpi detail', () => {
   })
 })
 
+describe('lintje-kpi dividers', () => {
+  const lines = (element: Kpi): number =>
+    element.renderRoot.querySelectorAll('.lintje-kpi__divider').length
+  const items = [{ value: '11 min' }, { value: '13 min', period: 'vorige week' }]
+
+  it('draws a line between the figures, and none with the no-dividers attribute', async () => {
+    expect(lines(await kpi({ items }))).toBe(1)
+    expect(lines(await kpi({ items, emphasis: 'primary' }))).toBe(1)
+    const plain = document.createElement('lintje-kpi') as Kpi
+    plain.setAttribute('no-dividers', '')
+    plain.items = items
+    document.body.append(plain)
+    await plain.updateComplete
+    expect(lines(plain)).toBe(0)
+    plain.emphasis = 'primary'
+    await plain.updateComplete
+    expect(lines(plain)).toBe(0)
+  })
+})
+
 describe('lintje-kpi trend', () => {
   const judged = (element: Kpi): string[] =>
     [...element.renderRoot.querySelectorAll('.lintje-trend__verdict')].map(

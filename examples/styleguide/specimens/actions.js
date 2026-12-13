@@ -140,7 +140,7 @@ export default {
           note:
             'Op de band van een hero als paginakop staan `inverse` (wit, het woord in de ' +
             'primaire kleur) en `inverse-secondary` (wit omlijnd); de band zet de witte ring.',
-          html: `<lintje-hero tone="primary" heading="Aanvraag ingediend" description="U krijgt binnen twee weken bericht.">
+          html: `<lintje-hero tone="primary" heading="Aanvraag ingediend" intro="U krijgt binnen twee weken bericht.">
             <div class="guide__row">
               <lintje-button variant="inverse">Naar mijn aanvragen</lintje-button>
               <lintje-button variant="inverse-secondary">Aanvraag downloaden</lintje-button>
@@ -473,7 +473,7 @@ export default {
         {
           label: 'Gesplitst en bezig',
           note: 'Alleen het icoon draait; er verspringt niets.',
-          html: '<lintje-menu-button split variant="primary" label="Downloaden" action="docx" leading-icon="functioneel-downloaden" busy-label="Het Word-document wordt gemaakt"></lintje-menu-button>',
+          html: '<lintje-menu-button split busy variant="primary" label="Downloaden" action="docx" leading-icon="functioneel-downloaden" busy-label="Het Word-document wordt gemaakt"></lintje-menu-button>',
           setup: (stage) => menu(stage, [{ value: 'pdf', label: 'PDF', hint: '.pdf' }]),
         },
         {
@@ -494,14 +494,24 @@ export default {
             menu(stage, FORMATS)
             const element = stage.querySelector('lintje-menu-button')
             element.addEventListener('lintje-action', (event) => {
+              element.busy = true
               element.busyLabel = BUSY[event.detail.value] ?? 'Het bestand wordt gemaakt'
-              setTimeout(() => (element.busyLabel = ''), 2500)
+              setTimeout(() => {
+                element.busy = false
+                element.busyLabel = ''
+              }, 2500)
             })
           },
         },
         {
           label: 'Bezig',
-          html: '<lintje-menu-button label="Exporteren" busy-label="Het Word-document wordt gemaakt"></lintje-menu-button>',
+          html: '<lintje-menu-button label="Exporteren" busy busy-label="Het Word-document wordt gemaakt"></lintje-menu-button>',
+          setup: (stage) => menu(stage, FORMATS),
+        },
+        {
+          label: 'Bezig zonder zin',
+          note: 'Met alleen `busy` draait de ring naast de knop, zonder woorden.',
+          html: '<lintje-menu-button label="Exporteren" busy></lintje-menu-button>',
           setup: (stage) => menu(stage, FORMATS),
         },
         {
@@ -569,9 +579,9 @@ export default {
           html: '<lintje-copy-button variant="primary" size="compact" text="De aanvrager schrijft dat zij in maart is verhuisd."></lintje-copy-button>',
         },
         {
-          label: 'Vlak icoon naast gereedschap',
-          note: 'Met `icon-only` en `variant="flat"` staat hij stil naast ander gereedschap.',
-          html: '<lintje-copy-button icon-only variant="flat" text="Uw aanvraag is ontvangen."></lintje-copy-button>',
+          label: 'Tertiair icoon naast gereedschap',
+          note: 'Met `icon-only`, tertiair en compact, staat hij stil naast ander gereedschap.',
+          html: '<lintje-copy-button icon-only variant="tertiary" size="compact" text="Uw aanvraag is ontvangen."></lintje-copy-button>',
         },
         {
           label: 'Uitgeschakeld',

@@ -305,7 +305,7 @@ function personCell(column: TableColumnData, value: CellValue): unknown {
     return html`<lintje-person
       size="small"
       .person=${null}
-      empty=${column.empty ?? NO_PERSON}
+      empty-text=${column.empty ?? NO_PERSON}
     ></lintje-person>`
   }
   const person = column.people?.[String(value)]
@@ -400,7 +400,10 @@ export class LintjeDataTable extends LintjeContentTileElement {
   /** Table columns, rows, and sort, filter and pagination state (`DataTableData`). */
   declare data?: DataTableData | null
 
-  /** The table alone, for a component that already stands in a tile. */
+  /**
+   * The table alone, without tile and without its states (loading, empty, error): for a component
+   * that already stands in a tile and draws them itself. `plain` keeps the states.
+   */
   bare: boolean = false
   /**
    * On an application page: no tile, so no title or tile buttons, but with its states; the page's
@@ -2694,14 +2697,16 @@ export class LintjeDataTable extends LintjeContentTileElement {
         // pointer shows a tooltip they stand whole in its place, as a truncated value does.
         const words = column.tooltip && row ? fillTemplate(column.tooltip, row, this.columns) : text
         return html`<span
-            class="lintje-data-table__change lintje-data-table__change--${tone} lintje-data-table__change--compact"
+            class="lintje-data-table__change lintje-data-table__change--${tone} lintje-data-table__change--compact${column.inverted ? ' lintje-data-table__change--inverted' : ''}"
             aria-hidden="true"
             title=${words}
             >${shown > 0 ? '▲' : shown < 0 ? '▼' : '●'}</span
           ><span class="lintje-data-table__change-words" aria-hidden="true">${words}</span
           ><span class="visually-hidden">${words}</span>`
       }
-      return html`<span class="lintje-data-table__change lintje-data-table__change--${tone}">${text}</span>`
+      return html`<span class="lintje-data-table__change lintje-data-table__change--${tone}${column.inverted ? ' lintje-data-table__change--inverted' : ''}"
+        >${text}</span
+      >`
     }
     const status = thresholdStatus(column, value)
     if (!status) return text

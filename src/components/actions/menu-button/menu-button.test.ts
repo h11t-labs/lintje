@@ -429,6 +429,31 @@ describe('lintje-menu-button', () => {
     await element.updateComplete
     expect(element.open).toBe(false)
   })
+
+  it('is busy with busy alone: aria-busy, refuses to open, the ring without a sentence', async () => {
+    const element = await mount({ open: true })
+    element.busy = true
+    await element.updateComplete
+    expect(element.open).toBe(false)
+    expect(trigger(element).getAttribute('aria-disabled')).toBe('true')
+    expect(trigger(element).getAttribute('aria-busy')).toBe('true')
+    const status = element.shadowRoot!.querySelector('[role="status"]')!
+    expect(status.querySelector('lintje-spinner')).not.toBeNull()
+    expect(status.textContent!.trim()).toBe('')
+    trigger(element).click()
+    await element.updateComplete
+    expect(element.open).toBe(false)
+    element.busyLabel = 'Het Word-document wordt gemaakt'
+    await element.updateComplete
+    expect(status.textContent!.trim()).toBe('Het Word-document wordt gemaakt')
+  })
+
+  it("turns a split button's icon into the ring with busy alone", async () => {
+    const element = await mount({ split: true, label: 'Downloaden', action: 'docx', busy: true })
+    const main = element.shadowRoot!.querySelector('.lintje-menu-button__main')!
+    expect(main.querySelector('.lintje-menu-button__busy')).not.toBeNull()
+    expect(main.getAttribute('aria-busy')).toBe('true')
+  })
 })
 
 describe('row arithmetic', () => {

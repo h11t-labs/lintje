@@ -14,7 +14,7 @@ erboven: een chip per keuze, "Filters wissen" en het aantal.
 
 ```html
 <lintje-filter-column id="filters">
-  <lintje-card-list id="products" label="Producten" heading-level="2"></lintje-card-list>
+  <lintje-card-list id="products" label="Producten" level="2"></lintje-card-list>
 </lintje-filter-column>
 ```
 

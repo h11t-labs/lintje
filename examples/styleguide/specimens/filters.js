@@ -482,7 +482,7 @@ export default {
             fillControls(stage)
             stage.querySelector('lintje-button').addEventListener('click', () => (sheet.open = true))
             // The owner closes the sheet: on the scrim, the cross, Escape and "Toepassen".
-            for (const name of ['lintje-sheet-close', 'lintje-filters-apply']) {
+            for (const name of ['lintje-close', 'lintje-filters-apply']) {
               sheet.addEventListener(name, () => (sheet.open = false))
             }
           },

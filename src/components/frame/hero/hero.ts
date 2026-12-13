@@ -12,7 +12,13 @@
  *
  * Events: `lintje-navigate` `{ href }` (the action).
  */
-import { html, nothing, type PropertyDeclarations, type TemplateResult } from 'lit'
+import {
+  html,
+  nothing,
+  type PropertyDeclarations,
+  type PropertyValues,
+  type TemplateResult,
+} from 'lit'
 import { classMap } from 'lit/directives/class-map.js'
 import { LintjeElement, define } from '../../../core/element'
 import { shadowCss } from '../../../core/styles'
@@ -29,6 +35,7 @@ export class LintjeHero extends LintjeElement {
     tone: { type: String, reflect: true },
     narrow: { type: Boolean, reflect: true },
     band: { state: true },
+    intro: { type: String },
     description: { type: String },
     action: { type: String },
     href: { type: String },
@@ -74,7 +81,9 @@ export class LintjeHero extends LintjeElement {
     this.#tone = null
     super.disconnectedCallback()
   }
-  /** Optional text below the heading. */
+  /** The introduction below the heading, a few sentences, drawn. */
+  declare intro?: string
+  /** @deprecated The old name of `intro`; it sets that until 1.0.0. */
   declare description?: string
   /** The one link onward under the introduction; drawn only with `href`. */
   declare action?: string
@@ -84,6 +93,11 @@ export class LintjeHero extends LintjeElement {
   protected hasAside: boolean = false
   protected hasPanel: boolean = false
   protected hasBackdrop: boolean = false
+
+  protected override willUpdate(changed: PropertyValues<this>): void {
+    super.willUpdate(changed)
+    if (changed.has('description') && this.description != null) this.intro = this.description
+  }
 
   private onOverlapChange(event: Event): void {
     this.hasOverlap = (event.target as HTMLSlotElement).assignedElements().length > 0
@@ -125,11 +139,7 @@ export class LintjeHero extends LintjeElement {
           <slot name="status"></slot>
           <div class="lintje-hero__heading">
             <h2 class="lintje-hero__title">${this.heading}</h2>
-            ${
-              this.description
-                ? html`<p class="lintje-hero__description">${this.description}</p>`
-                : nothing
-            }
+            ${this.intro ? html`<p class="lintje-hero__description">${this.intro}</p>` : nothing}
           </div>
           <slot></slot>
           ${

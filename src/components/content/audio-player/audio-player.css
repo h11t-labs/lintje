@@ -22,7 +22,7 @@
 }
 
 /* Flush: the bar the page draws is the frame; the content keeps its own rhythm. */
-.lintje-audio-player--flush { padding-inline: 0; border: 0; background: none; }
+.lintje-audio-player--plain { padding-inline: 0; border: 0; background: none; }
 
 /* Play stands in the middle of the row, whatever stands beside it; on a narrow row the sides
    keep their content and the middle gives way a little. */

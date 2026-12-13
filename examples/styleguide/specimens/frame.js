@@ -187,11 +187,11 @@ function wireSearch(search) {
   // `/` is the guide's own search; a specimen opens with its button.
   search.addEventListener('lintje-close', () => (search.open = false))
   search.addEventListener('lintje-search', (event) => {
-    search.loading = true
+    search.busy = true
     clearTimeout(search._demoTimer)
     search._demoTimer = setTimeout(() => {
       search.groups = answer(event.detail.query)
-      search.loading = false
+      search.busy = false
     }, 400)
   })
 }
@@ -311,7 +311,7 @@ function languages(stage, current = 'nl') {
     event.preventDefault()
     event.stopPropagation()
   })
-  element.addEventListener('lintje-language-change', (event) => (element.current = event.detail.code))
+  element.addEventListener('lintje-language-change', (event) => (element.current = event.detail.value))
 }
 
 /** The host holds the reader's page: a click makes the chosen entry the active one. */
@@ -752,7 +752,7 @@ export default {
           note: 'De hero in het slot `full` loopt van rand tot rand; de inhoud blijft in de kolom.',
           frame: 'page',
           html: `<lintje-shell>
-            <lintje-hero slot="full" heading="Wat wil je vertalen?" description="Typ een tekst, upload een document of voer een live gesprek."></lintje-hero>
+            <lintje-hero slot="full" heading="Wat wil je vertalen?" intro="Typ een tekst, upload een document of voer een live gesprek."></lintje-hero>
             <p>De inhoud staat onder de hero, in de kolom van hoogstens 1280 px.</p>
           </lintje-shell>`,
           setup(stage) {
@@ -973,7 +973,7 @@ export default {
         {
           label: 'Rust',
           note: 'De hero heeft een titel, een inleiding en een link verder.',
-          html: `<lintje-hero heading="Wat wil je vertalen?" description="Typ of spreek een tekst in, upload een document, of voer een gesprek dat live wordt vertaald." action="Of start een live gesprek" href="#live"></lintje-hero>`,
+          html: `<lintje-hero heading="Wat wil je vertalen?" intro="Typ of spreek een tekst in, upload een document, of voer een gesprek dat live wordt vertaald." action="Of start een live gesprek" href="#live"></lintje-hero>`,
           setup(stage) {
             stage.querySelector('lintje-hero').addEventListener('lintje-navigate', (event) => event.preventDefault())
           },
@@ -983,7 +983,7 @@ export default {
           note:
             'Het slot `status` zet de status boven de titel, het slot `panel` ' +
             'wat er gezegd wordt ernaast.',
-          html: `<lintje-hero heading="Weekendbezetting en sleutels" description="Op je telefoon · Vergadering · gestart om 14:02">
+          html: `<lintje-hero heading="Weekendbezetting en sleutels" intro="Op je telefoon · Vergadering · gestart om 14:02">
             <lintje-badge slot="status" tone="live">Neemt op</lintje-badge>
             <lintje-cells columns="3" surface></lintje-cells>
             <lintje-button variant="primary">Meelezen</lintje-button>
@@ -1000,7 +1000,7 @@ export default {
         {
           label: 'Met een beeld ernaast',
           note: 'Het slot `aside` zet een beeld naast de tekst; onder 1024 px valt het weg.',
-          html: `<lintje-hero heading="Wat zoek je?" description="Stel je vraag in gewone taal. De catalogus zoekt in alle producten, ook die waar je nog geen toegang toe hebt." action="Of blader door de hele catalogus" href="#catalogus">
+          html: `<lintje-hero heading="Wat zoek je?" intro="Stel je vraag in gewone taal. De catalogus zoekt in alle producten, ook die waar je nog geen toegang toe hebt." action="Of blader door de hele catalogus" href="#catalogus">
             <lintje-icon slot="aside" name="communicatie-tekstballonnen-met-vraagteken" size="160"></lintje-icon>
           </lintje-hero>`,
           setup(stage) {
@@ -1014,7 +1014,7 @@ export default {
             'inleiding in wit op de primaire kleur. De band loopt van rand tot rand en is daarom recht: ' +
             'de huisstijl rondt nooit een vlak dat van de pagina afloopt.',
           html: `<div data-style-version="new" data-style-new-corner="round">
-            <lintje-hero tone="primary" heading="Aanvragen en wachttijden" description="Alle cijfers over de loketten, per regio en per soort loket, bijgewerkt tot vanochtend.">
+            <lintje-hero tone="primary" heading="Aanvragen en wachttijden" intro="Alle cijfers over de loketten, per regio en per soort loket, bijgewerkt tot vanochtend.">
               <lintje-breadcrumbs slot="breadcrumbs"></lintje-breadcrumbs>
             </lintje-hero>
           </div>`,
@@ -1030,7 +1030,7 @@ export default {
             'op een telefoon een halve lint). Kies hem alleen als de band minstens drie keer zo hoog is ' +
             'als de hoek.',
           html: `<div data-style-version="new" data-style-new-corner="round">
-            <lintje-hero tone="primary" narrow heading="Aanvragen en wachttijden" description="Alle cijfers over de loketten, per regio en per soort loket, bijgewerkt tot vanochtend.">
+            <lintje-hero tone="primary" narrow heading="Aanvragen en wachttijden" intro="Alle cijfers over de loketten, per regio en per soort loket, bijgewerkt tot vanochtend.">
               <lintje-breadcrumbs slot="breadcrumbs"></lintje-breadcrumbs>
             </lintje-hero>
           </div>`,
@@ -1045,7 +1045,7 @@ export default {
             'op de foto, maar in een blok linksonder erop: wit, tenzij de hero primair is. Met ' +
             '`object-position` op de eigen img kiest de host wat in beeld blijft. Op een telefoon ' +
             'staat de foto boven het blok.',
-          html: `<lintje-hero tone="wash" heading="Cijfers over de dienstverlening" description="Aanvragen, wachttijden en afwijzingen bij de loketten, per regio en per soort loket." action="Naar het dashboard" href="#dashboard">
+          html: `<lintje-hero tone="wash" heading="Cijfers over de dienstverlening" intro="Aanvragen, wachttijden en afwijzingen bij de loketten, per regio en per soort loket." action="Naar het dashboard" href="#dashboard">
             <img slot="backdrop" src="../catalogus/media/dashboard-3.jpg" alt="Het dashboard met de aanvragen uit het buitenland op een kaart">
           </lintje-hero>`,
           setup(stage) {
@@ -1057,7 +1057,7 @@ export default {
           note:
             'Met `tone="primary"` is het blok op de foto de primaire kleur, met in de nieuwe huisstijl ' +
             'de ene afgeronde hoek rechtsboven. De foto loopt van rand tot rand en is dus recht.',
-          html: `<lintje-hero tone="primary" heading="Aanvragen en wachttijden" description="Alle cijfers over de loketten, per regio en per soort loket, bijgewerkt tot vanochtend.">
+          html: `<lintje-hero tone="primary" heading="Aanvragen en wachttijden" intro="Alle cijfers over de loketten, per regio en per soort loket, bijgewerkt tot vanochtend.">
             <img slot="backdrop" src="../catalogus/media/dashboard.jpg" alt="Het overzicht van het dashboard met de kerncijfers">
             <lintje-breadcrumbs slot="breadcrumbs"></lintje-breadcrumbs>
           </lintje-hero>`,
@@ -1070,14 +1070,14 @@ export default {
           note:
             'Met `narrow` staat de foto binnen de marges en draagt hij de ene afgeronde hoek ' +
             'rechtsboven. Het blok is dan recht: nooit een hoek in een vlak met een hoek.',
-          html: `<lintje-hero tone="primary" narrow heading="Aanvragen en wachttijden" description="Alle cijfers over de loketten, per regio en per soort loket, bijgewerkt tot vanochtend.">
+          html: `<lintje-hero tone="primary" narrow heading="Aanvragen en wachttijden" intro="Alle cijfers over de loketten, per regio en per soort loket, bijgewerkt tot vanochtend.">
             <img slot="backdrop" src="../catalogus/media/dashboard.jpg" alt="Het overzicht van het dashboard met de kerncijfers">
           </lintje-hero>`,
         },
         {
           label: 'Met tabs over de onderrand',
           note: 'Het slot `overlap` legt grote tabs half over de onderrand.',
-          html: `<lintje-hero heading="Wat wil je vertalen?" description="Je ziet de vertaling meteen.">
+          html: `<lintje-hero heading="Wat wil je vertalen?" intro="Je ziet de vertaling meteen.">
             <lintje-tabs slot="overlap" variant="panel" label="Wat wil je vertalen?">
               <p slot="tekst">Het tekstvak en de vertaling.</p>
               <p slot="document">Sleep een document hierheen.</p>
@@ -1123,9 +1123,9 @@ export default {
         {
           label: 'Compact',
           note:
-            'Met `variant="compact"` is de voet die van een formulier of een taakpagina: de ' +
+            'Met `compact` is de voet die van een formulier of een taakpagina: de ' +
             'regel en de vaste links op één rij, op het lichte vlak; kolommen tekent hij niet.',
-          html: '<lintje-footer variant="compact"></lintje-footer>',
+          html: '<lintje-footer compact></lintje-footer>',
           setup(stage) {
             const footer = stage.querySelector('lintje-footer')
             footer.data = {
@@ -1210,8 +1210,10 @@ export default {
         },
         {
           label: 'Op een telefoon',
-          note: 'Met `inline` staat het menu onderaan de mobiele navigatie.',
-          html: `<div style="background: var(--color-nav-bg); max-width: 360px"><lintje-user-menu inline version="2.4.1"></lintje-user-menu></div>`,
+          note: 'Onder 768 px opent het menu als blad van onderen, over de pagina; de shell doet hetzelfde.',
+          frame: true,
+          phone: true,
+          html: `<span style="${BAR}"><lintje-user-menu version="2.4.1" open></lintje-user-menu></span>`,
           setup(stage) {
             const menu = stage.querySelector('lintje-user-menu')
             menu.user = USER
@@ -1220,7 +1222,9 @@ export default {
         },
         {
           label: 'Op een telefoon met een foto',
-          html: `<div style="background: var(--color-nav-bg); max-width: 360px"><lintje-user-menu inline version="2.4.1"></lintje-user-menu></div>`,
+          frame: true,
+          phone: true,
+          html: `<span style="${BAR}"><lintje-user-menu version="2.4.1" open></lintje-user-menu></span>`,
           setup(stage) {
             const menu = stage.querySelector('lintje-user-menu')
             menu.user = USER_PHOTO
@@ -1249,14 +1253,17 @@ export default {
         },
         {
           label: 'Vinkje en keuze op een telefoon',
-          note: 'Met `inline` is het menu geen menu: een vinkje is dan een selectievakje en een keuze een keuzerondje.',
-          html: `<div style="background: var(--color-nav-bg); max-width: 360px"><lintje-user-menu inline version="2.4.1"></lintje-user-menu></div>`,
+          note: 'Ook als blad blijft het een menu: een vinkje en een keuze tekenen zoals in het menu uit de balk.',
+          frame: true,
+          phone: true,
+          html: `<span style="${BAR}"><lintje-user-menu version="2.4.1" open></lintje-user-menu></span>`,
           setup(stage) {
             const menu = stage.querySelector('lintje-user-menu')
             menu.user = USER
             menu.items = [
               { value: 'compact', label: 'Compacte weergave', checked: true },
               { value: 'hulp', label: 'Hulpteksten tonen', checked: false },
+              { heading: 'Taal' },
               { value: 'nl', label: 'Nederlands', checked: true, radio: true },
               { value: 'en', label: 'Engels', checked: false, radio: true },
             ]
@@ -1318,7 +1325,7 @@ export default {
             search.addEventListener('lintje-close', () => (search.open = false))
             stage.querySelector('[data-open]').addEventListener('click', () => {
               search.query = 'team'
-              search.loading = true
+              search.busy = true
               search.open = true
             })
           },

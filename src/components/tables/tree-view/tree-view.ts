@@ -27,14 +27,27 @@ import '../../feedback/spinner/spinner'
 import treeViewCss from './tree-view.css?inline'
 import { titleWhenCut } from '../../shared/cut-text'
 import { onPrintMedia } from '../../../core/print'
+import { LIGHT_DATA_COLORS, chartToken, isDataColor } from '../../../tokens/colors'
+import type { IconColor } from '../../../types'
+
+/** A light colour takes its edge, as a mark does, to reach 3:1. */
+function treeIconColor(color: string | undefined): string | null {
+  if (!color || color === 'neutral') return null
+  if (color.startsWith('var(')) return color
+  if (!isDataColor(color)) return null
+  return LIGHT_DATA_COLORS.includes(color) ? `var(--color-chart-${color}-edge)` : chartToken(color)
+}
 
 export interface TreeNode {
   id: string
   label: string
   /** An icon file name (`dist-icons/`), drawn between the arrow and the label. Decorative. */
   icon?: string
-  /** The icon's colour, as a token (`var(--color-chart-violet)`); without it muted. */
-  iconColor?: string
+  /**
+   * A data colour (`violet`) or `neutral`: the glyph takes that colour, without a surface; without
+   * it muted. A CSS value starting with `var(` is deprecated and passed on as it is until 1.0.0.
+   */
+  iconColor?: IconColor | string
   /** A status at the end of the row, its words for a reader and in its tooltip. */
   status?: TreeNodeStatus
   /** The children, when the host has them. Present (even empty) makes the node a branch. */
@@ -345,7 +358,7 @@ export class LintjeTreeView extends LintjeElement {
             ? html`<span
                 class="lintje-tree__icon"
                 aria-hidden="true"
-                ${styleProps({ '--lintje-tree-icon-color': node.iconColor || null })}
+                ${styleProps({ '--lintje-tree-icon-color': treeIconColor(node.iconColor) })}
                 >${renderIcon(node.icon, { size: 20 })}</span
               >`
             : nothing

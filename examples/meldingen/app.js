@@ -1231,11 +1231,11 @@ search.addEventListener('lintje-close', async (event) => {
   openDrawer(id)
 })
 search.addEventListener('lintje-search', (event) => {
-  search.loading = true
+  search.busy = true
   clearTimeout(search.timer)
   search.timer = setTimeout(() => {
     search.groups = answer(event.detail.query)
-    search.loading = false
+    search.busy = false
   }, 300)
 })
 search.addEventListener('lintje-action', (event) => {

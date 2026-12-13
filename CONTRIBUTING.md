@@ -169,11 +169,15 @@ declare global {
   `state` als attributen, `reflect: true` als CSS erop sleutelt. Een server-gerenderde pagina
   geeft een rijke property als JSON-script-kind (`readDataSources()` in `core/element.ts`); een
   component doet er niets voor.
-- **Een Boolean met standaardwaarde `true` is niet met een attribuut te sturen.**
-  `?dividers=${false}` *verwijdert* alleen een attribuut, en een attribuut dat nooit gezet is
-  vuurt geen `attributeChangedCallback`, dus de standaardwaarde blijft staan en de `false` gaat
-  verloren. Bind zo'n property als `.dividers=${…}`. `?disabled` en `?hidden` zijn
-  in orde: hun standaardwaarde is `false`.
+- **Een woord voor een vorm betekent overal hetzelfde.** `plain` is zonder eigen kader: geen
+  tegel, geen lijnen, geen vlak, wel de toestanden. `flush` is inhoud tot de rand van haar
+  kader. `bare` op de datatabel is de tabel alleen, ook zonder haar toestanden.
+- **Een Boolean staat standaard uit; een uitzetter heet negatief** (`no-legend`, `no-dividers`,
+  `no-stepper`, `hide-label`, en `show-label` waar het label standaard verborgen is). Een Boolean
+  met standaardwaarde `true` is niet met een attribuut te sturen: `?dividers=${false}`
+  *verwijdert* alleen een attribuut, en een attribuut dat nooit gezet is, vuurt geen
+  `attributeChangedCallback`, dus de `false` gaat verloren. `?disabled` en `?hidden` zijn in
+  orde: hun standaardwaarde is `false`.
 - **Een maat waartegen een percentage moet resolven, staat op de host.**
   `lintje-skeleton` schrijft `width`/`height` op zichzelf en de glans erin
   vult die; op de binnenste span zou een `height: 100%` resolven tegen een host met
@@ -484,7 +488,7 @@ welke tag wat stuurt, staat in de referentie van de styleguide, gelezen uit de `
 - **Verzin nooit een event waarvoor een datavorm geen veld heeft**: `KpiData` heeft geen klik, dus
   `lintje-kpi` stuurt niets.
 - **Een onderdeel praat met zijn eigenaar via een niet-composed event** (`lintje-change`,
-  `lintje-filters-reset`, `lintje-sheet-close`, …). Zo komt één gebruikersactie niet twee keer
+  `lintje-filters-reset`, `lintje-filters-apply`, …). Zo komt één gebruikersactie niet twee keer
   bij de host aan.
 - **Een element dat een onderdeel opwerpt, stopt de composed events van dat onderdeel**: de grafiektegel, de
   kaarttegel en de datatabel roepen `stopPropagation()` aan op de events van hun tegel en hun modal,
@@ -500,6 +504,11 @@ welke tag wat stuurt, staat in de referentie van de styleguide, gelezen uit de `
   composed `lintje-values-change` `{ [name]: value }`. Daarom kan een component een
   bedieningselement in zijn eigen root tekenen zonder dat er een verdwaalde wijziging bij de host komt. `lintje-form` stopt
   elke `lintje-values-change` van binnenuit: de velden van een formulier zijn geen filters.
+- **Een invoer houdt zijn waarde in `value`**, in de vorm die zijn `lintje-change` `{ value }`
+  stuurt, zodat een host overal `el.value = event.detail.value` schrijft: ook een lijst gekozen
+  waarden (`string[]`) en een periode (`{ from, to }`). Een vinkje en een schakelaar houden
+  `checked`, de schuif met twee handvatten `from` en `to`. `selected` (meerkeuze, vinkjesgroep)
+  en `range` (periodekiezer) zijn de oude namen en werken tot 1.0.0.
 - **Een link is een echte `<a href>`** die de browser volgt. Roep bij een normale klik (`isPlainClick`,
   `core/links.ts`) `this.followLink(href, event)` aan: dat stuurt `lintje-navigate` `{ href }`
   en annuleert de klik alleen als de host het event annuleerde. Zonder klik om te volgen (een

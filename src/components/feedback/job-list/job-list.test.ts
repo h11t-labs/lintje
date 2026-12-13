@@ -238,6 +238,13 @@ describe('lintje-job-list', () => {
     expect(heading.getAttribute('aria-level')).toBe('4')
   })
 
+  it('passes level to the list', async () => {
+    const element = await mount(JOBS.map((job) => ({ ...job, group: 'Vandaag' })))
+    element.level = 4
+    await element.updateComplete
+    expect(list(element)!.level).toBe(4)
+  })
+
   it('gives a done job without a result neither a link nor an action in sight', async () => {
     const element = await mount([{ id: 'd', name: 'Klaar.m4a', state: 'done' }])
     const row = rows(element)[0]!

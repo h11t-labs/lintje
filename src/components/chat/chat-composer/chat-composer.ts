@@ -208,7 +208,8 @@ export class LintjeChatComposer extends LintjeElement {
     sources: { attribute: false },
     vocabulary: { attribute: false },
     draftTerms: { attribute: false },
-    plain: { type: Boolean, reflect: true },
+    sendOnly: { type: Boolean, attribute: 'send-only', reflect: true },
+    plain: { type: Boolean },
     accept: { type: String },
     maxSize: { type: Number, attribute: 'max-size' },
     files: { attribute: false },
@@ -244,9 +245,13 @@ export class LintjeChatComposer extends LintjeElement {
   declare vocabulary?: ChatTermData[]
   /** The host's own reading of the text; it wins while the text is unchanged. */
   declare draftTerms?: ChatDraftTerms
-  /** Only "Versturen": no choice of the answer's form, no send key. For a question that is not a
-   * conversation with data, such as the one on a start page that searches a catalogue. */
-  plain: boolean = false
+  /**
+   * Only "Versturen": no choice of the answer's form, no send key. For a question that is not a
+   * conversation with data, such as the one on a start page that searches a catalogue.
+   */
+  sendOnly: boolean = false
+  /** @deprecated The old name of `sendOnly` (`send-only`); it sets that until 1.0.0. */
+  declare plain?: boolean
   /** The file chooser's filter and the box's own check: ".pdf,.xlsx" or "image/*". */
   accept: string = ''
   /** The largest file, in bytes. */
@@ -391,6 +396,7 @@ export class LintjeChatComposer extends LintjeElement {
 
   protected override willUpdate(changed: PropertyValues<this>): void {
     super.willUpdate(changed)
+    if (changed.has('plain') && this.plain != null) this.sendOnly = this.plain
     if (changed.has('files') || changed.has('refused')) this.#rowFocus.hold(this.chips)
     if (changed.has('files') && changed.get('files') !== undefined) {
       const news = rowNews(changed.get('files') ?? [], this.files ?? [])
@@ -567,7 +573,7 @@ export class LintjeChatComposer extends LintjeElement {
     if (event.key !== 'Enter' || event.isComposing) return false
     const modified = event.ctrlKey || event.metaKey
     // A plain box has no menu to show the stored key in, so it keeps to Enter.
-    const key = this.plain ? 'enter' : this.sendKey
+    const key = this.sendOnly ? 'enter' : this.sendKey
     return key === 'enter' ? !event.shiftKey && !modified : modified
   }
 
@@ -596,7 +602,7 @@ export class LintjeChatComposer extends LintjeElement {
     } else if (isFreshEscape(event) && (this.variant === 'edit' || this.busy)) {
       answerEscape(event)
       if (this.variant === 'edit') this.emitLocal('lintje-cancel')
-      else if (this.busy) this.emit('lintje-answer-stop', {})
+      else if (this.busy) this.emit('lintje-answer-stop')
     } else if (event.key === 'ArrowUp' && this.draft === '' && this.recall) {
       event.preventDefault()
       this.write(this.recall)
@@ -781,7 +787,7 @@ export class LintjeChatComposer extends LintjeElement {
           <div class="lintje-chat-composer__captions" aria-hidden="true"></div>
         </div>
         <span id="send-key" class="visually-hidden"
-          >${SEND_KEY_SAID[this.plain ? 'enter' : this.sendKey]}</span
+          >${SEND_KEY_SAID[this.sendOnly ? 'enter' : this.sendKey]}</span
         >
         <span class="visually-hidden" aria-live="polite">${heard ? `Herkend: ${heard}` : ''}</span>
         <div class="lintje-chat-composer__bar">
@@ -917,7 +923,7 @@ export class LintjeChatComposer extends LintjeElement {
               label: source.label,
               description: [source.description, source.asOf].filter(Boolean).join(' · '),
             }))}
-            .selected=${this.selectedIds}
+            .value=${this.selectedIds}
             @lintje-change=${(event: CustomEvent<{ value: string[] }>) => {
               event.stopPropagation()
               this.emit('lintje-sources-change', { ids: event.detail.value })
@@ -932,10 +938,10 @@ export class LintjeChatComposer extends LintjeElement {
             class="lintje-chat-composer__stop"
             variant="secondary"
             icon="multimedia-player-stop"
-            @click=${() => this.emit('lintje-answer-stop', {})}
+            @click=${() => this.emit('lintje-answer-stop')}
             >Stoppen</lintje-button
           >`
-          : this.plain
+          : this.sendOnly
             ? this.renderPlainSend(off)
             : html`<lintje-menu-button
                 class="lintje-chat-composer__send"

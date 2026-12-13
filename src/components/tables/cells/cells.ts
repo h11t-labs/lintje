@@ -202,7 +202,7 @@ export class LintjeCells extends LintjeGridItemElement {
       .level=${meter.level}
       .steps=${meter.steps}
       .tone=${meter.tone}
-      .words=${false}
+      no-words
     ></lintje-level-meter>`
   }
 
