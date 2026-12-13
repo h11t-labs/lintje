@@ -465,7 +465,7 @@ describe('lintje-filter-column: the long list', () => {
     expect(rows(element)).toBeNull()
     expect(
       group(element, 'eigenaar').querySelector('.lintje-filter-column__rows')?.textContent,
-    ).toContain('Geen resultaten')
+    ).toContain('Geen resultaten voor “xyz”')
   })
 
   it('keeps a checked option the search hides', async () => {
@@ -637,8 +637,9 @@ describe('lintje-filter-column: below 768 px', () => {
     expect(root(element).querySelector('.lintje-filter-column__filters')).toBeNull()
     expect(chips(element)).toEqual([])
     const open = root(element).querySelector('.lintje-filter-column__open')!
-    expect(open.textContent?.trim()).toBe('Filters (1)')
-    expect(open.getAttribute('accessible-name')).toBe('Filters (1), 1 keuze')
+    expect(open.textContent?.replace(/\s+/g, '')).toBe('Filters1')
+    expect(open.querySelector('.lintje-badge--count')?.textContent?.trim()).toBe('1')
+    expect(open.getAttribute('accessible-name')).toBe('Filters, 1 keuze')
     expect(root(element).querySelector('.lintje-filter-column__count')?.textContent).toBe(
       '12 producten',
     )

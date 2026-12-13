@@ -21,13 +21,47 @@
   color: var(--color-text-disabled);
   cursor: not-allowed;
 }
+/* The arrow box, as the select's: last in the field, in every state. */
+.lintje-multiselect__box { flex: none; display: flex; margin-left: auto; color: var(--color-text-primary); pointer-events: none; }
+.lintje-multiselect__field:disabled .lintje-multiselect__box { color: var(--color-text-disabled); }
+/* In the new style it sits inside the bordered button, whose padding box already starts inside
+   the border: offsets 0, not the border width as in the select. It stretches as the chips wrap.
+   The padding keeps its width and the gap, nothing more: the chips get every pixel left.
+   The `--lintje-multiselect-box*` hooks let the bar of the chat composer draw it quiet. */
+[data-style-version='new'] .lintje-multiselect__field { padding-right: calc(var(--lintje-multiselect-box-width, calc(var(--h-control) - 2 * var(--lintje-field-border))) + var(--lintje-multiselect-box-gap, var(--space-2))); }
+[data-style-version='new'] .lintje-multiselect__box {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: var(--lintje-multiselect-box-width, calc(var(--h-control) - 2 * var(--lintje-field-border)));
+  display: flex; align-items: center; justify-content: center;
+  background: var(--lintje-multiselect-box, var(--color-action-primary));
+  color: var(--lintje-multiselect-box-ink, var(--color-action-primary-text));
+  box-shadow: inset 0 0 0 1px var(--lintje-multiselect-box, var(--color-action-primary-border));
+  border-radius: 0 calc(var(--radius-control) - var(--lintje-field-border)) calc(var(--radius-control) - var(--lintje-field-border)) 0;
+}
+[data-style-version='new'] .lintje-multiselect__field.is-error:not(:disabled) .lintje-multiselect__box {
+  width: calc(var(--h-control) - 2 * var(--lintje-field-error-border));
+  border-radius: 0 calc(var(--radius-control) - var(--lintje-field-error-border)) calc(var(--radius-control) - var(--lintje-field-error-border)) 0;
+}
+[data-style-version='new'] .lintje-multiselect__field:disabled .lintje-multiselect__box {
+  background: var(--color-border-strong);
+  color: var(--color-text-disabled);
+  box-shadow: none;
+}
 .lintje-multiselect__summary {
   flex: 1 1 auto; min-width: 0;
   padding-left: var(--space-1);
   font: var(--text-ui);
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
-.lintje-multiselect__placeholder { color: var(--color-text-placeholder); font-size: 1rem; padding-left: var(--space-2); }
+.lintje-multiselect__placeholder {
+  flex: 0 1 auto; min-width: 0;
+  padding-left: var(--space-2);
+  color: var(--color-text-placeholder); font-size: 1rem;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
 .lintje-multiselect__chip {
   display: inline-flex; align-items: flex-start; gap: var(--space-2);
   min-height: var(--h-chip-field);
@@ -100,7 +134,7 @@
   transition: background var(--dur-hover) var(--ease-in-motion);
 }
 .lintje-multiselect__option:hover { background: var(--color-bg-subtle); }
-.lintje-multiselect__no-results { font: var(--text-small); color: var(--color-text-muted); padding: var(--space-2) var(--space-4); }
+.lintje-multiselect__no-results { font: var(--text-ui); color: var(--color-text-muted); padding: var(--space-3) var(--space-4); margin: 0; }
 .lintje-multiselect__footer {
   flex: none;
   display: flex; align-items: center; justify-content: space-between;

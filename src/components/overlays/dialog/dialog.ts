@@ -240,7 +240,7 @@ export class LintjeDialog extends LintjeElement {
               : html`<button
                 type="button"
                 class="lintje-dialog-close lintje-dialog__close"
-                aria-label="Sluiten"
+                aria-label=${`${this.heading.trim() || FALLBACK_NAME} sluiten`}
                 aria-disabled=${this.busy ? 'true' : nothing}
                 @click=${() => this.ask('button')}
               >

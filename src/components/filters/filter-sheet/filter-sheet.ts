@@ -51,7 +51,7 @@ export class LintjeFilterSheet extends LintjeElement {
   /** Disables the apply action (`apply-disabled`). */
   applyDisabled: boolean = false
   /** The words of the button that sets the draft back. */
-  resetLabel: string = 'Herstel standaard'
+  resetLabel: string = 'Standaard herstellen'
   /** What the filters apply to, beside the title; empty draws nothing. */
   hint: string = 'gelden voor alle cijfers'
   /** The sentence for the draft. */

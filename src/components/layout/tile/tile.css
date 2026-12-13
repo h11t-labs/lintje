@@ -38,7 +38,7 @@
 .lintje-tile__heading { min-width: 0; }
 /* With an icon the heading becomes two columns, which centres the icon on the title's line and
    keeps the subtitle under the title text. */
-.lintje-tile__heading--icon {
+.lintje-tile__heading.has-icon {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
 }
@@ -48,8 +48,8 @@
    a title alone the title centres on it. */
 .lintje-tile__mark { grid-row: 1 / span 2; align-self: start; margin-right: var(--space-3); }
 .lintje-tile__heading--mark .lintje-tile__title { align-self: center; }
-.lintje-tile__heading--icon .lintje-tile__title,
-.lintje-tile__heading--icon .lintje-tile__sub { grid-column: 2; }
+.lintje-tile__heading.has-icon .lintje-tile__title,
+.lintje-tile__heading.has-icon .lintje-tile__sub { grid-column: 2; }
 .lintje-tile__title { font: var(--text-tile-title); color: var(--color-text-primary); }
 .lintje-tile__sub { font: var(--text-small); color: var(--color-text-muted); margin-top: var(--space-1); }
 /* The actions centre on the title's first line (the line height of --text-tile-title): a 40 px

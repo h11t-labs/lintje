@@ -11,6 +11,7 @@ import '../../inputs/radio-group/radio-group'
 import type { ModeSetting, ShellData, ShellView } from '../../../types'
 import { copyText } from '../../shared/copied'
 import { renderSheetHead } from '../../shared/sheet'
+import { nameTip } from '../../shared/name-tip'
 import type { LintjeShell } from './shell'
 
 /** The three light/dark settings in display order, each shown and named as its word. */
@@ -194,7 +195,10 @@ function barTool(
 ): TemplateResult {
   const glyph = renderIcon(icon, { size: 20 })
   const drawn = glyph !== nothing
-  return html`<button
+  // The tip steps aside while its panel is open: an Escape then closes the panel at once.
+  return nameTip(
+    drawn && !open ? label : '',
+    html`<button
     type="button"
     class=${classMap({
       'lintje-shell__tool': true,
@@ -202,12 +206,12 @@ function barTool(
       [className]: true,
     })}
     aria-label=${drawn ? label : nothing}
-    title=${drawn ? label : nothing}
     aria-expanded=${open}
     @click=${onClick}
   >
     ${drawn ? glyph : label}
-  </button>`
+  </button>`,
+  )
 }
 
 /** "Weergave" and "Delen" as bare tools at the end of the navigation bar. */
@@ -330,7 +334,7 @@ function renderThemes(shell: LintjeShell, view: ShellView): TemplateResult | typ
 
 /**
  * One option in a toggle group, named by the word it shows. With an `icon` that has a file the
- * face is the drawing, so the word becomes its `aria-label` and tooltip.
+ * face is the drawing, so the word becomes its `aria-label` and name tip.
  */
 export function toggle(
   text: string,
@@ -340,20 +344,23 @@ export function toggle(
 ): TemplateResult {
   const glyph = icon ? renderIcon(icon, { size: 16 }) : nothing
   const drawn = glyph !== nothing
-  return html`<button
+  return nameTip(
+    drawn ? text : '',
+    html`<button
     type="button"
     class=${classMap({
       'lintje-toggle-group__option': true,
       'lintje-toggle-group__option--text': !drawn,
-      'is-active': active,
+      'is-pressed': active,
     })}
     aria-pressed=${active}
     aria-label=${drawn ? text : nothing}
-    title=${drawn ? text : nothing}
     @click=${onClick}
   >
     ${drawn ? glyph : text}
-  </button>`
+  </button>`,
+    { className: 'lintje-toggle-group__tip' },
+  )
 }
 
 /** Swaps the share menu and its QR code, with the focus on what took the place of the press. */

@@ -11,9 +11,11 @@
   border-radius: var(--radius-control);
   background: var(--color-bg-surface);
 }
+/* Each option stands in its name tip (`nameTip`), which takes no box: the option stays the frame's item. */
+.lintje-segmented__tip { display: contents; }
 /* The line between two options lies over the option, not beside it: it takes no room, and the
    chosen option's ring covers it on both sides instead of framing it in a double line. */
-.lintje-segmented__option + .lintje-segmented__option::before {
+.lintje-segmented__tip + .lintje-segmented__tip .lintje-segmented__option::before {
   content: '';
   position: absolute;
   inset-block: 0;
@@ -21,18 +23,18 @@
   border-inline-start: var(--segmented-divider);
   pointer-events: none;
 }
-.lintje-segmented.is-column .lintje-segmented__option + .lintje-segmented__option::before {
+.lintje-segmented.is-column .lintje-segmented__tip + .lintje-segmented__tip .lintje-segmented__option::before {
   inset-inline: 0;
   inset-block-end: auto;
   border-inline-start: 0;
   border-block-start: var(--segmented-divider);
 }
-.lintje-segmented__option.is-active::before { display: none; }
+.lintje-segmented__option.is-pressed::before { display: none; }
 /* The outer options follow the frame's corners, inside its line; in a column the top and bottom. */
-.lintje-segmented__option:first-child { border-radius: calc(var(--radius-control) - 1px) 0 0 calc(var(--radius-control) - 1px); }
-.lintje-segmented__option:last-child { border-radius: 0 calc(var(--radius-control) - 1px) calc(var(--radius-control) - 1px) 0; }
-.lintje-segmented.is-column .lintje-segmented__option:first-child { border-radius: calc(var(--radius-control) - 1px) calc(var(--radius-control) - 1px) 0 0; }
-.lintje-segmented.is-column .lintje-segmented__option:last-child { border-radius: 0 0 calc(var(--radius-control) - 1px) calc(var(--radius-control) - 1px); }
+.lintje-segmented__tip:first-child .lintje-segmented__option { border-radius: calc(var(--radius-control) - 1px) 0 0 calc(var(--radius-control) - 1px); }
+.lintje-segmented__tip:last-child .lintje-segmented__option { border-radius: 0 calc(var(--radius-control) - 1px) calc(var(--radius-control) - 1px) 0; }
+.lintje-segmented.is-column .lintje-segmented__tip:first-child .lintje-segmented__option { border-radius: calc(var(--radius-control) - 1px) calc(var(--radius-control) - 1px) 0 0; }
+.lintje-segmented.is-column .lintje-segmented__tip:last-child .lintje-segmented__option { border-radius: 0 0 calc(var(--radius-control) - 1px) calc(var(--radius-control) - 1px); }
 .lintje-segmented.is-error { border: var(--field-error-border) solid var(--color-error-line); background: var(--color-bg-field-error); }
 /* Disabled wins over an error: the quiet border and the subtle surface. */
 :host(:disabled) .lintje-segmented { border: 1px solid var(--color-border-strong); background: var(--color-bg-subtle); }
@@ -45,7 +47,7 @@
   white-space: nowrap;
   transition: background var(--dur-hover) var(--ease-in-motion);
 }
-.lintje-segmented__option:hover:not(.is-active) { background: var(--color-bg-subtle); }
+.lintje-segmented__option:hover:not(.is-pressed) { background: var(--color-bg-subtle); }
 .lintje-segmented__option:disabled {
   background: var(--color-bg-subtle);
   color: var(--color-text-disabled);
@@ -55,21 +57,19 @@
 /* Chosen is quiet, not filled: a filled surface is the page's one primary action. The edge is a
    ring half inside, half over the frame, so it covers the frame's line instead of standing in it;
    a real border would push the neighbouring segments over. */
-.lintje-segmented__option.is-active {
+.lintje-segmented__option.is-pressed {
   z-index: 1;
   background: var(--color-choice-active-bg);
   color: var(--color-accent-text);
   box-shadow: 0 0 0 1px var(--color-accent-line), inset 0 0 0 1px var(--color-accent-line);
   font-weight: 700;
 }
-/* `bold`, a filter off its default: the chosen option keeps the weight, in its reserved width. */
-.lintje-segmented__option.is-bold { font-weight: 700; }
 /* A focused option lies over the chosen one, so its ring stays whole on all four sides. */
 .lintje-segmented__option:focus-visible { z-index: 2; }
-.lintje-segmented__option.is-active:focus-visible {
+.lintje-segmented__option.is-pressed:focus-visible {
   box-shadow: 0 0 0 var(--focus-offset) var(--lintje-focus-inner, var(--color-focus-inner)), 0 0 0 1px var(--color-accent-line), inset 0 0 0 1px var(--color-accent-line);
 }
-.lintje-segmented__option:disabled.is-active {
+.lintje-segmented__option:disabled.is-pressed {
   background: var(--color-border-strong);
   color: var(--color-text-disabled);
   box-shadow: none;
@@ -77,10 +77,10 @@
 
 /* An icon stands before its label in the option's own colour. Without the labels (too narrow
    for them, or `icon-only`) an option is as wide as it is high and its label is the tooltip. */
-.lintje-segmented.is-icons .has-icon,
-.lintje-segmented--icons .has-icon { justify-content: center; min-width: var(--h-control); }
-.lintje-segmented.is-icons .has-icon .lintje-segmented__label,
-.lintje-segmented--icons .has-icon .lintje-segmented__label {
+.lintje-segmented.is-icons .lintje-segmented__option.has-icon,
+.lintje-segmented--icons .lintje-segmented__option.has-icon { justify-content: center; min-width: var(--h-control); }
+.lintje-segmented.is-icons .lintje-segmented__option.has-icon .lintje-segmented__label,
+.lintje-segmented--icons .lintje-segmented__option.has-icon .lintje-segmented__label {
   position: absolute;
   width: 1px; height: 1px;
   overflow: hidden;
@@ -129,6 +129,6 @@
 /* Forced colours drop the fill and ring: every segment has a 1 px border, so nothing moves. */
 @media (forced-colors: active) {
   .lintje-segmented__option { border: 1px solid Canvas; }
-  .lintje-segmented__option.is-active { border-color: Highlight; }
-  :host(:disabled) .lintje-segmented__option.is-active { border-color: GrayText; }
+  .lintje-segmented__option.is-pressed { border-color: Highlight; }
+  :host(:disabled) .lintje-segmented__option.is-pressed { border-color: GrayText; }
 }

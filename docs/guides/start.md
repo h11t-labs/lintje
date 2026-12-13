@@ -114,7 +114,8 @@ bedieningselement onder zijn `name` post:
 | tekst, tekstvak, keuzelijst, combobox, keuzerondjes, segmentknop, tijd, teksteditor | `name=value` |
 | getal | `name=3`, of `name=` als het leeg is |
 | datum | `name=2026-10-04` (ISO) |
-| selectievakje, schakelaar | `name=on` als aangevinkt, niets als niet |
+| selectievakje | `name=on` als aangevinkt, niets als niet |
+| schakelaar | niets: hij werkt meteen en hoort niet in een formulier; neem daar een selectievakje |
 | meerkeuzelijst, trefwoordveld | `name=a&name=c`, één keer per gekozen waarde |
 | datumbereik | `name-from=2026-10-01&name-to=2026-10-04` (ISO) |
 | bereik met twee grepen | `name=5&name=20`, de twee stapindexen; met één greep `name=15`, de stap |
@@ -185,8 +186,12 @@ wat het terug verwacht.
   `import type { ShellData } from './dist-elements/lintje.js'` in TypeScript. Kopieer een vorm en
   hernoem nooit een veld.
 
-Een *view* is een tag die één `data`-object neemt (`lintje-shell`, `lintje-data-table`,
-`lintje-chart`, …); elke andere tag is een *onderdeel* met eigen attributen en eigenschappen.
+Een *view* is een tag die zijn hele staat, de instellingen van het frame inbegrepen, als één
+`data`-object neemt en die een host direct op de pagina zet (`lintje-shell`, `lintje-data-table`,
+`lintje-chart`, …; de lijst is `LINTJE_VIEWS`). Elke andere tag is een *onderdeel* met eigen
+attributen en eigenschappen. Ook een onderdeel kan een `data`-object nemen (`lintje-footer`,
+`lintje-card`, `lintje-attachment`, `lintje-chat-questions`); dat komt dan meestal binnen via een
+view: de shell, de kaartlijst, de bestandsupload of het gesprek.
 
 ## De indeling van een pagina
 

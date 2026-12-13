@@ -1720,7 +1720,7 @@ export class LintjeDataTable extends LintjeContentTileElement {
         'lintje-data-table__header-cell--sortable': column.sortable !== false,
         'lintje-data-table__header-cell--filterable': Boolean(column.filter),
         'lintje-data-table__header-cell--hinted': Boolean(hintId),
-        'is-active': active,
+        'is-sorted': active,
         'is-filtered': filtered,
       })}
       aria-sort=${active ? (sort.direction === 'asc' ? 'ascending' : 'descending') : 'none'}
@@ -2208,7 +2208,7 @@ export class LintjeDataTable extends LintjeContentTileElement {
               'lintje-data-table__header-cell--align-right': true,
               'lintje-data-table__header-cell--sortable': measureColumn.sortable !== false,
               'lintje-data-table__header-cell--hinted': Boolean(measureHintId),
-              'is-active': active,
+              'is-sorted': active,
             })}
             id=${this.measureHeadId(copy)}
             aria-sort=${

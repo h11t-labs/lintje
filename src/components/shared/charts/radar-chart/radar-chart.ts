@@ -14,6 +14,7 @@ import { fractionDigits } from '../shared/scale'
 import { markPath, SERIES_KEYS, isSeriesKey, type SeriesKey } from '../shared/series-shapes'
 import {
   drawingRole,
+  NO_DATA_KEY,
   renderLegend,
   THRESHOLD_KEY,
   type LegendItem,
@@ -212,9 +213,7 @@ export function renderRadarChart(spec: RadarSpec, options: ChartOptions): Templa
           },
         ]
       : []),
-    ...(missing.some(Boolean)
-      ? [{ label: 'Geen gegevens', shape: 'hatch' as const, fixed: true }]
-      : []),
+    ...(missing.some(Boolean) ? [NO_DATA_KEY] : []),
   ]
 
   function contentAt(i: number): TooltipContent {
@@ -511,7 +510,7 @@ function drawRadar({
     }),
     axes.map((_, i) => {
       const end = polar(i, radius + EXTEND)
-      return svg`<line class="lintje-radar__spoke ${active === i ? 'is-active' : ''}"
+      return svg`<line class="lintje-radar__spoke ${active === i ? 'is-hovered' : ''}"
                        x1=${cx} y1=${cy} x2=${end.x} y2=${end.y} />`
     }),
     // One axis carries the scale: every axis shares it. Above the grid, under the data.
@@ -559,6 +558,27 @@ function drawRadar({
 }
 
 /** Below 768 px: a row per axis, a bar per variable and the comparison under them (rule 9). */
+/** A bar's thickness in the rows: a lone variable is thicker, a comparison thinner. */
+function barSize(comparison: boolean, variables: number): number {
+  return comparison ? 4 : variables === 1 ? 8 : 6
+}
+
+/** The height of one row's bars stacked, every layer in it. */
+function barsHeightOf(layers: readonly { comparison?: boolean }[]): number {
+  const variables = layers.filter((layer) => !layer.comparison).length
+  const sizes = layers.reduce(
+    (sum, layer) => sum + barSize(Boolean(layer.comparison), variables),
+    0,
+  )
+  return sizes + BAR_GAP * Math.max(0, layers.length - 1)
+}
+
+/** The height of the rows below 768 px, known before a first measurement. */
+export function radarRowsHeight(spec: RadarSpec): number {
+  const rowHeight = NAME_LINE + 4 + barsHeightOf(spec.series) + ROW_GAP
+  return spec.axes.length * rowHeight + 16
+}
+
 function drawRows({
   spec,
   controller,
@@ -578,14 +598,15 @@ function drawRows({
   const variables = layers.filter((layer) => !layer.comparison)
   // The variables in legend order, then the comparison, thinner; a hidden one keeps its place.
   const bars = [
-    ...variables.map((layer) => ({ layer, size: variables.length === 1 ? 8 : 6 })),
-    ...layers.filter((layer) => layer.comparison).map((layer) => ({ layer, size: 4 })),
+    ...variables.map((layer) => ({ layer, size: barSize(false, variables.length) })),
+    ...layers
+      .filter((layer) => layer.comparison)
+      .map((layer) => ({ layer, size: barSize(true, variables.length) })),
   ]
-  const barsHeight =
-    bars.reduce((sum, bar) => sum + bar.size, 0) + BAR_GAP * Math.max(0, bars.length - 1)
+  const barsHeight = barsHeightOf(layers)
   const rowHeight = NAME_LINE + 4 + barsHeight + ROW_GAP
   const scaleTop = axes.length * rowHeight
-  const height = scaleTop + 16
+  const height = radarRowsHeight(spec)
   const x = (value: number) => 0.5 + (Math.max(0, Math.min(value, max)) / max) * plot
   const font = controller.font
   const variable = layers.find((layer) => !layer.comparison)
@@ -606,7 +627,7 @@ function drawRows({
     const off = `lintje-chart__series ${labelled ? '' : 'is-off'}`
     let offset = barTop
     return svg`
-      <g class="lintje-radar__row ${active === i ? 'is-active' : ''}">
+      <g class="lintje-radar__row ${active === i ? 'is-hovered' : ''}">
         <text x="0" y=${top + 14} class="lintje-radar__name">${name}</text>
         ${
           reserve

@@ -12,6 +12,7 @@ import { formatNumber, formatPercent, textWidth, type TextFont } from '../../../
 import { staggerStyle } from '../shared/stagger'
 import { DEFAULT_SERIES_COLOR, chartColor, lineCasing } from '../shared/colors'
 import {
+  NO_DATA_KEY,
   renderChartFrame,
   renderLegend,
   thinLabels,
@@ -327,7 +328,7 @@ export function renderHistogramChart(spec: HistogramSpec, options: ChartOptions)
     ...(onScale(threshold)
       ? [
           {
-            label: capitalised(spec.thresholdLabel ?? 'Norm'),
+            label: capitalised(spec.thresholdLabel ?? withUnit(`Norm ${bound(threshold)}`)),
             color: 'var(--color-chart-emphasis)',
             shape: 'dashed' as const,
             key: THRESHOLD_KEY,
@@ -335,6 +336,7 @@ export function renderHistogramChart(spec: HistogramSpec, options: ChartOptions)
           },
         ]
       : []),
+    ...(bins.some((bin) => bin.count == null) ? [NO_DATA_KEY] : []),
   ]
 
   // A class of a set: its fill, translucent or solid; solid classes are parted by the line in

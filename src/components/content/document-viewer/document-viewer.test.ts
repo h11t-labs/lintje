@@ -138,11 +138,11 @@ describe('lintje-document-viewer', () => {
   it('draws "Passend" pressed while the zoom is fit, and released after zooming in', async () => {
     const element = await mount()
     const fit = (): HTMLButtonElement => root(element).querySelector('[aria-pressed]')!
-    expect(fit().classList.contains('is-active')).toBe(true)
+    expect(fit().classList.contains('is-pressed')).toBe(true)
     expect(fit().getAttribute('aria-pressed')).toBe('true')
     button(element, 'Inzoomen').click()
     await element.updateComplete
-    expect(fit().classList.contains('is-active')).toBe(false)
+    expect(fit().classList.contains('is-pressed')).toBe(false)
     expect(fit().getAttribute('aria-pressed')).toBe('false')
   })
 
@@ -300,7 +300,7 @@ describe('lintje-document-viewer', () => {
     await element.updateComplete
     expect(root(element).querySelector('lintje-empty-state')).toBeNull()
     const notice = root(element).querySelector('lintje-announcement')!
-    expect(notice.data?.kind).toBe('outage')
+    expect(notice.data?.kind).toBe('error')
     expect(notice.data?.text).toContain('Het document kan niet worden getoond')
     notice.querySelector('lintje-button')!.click()
     button(element, 'Downloaden').click()

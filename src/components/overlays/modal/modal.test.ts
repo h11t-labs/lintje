@@ -92,6 +92,14 @@ describe('lintje-modal', () => {
     )
     expect(names).toEqual(['CSV downloaden', 'PNG downloaden'])
   })
+
+  it('names its close button after what it closes', async () => {
+    await open()
+    expect(closeButton().getAttribute('aria-label')).toBe('Aanvragen per uur sluiten')
+    modal.heading = ''
+    await modal.updateComplete
+    expect(closeButton().getAttribute('aria-label')).toBe('Venster sluiten')
+  })
 })
 
 describe('lintje-modal clicks', () => {

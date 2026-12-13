@@ -123,6 +123,8 @@ function follow(options: NavBarOptions, item: ShellLink, event: MouseEvent): voi
   options.onNavigate(item, event)
 }
 
+// On the page surface a counter is the count badge, as in the sub-nav; on the menu's fill (rail,
+// phone menu, tabs) it is the nav pill.
 function pageBadge(item: ShellLink): TemplateResult | typeof nothing {
   const badge = item.badge
   if (!badge) return nothing
@@ -147,7 +149,7 @@ function actionButton(
       [className]: true,
       [`${className}--action`]: true,
       'focus-inset': true,
-      'is-active': Boolean(item.active),
+      'is-current': Boolean(item.active),
     })}
     aria-current=${item.active ? 'page' : nothing}
     @click=${() => {
@@ -174,7 +176,7 @@ function barLink(options: NavBarOptions, item: ShellLink): TemplateResult {
     return html`<span
       class=${classMap({
         'lintje-navbar__entry': true,
-        'is-unavailable': true,
+        'is-no-page': !item.noAccess,
         'is-no-access': Boolean(item.noAccess),
       })}
       aria-disabled="true"
@@ -185,7 +187,7 @@ function barLink(options: NavBarOptions, item: ShellLink): TemplateResult {
   }
   const active = Boolean(item.active)
   return html`<a
-    class=${classMap({ 'lintje-navbar__entry': true, 'focus-inset': true, 'is-active': active })}
+    class=${classMap({ 'lintje-navbar__entry': true, 'focus-inset': true, 'is-current': active })}
     href=${item.href as string}
     aria-current=${active ? 'page' : nothing}
     @click=${(event: MouseEvent) => follow(options, item, event)}
@@ -215,7 +217,7 @@ function pageLink(options: NavBarOptions, item: ShellLink): TemplateResult {
     return html`<span
       class=${classMap({
         'lintje-navbar__page': true,
-        'is-unavailable': true,
+        'is-no-page': !item.noAccess,
         'is-no-access': Boolean(item.noAccess),
       })}
       aria-disabled="true"
@@ -224,7 +226,7 @@ function pageLink(options: NavBarOptions, item: ShellLink): TemplateResult {
   }
   const active = Boolean(item.active)
   return html`<a
-    class=${classMap({ 'lintje-navbar__page': true, 'is-active': active })}
+    class=${classMap({ 'lintje-navbar__page': true, 'is-current': active })}
     href=${item.href as string}
     aria-current=${active ? 'page' : nothing}
     @click=${(event: MouseEvent) => follow(options, item, event)}
@@ -261,7 +263,7 @@ function barPanel(
         'lintje-navbar__entry': true,
         'lintje-navbar__entry--group': true,
         'focus-inset': true,
-        'is-active': active,
+        'is-current': active,
         'is-open': open,
         ...extra,
       })}

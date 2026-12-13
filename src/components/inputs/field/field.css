@@ -8,11 +8,8 @@
 .lintje-filter-field { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
 .lintje-filter-field__label {
   display: flex; align-items: center; gap: var(--space-2);
-  font-size: var(--label-size);
-  font-weight: var(--label-weight);
-  letter-spacing: var(--label-tracking);
-  text-transform: uppercase;
-  color: var(--color-text-muted);
+  font: var(--field-label-font); font-size: var(--field-label-size); font-weight: 700;
+  color: var(--color-text-primary);
 }
 .lintje-filter-field__label.is-modified { color: var(--color-accent-text); }
 .lintje-filter-field__dot {

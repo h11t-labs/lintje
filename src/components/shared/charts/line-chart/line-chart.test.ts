@@ -142,6 +142,32 @@ describe('the line chart', () => {
     expect(hatch?.hasAttribute('opacity')).toBe(false)
   })
 
+  it('ends the legend with "Geen gegevens" where the pending hours are hatched', () => {
+    const { host } = draw({
+      kind: 'line',
+      labels: ['1', '2', '3'],
+      series: [{ label: 'A', values: [1, 2, null] }],
+      asOfIndex: 1,
+      pendingHours: 2,
+    })
+    const legend = [...host.querySelectorAll('.lintje-legend__label')].map((label) =>
+      label.textContent?.trim(),
+    )
+    expect(legend).toEqual(['A', 'Geen gegevens'])
+  })
+
+  it('gives a null that only breaks the line no key', () => {
+    const { host } = draw({
+      kind: 'line',
+      labels: ['1', '2', '3'],
+      series: [{ label: 'A', values: [1, null, 3] }],
+    })
+    const legend = [...host.querySelectorAll('.lintje-legend__label')].map((label) =>
+      label.textContent?.trim(),
+    )
+    expect(legend).toEqual(['A'])
+  })
+
   it('strikes a switched-off series through and fades only its marker', () => {
     const { host, controller } = draw({
       kind: 'line',

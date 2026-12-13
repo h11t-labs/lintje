@@ -7,7 +7,7 @@
  *
  * Events: `lintje-open`, `lintje-search` `{ query: string }` (the term), `lintje-navigate` `{ href }`,
  * `lintje-action` `{ value }` (the row's id), `lintje-close`
- * `{ reason: 'escape' | 'scrim' | 'button' | 'choice' }`.
+ * `{ reason: 'escape' | 'scrim' | 'button' | 'choice' | 'viewport' }`.
  */
 import {
   html,
@@ -32,7 +32,7 @@ import { SheetLeave, renderSheetHead } from '../../shared/sheet'
 import keyCss from '../../shared/key.css?inline'
 import { isPlainClick } from '../../../core/links'
 import { titleWhenCut } from '../../shared/cut-text'
-import { resultsText, splitMatch } from '../../shared/search-text'
+import { noResultsText, resultsText, splitMatch } from '../../shared/search-text'
 import { uniqueId } from '../../../core/id'
 
 export interface SearchResult {
@@ -57,7 +57,7 @@ export interface SearchGroup {
   items: SearchResult[]
 }
 
-export type AppSearchCloseReason = 'escape' | 'scrim' | 'button' | 'choice'
+export type AppSearchCloseReason = 'escape' | 'scrim' | 'button' | 'choice' | 'viewport'
 
 /** Milliseconds after the last keystroke before `lintje-search` is sent. */
 export const SEARCH_DELAY = 200
@@ -69,7 +69,7 @@ let unregisterSlash: (() => void) | null = null
 /** What the live region says; while busy the spinner's own status speaks. */
 export function resultsMessage(count: number, query: string, busy: boolean): string {
   if (busy) return ''
-  if (count === 0) return query.trim() ? `Geen resultaten voor “${query.trim()}”` : ''
+  if (count === 0) return query.trim() ? noResultsText(query) : ''
   return resultsText(count)
 }
 
@@ -118,6 +118,7 @@ export class LintjeAppSearch extends LintjeElement {
   // cannot cross a root.
   readonly #id = uniqueId('lintje-app-search')
   readonly #hold = new DialogHold(() => this.close('escape'))
+  #wasMobile: boolean | null = null
 
   private get results(): SearchResult[] {
     return this.groups.flatMap((group) => group.items)
@@ -163,6 +164,12 @@ export class LintjeAppSearch extends LintjeElement {
   protected override willUpdate(changed: PropertyValues<this>): void {
     super.willUpdate(changed)
     if (changed.has('loading') && this.loading != null) this.busy = this.loading
+    // Every sheet closes when the viewport widens; the host holds `open`, so this asks.
+    if (this.#wasMobile === true && !this.#mobile.matches && this.open) {
+      this.#release()
+      this.close('viewport')
+    }
+    this.#wasMobile = this.#mobile.matches
     if (changed.has('groups') || changed.has('busy') || changed.has('loading')) {
       this.active = !this.busy && this.results.length ? 0 : -1
     }
@@ -200,11 +207,18 @@ export class LintjeAppSearch extends LintjeElement {
     switch (event.key) {
       case 'ArrowDown':
         event.preventDefault()
-        if (count) this.active = (this.active + 1) % count
+        if (count) this.active = Math.min(this.active + 1, count - 1)
         return
       case 'ArrowUp':
         event.preventDefault()
-        if (count) this.active = (this.active - 1 + count) % count
+        if (count) this.active = Math.max(this.active - 1, 0)
+        return
+      case 'Home':
+      case 'End':
+        // Without results they keep moving the caret in the field.
+        if (!count) return
+        event.preventDefault()
+        this.active = event.key === 'Home' ? 0 : count - 1
         return
       case 'Enter': {
         event.preventDefault()
@@ -284,7 +298,7 @@ export class LintjeAppSearch extends LintjeElement {
             <lintje-spinner label="Zoeken"></lintje-spinner>
           </div>`
           : !count && term
-            ? html`<p class="lintje-app-search__empty">Geen resultaten voor “${term}”</p>`
+            ? html`<p class="lintje-app-search__empty">${noResultsText(term)}</p>`
             : nothing
       }
       <div
@@ -334,7 +348,7 @@ export class LintjeAppSearch extends LintjeElement {
             : nothing
         }
         <div class="lintje-app-search__field">
-          ${renderIcon('functioneel-zoek', { size: 20, className: 'lintje-app-search__icon' })}
+          ${renderIcon('functioneel-zoek', { size: 18, className: 'lintje-app-search__icon' })}
           <input
             class="lintje-app-search__input"
             type="search"

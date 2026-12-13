@@ -98,7 +98,7 @@ export class LintjeSlotPicker extends LintjeInputElement {
     return html`<label
       class=${classMap({
         'lintje-slot-picker__slot': true,
-        'is-chosen': chosen,
+        'is-selected': chosen,
         'is-disabled': disabled,
       })}
     >

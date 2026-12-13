@@ -1774,6 +1774,7 @@ export default {
               { label: 'Controle', value: 'Handtekening ontbreekt', tone: 'error' },
               { label: 'Bron', value: 'Overgenomen uit het vorige dossier', tone: 'info' },
               { label: 'Bewaartermijn', value: '10 jaar', tone: 'changed' },
+              { label: 'Verwerking', value: 'Loopt', tone: 'busy' },
             ]
           },
         },
@@ -1855,7 +1856,7 @@ export default {
         },
         {
           label: 'Toestanden',
-          note: 'Wat ontbreekt is een streep, een meter zonder meting ligt plat, en een fout, een geslaagde stap, een melding en een aandachtspunt vullen hun vlak en dragen hun glyph.',
+          note: 'Wat ontbreekt is een streep, een meter zonder meting ligt plat, en een fout, een geslaagde stap, een melding en een aandachtspunt vullen hun vlak en dragen hun glyph. Wat loopt of bezig is, draagt de statusstip.',
           html: '<lintje-cells columns="4"></lintje-cells>',
           setup(stage) {
             stage.querySelector('lintje-cells').items = [
@@ -1865,6 +1866,8 @@ export default {
               { label: 'Verzonden', value: 'Klaar', detail: '640 MB, 4:12', tone: 'success' },
               { label: 'Versie', value: '4.3', detail: 'Sinds gisteren', tone: 'info' },
               { label: 'Opslag', value: 'Bijna vol', detail: '58 van 64 GB', tone: 'attention' },
+              { label: 'Opname', value: 'Loopt', detail: 'sinds 10:02', tone: 'live' },
+              { label: 'Upload', value: 'Bezig', detail: '3 van 5 bestanden', tone: 'busy' },
             ]
             stage.querySelector('lintje-cells').addEventListener('lintje-navigate', (event) => event.preventDefault())
           },

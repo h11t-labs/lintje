@@ -147,15 +147,16 @@
 }
 .lintje-expander__top .lintje-disclosure__heading { flex: 1 1 auto; min-width: 0; }
 .lintje-expander__actions { display: flex; flex: none; align-items: center; gap: var(--space-1); }
+/* Every disclosure head tints under the pointer; only the accordion row also insets. */
+.lintje-expander:not(.lintje-expander--columns) .lintje-expander__top:hover { background: var(--color-bg-subtle); }
 
 /* `row`, set by `lintje-accordion` only: a row between the list's lines, the text kept in by
    --lintje-inset as a list row's is, so in a flush tile the hover reaches the frame. */
 :host([row]) .lintje-expander { background: none; border: 0; padding: 0; }
 :host([row]) .lintje-disclosure__header { padding: var(--space-3) var(--lintje-inset, var(--space-3)); }
 :host([row]) .lintje-disclosure__header:focus-visible { outline-offset: var(--focus-inset); box-shadow: inset 0 0 0 var(--focus-offset) var(--lintje-focus-inner, var(--color-focus-inner)); }
-:host([row]) .lintje-expander__top { transition: background var(--dur-hover) var(--ease-in-motion); }
-:host([row]) .lintje-expander__top:hover { background: var(--color-bg-subtle); }
-:host([row]) .lintje-expander__actions { align-self: center; padding-right: var(--lintje-inset, var(--space-3)); }
+/* On the title's first line, as beside a lone expander. */
+:host([row]) .lintje-expander__actions { align-self: flex-start; min-height: calc(var(--space-3) * 2 + 1lh); padding-right: var(--lintje-inset, var(--space-3)); }
 :host([row]) .lintje-disclosure__content {
   margin: 0;
   padding: 0 var(--lintje-inset, var(--space-3)) var(--space-4) calc(var(--lintje-inset, var(--space-3)) + 16px + var(--space-3));

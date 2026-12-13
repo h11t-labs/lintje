@@ -7,7 +7,8 @@
  * close as the focus leaves it, and on Escape, which puts the focus on its toggle.
  *
  * Events: `lintje-filters-reset`, `lintje-zone-open-change` `{ open: boolean }`,
- * `lintje-zone-scrolled-change` `{ scrolled: boolean }`, `lintje-zone-sheet-open` (below 768 px).
+ * `lintje-zone-scrolled-change` `{ scrolled: boolean }`, `lintje-zone-sheet-open` (below 768 px),
+ * `lintje-zone-bar-height` `{ height: number }` (the closed bar's height, which may wrap to two lines).
  */
 import {
   html,
@@ -36,6 +37,7 @@ import zoneCss from './filter-zone.css?inline'
 import { scrollRoot } from '../../../core/host-config'
 import { watchRoom } from '../../../core/scroll-room'
 import { holdsFocus, ownsEscape, standsIn } from '../../../core/focus'
+import { FrameResizeObserver } from '../../shared/frame-resize-observer'
 import { heightSettleMs } from '../../shared/transition'
 import { answerEscape, isFreshEscape } from '../../../core/escape'
 
@@ -94,6 +96,10 @@ export class LintjeFilterZone extends LintjeElement {
     if (sentinel && stickTop(sentinel) !== this.#observedTop) this.requestUpdate()
   }
   private wasExpanded: boolean | undefined = undefined
+  /** The closed bar's height, measured: it wraps below a width, so it is not `--h-contextbar`. */
+  #closedHeight = 0
+  #closedRow: Element | null = null
+  readonly #closedSize = new FrameResizeObserver(() => this.#measureClosedBar())
 
   /**
    * Focuses the sentence, the zone's way to its filters: the phone's button or the closed bar's; the
@@ -161,6 +167,8 @@ export class LintjeFilterZone extends LintjeElement {
     this.watchPageScroll(false)
     clearTimeout(this.settleTimer)
     window.removeEventListener('resize', this.onResize)
+    this.#closedSize.disconnect()
+    this.#closedRow = null
     this.#unsubscribe?.()
     this.#unsubscribe = null
     super.disconnectedCallback()
@@ -244,6 +252,7 @@ export class LintjeFilterZone extends LintjeElement {
       }
     }
     this.measureOverflow()
+    this.#watchClosedBar()
     const sentinel =
       this.renderRoot.querySelector<HTMLElement>('.lintje-filter-bar__sentinel') ?? null
     const remeasure =
@@ -273,6 +282,38 @@ export class LintjeFilterZone extends LintjeElement {
     this.observer.observe(sentinel)
   }
 
+  // Only the closed bar: open, the zone lies in the page or, stuck, over it. Its last height holds
+  // while it is open, so a pinned zone's placeholder does not jump.
+  #watchClosedBar(): void {
+    this.#sizePlaceholder()
+    const row = this.renderRoot.querySelector('.lintje-summary-bar')
+    if (!row || row === this.#closedRow) return
+    this.#closedSize.disconnect()
+    this.#closedRow = row
+    this.#closedSize.observe(row)
+  }
+
+  #measureClosedBar(): void {
+    const row = this.#closedRow
+    const bar = this.renderRoot.querySelector<HTMLElement>('.lintje-filter-bar')
+    if (!row?.isConnected || !bar) return
+    // With the bar's top line: the stuck bar covers that pixel too.
+    const height = row.getBoundingClientRect().height + bar.clientTop
+    if (Math.abs(height - this.#closedHeight) < 0.5) return
+    this.#closedHeight = height
+    this.#sizePlaceholder()
+    this.emitLocal('lintje-zone-bar-height', { height })
+  }
+
+  #sizePlaceholder(): void {
+    const placeholder = this.renderRoot.querySelector<HTMLElement>(
+      '.lintje-filter-bar__placeholder',
+    )
+    if (placeholder && this.#closedHeight > 0) {
+      placeholder.style.setProperty('height', `${this.#closedHeight}px`)
+    }
+  }
+
   private report(scrolled: boolean): void {
     // The owner holds `scrolled`; it comes back through the property. Going down only pins where
     // the page stays long enough; going back up always unpins.
@@ -293,7 +334,7 @@ export class LintjeFilterZone extends LintjeElement {
     return canStayScrolled({
       scrollHeight: scroller.scrollHeight,
       viewportHeight: scroller.clientHeight,
-      lost: bar.offsetHeight - lengthPx(bar, '--h-contextbar', 48),
+      lost: bar.offsetHeight - (this.#closedHeight || lengthPx(bar, '--h-contextbar', 48)),
       threshold: this.pageScroll() + sentinel.getBoundingClientRect().top - topBar,
     })
   }
@@ -404,7 +445,7 @@ export class LintjeFilterZone extends LintjeElement {
         <div class="lintje-filter-bar__row">
           ${renderIcon('functioneel-filters', { size: 16 })}
           <span class="lintje-filter-bar__title">Filters</span>
-          <span class="lintje-filter-bar__hint">gelden voor alle cijfers op deze pagina</span>
+          <span class="lintje-filter-bar__hint">gelden voor alle cijfers</span>
           <span class="lintje-filter-bar__spacer"></span>
           ${
             this.modified > 0
@@ -412,7 +453,7 @@ export class LintjeFilterZone extends LintjeElement {
                   <span class="lintje-filter-bar__dot"></span>
                   ${this.modified} van ${this.total} afwijkend
                 </span>
-                ${this.renderReset('lintje-filter-bar__reset', 'Herstel standaard')}`
+                ${this.renderReset('lintje-filter-bar__reset', 'Standaard herstellen')}`
               : nothing
           }
           ${this.renderToggle(true)}
@@ -430,26 +471,28 @@ export class LintjeFilterZone extends LintjeElement {
         this.act({ type: 'expand' })
       }}
     >
-      <button
-        type="button"
-        class="lintje-summary-bar__sentence"
-        aria-expanded="false"
-        aria-controls="filter-body"
-        @click=${() => this.act({ type: 'expand' })}
-      >
-        ${filterSentence(this.sentence)}
-      </button>
-      <span class="lintje-summary-bar__spacer"></span>
-      ${
-        this.modified > 0
-          ? html`<span class="lintje-summary-bar__counter">
-              <span class="lintje-summary-bar__dot"></span>
-              ${this.modified} afwijkend
-            </span>
-            ${this.renderReset('lintje-summary-bar__reset', 'herstel')}`
-          : nothing
-      }
-      ${this.renderToggle(false)}
+      <div class="lintje-summary-bar__row">
+        <button
+          type="button"
+          class="lintje-summary-bar__sentence"
+          aria-expanded="false"
+          aria-controls="filter-body"
+          @click=${() => this.act({ type: 'expand' })}
+        >
+          ${filterSentence(this.sentence)}
+        </button>
+        <span class="lintje-summary-bar__spacer"></span>
+        ${
+          this.modified > 0
+            ? html`<span class="lintje-summary-bar__counter">
+                <span class="lintje-summary-bar__dot"></span>
+                ${this.modified} afwijkend
+              </span>
+              ${this.renderReset('lintje-summary-bar__reset', 'Standaard herstellen')}`
+            : nothing
+        }
+        ${this.renderToggle(false)}
+      </div>
     </div>`
   }
 
@@ -475,7 +518,7 @@ export class LintjeFilterZone extends LintjeElement {
         'lintje-button--secondary': true,
         'lintje-button--compact': true,
         'lintje-filter-toggle': true,
-        'is-expanded': expanded,
+        'is-open': expanded,
       })}
       aria-expanded=${expanded}
       aria-controls="filter-body"

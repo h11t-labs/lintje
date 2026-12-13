@@ -175,7 +175,7 @@ export function renderScatterChart(spec: ScatterSpec, options: ChartOptions): Te
       ? [
           {
             key: THRESHOLD_KEY,
-            label: thresholdLabel ?? 'Norm',
+            label: thresholdLabel ?? `Norm ${withUnit(threshold, unit)}`,
             color: 'var(--color-chart-emphasis)',
             shape: 'dashed' as const,
             hidden: thresholdOff,

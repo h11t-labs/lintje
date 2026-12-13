@@ -286,8 +286,12 @@ describe('lintje-audio-player', () => {
     expect(alert.data?.text).toBe('De opname kan niet worden geladen.')
     // The load failed just now: the announcement is a live region.
     expect(alert.data?.live).toBe(true)
+    // A failed load is an error, not an outage.
+    expect(alert.data?.kind).toBe('error')
     const retry = alert.querySelector('lintje-button')!
     expect(retry.textContent).toBe('Opnieuw proberen')
+    expect(retry.getAttribute('variant')).toBe('secondary')
+    expect(retry.getAttribute('size')).toBe('compact')
     retry.click()
     expect(media.load).toHaveBeenCalled()
   })

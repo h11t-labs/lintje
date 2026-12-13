@@ -300,7 +300,7 @@ export default {
         },
         {
           label: 'Afwijkend van standaard',
-          html: '<lintje-field label="Regio" modified><lintje-select label="Regio" hide-label bold></lintje-select></lintje-field>',
+          html: '<lintje-field label="Regio" modified><lintje-select label="Regio" hide-label></lintje-select></lintje-field>',
           setup: setOptions('lintje-select', REGIONS, 'reg-zuid'),
         },
         {
@@ -621,9 +621,9 @@ export default {
           },
         },
         {
-          label: 'Afwijkend en vet',
-          note: 'Met `bold` staat een waarde die van de standaard afwijkt vet.',
-          html: '<lintje-select label="Regio" modified bold></lintje-select>',
+          label: 'Afwijkend',
+          note: 'Met `modified` staat de stip van "wijkt af van de standaard" bij het label, met zijn tekst voor een schermlezer.',
+          html: '<lintje-select label="Regio" modified></lintje-select>',
           setup: setOptions('lintje-select', REGIONS, 'reg-zuid'),
         },
         {
@@ -1222,7 +1222,7 @@ export default {
         {
           label: 'Afwijkend',
           note: 'Met `modified` staat de stip van "wijkt af van de standaard" bij het label, met zijn tekst voor een schermlezer.',
-          html: '<lintje-segmented label="Soort loket" modified bold></lintje-segmented>',
+          html: '<lintje-segmented label="Soort loket" modified></lintje-segmented>',
           setup: setOptions('lintje-segmented', KINDS, 'mobile'),
         },
         {
@@ -1304,12 +1304,6 @@ export default {
             element.options = ['Vergadering', 'Hoorzitting', 'Briefing', 'Interview', 'Dictaat'].map((label) => ({ value: label.toLowerCase(), label }))
             element.value = 'hoorzitting'
           },
-        },
-        {
-          label: 'Afwijkend en vet',
-          note: 'Met `bold` staat een waarde die van de standaard afwijkt vet.',
-          html: '<lintje-segmented label="Soort loket" modified bold></lintje-segmented>',
-          setup: setOptions('lintje-segmented', KINDS, 'service'),
         },
         {
           label: 'Fout',
@@ -1491,9 +1485,9 @@ export default {
         },
         {
           label: 'In een rij naast een keuzelijst',
-          note: 'Het tijdveld houdt zijn breedte; de keuzelijst neemt de rest van de regel. Past de rij niet, dan schuift de keuzelijst eronder.',
+          note: 'Het tijdveld houdt zijn breedte; de keuzelijst neemt de rest van de regel. Zonder standaardhint (`hint=""`) staan de vakken in beide huisstijlen op één lijn. Past de rij niet, dan schuift de keuzelijst eronder.',
           html: `<div style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--space-4)">
-              <lintje-time-input label="Tijdstip" value="19:30"></lintje-time-input>
+              <lintje-time-input label="Tijdstip" value="19:30" hint=""></lintje-time-input>
               <lintje-select label="Regio" style="flex: 1 1 10rem"></lintje-select>
             </div>`,
           setup: setOptions('lintje-select', REGIONS, 'alle'),
@@ -1515,8 +1509,8 @@ export default {
         },
         {
           label: 'Afwijkend van standaard',
-          note: 'Met `bold` staat een periode die van de standaard afwijkt vet, zoals bij de keuzelijst.',
-          html: '<lintje-date-range label="Periode" modified bold></lintje-date-range>',
+          note: 'Met `modified` staat de stip van "wijkt af van de standaard" bij het label, zoals bij de keuzelijst.',
+          html: '<lintje-date-range label="Periode" modified></lintje-date-range>',
           setup: setRange,
         },
         {

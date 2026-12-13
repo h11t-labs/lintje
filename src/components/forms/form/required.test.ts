@@ -22,7 +22,6 @@ import '../../inputs/text-editor/text-editor'
 import '../../inputs/text-input/text-input'
 import '../../inputs/textarea/textarea'
 import '../../inputs/time-input/time-input'
-import '../../inputs/toggle/toggle'
 import type { LintjeForm } from './form'
 import type { LintjeErrorSummary } from '../error-summary/error-summary'
 import type { LintjeInputElement } from '../../inputs/shared/input'
@@ -81,7 +80,6 @@ const KINDS: { tag: string; props?: object; fill: object; message: string }[] = 
     message: CHOICE,
   },
   { tag: 'lintje-checkbox', fill: { checked: true }, message: CHECK },
-  { tag: 'lintje-toggle', fill: { checked: true }, message: CHECK },
 ]
 
 async function mount(

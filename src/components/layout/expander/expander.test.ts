@@ -143,18 +143,14 @@ describe('the icon a heading may carry', () => {
     await tile.updateComplete
     expect(tile.shadowRoot!.querySelector('.lintje-tile__icon')).toBeNull()
     expect(
-      tile
-        .shadowRoot!.querySelector('.lintje-tile__heading')!
-        .classList.contains('lintje-tile__heading--icon'),
+      tile.shadowRoot!.querySelector('.lintje-tile__heading')!.classList.contains('has-icon'),
     ).toBe(false)
 
     tile.icon = 'activiteiten-lopende-personen-met-koffer'
     await tile.updateComplete
     expect(tile.shadowRoot!.querySelector('.lintje-tile__icon')).not.toBeNull()
     expect(
-      tile
-        .shadowRoot!.querySelector('.lintje-tile__heading')!
-        .classList.contains('lintje-tile__heading--icon'),
+      tile.shadowRoot!.querySelector('.lintje-tile__heading')!.classList.contains('has-icon'),
     ).toBe(true)
   })
 
@@ -175,7 +171,7 @@ describe('the icon a heading may carry', () => {
     expect(kpis[0].getAttribute('icon')).toBe('functioneel-klok')
     expect(kpis[1].hasAttribute('icon')).toBe(false)
     expect(
-      kpis[0].shadowRoot!.querySelector('.lintje-kpi--icon > .lintje-kpi__icon'),
+      kpis[0].shadowRoot!.querySelector('.lintje-kpi.has-icon > .lintje-kpi__icon'),
     ).not.toBeNull()
     expect(kpis[1].shadowRoot!.querySelector('.lintje-kpi__icon')).toBeNull()
   })

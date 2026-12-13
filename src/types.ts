@@ -898,7 +898,10 @@ export interface ShellLink {
   href?: string
   /** Marks the entry as the reader's page, a link or an `action` button; the host decides which. */
   active?: boolean
-  /** An icon file name: the side menu's rail and a submenu draw it. */
+  /**
+   * An icon file name: the side menu and a submenu draw it. In the side layout every entry needs
+   * one, because the folded rail shows only icons.
+   */
   icon?: string
   /** The SVG file the host resolved for `icon`, as a data URI; drawn in the text color. */
   iconSrc?: string

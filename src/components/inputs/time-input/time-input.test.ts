@@ -334,6 +334,17 @@ describe('a refusal', () => {
   })
 })
 
+describe('the list button', () => {
+  it('names the list while it is open, in its own root', async () => {
+    const element = await mount()
+    expect(toggle(element).hasAttribute('aria-controls')).toBe(false)
+    toggle(element).click()
+    await element.updateComplete
+    const id = toggle(element).getAttribute('aria-controls')!
+    expect(element.shadowRoot!.getElementById(id)?.getAttribute('role')).toBe('listbox')
+  })
+})
+
 describe('the list when the field is turned off', () => {
   it.each(['disabled', 'readonly'] as const)(
     'closes when %s, and stays closed when it is on again',

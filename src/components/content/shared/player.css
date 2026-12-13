@@ -70,6 +70,7 @@
 
 /* Paper cannot be played: the buttons stay off it; the bar and the times say where it stands. */
 @media print {
+  .lintje-player__tip,
   .lintje-player__play,
   .lintje-player__icon-button { display: none; }
 }

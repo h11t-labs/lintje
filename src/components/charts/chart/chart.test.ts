@@ -644,3 +644,178 @@ describe('lintje-chart series without a colour', () => {
     expect(warn).not.toHaveBeenCalled()
   })
 })
+
+describe('lintje-chart height while loading', () => {
+  const heightOf = (element: LintjeChart) =>
+    element.renderRoot.querySelector('lintje-tile')?.getAttribute('content-height')
+  const skeletonHeight = (element: LintjeChart) =>
+    element.renderRoot.querySelector<HTMLElement>('.lintje-chart-skeleton')?.style.height
+  const SEGMENTS = [
+    { label: 'A', value: 8 },
+    { label: 'B', value: 3 },
+  ]
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+    document.body.innerHTML = ''
+  })
+
+  it('gives a loading pie the height of its size', async () => {
+    const loading = (chart: ChartData['chart']) =>
+      tile({ ...DATA, chart, state: 'loading' }).then(heightOf)
+    expect(await loading({ kind: 'pie', segments: SEGMENTS })).toBe('200px')
+    expect(await loading({ kind: 'pie', segments: SEGMENTS, small: true })).toBe('180px')
+    expect(await loading({ kind: 'pie', segments: SEGMENTS, size: 240 })).toBe('240px')
+  })
+
+  it('gives a loading heatmap the height of its rows', async () => {
+    const rowLabels = ['ma', 'di', 'wo', 'do', 'vr', 'za', 'zo']
+    const element = await tile({
+      ...DATA,
+      state: 'loading',
+      chart: {
+        kind: 'heatmap',
+        columnLabels: ['0', '1'],
+        rowLabels,
+        values: rowLabels.map(() => [1, 2]),
+      },
+    })
+    expect(heightOf(element)).toContain('7 * (34px')
+  })
+
+  it('keeps the height it showed while the next fetch loads or fails', async () => {
+    const BAR: ChartData = {
+      ...DATA,
+      chart: { kind: 'bar', labels: ['ma', 'di'], values: [3, 4] },
+    }
+    const element = await tile(BAR)
+    const content = element.renderRoot
+      .querySelector('lintje-tile')!
+      .shadowRoot!.querySelector('.lintje-tile__content')!
+    vi.spyOn(content, 'getBoundingClientRect').mockReturnValue({ height: 333 } as DOMRect)
+    element.data = { ...BAR, state: 'loading' }
+    await element.updateComplete
+    expect(heightOf(element)).toBe('333px')
+    expect(skeletonHeight(element)).toBe('333px')
+
+    element.data = BAR
+    await element.updateComplete
+    element.data = { ...BAR, state: 'error', message: 'De bron reageerde niet.' }
+    await element.updateComplete
+    expect(heightOf(element)).toBe('333px')
+
+    // A first load has no height to keep.
+    const fresh = await tile({ ...BAR, state: 'loading' })
+    expect(heightOf(fresh)).toBeNull()
+  })
+})
+
+describe('lintje-chart CSV of a reference value', () => {
+  const ROWS = [
+    { label: 'Noord', value: 8 },
+    { label: 'Zuid', value: 12 },
+  ]
+  const of = async (chart: ChartData['chart']) => csv(await tile({ ...DATA, chart }))
+
+  it('gives a horizontal-bar norm a column of its own, the same on every row', async () => {
+    const rows = await of({ kind: 'horizontal-bar', rows: ROWS, threshold: 10 })
+    expect(rows[0]).toEqual(['', 'Waarde', 'Norm'])
+    expect(rows.slice(1).map((row) => row.at(-1))).toEqual([10, 10])
+    const named = await of({
+      kind: 'horizontal-bar',
+      rows: ROWS,
+      threshold: 10,
+      thresholdLabel: 'Termijn',
+    })
+    expect(named[0].at(-1)).toBe('Termijn')
+  })
+
+  it('writes no norm column without a norm', async () => {
+    expect((await of({ kind: 'horizontal-bar', rows: ROWS }))[0]).toEqual(['', 'Waarde'])
+  })
+
+  it('gives a dual-axis norm a column', async () => {
+    const rows = await of({
+      kind: 'dual-axis',
+      labels: ['ma', 'di'],
+      left: { label: 'Aanvragen', values: [10, 20] },
+      right: { label: 'Doorlooptijd', values: [3, 4] },
+      threshold: 5,
+    })
+    expect(rows[0]).toEqual(['', 'Aanvragen', 'Doorlooptijd', 'Norm'])
+    expect(rows[1]).toEqual(['ma', 10, 3, 5])
+  })
+
+  it('gives a scatter norm a column', async () => {
+    const rows = await of({
+      kind: 'scatter',
+      xTitle: 'wachttijd',
+      axisTitle: 'duur',
+      threshold: 10,
+      series: [{ label: 'Loket', points: [{ label: 'A', x: 1, y: 2 }] }],
+    })
+    expect(rows[0].at(-1)).toBe('Norm')
+    expect(rows[1]).toEqual(['Loket', 'A', 1, 2, 10])
+  })
+
+  it('gives a histogram median and norm a column each, in that order', async () => {
+    const rows = await of({
+      kind: 'histogram',
+      bins: [
+        { from: 0, to: 10, count: 4 },
+        { from: 10, to: null, count: 2 },
+      ],
+      median: 9.6,
+      threshold: 21,
+    })
+    expect(rows[0].slice(-2)).toEqual(['Mediaan', 'Norm'])
+    expect(rows.slice(1).map((row) => row.slice(-2))).toEqual([
+      [9.6, 21],
+      [9.6, 21],
+    ])
+  })
+})
+
+describe('lintje-chart height of a row chart while loading', () => {
+  const heightOf = (element: LintjeChart) =>
+    element.renderRoot.querySelector('lintje-tile')?.getAttribute('content-height')
+  const ROWS = [{ label: 'Noord', value: 60 }]
+
+  it('adds the legend line for a goal or a norm', async () => {
+    const loading = (chart: ChartData['chart']) =>
+      tile({ ...DATA, chart, state: 'loading' }).then(heightOf)
+    expect(await loading({ kind: 'target-progress', rows: ROWS })).toContain('var(--h-target-text)')
+    expect(await loading({ kind: 'horizontal-bar', rows: ROWS, threshold: 50 })).toContain(
+      'var(--h-target-text)',
+    )
+    expect(await loading({ kind: 'horizontal-bar', rows: ROWS })).toBe('50px')
+  })
+})
+
+describe('the key of a hatched mark', () => {
+  const labels = ['Utrecht', 'Zwolle']
+  const rows = (value: number | null) => [
+    { label: 'Utrecht', value },
+    { label: 'Zwolle', value: 8 },
+  ]
+  const series = (value: number | null) => [{ label: 'Aanvragen', values: [value, 8] }]
+  const specs: Record<string, (value: number | null) => ChartData['chart']> = {
+    'grouped-bar': (value) => ({ kind: 'grouped-bar', labels, series: series(value) }),
+    'stacked-bar': (value) => ({ kind: 'stacked-bar', labels, series: series(value) }),
+    'horizontal-bar': (value) => ({ kind: 'horizontal-bar', rows: rows(value) }),
+    'target-progress': (value) => ({ kind: 'target-progress', rows: rows(value), target: 80 }),
+  }
+
+  it.each(Object.keys(specs))(
+    'stands last in the legend of %s, where a value is missing',
+    async (kind) => {
+      const last = async (value: number | null): Promise<string | undefined> => {
+        const element = await tile({ ...DATA, chart: specs[kind](value) })
+        const items = element.renderRoot.querySelectorAll('.lintje-legend__item')
+        return [...items].at(-1)?.textContent?.trim()
+      }
+      expect(await last(null)).toBe('Geen gegevens')
+      expect(await last(4)).not.toBe('Geen gegevens')
+    },
+  )
+})

@@ -59,27 +59,15 @@
 
 .lintje-description-list__main { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2); min-width: 0; }
 .lintje-description-list__main .lintje-icon { align-self: center; flex: none; }
+.lintje-description-list__main .lintje-status__dot { align-self: center; }
 .lintje-description-list__keys { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); }
-.lintje-description-list__tags { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
-.lintje-description-list__tag {
-  display: inline-flex; align-items: center;
-  min-height: var(--h-chip);
-  padding: 0 var(--space-3);
-  border: 1px solid var(--color-border-strong);
-  background: var(--color-bg-surface);
-  font-weight: 700;
-}
 
-/* A tone is its glyph before the value; the words stay the host's. */
+/* A tone is its glyph, or its status dot, before the value; the words stay the host's. */
 .lintje-description-list__row--success .lintje-description-list__main .lintje-icon { color: var(--color-success-line); }
 .lintje-description-list__row--info .lintje-description-list__main .lintje-icon { color: var(--color-info-line); }
-.lintje-description-list__row--error .lintje-description-list__main .lintje-icon,
-.lintje-description-list__row--live .lintje-description-list__main .lintje-icon { color: var(--color-error-line); }
+.lintje-description-list__row--error .lintje-description-list__main .lintje-icon { color: var(--color-error-line); }
 .lintje-description-list__row--attention .lintje-description-list__main .lintje-icon,
 .lintje-description-list__row--warning .lintje-description-list__main .lintje-icon { color: var(--color-attention-line); }
-.lintje-description-list__row--busy .lintje-description-list__main .lintje-icon { color: var(--color-accent-text); }
-.lintje-description-list__row--neutral .lintje-description-list__main .lintje-icon,
-.lintje-description-list__row--subtle .lintje-description-list__main .lintje-icon { color: var(--color-text-muted); }
 
 @media (prefers-reduced-motion: reduce) {
   .lintje-description-list__action { transition: none; }

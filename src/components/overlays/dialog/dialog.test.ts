@@ -81,6 +81,22 @@ describe('lintje-dialog', () => {
     }
   })
 
+  it('names its close button after what it closes', async () => {
+    const named = await mount({ heading: 'Betrokkene' })
+    expect(part(named, '.lintje-dialog__close').getAttribute('aria-label')).toBe(
+      'Betrokkene sluiten',
+    )
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    try {
+      const unnamed = await mount({ heading: '' })
+      expect(part(unnamed, '.lintje-dialog__close').getAttribute('aria-label')).toBe(
+        'Dialoog sluiten',
+      )
+    } finally {
+      warn.mockRestore()
+    }
+  })
+
   it('as an alert: an alertdialog described by its text, without a close button', async () => {
     const element = await mount({ alert: true })
     const dialog = part(element, '[role="alertdialog"]')

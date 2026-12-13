@@ -9,7 +9,7 @@ import { isPlainClick } from '../../../core/links'
 import type { ShellGroup, ShellLink } from '../../../types'
 import { hasPage, isAction } from './header'
 import { navBadge } from './navigation'
-import { unavailableWord } from '../shared/unavailable'
+import { noAccessMark, unavailableWord } from '../shared/unavailable'
 import type { LintjeShell } from './shell'
 
 /** The shell's parts that can stand as a tab instead of in the bar at the top. */
@@ -68,7 +68,7 @@ function pageTab(shell: LintjeShell, item: ShellLink): TemplateResult {
   if (isAction(item)) {
     return html`<button
       type="button"
-      class=${classMap({ 'lintje-tab-bar__tab': true, 'focus-inset': true, 'is-active': active })}
+      class=${classMap({ 'lintje-tab-bar__tab': true, 'focus-inset': true, 'is-current': active })}
       aria-current=${active ? 'page' : nothing}
       @click=${() => {
         shell.closeTabSheets()
@@ -87,12 +87,18 @@ function pageTab(shell: LintjeShell, item: ShellLink): TemplateResult {
       })}
       aria-disabled="true"
     >
-      ${glyph(item.icon, item.iconSrc, badge(item, true))} ${label(item.label)}
-      ${unavailableWord(item)}
+      ${glyph(
+        item.icon,
+        item.iconSrc,
+        item.noAccess
+          ? noAccessMark('lintje-tab-bar__lock-word', 'lintje-tab-bar__lock')
+          : badge(item, true),
+      )}
+      ${label(item.label)} ${item.noAccess ? nothing : unavailableWord(item)}
     </span>`
   }
   return html`<a
-    class=${classMap({ 'lintje-tab-bar__tab': true, 'focus-inset': true, 'is-active': active })}
+    class=${classMap({ 'lintje-tab-bar__tab': true, 'focus-inset': true, 'is-current': active })}
     href=${item.href as string}
     aria-current=${active ? 'page' : nothing}
     @click=${(event: MouseEvent) => {

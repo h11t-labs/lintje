@@ -28,6 +28,7 @@ import { iconStyles, renderIcon } from '../../../icons/render'
 import '../../feedback/spinner/spinner'
 import { Debounce } from '../../shared/debounce'
 import { LiveMessage } from '../../shared/live-message'
+import { nameTip } from '../../shared/name-tip'
 import { LintjeInputElement } from '../shared/input'
 import inputCss from '../shared/input.css?inline'
 import findCss from './find.css?inline'
@@ -185,10 +186,11 @@ export class LintjeFind extends LintjeInputElement {
     modifier: string,
   ): TemplateResult {
     // `aria-disabled`: a button that stops working under the focus keeps it.
-    return html`<button
+    return nameTip(
+      label,
+      html`<button
       type="button"
       class="lintje-find__button lintje-find__button--${modifier} focus-inset"
-      title=${label}
       aria-label=${label}
       aria-disabled=${available ? nothing : 'true'}
       @mousedown=${this.keepTyping}
@@ -198,7 +200,9 @@ export class LintjeFind extends LintjeInputElement {
       }}
     >
       ${icon}
-    </button>`
+    </button>`,
+      { className: 'lintje-find__tip' },
+    )
   }
 
   protected override render(): TemplateResult {

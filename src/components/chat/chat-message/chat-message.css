@@ -43,7 +43,8 @@
 }
 .lintje-chat-message__time { font: var(--text-small); color: var(--color-text-muted); }
 
-/* A term is underlined, never recoloured; dashed gray marks an uncertain one. */
+/* A term is underlined, never tinted: in dark its tint equals the message's fill. Dashed gray
+   marks an uncertain one. */
 .lintje-chat-message__term {
   text-decoration: underline solid var(--color-term-line);
   text-decoration-thickness: 2px;

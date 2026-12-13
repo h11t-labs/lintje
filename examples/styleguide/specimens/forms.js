@@ -252,6 +252,7 @@ export default {
         },
         {
           label: 'Fout',
+          note: 'Op een telefoon staat onder het aantal een regel naar de eerste afgeronde stap met fouten.',
           wide: true,
           html: '<lintje-stepper></lintje-stepper>',
           setup: (stage) =>

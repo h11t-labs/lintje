@@ -202,7 +202,7 @@ const ROWS: Row[] = [
       shadow(element, '.lintje-chat-questions__chip').dispatchEvent(new MouseEvent('click'))
       element.data = { questions: [question], state: 'sending' }
       await element.updateComplete
-      const chip = shadow(element, '.lintje-chat-questions__chip.is-chosen')
+      const chip = shadow(element, '.lintje-chat-questions__chip.is-selected')
       return { element: chip, colour: getComputedStyle(chip).color }
     },
   },

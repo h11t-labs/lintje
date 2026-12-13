@@ -94,6 +94,15 @@ describe('lintje-menu-button', () => {
     expect(element.shadowRoot!.querySelectorAll('[role="separator"]')).toHaveLength(1)
   })
 
+  it('draws a shortcut as framed keys at the end of the row', async () => {
+    const element = await mount({
+      open: true,
+      items: [{ value: 'opslaan', label: 'Opslaan', keys: ['Ctrl', 'S'] }],
+    })
+    const keys = [...rows(element)[0]!.querySelectorAll('.lintje-menu__keys kbd.lintje-key')]
+    expect(keys.map((key) => key.textContent)).toEqual(['Ctrl', 'S'])
+  })
+
   it('sends the value and closes when a row is chosen', async () => {
     const element = await mount({ open: true })
     const actions: string[] = []
@@ -202,7 +211,8 @@ describe('lintje-menu-button', () => {
     const element = await mount({ iconOnly: true, label: 'Meer acties' })
     expect(classes(element)).toContain('lintje-menu-button__trigger--square')
     expect(trigger(element).getAttribute('aria-label')).toBe('Meer acties')
-    expect(trigger(element).getAttribute('title')).toBe('Meer acties')
+    expect(trigger(element).hasAttribute('title')).toBe(false)
+    expect(trigger(element).closest('lintje-tooltip')!.getAttribute('text')).toBe('Meer acties')
     expect(trigger(element).querySelector('.lintje-button__label')).toBeNull()
     expect(icons(element)).toBe(1)
   })
@@ -446,6 +456,23 @@ describe('lintje-menu-button', () => {
     element.busyLabel = 'Het Word-document wordt gemaakt'
     await element.updateComplete
     expect(status.textContent!.trim()).toBe('Het Word-document wordt gemaakt')
+  })
+
+  it('keeps the colours of a busy trigger, and greys it only when disabled', async () => {
+    for (const props of [{ busyLabel: 'Bezig' }, { busy: true }]) {
+      const element = await mount(props)
+      const button = trigger(element)
+      expect(button.classList.contains('is-working')).toBe(true)
+      expect(button.classList.contains('is-disabled')).toBe(false)
+      expect(button.getAttribute('aria-disabled')).toBe('true')
+      expect(button.getAttribute('aria-busy')).toBe('true')
+      button.click()
+      await element.updateComplete
+      expect(element.open).toBe(false)
+    }
+    const both = trigger(await mount({ busy: true, disabled: true }))
+    expect(both.classList.contains('is-disabled')).toBe(true)
+    expect(both.classList.contains('is-working')).toBe(false)
   })
 
   it("turns a split button's icon into the ring with busy alone", async () => {

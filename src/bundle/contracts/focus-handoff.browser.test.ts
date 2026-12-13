@@ -2324,7 +2324,7 @@ const VIEW_ROWS: Row[] = [
     },
   },
   {
-    name: 'lintje-filter-zone :: "Herstel standaard", gone with its count, hands its focus to the toggle',
+    name: 'lintje-filter-zone :: "Standaard herstellen", gone with its count, hands its focus to the toggle',
     run: async () => {
       const element = await zone(true, 2)
       await pressInZone(element, '.lintje-filter-bar__reset')
@@ -2333,7 +2333,7 @@ const VIEW_ROWS: Row[] = [
     },
   },
   {
-    name: 'lintje-filter-zone :: "herstel" in the closed bar, gone with its count, hands its focus to the toggle',
+    name: 'lintje-filter-zone :: "Standaard herstellen" in the closed bar, gone with its count, hands its focus to the toggle',
     run: async () => {
       const element = await zone(false, 2)
       await pressInZone(element, '.lintje-summary-bar__reset')

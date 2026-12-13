@@ -59,7 +59,7 @@
   border-bottom: 2px solid var(--color-border-heavy);
 }
 /* The sorted column: its label is text (4.5:1), the rule under it a line (3:1). */
-.lintje-data-table__header-cell.is-active {
+.lintje-data-table__header-cell.is-sorted {
   color: var(--color-accent-text);
   border-bottom-color: var(--color-accent-line);
 }
@@ -91,7 +91,7 @@
 }
 .lintje-data-table__sort-button:hover .lintje-data-table__sort-icon,
 .lintje-data-table__sort-button:focus-visible .lintje-data-table__sort-icon,
-.lintje-data-table__header-cell.is-active .lintje-data-table__sort-icon { visibility: visible; }
+.lintje-data-table__header-cell.is-sorted .lintje-data-table__sort-icon { visibility: visible; }
 .lintje-data-table__sort-icon > :where(.lintje-data-table__sort-up, .lintje-data-table__sort-down).is-off { visibility: hidden; }
 .lintje-data-table__sort-icon > :where(.lintje-data-table__sort-up, .lintje-data-table__sort-down).is-on { color: var(--color-accent-text); }
 
@@ -575,6 +575,6 @@
   .lintje-data-table__mobile-row > :first-child { border-left: 4px solid Canvas; }
   .lintje-data-table__row.is-selected > :first-child,
   .lintje-data-table__mobile-row.is-selected > :first-child { border-left-color: Highlight; }
-  .lintje-data-table__header-cell.is-active { border-bottom-color: Highlight; }
+  .lintje-data-table__header-cell.is-sorted { border-bottom-color: Highlight; }
   .lintje-data-table__funnel.is-filtered { border-color: Highlight; }
 }

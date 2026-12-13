@@ -221,6 +221,7 @@ export class LintjeDateStepper extends LintjeElement {
           class="lintje-date-stepper__date"
           aria-haspopup="dialog"
           aria-expanded=${this.open ? 'true' : 'false'}
+          aria-controls=${this.open ? 'lintje-date-stepper-calendar' : nothing}
           @click=${this.toggle}
         >
           ${renderIcon('functioneel-kalender', {
@@ -241,6 +242,7 @@ export class LintjeDateStepper extends LintjeElement {
           })}
         </button>
         <lintje-popover
+          id="lintje-date-stepper-calendar"
           ?open=${this.open}
           panel-role="dialog"
           label=${`Kalender, ${dayLabel(this.day)}`}

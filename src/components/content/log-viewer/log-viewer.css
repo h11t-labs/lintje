@@ -51,7 +51,10 @@
   --lintje-log-viewer-edge: 3px;
   padding: var(--space-1) var(--space-4) var(--space-1) calc(var(--space-4) - var(--lintje-log-viewer-edge));
   border-left: var(--lintje-log-viewer-edge) solid transparent;
+  cursor: pointer;
+  transition: background var(--dur-hover) var(--ease-in-motion);
 }
+.lintje-log-viewer__row:not(.is-selected):hover { background: var(--color-bg-subtle); }
 .lintje-log-viewer__row--error { border-left-color: var(--color-error-line); }
 /* The chosen row is that of a list: its edge takes the left, and the error line moves in beside it.
    Both are shadows here, so the border gives its width back to the padding. */
@@ -86,20 +89,19 @@
 
 .lintje-log-viewer__toggle { flex: 0 0 var(--space-6); height: var(--space-6); }
 .lintje-log-viewer__open {
+  position: relative;
   display: flex; align-items: center; justify-content: center;
   width: var(--space-6); height: var(--space-6);
   color: var(--color-text-primary);
 }
+/* The row is dense: the hit area grows to its own row's height, never over the rows beside it. */
+.lintje-log-viewer__open::after { content: ''; position: absolute; inset: calc(-1 * var(--space-1)) 0; }
 .lintje-log-viewer__time {
   flex: 0 0 12.5ch;
   color: var(--color-text-muted);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
-.lintje-log-viewer__pick { font: inherit; color: inherit; text-align: left; 
-  transition: color var(--dur-hover) var(--ease-in-motion);
-}
-.lintje-log-viewer__pick:hover { color: var(--color-link); text-decoration: underline; }
 .lintje-log-viewer__level-cell { flex: 0 0 6.5rem; display: flex; min-height: var(--space-6); }
 /* A longer source wraps in its column: it stands whole nowhere else. */
 .lintje-log-viewer__source {
@@ -176,13 +178,13 @@
   color: var(--color-text-muted);
 }
 .lintje-log-viewer__foot.is-away,
-.lintje-log-viewer__foot.is-chosen {
+.lintje-log-viewer__foot.is-selected {
   background: var(--color-choice-active-bg);
   color: var(--color-text-primary);
   border-top-color: var(--color-accent-line);
 }
 /* Buttons at the end stand as far from the edge as from the top and bottom. */
-.lintje-log-viewer__foot.is-chosen { padding-right: var(--space-1); }
+.lintje-log-viewer__foot.is-selected { padding-right: var(--space-1); }
 /* As in the conversation: centred over the last lines, just above the bar. */
 .lintje-log-viewer__latest {
   position: absolute; left: 0; right: 0; bottom: calc(100% + var(--space-4));

@@ -81,3 +81,41 @@ describe('lintje-stepper between row and column', () => {
     expect(description(element)).not.toBeNull()
   })
 })
+
+describe('lintje-stepper on a phone', () => {
+  async function mountPhone(steps: Step[]) {
+    const element = Object.assign(document.createElement('lintje-stepper'), { steps })
+    document.body.append(element)
+    await page.viewport(390, 844)
+    await expect.poll(() => window.innerWidth).toBe(390)
+    await element.updateComplete
+    await expect.poll(() => layout(element)).toBe('phone')
+    return element
+  }
+  const failed = (element: LintjeStepper) =>
+    element.shadowRoot!.querySelector<HTMLElement>('.lintje-stepper__failed')
+
+  it('shows no line for errors when no step has any', async () => {
+    const element = await mountPhone(STEPS)
+    expect(failed(element)).toBeNull()
+  })
+
+  it('links to the first done step with errors under the summary', async () => {
+    const steps = STEPS.map((step) => (step.label === 'Adres' ? { ...step, errors: 2 } : step))
+    const element = await mountPhone(steps)
+    const line = failed(element)!
+    expect(line.previousElementSibling?.classList.contains('lintje-stepper__summary')).toBe(true)
+    const link = line.querySelector<HTMLAnchorElement>('.lintje-stepper__failed-link')!
+    expect(link.getAttribute('href')).toBe('#adres')
+    expect(link.textContent?.replace(/\s+/g, ' ').trim()).toBe('1 stap met fouten: Adres, 2 fouten')
+    expect(link.querySelector('.visually-hidden')?.textContent).toContain('Adres')
+
+    const seen: string[] = []
+    element.addEventListener('lintje-navigate', (event) => {
+      seen.push((event as CustomEvent<{ href: string }>).detail.href)
+      event.preventDefault()
+    })
+    link.click()
+    expect(seen).toEqual(['#adres'])
+  })
+})

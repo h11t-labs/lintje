@@ -37,6 +37,14 @@ import '../../components/tables/tree-view/tree-view'
 import '../../components/content/audio-player/audio-player'
 import '../../components/content/video-player/video-player'
 import '../../components/content/document-viewer/document-viewer'
+import '../../components/inputs/number-input/number-input'
+import '../../components/inputs/text-input/text-input'
+import '../../components/inputs/date-input/date-input'
+import '../../components/inputs/time-input/time-input'
+import '../../components/inputs/date-range/date-range'
+import '../../components/inputs/find/find'
+import '../../components/inputs/tag-input/tag-input'
+import '../../components/content/attachment/attachment'
 import type { TreeNode } from '../../components/tables/tree-view/tree-view'
 import type {
   DataTableData,
@@ -221,6 +229,66 @@ const HAND_BUILT: {
       '.lintje-document-viewer__name',
       '.lintje-document-viewer__figure:not(.lintje-document-viewer__zoom)',
     ],
+  },
+  {
+    tag: 'lintje-number-input',
+    setup: (element) => Object.assign(element, { label: 'Aantal', value: 3 }),
+    gone: ['.lintje-number-input__step'],
+    stays: ['.lintje-number-input__control'],
+  },
+  {
+    tag: 'lintje-text-input',
+    setup: (element) =>
+      Object.assign(element, {
+        label: 'Naam',
+        value: 'A. Jansen',
+        clearable: true,
+        modified: true,
+        resetLabel: 'Leegmaken',
+      }),
+    gone: ['.lintje-text-input__clear', '.lintje-field__reset'],
+    stays: ['.lintje-text-input__control'],
+  },
+  {
+    tag: 'lintje-date-input',
+    setup: (element) => Object.assign(element, { label: 'Datum', value: '2026-10-07' }),
+    gone: ['.lintje-field__toggle'],
+    stays: ['.lintje-date-input__control'],
+  },
+  {
+    tag: 'lintje-time-input',
+    setup: (element) => Object.assign(element, { label: 'Tijd', value: '09:30' }),
+    gone: ['.lintje-field__toggle'],
+    stays: ['.lintje-time-input__control'],
+  },
+  {
+    tag: 'lintje-date-range',
+    setup: (element) =>
+      Object.assign(element, { label: 'Periode', value: { from: '2026-10-01', to: '2026-10-07' } }),
+    gone: ['.lintje-date-range__icon'],
+    stays: ['.lintje-date-range__field'],
+  },
+  {
+    tag: 'lintje-find',
+    setup: (element) => Object.assign(element, { label: 'Zoeken in de pagina', value: 'aanvraag' }),
+    gone: ['.lintje-find__button'],
+    stays: ['.lintje-find__control'],
+  },
+  {
+    tag: 'lintje-tag-input',
+    setup: (element) => Object.assign(element, { label: 'Labels', value: ['spoed'] }),
+    gone: ['.lintje-chip__clear'],
+    stays: ['.lintje-tag-input__chip'],
+  },
+  {
+    tag: 'lintje-attachment',
+    setup: (element) =>
+      Object.assign(element, {
+        removable: true,
+        data: { id: 'a', name: 'verklaring.pdf', size: 1000, state: 'done' },
+      }),
+    gone: ['.lintje-attachment__action'],
+    stays: ['.lintje-attachment__main'],
   },
 ]
 

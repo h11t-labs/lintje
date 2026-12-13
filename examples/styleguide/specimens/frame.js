@@ -18,7 +18,7 @@ const USER_PHOTO = { ...USER, photo: 'media/afbeelding.svg' }
 
 const USER_MENU = [
   { value: 'weergave', label: 'Weergave' },
-  { value: 'sneltoetsen', label: 'Sneltoetsen', hint: '?' },
+  { value: 'sneltoetsen', label: 'Sneltoetsen', keys: ['?'] },
   { value: 'feedback', label: 'Vragen of feedback', href: '#el-user-menu' },
 ]
 
@@ -48,6 +48,11 @@ const NAVIGATION = [
   { label: 'Woordenlijst', href: '#woordenlijst' },
 ]
 
+/** The side menu's rail draws only icons: every entry of a side layout has one. */
+const NAV_ICONS = { Opnames: 'beeld-en-geluid-microfoon', Wachtrij: 'functioneel-klok', Woordenlijst: 'op-kantoor-boek' }
+const withIcons = (navigation) =>
+  navigation.map((entry) => (entry.links ? entry : { ...entry, icon: entry.icon ?? NAV_ICONS[entry.label] }))
+
 /** The same application with a group: "Beheer" opens a submenu with its pages. */
 const GROUPED = [
   { label: 'Opnames', href: '#opnames' },
@@ -64,9 +69,9 @@ const GROUPED = [
 
 /** Entries that cannot be opened: a page that is not there yet, and one without access. */
 const UNAVAILABLE = [
-  { label: 'Opnames', href: '#opnames', active: true },
-  { label: 'Rapporten' },
-  { label: 'Archief', href: '#archief', noAccess: true },
+  { label: 'Opnames', href: '#opnames', icon: 'beeld-en-geluid-microfoon', active: true },
+  { label: 'Rapporten', icon: 'op-kantoor-grafiek' },
+  { label: 'Archief', href: '#archief', icon: 'op-kantoor-lade-archiefkast', noAccess: true },
   {
     label: 'Beheer',
     links: [
@@ -626,7 +631,7 @@ export default {
               name: 'Transcriptie',
               layout: 'side',
               emblem: emblem(),
-              navigation: GROUPED.flatMap((entry) => (entry.links ? [entry] : [{ ...entry, icon: entry.label === 'Opnames' ? 'beeld-en-geluid-microfoon' : 'functioneel-klok' }])),
+              navigation: withIcons(GROUPED),
               user: USER,
               userMenu: USER_MENU,
               version: '2.4.1',
@@ -650,7 +655,7 @@ export default {
               name: 'Transcriptie',
               layout: 'side',
               emblem: emblem(),
-              navigation: NAVIGATION,
+              navigation: withIcons(NAVIGATION),
               user: USER,
               userMenu: USER_MENU,
               version: '2.4.1',
@@ -697,7 +702,7 @@ export default {
           note:
             'Een item zonder pagina is in de balk gedempt (een schermlezer hoort “niet beschikbaar”) ' +
             'en zegt het in het submenu onder zijn label; een item zonder toegang heeft het slotje. ' +
-            'Onder 768 px staan ze als tabs onderaan, zonder toegang doorgestreept. ' +
+            'Onder 768 px staan ze als tabs onderaan, zonder toegang doorgestreept, met het slotje op de hoek van het icoon; zonder pagina alleen gedempt. ' +
             'Open “Beheer” voor het submenu.',
           // In its own page: below 768 px the tab bar is fixed to the bottom of the window.
           frame: 'page',
@@ -798,7 +803,7 @@ export default {
               layout: 'side',
               menu,
               emblem: emblem(),
-              navigation: NAVIGATION,
+              navigation: withIcons(NAVIGATION),
               user,
               logout: { href: '#el-shell', token: 'demo-token' },
             }
@@ -821,7 +826,7 @@ export default {
               layout: 'side',
               menu: 'pinned',
               emblem: emblem(),
-              navigation: NAVIGATION,
+              navigation: withIcons(NAVIGATION),
               user: LONG_USER,
               logout: { href: '#el-shell', token: 'demo-token' },
             }
@@ -1164,7 +1169,10 @@ export default {
         {
           label: 'Open',
           note: 'Open neemt de knop de hovervulling en draait de chevron.',
-          html: `<span style="${BAR}"><lintje-user-menu version="2.4.1" open></lintje-user-menu></span>`,
+          // A page of 1024 px: the menu of the bar at every width of the guide, never a sheet over it.
+          frame: 'page',
+          frameWidth: 1024,
+          html: `<div class="guide__row" style="padding: var(--space-6)"><span style="${BAR}"><lintje-user-menu version="2.4.1" open></lintje-user-menu></span></div>`,
           setup(stage) {
             const menu = stage.querySelector('lintje-user-menu')
             menu.user = USER
@@ -1236,11 +1244,12 @@ export default {
           note:
             'Een rij met `checked` toont het vinkje en zegt of ze aan staat; met `radio` is ze één ' +
             'keuze uit haar groep, met het rondje.',
-          html: `<span style="${BAR}"><lintje-user-menu version="2.4.1" open></lintje-user-menu></span>`,
+          // A page of 1024 px: the menu of the bar at every width of the guide, never a sheet over it.
+          frame: 'page',
+          frameWidth: 1024,
+          html: `<div class="guide__row" style="padding: var(--space-6)"><span style="${BAR}"><lintje-user-menu version="2.4.1" open></lintje-user-menu></span></div>`,
           setup(stage) {
             const menu = stage.querySelector('lintje-user-menu')
-            // Room under the open menu, so it does not lie over the next specimen.
-            stage.style.minHeight = '440px'
             menu.user = USER
             menu.items = [
               { value: 'compact', label: 'Compacte weergave', checked: true },

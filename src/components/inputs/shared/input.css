@@ -53,13 +53,12 @@
 :host(lintje-time-input) { flex-shrink: 0; max-width: 100%; }
 :host([hidden]) { display: none; }
 /* Below 768 px: the full width, as `stacked`, and the touch height. The text and number fields
-   keep their own width: in a row they would grow. */
+   keep their own width: in a row they would grow; the time field keeps it and only shrinks. */
 @media screen and (max-width: 767px) {
   :host(lintje-combobox),
   :host(lintje-date-input),
   :host(lintje-tag-input),
-  :host(lintje-textarea),
-  :host(lintje-time-input) {
+  :host(lintje-textarea) {
     width: 100%;
   }
   :host(lintje-multiselect),
@@ -303,7 +302,7 @@
   color: var(--color-text-muted);
   font-variant-numeric: tabular-nums;
 }
-.lintje-choice:not(.is-disabled, .is-chosen) > .lintje-choice__label.is-empty:not(.is-modified) { color: var(--color-text-muted); }
+.lintje-choice:not(.is-disabled, .is-selected) > .lintje-choice__label.is-empty:not(.is-modified) { color: var(--color-text-muted); }
 .lintje-choice.is-disabled > .lintje-choice__count { color: inherit; }
 /* A setting's row puts the control at its right edge: the count stands just before it. */
 @container (min-width: 35rem) {
@@ -461,4 +460,10 @@
   .lintje-choice__input:disabled ~ .lintje-choice__switch .lintje-choice__knob { background: GrayText; }
   .lintje-choice.is-disabled { color: GrayText; }
   .lintje-field__reset:disabled { color: GrayText; }
+}
+
+/* On paper the field shows what was chosen, not what to press. */
+@media print {
+  .lintje-field__reset,
+  .lintje-field__toggle { display: none; }
 }

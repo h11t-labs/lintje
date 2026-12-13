@@ -214,3 +214,14 @@ describe('lintje-date-stepper', () => {
     expect(seen).toEqual(['2026-12-07'])
   })
 })
+
+describe('the date button', () => {
+  it('names the calendar while it is open, in its own root', async () => {
+    const element = await mount({ value: '2026-12-03' })
+    expect(date(element).hasAttribute('aria-controls')).toBe(false)
+    date(element).click()
+    await element.updateComplete
+    const id = date(element).getAttribute('aria-controls')!
+    expect(element.shadowRoot!.getElementById(id)?.getAttribute('panel-role')).toBe('dialog')
+  })
+})

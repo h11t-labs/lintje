@@ -639,7 +639,7 @@ describe('the map and the keyboard', () => {
 
   it('takes Escape smallest first, with the pointer and the keys, and gives the tool button the focus', async () => {
     const element = await mount({ controls: { circle: true, rect: true } })
-    const on = (): boolean => tool(element).classList.contains('is-active')
+    const on = (): boolean => tool(element).classList.contains('is-pressed')
     const hint = (): string | undefined =>
       root(element).querySelector('.lintje-map-chart__hint')?.textContent?.trim()
     const draft = (): Element | null => root(element).querySelector('.lintje-map-chart__draft > *')
@@ -720,7 +720,7 @@ describe('the map and the keyboard', () => {
     modal.querySelector('button')!.focus()
     await userEvent.keyboard('{Escape}')
     expect(closed).toBe(1)
-    expect(tool(element).classList).toContain('is-active')
+    expect(tool(element).classList).toContain('is-pressed')
   })
 
   it('takes a click 10 px beside a flow of 1 px', async () => {

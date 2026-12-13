@@ -438,7 +438,7 @@ export default {
           setup(stage) {
             const zone = stage.querySelector('lintje-filter-zone')
             zone.open = false
-            // One filter differs from its default: the zone counts it and offers "herstel".
+            // One filter differs from its default: the zone counts it and offers "Standaard herstellen".
             zone.sentence = sentence(REGIONS[1].value)
             fillControls(stage, REGIONS[1].value)
             stage.querySelector('lintje-field').setAttribute('modified', '')

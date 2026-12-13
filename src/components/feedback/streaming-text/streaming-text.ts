@@ -5,7 +5,7 @@
  * wants prose slots a `<lintje-prose>` once the stream is `done`. A screen reader hears it per
  * sentence.
  *
- * Events: `lintje-stop` ("Stoppen" was pressed), `lintje-retry` ("Opnieuw" was pressed).
+ * Events: `lintje-stop` ("Stoppen" was pressed), `lintje-retry` ("Opnieuw proberen" was pressed).
  */
 import {
   html,
@@ -64,7 +64,7 @@ export class LintjeStreamingText extends LintjeElement {
   private said = 0
   /** The waiting word goes in the region: a box inserted together with its word is not heard. */
   readonly #waiting = new LiveMessage(this)
-  /** "Stoppen" had the focus: hand it to "Opnieuw" once that renders. */
+  /** "Stoppen" had the focus: hand it to "Opnieuw proberen" once that renders. */
   private focusRetry = false
 
   private get ended(): boolean {
@@ -179,7 +179,7 @@ export class LintjeStreamingText extends LintjeElement {
         variant="link"
         size="compact"
         @click=${() => this.emit('lintje-retry')}
-        >Opnieuw</lintje-button
+        >Opnieuw proberen</lintje-button
       >
     </div>`
   }

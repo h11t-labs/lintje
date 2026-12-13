@@ -44,13 +44,14 @@
 /* Without its word a step is a square chevron, as large as a number. */
 .lintje-pagination.is-compact .lintje-pagination__step { width: var(--h-target); padding: 0; }
 
-/* Flat: a box around every number weighs more than the one that matters. */
+/* Flat: a box around every number weighs more than the one that matters; the corner of a control. */
 .lintje-pagination__page {
   display: inline-flex; align-items: center; justify-content: center;
   min-width: var(--h-target); height: var(--h-target);
   padding: 0 var(--space-1);
   background: transparent;
   border: 1px solid transparent;
+  border-radius: var(--radius-control);
   color: var(--color-link);
   font: var(--text-ui);
   font-variant-numeric: tabular-nums;

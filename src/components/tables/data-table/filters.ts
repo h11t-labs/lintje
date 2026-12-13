@@ -116,6 +116,9 @@ function panelLeave(anchor: Element | null, onLeave: (how: PanelLeave) => boolea
   }
 }
 
+export const FILTER_POPOVER_ID = 'lintje-data-table-filter'
+export const CHOOSER_POPOVER_ID = 'lintje-data-table-chooser'
+
 export function renderFunnel(
   column: TableColumnData,
   value: FilterValue | null | undefined,
@@ -130,6 +133,7 @@ export function renderFunnel(
       aria-label=${funnelLabel(column, value)}
       aria-haspopup="dialog"
       aria-expanded=${expanded ? 'true' : 'false'}
+      aria-controls=${expanded ? FILTER_POPOVER_ID : nothing}
       @click=${(event: Event) => onOpen(event.currentTarget as HTMLElement)}
     >
       ${renderIcon('functioneel-trechter', { size: 16 })}
@@ -200,6 +204,7 @@ export function renderFilterPopover(options: {
   const { column } = options
   const leave = panelLeave(options.anchor, options.onLeave)
   return html`<lintje-popover
+    id=${FILTER_POPOVER_ID}
     open
     panel-role="dialog"
     label=${funnelLabel(column, null)}
@@ -342,6 +347,7 @@ export function renderChooserButton(
       aria-label="Kolommen kiezen"
       aria-haspopup="dialog"
       aria-expanded=${expanded ? 'true' : 'false'}
+      aria-controls=${expanded ? CHOOSER_POPOVER_ID : nothing}
       @click=${(event: Event) => onOpen(event.currentTarget as HTMLElement)}
     >
       ${renderIcon('functioneel-kolommen', { size: 16 })}
@@ -364,6 +370,7 @@ export function renderColumnChooser(options: {
 }): TemplateResult {
   const leave = panelLeave(options.anchor, options.onLeave)
   return html`<lintje-popover
+    id=${CHOOSER_POPOVER_ID}
     open
     panel-role="dialog"
     label="Kolommen kiezen"

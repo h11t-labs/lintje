@@ -150,6 +150,8 @@ export type ChartSpec =
       /** A `value` of null = no data, never 0 (rule 15): its row is hatched. */
       rows: { label: string; value: number | null }[]
       target?: number
+      /** The variable's colour; every bar takes it, whatever the goal. Default sky blue. */
+      color?: ChartColor
     }
   | {
       kind: 'grouped-bar'

@@ -156,7 +156,10 @@ export class LintjeDateRange extends LintjeInputElement {
    * chosen range.
    */
   accessibleName: string = ''
-  /** Bold the range, as a modified filter does. */
+  /**
+   * @deprecated Draws nothing: a value off its default carries the label's accent and the dot.
+   * Accepted until 1.0.0.
+   */
   bold: boolean = false
   /** Gives the field full width and touch height, as in a filter sheet. */
   stacked: boolean = false
@@ -259,6 +262,15 @@ export class LintjeDateRange extends LintjeInputElement {
     }
   }
 
+  // The arrows open the calendar too, with or without Alt, as Enter and Space do.
+  private onFieldKeydown(event: KeyboardEvent): void {
+    if (this.open || this.isDisabled || (event.key !== 'ArrowDown' && event.key !== 'ArrowUp')) {
+      return
+    }
+    event.preventDefault()
+    this.toggle()
+  }
+
   private select(day: string): void {
     const from = iso(this.draft.from)
     const text = formatIso(day)
@@ -338,21 +350,23 @@ export class LintjeDateRange extends LintjeInputElement {
         class=${classMap({
           'lintje-date-range__field': true,
           'is-filled': Boolean(shownRange.from),
-          'is-bold': this.bold,
           'is-error': Boolean(this.error),
         })}
         aria-expanded=${this.open}
         aria-haspopup="dialog"
+        aria-controls=${this.open ? 'lintje-date-range-calendar' : nothing}
         aria-describedby=${this.describedBy}
         aria-invalid=${this.error ? 'true' : nothing}
         ?disabled=${this.isDisabled}
         @click=${this.toggle}
+        @keydown=${this.onFieldKeydown}
       >
         <span>${rangeLabel}</span>
         ${renderIcon('functioneel-kalender', { size: 16, className: 'lintje-date-range__icon' })}
       </button>
 
       <lintje-popover
+        id="lintje-date-range-calendar"
         ?open=${this.open}
         panel-role="dialog"
         label=${fieldName || 'Periode'}

@@ -7,7 +7,13 @@ import { html, svg, nothing, type TemplateResult } from 'lit'
 import { ref } from 'lit/directives/ref.js'
 import { axisColumn, axisScale, plotWidth, xPosition, yPosition } from '../shared/scale'
 import { formatNumber, textWidth } from '../../../../core/format'
-import { renderChartFrame, renderLegend, type LegendItem, type SvgSlot } from '../shared/axes'
+import {
+  NO_DATA_KEY,
+  renderChartFrame,
+  renderLegend,
+  type LegendItem,
+  type SvgSlot,
+} from '../shared/axes'
 import { renderTooltip } from '../shared/tooltip'
 import { chartArea, type ChartOptions, type TooltipContent } from '../shared/controller'
 import { layerMotion, layerWeights } from '../shared/layer-motion'
@@ -198,6 +204,7 @@ export function renderStackedAreaChart(
     const fits = textWidth(NO_DATA, controller.font) + 8 <= width && ceiling - area.top >= 20
     return { segments, from, width, ceiling, fits }
   })
+  if (hatches.length > 0) legend.push(NO_DATA_KEY)
 
   const edge = (values: number[], run: number[]) => run.map((i) => `${x(i)},${y(values[i])}`)
 

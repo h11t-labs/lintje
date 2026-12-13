@@ -107,7 +107,7 @@ describe('the histogram', () => {
     expect(buttons.map((button) => button.textContent?.trim())).toEqual([
       'Aantal',
       'Mediaan',
-      'Norm',
+      'Norm 21 dagen',
     ])
     const references = () =>
       [...host.querySelectorAll('.lintje-chart__reference')].map((reference) =>
@@ -119,6 +119,18 @@ describe('the histogram', () => {
     // The bars keep their nodes and fade, so switched back on they do not draw in again.
     expect(bars(host)).toHaveLength(BINS.length)
     expect(bars(host)[0].closest('.lintje-chart__series')?.classList).toContain('is-off')
+  })
+
+  it('ends the legend with "Geen gegevens" where a class is missing', () => {
+    const { host } = draw({
+      bins: BINS.map((bin, i) => (i === 3 ? { ...bin, count: null } : bin)),
+      threshold: 21,
+    })
+    const legend = [...host.querySelectorAll('.lintje-legend__label')].map((label) =>
+      label.textContent?.trim(),
+    )
+    expect(legend).toEqual(['Aantal', 'Norm 21 dagen', 'Geen gegevens'])
+    expect(host.querySelector('.lintje-legend__marker--hatch')).not.toBeNull()
   })
 
   it('keeps the counts fixed with no line beside them', () => {
@@ -291,7 +303,7 @@ describe('the histogram with a comparison', () => {
       'Dit jaar',
       'Vorig jaar',
       'Mediaan',
-      'Norm',
+      'Norm 21 dagen',
     ])
     const before = bars(host)[3].getAttribute('height')
     const step = steps(host)[0]

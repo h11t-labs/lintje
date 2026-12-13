@@ -1,5 +1,5 @@
 /**
- * `<lintje-select>` — a select, bold once the value differs from the default.
+ * `<lintje-select>` — a select.
  *
  * In a filter bar it is `hide-label` and nameless. Its width is the host's, so the filter layout
  * can narrow it from outside.
@@ -33,7 +33,10 @@ export class LintjeSelect extends LintjeInputElement {
 
   /** Value of the selected option; defaults to an empty string. */
   value: string = ''
-  /** Bold the value, as a modified filter does. */
+  /**
+   * @deprecated Draws nothing: a value off its default carries the label's accent and the dot.
+   * Accepted until 1.0.0.
+   */
   bold: boolean = false
   /** Gives the field full width and touch height, as in a filter sheet. */
   stacked: boolean = false
@@ -54,7 +57,6 @@ export class LintjeSelect extends LintjeInputElement {
           id=${this.controlId}
           class=${classMap({
             'lintje-select__control': true,
-            'is-bold': this.bold,
             'is-error': Boolean(this.error),
           })}
           aria-labelledby=${this.labelId}

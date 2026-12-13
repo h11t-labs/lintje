@@ -18,6 +18,8 @@ export { heatmapBounds, heatmapClasses } from './heatmap-classes'
 type HeatmapSpec = Extract<ChartSpec, { kind: 'heatmap' }>
 type HeatmapGrid = NonNullable<HeatmapSpec['mobile']>
 
+const CELL_HEIGHT = 34 // .lintje-heatmap__cell in heatmap-chart.css
+
 /** Rows become columns and columns rows. */
 function transpose<T>(
   grid: readonly (readonly T[])[] | undefined,
@@ -44,6 +46,16 @@ export function phoneGrid(spec: HeatmapSpec): HeatmapGrid | undefined {
     values: transpose(spec.values, rows, columns),
     links: spec.links ? transpose(spec.links, rows, columns) : undefined,
   }
+}
+
+/**
+ * The heatmap's height before a first measurement: the rows and the header row with the
+ * border-spacing between and around them (12 px header text, 1.2 line, padded), the gap and the
+ * legend. It follows heatmap-chart.css.
+ */
+export function heatmapHeight(spec: HeatmapSpec, mobile = false): string {
+  const rows = (mobile ? phoneGrid(spec) : undefined)?.rowLabels.length ?? spec.rowLabels.length
+  return `calc(${rows} * (${CELL_HEIGHT}px + var(--space-1)) + 4 * var(--space-1) + 0.9rem + var(--space-3) + var(--h-target-text))`
 }
 
 export function renderHeatmap(spec: HeatmapSpec, options: ChartOptions): TemplateResult {

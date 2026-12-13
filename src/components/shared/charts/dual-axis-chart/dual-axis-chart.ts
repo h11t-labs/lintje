@@ -11,6 +11,7 @@ import { staggerStyle } from '../shared/stagger'
 import { DEFAULT_SERIES_COLOR, chartColor, lineCasing } from '../shared/colors'
 import {
   drawingRole,
+  NO_DATA_KEY,
   renderLegend,
   thinLabels,
   THRESHOLD_KEY,
@@ -89,6 +90,7 @@ export function renderDualAxisChart(spec: DualAxisSpec, options: ChartOptions): 
           },
         ]
       : []),
+    ...(pendingHours > 0 || left.values.some((value) => value == null) ? [NO_DATA_KEY] : []),
   ]
 
   // Measured, as every framed kind thins them: a label never runs into the next.

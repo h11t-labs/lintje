@@ -65,6 +65,13 @@
   display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-2);
   margin-left: auto;
 }
+/* In the new style the buttons stand at the left, the answer first, as in a dialog. The host
+   writes the answer last, so the row is reversed: the markup and the phone's stack stay. */
+[data-style-version='new'] .lintje-drawer__actions {
+  flex-direction: row-reverse; margin-left: 0; margin-right: auto;
+}
+[data-style-version='new'] .lintje-drawer__footer { justify-content: flex-start; }
+[data-style-version='new'] .lintje-drawer__note { order: 1; }
 
 /* A keyframe only works in the root that uses it. */
 @keyframes lintje-drawer-in {
@@ -90,5 +97,6 @@
   .lintje-drawer__footer { padding-left: var(--space-4); padding-right: var(--space-4); }
   /* The buttons stack as the dialog's do, the last (the answer) on top. */
   .lintje-drawer__footer { flex-direction: column; align-items: stretch; }
-  .lintje-drawer__actions { flex-direction: column-reverse; margin: 0; }
+  .lintje-drawer__actions,
+  [data-style-version='new'] .lintje-drawer__actions { flex-direction: column-reverse; margin: 0; }
 }

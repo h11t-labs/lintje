@@ -50,18 +50,18 @@ describe('renderNavBar', () => {
     const [current, sheet] = [...bar.querySelectorAll('.lintje-navbar__entry')]
     expect(current.tagName).toBe('BUTTON')
     expect(current.getAttribute('aria-current')).toBe('page')
-    expect(current.classList.contains('is-active')).toBe(true)
+    expect(current.classList.contains('is-current')).toBe(true)
     expect(sheet.hasAttribute('aria-current')).toBe(false)
-    expect(sheet.classList.contains('is-active')).toBe(false)
+    expect(sheet.classList.contains('is-current')).toBe(false)
     const menu = draw({
       groups: [{ items: [{ label: 'Start', href: '/' }] }, { heading: 'Weergaven', items: [view] }],
       open: 1,
     })
     const page = menu.querySelector('.lintje-navbar__page--action')!
     expect(page.getAttribute('aria-current')).toBe('page')
-    expect(page.classList.contains('is-active')).toBe(true)
+    expect(page.classList.contains('is-current')).toBe(true)
     const group = menu.querySelector('.lintje-navbar__entry--group')!
-    expect(group.classList.contains('is-active')).toBe(true)
+    expect(group.classList.contains('is-current')).toBe(true)
   })
 
   it('writes behind an entry of the bar why it cannot be opened: the words, or the lock', () => {
@@ -77,7 +77,7 @@ describe('renderNavBar', () => {
       ],
     })
     const [, none, locked] = [...root.querySelectorAll('.lintje-navbar__entry')]
-    expect(none.classList.contains('is-unavailable')).toBe(true)
+    expect(none.classList.contains('is-no-page')).toBe(true)
     // In the bar the words are only heard: the entry is muted, without a note beside it.
     expect(none.querySelector('.lintje-navbar__note')).toBeNull()
     expect(none.querySelector('.visually-hidden')!.textContent).toBe(', niet beschikbaar')
@@ -96,7 +96,7 @@ describe('renderNavBar', () => {
     ])
     // The bar's own entries are words: no icon, though the data names one.
     expect(entries[0].querySelector('.lintje-icon')).toBeNull()
-    expect(entries[1].classList.contains('is-active')).toBe(true)
+    expect(entries[1].classList.contains('is-current')).toBe(true)
     expect(root.querySelector('nav')!.getAttribute('aria-label')).toBe('Hoofdnavigatie')
   })
 
@@ -208,7 +208,7 @@ describe('renderNavBar, collapsed', () => {
     expect(menu.hasAttribute('aria-controls')).toBe(false)
     expect(menu.querySelector('.lintje-icon')).not.toBeNull()
     // The reader's page is in the menu, yet "Menu" carries no edge: it nearly always would.
-    expect(menu.classList.contains('is-active')).toBe(false)
+    expect(menu.classList.contains('is-current')).toBe(false)
   })
 
   it('opens one panel with the loose pages, then every headed group under its heading', () => {

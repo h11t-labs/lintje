@@ -582,7 +582,10 @@ export class LintjeChatComposer extends LintjeElement {
     if (list.length && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
       event.preventDefault()
       const step = event.key === 'ArrowDown' ? 1 : -1
-      this.completionIndex = (this.completionIndex + step + list.length) % list.length
+      this.completionIndex = Math.min(Math.max(this.completionIndex + step, 0), list.length - 1)
+    } else if (list.length && (event.key === 'Home' || event.key === 'End')) {
+      event.preventDefault()
+      this.completionIndex = event.key === 'Home' ? 0 : list.length - 1
     } else if (
       list.length &&
       (event.key === 'Enter' || event.key === 'Tab') &&
@@ -1018,12 +1021,11 @@ export class LintjeChatComposer extends LintjeElement {
 
   private renderEdit(): TemplateResult {
     return html`<span id="hint" class="lintje-chat-composer__hint"></span>
-      <lintje-button variant="tertiary" size="chrome" @click=${() => this.emitLocal('lintje-cancel')}
+      <lintje-button variant="tertiary" @click=${() => this.emitLocal('lintje-cancel')}
         >Annuleren</lintje-button
       >
       <lintje-button
         variant="primary"
-        size="chrome"
         ?disabled=${this.draft.trim() === ''}
         @click=${() => this.send()}
         >Opnieuw vragen</lintje-button

@@ -255,6 +255,30 @@ describe('lintje-chat-composer', () => {
     expect(element.renderRoot.querySelector('[role="option"]')).toBeNull()
   })
 
+  it('stops the completions at their ends, and jumps to them with Home and End', async () => {
+    const element = await composer({
+      vocabulary: [
+        { label: 'bezetting', kind: 'Definitie' },
+        { label: 'bezoek', kind: 'Definitie' },
+        { label: 'bezwaar', kind: 'Definitie' },
+      ],
+    })
+    await type(element, 'Hoe was de bez')
+    const active = (): string | null | undefined =>
+      element.renderRoot
+        .querySelector(`#${field(element).getAttribute('aria-activedescendant')}`)
+        ?.querySelector('span')?.textContent
+    expect(active()).toBe('bezetting')
+    await press(element, { key: 'ArrowUp' })
+    expect(active()).toBe('bezetting')
+    await press(element, { key: 'End' })
+    expect(active()).toBe('bezwaar')
+    await press(element, { key: 'ArrowDown' })
+    expect(active()).toBe('bezwaar')
+    await press(element, { key: 'Home' })
+    expect(active()).toBe('bezetting')
+  })
+
   it('takes a completion on its click, and keeps the focus in the field on the press', async () => {
     const element = await composer({ vocabulary: VOCABULARY })
     await type(element, 'Hoe was de bez')

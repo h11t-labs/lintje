@@ -244,7 +244,7 @@ describe('lintje-shell', () => {
       const button = trigger(element)
       expect(button.textContent!.trim()).toBe('Beheer')
       expect(button.getAttribute('aria-expanded')).toBe('false')
-      expect(button.classList.contains('is-active')).toBe(true)
+      expect(button.classList.contains('is-current')).toBe(true)
       expect(element.shadowRoot!.querySelector('.lintje-navbar__submenu')).toBeNull()
       expect(element.shadowRoot!.querySelector('.lintje-header-scrim')).toBeNull()
     })

@@ -29,6 +29,7 @@ import { MOBILE, MediaController } from '../../../core/media'
 import { scrollRoot } from '../../../core/host-config'
 import { watchRoom } from '../../../core/scroll-room'
 import { iconStyles, renderIcon } from '../../../icons/render'
+import { badgeStyles, renderBadge } from '../../feedback/badge/badge'
 import '../../actions/button/button'
 import '../../overlays/popover/popover'
 import '../../inputs/checkbox-group/checkbox-group'
@@ -43,6 +44,7 @@ import '../filter-sheet/filter-sheet'
 import { LiveMessage } from '../../shared/live-message'
 import { FrameResizeObserver } from '../../shared/frame-resize-observer'
 import { overflowCount, type OverflowItem } from '../../shared/overflow'
+import { noResultsText } from '../../shared/search-text'
 import { DisclosureSettle, disclosureBody } from '../../shared/disclosure'
 import { clearedValues, filterChips, type FilterChip } from '../shared/chips'
 import { LONG_LIST_FROM, longListOptions } from '../shared/long-list'
@@ -100,6 +102,7 @@ const nextFrame = (): Promise<void> =>
 export class LintjeFilterColumn extends LintjeElement {
   static override styles = [
     iconStyles,
+    badgeStyles,
     shadowCss(chipCss),
     shadowCss(disclosureCss),
     shadowCss(columnCss),
@@ -658,7 +661,7 @@ export class LintjeFilterColumn extends LintjeElement {
                   // The group keeps a checked value its rows lack (search, the room of five).
                   onChange(ordered(filter, [...new Set(event.detail.value)]))}
               ></lintje-checkbox-group>`
-            : html`<p class="lintje-filter-column__none">Geen resultaten</p>`
+            : html`<p class="lintje-filter-column__none">${noResultsText(query)}</p>`
         }
       </div>
     </div>`
@@ -913,11 +916,21 @@ export class LintjeFilterColumn extends LintjeElement {
         icon="functioneel-filters"
         haspopup="dialog"
         accessible-name=${
-          chosen ? `Filters (${chosen}), ${chosen} ${chosen === 1 ? 'keuze' : 'keuzes'}` : nothing
+          chosen ? `Filters, ${chosen} ${chosen === 1 ? 'keuze' : 'keuzes'}` : nothing
         }
         .expanded=${this.sheetOpen}
         @click=${() => (this.sheetOpen = true)}
-        >${chosen ? `Filters (${chosen})` : 'Filters'}</lintje-button
+        ><span class="lintje-filter-column__open-label"
+          >Filters ${
+            chosen
+              ? renderBadge({
+                  value: chosen,
+                  variant: 'count',
+                  className: 'lintje-filter-column__open-count',
+                })
+              : nothing
+          }</span
+        ></lintje-button
       >
       ${count ? html`<span class="lintje-filter-column__count">${count}</span>` : nothing}
     </div>`

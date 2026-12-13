@@ -1,5 +1,8 @@
 /* A box of its own for the pointer and focus to enter; inline, so flow is unchanged. */
 :host { display: inline-flex; vertical-align: middle; min-width: 0; }
 :host([hidden]) { display: none; }
+/* Around an icon-only control (`nameTip`): as rigid as the control, never squeezed by its row.
+   Its tokens would reset a size the page gave the control's host: it passes that on instead. */
+:host(.lintje-name-tip) { flex: none; --h-icon-button: inherit; }
 
 /* ------------------------------------------------------------------------ */

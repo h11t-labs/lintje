@@ -115,6 +115,13 @@ describe('lintje-kpi detail', () => {
     )
   })
 
+  it('marks the failure line with the error glyph, not a status dot', async () => {
+    const element = await kpi({ state: 'error', message: 'Bron niet bereikbaar' })
+    const note = element.renderRoot.querySelector('.lintje-kpi__note--error')
+    expect(note?.querySelector('.lintje-kpi__error-icon')).not.toBeNull()
+    expect(note?.querySelector('.lintje-status__dot')).toBeNull()
+  })
+
   it('explains an empty result with the host message', async () => {
     const element = await kpi({ state: 'empty', message: 'Nog geen aanvragen vandaag' })
     expect(element.renderRoot.querySelector('.lintje-kpi__note')?.textContent).toBe(
@@ -315,6 +322,20 @@ describe('lintje-kpi gauge', () => {
     const target = query(element, '.lintje-gauge__target-label') as HTMLElement
     expect(target.style.marginLeft).toBe('80%')
     expect(target.classList.contains('lintje-gauge__target-label--end')).toBe(true)
+  })
+
+  it('leaves out the limit of the end the target stands on', async () => {
+    const limits = (element: Kpi) =>
+      [...element.renderRoot.querySelectorAll('.lintje-gauge__label--limit')].map(
+        (label) => label.textContent,
+      )
+    const atMax = await kpi({ value: 900, gauge: { max: 1240, target: 1240, targetLabel: 'norm' } })
+    expect(limits(atMax)).toEqual(['0'])
+    expect(query(atMax, '.lintje-gauge__label--target')?.textContent?.trim()).toBe('norm 1.240')
+    const inside = await kpi({ value: 900, gauge: { max: 1240, target: 620 } })
+    expect(limits(inside)).toEqual(['0', '1.240'])
+    const atMin = await kpi({ value: 900, gauge: { max: 1240, target: 0 } })
+    expect(limits(atMin)).toEqual(['1.240'])
   })
 
   it('keeps the scale and the target but draws no fill without data', async () => {

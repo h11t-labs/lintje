@@ -594,6 +594,14 @@ export default {
             stage.querySelector('lintje-job-list').jobs = DONE_JOBS
           },
         },
+        {
+          label: 'Leeg',
+          note: 'Een lege wachtrij is één regel: de compacte lege toestand, met de tekst van de host in `empty-text`.',
+          html: '<lintje-job-list empty-text="Er lopen geen exports."></lintje-job-list>',
+          setup(stage) {
+            stage.querySelector('lintje-job-list').jobs = []
+          },
+        },
       ],
     },
     {
@@ -642,7 +650,7 @@ export default {
         },
         {
           label: 'Levend',
-          note: 'De tekst stroomt echt binnen, en Stoppen en Opnieuw werken.',
+          note: 'De tekst stroomt echt binnen, en Stoppen en Opnieuw proberen werken.',
           html: '<lintje-streaming-text label="Bezig met transcriberen"></lintje-streaming-text>',
           setup(stage) {
             const element = stage.querySelector('lintje-streaming-text')

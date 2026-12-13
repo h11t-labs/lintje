@@ -127,7 +127,7 @@
   text-align: start;
   cursor: pointer;
 }
-.lintje-mobile-menu__item.is-active {
+.lintje-mobile-menu__item.is-current {
   background: var(--color-nav-active);
   border-left-color: var(--color-nav-active-edge);
   color: var(--color-nav-active-text);
@@ -165,7 +165,7 @@
 .lintje-mobile-menu__version {
   margin: 0;
   padding: var(--space-2) var(--space-4);
-  font: var(--text-small); font-family: var(--font-mono); letter-spacing: .02em;
+  font: var(--text-small);
   color: var(--color-nav-text-sub);
 }
 
@@ -180,7 +180,7 @@
   .lintje-mobile-chrome .lintje-view__popover :focus-visible,
   .lintje-mobile-chrome .lintje-share__popover :focus-visible { outline-color: Highlight; }
   .lintje-mobile-menu__item { border-left-color: Canvas; }
-  .lintje-mobile-menu__item.is-active { border-left-color: Highlight; }
+  .lintje-mobile-menu__item.is-current { border-left-color: Highlight; }
   .lintje-mobile-menu__item.is-no-page,
   .lintje-mobile-menu__item.is-no-access { color: GrayText; }
 }

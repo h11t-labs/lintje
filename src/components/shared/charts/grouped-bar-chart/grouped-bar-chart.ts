@@ -6,7 +6,13 @@ import { axisColumn, axisScale, band, yPosition } from '../shared/scale'
 import { formatNumber, formatDataLabel, dataLabelFits } from '../../../../core/format'
 import { staggerStyle } from '../shared/stagger'
 import { DEFAULT_SERIES_COLOR, chartColor } from '../shared/colors'
-import { renderChartFrame, renderLegend, type LegendItem, type SvgSlot } from '../shared/axes'
+import {
+  NO_DATA_KEY,
+  renderChartFrame,
+  renderLegend,
+  type LegendItem,
+  type SvgSlot,
+} from '../shared/axes'
 import { renderTooltip } from '../shared/tooltip'
 import { chartArea, type ChartOptions, type TooltipContent } from '../shared/controller'
 import { layerMotion, layerWeights } from '../shared/layer-motion'
@@ -79,6 +85,7 @@ export function renderGroupedBarChart(spec: GroupedBarSpec, options: ChartOption
     hidden: row.hidden,
     fixed: series.length < 2,
   }))
+  if (visible.some((row) => row.values.some((value) => value == null))) legend.push(NO_DATA_KEY)
 
   const contentAt = (i: number): TooltipContent => ({
     title: labels[i],

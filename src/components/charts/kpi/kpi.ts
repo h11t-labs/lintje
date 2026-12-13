@@ -22,8 +22,8 @@ import { onBeforePrint } from '../../../core/print'
 import { shadowCss } from '../../../core/styles'
 import { LintjeGridItemElement, spanStyles } from '../../shared/grid-item-element'
 import { LiveMessage } from '../../shared/live-message'
-import { iconStyles, renderLeadingIcon } from '../../../icons/render'
-import { renderStatusDot, statusDotStyles } from '../../feedback/status-dot/status-dot'
+import { iconStyles, renderIcon, renderLeadingIcon } from '../../../icons/render'
+import { TONE_ICON } from '../../shared/tone'
 import { EMPTY_TEXT, ERROR_TEXT, LOADING_TEXT } from '../../layout/tile/tile'
 import '../../feedback/skeleton/skeleton'
 import skeletonCss from '../../feedback/skeleton/skeleton.css?inline'
@@ -129,13 +129,7 @@ function formatCount(count: Counted, n: number): string {
 }
 
 export class LintjeKpi extends LintjeGridItemElement {
-  static override styles = [
-    spanStyles,
-    iconStyles,
-    statusDotStyles,
-    shadowCss(skeletonCss),
-    shadowCss(kpiCss),
-  ]
+  static override styles = [spanStyles, iconStyles, shadowCss(skeletonCss), shadowCss(kpiCss)]
 
   static override properties: PropertyDeclarations = {
     label: { type: String },
@@ -397,7 +391,7 @@ export class LintjeKpi extends LintjeGridItemElement {
       class=${classMap({
         'lintje-kpi': true,
         'lintje-kpi--primary': primary,
-        'lintje-kpi--icon': Boolean(this.icon),
+        'has-icon': Boolean(this.icon),
       })}
       ${styleProps({
         borderTopColor: ACCENT[this.variable],
@@ -572,8 +566,10 @@ export class LintjeKpi extends LintjeGridItemElement {
       ${
         this.state === 'error'
           ? html`<p class="lintje-kpi__note lintje-kpi__note--error">
-            ${renderStatusDot({ tone: 'error', label: this.message ?? ERROR_TEXT, size: 8 })}
-          </p>${this.lastKnown ? html`<p class="lintje-kpi__last-known">${this.lastKnown}</p>` : nothing}`
+              <span class="lintje-kpi__error-icon" aria-hidden="true"
+                >${renderIcon(TONE_ICON.error!, { size: 16 })}</span
+              ><span>${this.message ?? ERROR_TEXT}</span>
+            </p>${this.lastKnown ? html`<p class="lintje-kpi__last-known">${this.lastKnown}</p>` : nothing}`
           : nothing
       }
       ${

@@ -1,7 +1,7 @@
 /**
- * Vertical bars with data labels, an optional trend line and a forecast. When one label doesn't
- * fit, all data labels drop rather than leaving single bars unlabeled. A forecast bar is open,
- * never the full colour of a measured one.
+ * Vertical bars with data labels, an optional solid trend line in the emphasis colour and a
+ * forecast. When one label doesn't fit, all data labels drop rather than leaving single bars
+ * unlabeled. A forecast bar is open, never the full colour of a measured one.
  */
 import { html, svg, nothing, type TemplateResult } from 'lit'
 import { ref } from 'lit/directives/ref.js'
@@ -14,10 +14,17 @@ import {
   yPosition,
   type PlotArea,
 } from '../shared/scale'
-import { formatNumber, formatDataLabel, dataLabelFits } from '../../../../core/format'
+import { formatNumber, formatDataLabel, dataLabelFits, textWidth } from '../../../../core/format'
 import { staggerStyle } from '../shared/stagger'
 import { DEFAULT_SERIES_COLOR, chartColor, lineCasing } from '../shared/colors'
-import { renderAsOfMarker, renderChartFrame, renderLegend, type SvgSlot } from '../shared/axes'
+import {
+  NO_DATA_KEY,
+  renderAsOfMarker,
+  renderChartFrame,
+  renderLegend,
+  type LegendItem,
+  type SvgSlot,
+} from '../shared/axes'
 import { renderTooltip } from '../shared/tooltip'
 import { chartArea, type ChartOptions, type TooltipContent } from '../shared/controller'
 import { markSelection } from '../shared/mark-select'
@@ -52,6 +59,8 @@ type BarSpec = Extract<ChartSpec, { kind: 'bar' }>
 /** The width of the caps on a forecast bar's margin. */
 const INTERVAL_CAP = 8
 
+const NO_DATA = 'geen gegevens'
+
 export function renderBarChart(spec: BarSpec, options: ChartOptions): TemplateResult {
   const { controller, description } = options
   const { labels, values, axisTitle, trend, dataLabels = true, small = false, links } = spec
@@ -64,6 +73,7 @@ export function renderBarChart(spec: BarSpec, options: ChartOptions): TemplateRe
   const isForecast = (i: number) => from != null && i >= from
   const id = controller.id
   const selection = markSelection(options, links ?? [])
+  const missing = values.some((value) => value == null)
 
   controller.measure({
     width: true,
@@ -113,19 +123,19 @@ export function renderBarChart(spec: BarSpec, options: ChartOptions): TemplateRe
     rows: [
       {
         label: name,
-        value: values[i] == null ? 'geen gegevens' : formatNumber(values[i]!),
+        value: values[i] == null ? NO_DATA : formatNumber(values[i]!),
         color,
         ...(isForecast(i) ? { marker: 'open' as const } : {}),
       },
       ...(isForecast(i) && spec.forecast ? [intervalRow(spec.forecast, i)] : []),
-      // The trend's figure, as the CSV gives it; the swatch is its dashed line.
+      // The trend's figure, as the CSV gives it; the swatch is its line.
       ...(trend
         ? [
             {
               label: 'Trend',
-              value: trend[i] == null ? 'geen gegevens' : formatNumber(trend[i]!),
+              value: trend[i] == null ? NO_DATA : formatNumber(trend[i]!),
               color: 'var(--color-chart-emphasis)',
-              marker: 'dashed' as const,
+              marker: 'line' as const,
             },
           ]
         : []),
@@ -147,6 +157,36 @@ export function renderBarChart(spec: BarSpec, options: ChartOptions): TemplateRe
     y: yPosition(value, max, area),
   }))
 
+  const legend: LegendItem[] = [
+    ...(from != null
+      ? [
+          { label: name, color, shape: 'square' as const, fixed: true },
+          { label: forecastLabel, color, shape: 'open' as const, fixed: true },
+          ...(hasInterval(spec.forecast, from, labels.length)
+            ? [
+                {
+                  label: spec.intervalLabel ?? INTERVAL_LABEL,
+                  color,
+                  shape: 'interval' as const,
+                  fixed: true,
+                },
+              ]
+            : []),
+        ]
+      : []),
+    ...(trendRuns.length > 0
+      ? [
+          {
+            label: 'Trend',
+            color: 'var(--color-chart-emphasis)',
+            shape: 'line' as const,
+            fixed: true,
+          },
+        ]
+      : []),
+    ...(missing ? [NO_DATA_KEY] : []),
+  ]
+
   const boxes: MarkBox[] = []
   const marks: SvgSlot = [
     values.map((value, i) => {
@@ -156,7 +196,13 @@ export function renderBarChart(spec: BarSpec, options: ChartOptions): TemplateRe
         return svg`<rect class="lintje-chart__missing" x=${slot.x} y=${area.top} width=${slot.width}
                          height=${Math.max(0, baseline - area.top)} fill="url(#hatch-${id})"
                          @mousemove=${(event: MouseEvent) => keys.point(event, i)}
-                         @mouseleave=${keys.leave} />`
+                         @mouseleave=${keys.leave} />
+                   ${
+                     textWidth(NO_DATA, controller.font) + 8 <= slot.width
+                       ? svg`<text x=${slot.center} y=${(area.top + baseline) / 2 + 4} text-anchor="middle"
+                                   class="lintje-chart__as-of-note lintje-chart__data-label--halo">${NO_DATA}</text>`
+                       : nothing
+                   }`
       }
       const y = yPosition(value, max, area)
       const ahead = isForecast(i)
@@ -205,7 +251,6 @@ export function renderBarChart(spec: BarSpec, options: ChartOptions): TemplateRe
               ? svg`<circle cx=${run[0].x} cy=${run[0].y} r=${LONE_POINT_RADIUS}
                             fill="var(--color-chart-emphasis)" />`
               : svg`<polyline fill="none" stroke="var(--color-chart-emphasis)" stroke-width="1.5"
-                              stroke-dasharray="5 4"
                               points=${run.map((point) => `${point.x},${point.y}`).join(' ')} />`,
           )}
         </g>`
@@ -226,25 +271,9 @@ export function renderBarChart(spec: BarSpec, options: ChartOptions): TemplateRe
          ${ref(controller.attach)} ?data-in-view=${controller.inView} data-tooltip-anchor
          @keydown=${(event: KeyboardEvent) => controller.dismiss(event) || selection.escape(event)}>
       ${
-        // One series stands alone and is no switch; the forecast and its margin are keys.
-        from != null
-          ? renderLegend({
-              items: [
-                { label: name, color, shape: 'square', fixed: true },
-                { label: forecastLabel, color, shape: 'open', fixed: true },
-                ...(hasInterval(spec.forecast, from, labels.length)
-                  ? [
-                      {
-                        label: spec.intervalLabel ?? INTERVAL_LABEL,
-                        color,
-                        shape: 'interval' as const,
-                        fixed: true,
-                      },
-                    ]
-                  : []),
-              ],
-            })
-          : nothing
+        // One series stands alone and is no switch; the forecast, its margin, the trend and the
+        // hatching are keys.
+        legend.length > 0 ? renderLegend({ items: legend }) : nothing
       }
       ${renderChartFrame(
         {

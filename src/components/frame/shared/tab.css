@@ -41,7 +41,7 @@
 /* The navigation bar's hover and mark, in its tokens; not bold. */
 .lintje-tab-bar__tab:hover:not(.is-no-page):not(.is-no-access) { background: var(--color-navbar-hover); }
 .lintje-tab-bar__tab:hover:not(.is-no-page):not(.is-no-access) .lintje-tab-bar__label { text-decoration: underline; }
-.lintje-tab-bar__tab.is-active {
+.lintje-tab-bar__tab.is-current {
   background: var(--color-navbar-active);
   border-bottom-color: var(--color-navbar-active-edge);
   color: var(--color-nav-active-text);
@@ -70,9 +70,16 @@
   border-radius: var(--radius-round);
   font-size: 0; overflow: hidden;
 }
+/* The lock of an item without access stands where the badge would. */
+.lintje-tab-bar__lock {
+  position: absolute;
+  top: calc(-1 * var(--space-1));
+  left: var(--space-4);
+}
+.lintje-tab-bar__lock-word { font: var(--text-axis); }
 
 @media (forced-colors: active) {
-  .lintje-tab-bar__tab.is-active { border-bottom-color: Highlight; }
+  .lintje-tab-bar__tab.is-current { border-bottom-color: Highlight; }
   .lintje-tab-bar__tab.is-no-page,
   .lintje-tab-bar__tab.is-no-access { color: GrayText; }
 }

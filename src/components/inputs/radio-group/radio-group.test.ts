@@ -74,7 +74,7 @@ describe('lintje-radio-group, an option off', () => {
       element.value = 'online'
       await element.updateComplete
       expect(radios(element).some((radio) => radio.checked)).toBe(false)
-      expect(element.renderRoot.querySelector('.is-chosen')).toBeNull()
+      expect(element.renderRoot.querySelector('.is-selected')).toBeNull()
       expect(changes).toEqual([])
       // The value stays the host's: it is shown again once the option is on.
       element.options = OPTIONS.map((option) => ({ ...option, disabled: false }))

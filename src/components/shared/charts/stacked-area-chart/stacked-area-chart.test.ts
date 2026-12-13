@@ -84,6 +84,15 @@ afterEach(() => {
 })
 
 describe('the stacked area', () => {
+  it('ends the legend with "Geen gegevens" where a gap is hatched', () => {
+    const { host } = draw(SPEC)
+    const legend = [...host.querySelectorAll('.lintje-legend__label')].map((label) =>
+      label.textContent?.trim(),
+    )
+    expect(legend).toEqual(['Online', 'Balie', 'Post', 'Geen gegevens'])
+    expect(host.querySelector('.lintje-legend__marker--hatch')).not.toBeNull()
+  })
+
   it('draws the first part at the bottom in the darkest tint, the rest up the ladder', () => {
     const { host } = draw({ ...SPEC, color: 'dark-blue' })
     expect(parts(host).map((polygons) => polygons[0].getAttribute('fill'))).toEqual([

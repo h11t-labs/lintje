@@ -142,7 +142,7 @@ const HOSTS: Host[] = [
     tag: 'lintje-time-input',
     control: '.lintje-time-input__control',
     wide: { ...FIELD, block: 120, row: 120 },
-    phone: FULL,
+    phone: { ...FIELD, block: 120, row: 120 },
   },
   {
     tag: 'lintje-date-range',

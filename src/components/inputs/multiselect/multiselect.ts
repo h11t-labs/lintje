@@ -24,7 +24,7 @@ import { shadowCss } from '../../../core/styles'
 import { iconStyles, renderIcon } from '../../../icons/render'
 import { MISSING_CHOICE, LintjeInputElement } from '../shared/input'
 import { holdsFocus } from '../../../core/focus'
-import { resultsText } from '../../shared/search-text'
+import { noResultsText, resultsText } from '../../shared/search-text'
 import { FrameResizeObserver } from '../../shared/frame-resize-observer'
 import '../../overlays/popover/popover'
 import type { LintjePopover } from '../../overlays/popover/popover'
@@ -37,6 +37,7 @@ import type { FilterOption } from '../../../types'
 
 const VALUE_ID = 'lintje-multiselect-value'
 const SHOWN_ID = 'lintje-multiselect-shown'
+const POPUP_ID = 'lintje-multiselect-popup'
 /** Below this width, in rem, two chips would be cut to a letter each. */
 const NARROW_REM = 18
 
@@ -141,6 +142,15 @@ export class LintjeMultiselect extends LintjeInputElement {
     if (changed.has('open') && this.open) void this.focusSearch()
   }
 
+  // The arrows open the list too, with or without Alt, as Enter and Space do.
+  private onFieldKeydown(event: KeyboardEvent): void {
+    if (this.open || this.isDisabled || (event.key !== 'ArrowDown' && event.key !== 'ArrowUp')) {
+      return
+    }
+    event.preventDefault()
+    this.open = true
+  }
+
   // The slotted search shows once the popover has drawn its panel, and takes the focus once it
   // has drawn its own input.
   private async focusSearch(): Promise<void> {
@@ -156,15 +166,14 @@ export class LintjeMultiselect extends LintjeInputElement {
   /**
    * Counts the second chip in when the field is narrow. Measured in script, not with a container
    * query: size containment would stop a field without a width of its own from taking its
-   * content's. It measures the field with both chips, so the choice never flips back and forth.
+   * content's. It measures the field with both chips, so the choice never flips back and forth,
+   * and without the arrow box: the new style's right padding holds it, so both sides count the left.
    */
   private fit(): void {
     const field = this.trigger
     if (!field) return
     field.classList.remove('is-narrow')
-    const style = getComputedStyle(field)
-    const content =
-      field.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)
+    const content = field.clientWidth - 2 * parseFloat(getComputedStyle(field).paddingLeft)
     const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
     field.classList.toggle('is-narrow', content <= NARROW_REM * rem)
   }
@@ -185,7 +194,7 @@ export class LintjeMultiselect extends LintjeInputElement {
     const count = (this.options ?? []).filter((option) =>
       optionLabel(option).toLowerCase().includes(needle),
     ).length
-    this.news = !needle ? '' : count ? resultsText(count) : `Geen waarde met “${query}”`
+    this.news = !needle ? '' : count ? resultsText(count) : noResultsText(query)
   }
 
   /** The field's value in words, for its name: the chips alone say only the first two. */
@@ -264,6 +273,7 @@ export class LintjeMultiselect extends LintjeInputElement {
         })}
         aria-expanded=${this.open}
         aria-haspopup="dialog"
+        aria-controls=${this.open ? POPUP_ID : nothing}
         aria-labelledby="${this.labelId} ${SHOWN_ID} ${VALUE_ID}"
         aria-describedby=${this.describedBy}
         aria-invalid=${this.error ? 'true' : nothing}
@@ -273,15 +283,13 @@ export class LintjeMultiselect extends LintjeInputElement {
           if (this.open) void this.close()
           else this.open = true
         }}
+        @keydown=${this.onFieldKeydown}
       >
         <span id=${VALUE_ID} class="visually-hidden">${this.valueText(labels)}</span>
         <!-- What the button shows is part of its name, so a voice command can use it (WCAG 2.5.3). -->
         <span id=${SHOWN_ID} class="lintje-multiselect__shown">        ${
           this.summary
-            ? html`<span class="lintje-multiselect__summary">${this.summary}</span>${renderIcon(
-                'functioneel-delta-omlaag',
-                { size: 16 },
-              )}`
+            ? html`<span class="lintje-multiselect__summary">${this.summary}</span>`
             : nothing
         }
         ${
@@ -326,6 +334,12 @@ export class LintjeMultiselect extends LintjeInputElement {
             : nothing
         }</span
         >
+        <span class="lintje-multiselect__box" aria-hidden="true"
+          >${renderIcon('functioneel-delta-omlaag', {
+            size: 16,
+            rotate: this.open ? 180 : undefined,
+          })}</span
+        >
       </button>
 
       <!-- The whole element opens it: a press or the focus on its label, hint or reset link is
@@ -339,6 +353,7 @@ export class LintjeMultiselect extends LintjeInputElement {
       ${
         this.open
           ? html`<div
+              id=${POPUP_ID}
               class="lintje-multiselect__popover"
               role="dialog"
               aria-label=${this.label || this.placeholder}
@@ -385,7 +400,7 @@ export class LintjeMultiselect extends LintjeInputElement {
                 ${
                   visible.length === 0
                     ? html`<p class="lintje-multiselect__no-results">
-                      ${query ? html`Geen waarde met “${this.query}”.` : 'Geen waarden om te kiezen.'}
+                      ${query ? noResultsText(this.query) : 'Geen waarden om te kiezen.'}
                     </p>`
                     : nothing
                 }

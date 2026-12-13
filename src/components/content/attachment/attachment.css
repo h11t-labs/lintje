@@ -21,7 +21,7 @@
   color: var(--color-text-primary);
   transition: border-color var(--dur-hover) var(--ease-in-motion);
 }
-.lintje-attachment.is-error { max-width: 360px; }
+.lintje-attachment.is-error { max-width: 360px; background: var(--color-error-bg); }
 .lintje-attachment--end { padding-right: var(--space-1); }
 
 .lintje-attachment__main {
@@ -71,7 +71,9 @@
 }
 /* A reason that does not fit beside the name wraps inside the chip (320 px), which grows. */
 .lintje-attachment__detail { flex: 0 1 auto; min-width: 0; color: var(--color-text-muted); }
-.lintje-attachment.is-error .lintje-attachment__detail { color: var(--color-error-text); }
+/* On the error tint the red word falls short of 4.5:1: the mark carries the tone, the reason is
+   in the text colour, as in a status block. */
+.lintje-attachment.is-error .lintje-attachment__detail { color: var(--color-text-primary); }
 /* A size or a percentage keeps its value and unit together: the middle-cut name gives way. */
 .lintje-attachment__detail--figure { flex: none; white-space: nowrap; }
 
@@ -141,3 +143,6 @@
 @media (forced-colors: active) {
   .lintje-attachment__progress-fill { background: CanvasText; }
 }
+
+/* On paper the file stays; removing and retrying go. */
+@media print { .lintje-attachment__action { display: none; } }

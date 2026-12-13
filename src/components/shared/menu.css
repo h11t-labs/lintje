@@ -23,7 +23,7 @@
 }
 .lintje-menu__row:hover:not(.is-disabled) { background: var(--color-bg-subtle); }
 /* The row whose submenu stands beside it keeps the hover's fill, so the two read as one path. */
-.lintje-menu__row.is-expanded { background: var(--color-bg-subtle); }
+.lintje-menu__row.is-open { background: var(--color-bg-subtle); }
 .lintje-menu__icon { flex: none; margin-top: calc((1lh - 16px) / 2); }
 .lintje-menu__slot { width: 16px; height: 16px; }
 .lintje-menu__check { color: var(--color-accent-text); }
@@ -67,9 +67,18 @@
   font-size: 0.875rem;
   color: var(--color-text-muted);
 }
+/* One line high: the key is a little taller than the line and spills into the row's padding
+   instead of growing the row past its neighbours. */
+.lintje-menu__keys {
+  flex: none; display: inline-flex; align-items: center; gap: var(--space-1);
+  height: 1lh;
+  margin-left: var(--space-4);
+}
 
 .lintje-menu__row.is-disabled { color: var(--color-text-disabled); cursor: not-allowed; }
 .lintje-menu__row.is-disabled .lintje-menu__hint { color: var(--color-text-disabled); }
+/* The key sets its own colour, so the disabled one goes on the key itself. */
+.lintje-menu__row.is-disabled .lintje-menu__keys .lintje-key { color: var(--color-text-disabled); }
 .lintje-menu__row.is-danger { color: var(--color-error-text); font-weight: 700; }
 
 .lintje-menu__separator {
@@ -83,8 +92,10 @@
 /* A group's name stands at the menu's edge, over the checks and circles of its rows. */
 .lintje-menu__heading {
   padding: var(--space-1) var(--space-4);
-  font: var(--text-small);
-  font-weight: 700;
+  font-size: var(--label-size);
+  font-weight: var(--label-weight);
+  letter-spacing: var(--label-tracking);
+  text-transform: uppercase;
   color: var(--color-text-muted);
 }
 

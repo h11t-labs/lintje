@@ -521,7 +521,7 @@ export function renderMap(data: MapSpec, options: MapOptions): TemplateResult {
     return html`
       <lintje-tooltip class="lintje-map-chart__tip ${first}" text=${label} placement="left" no-describe>
         <button type="button"
-                class="lintje-zoom-stack__button lintje-map-chart__zoom-button lintje-map-chart__tool ${menu ? 'lintje-map-chart__tool--menu' : ''} ${on ? 'is-active' : ''}"
+                class="lintje-zoom-stack__button lintje-map-chart__zoom-button lintje-map-chart__tool ${menu ? 'lintje-map-chart__tool--menu' : ''} ${on ? 'is-pressed' : ''}"
                 aria-label=${label} aria-pressed=${menu ? nothing : String(on)}
                 aria-haspopup=${menu && !on ? 'menu' : nothing} aria-expanded=${menu && !on ? String(open) : nothing}
                 aria-controls=${menu && !on ? menuId : nothing}
@@ -724,7 +724,7 @@ export function renderMap(data: MapSpec, options: MapOptions): TemplateResult {
             ${layers.map(
               (item) => html`
               <button type="button"
-                      class="lintje-map-chart__layer ${item.value === layer ? 'is-active' : ''}"
+                      class="lintje-map-chart__layer ${item.value === layer ? 'is-selected' : ''}"
                       aria-pressed=${item.value === layer}
                       @click=${() => onLayerChange?.(item.value)}>${item.label}</button>
             `,

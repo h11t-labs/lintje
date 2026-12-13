@@ -7,7 +7,7 @@ import { html, svg, nothing, type TemplateResult } from 'lit'
 import { formatCompactNumber, formatNumber } from '../../../../core/format'
 import { styleProps } from '../../../../core/style-props'
 import { renderIcon } from '../../../../icons/render'
-import { renderLegend, type LegendItem } from '../shared/axes'
+import { NO_DATA_KEY, renderLegend, type LegendItem } from '../shared/axes'
 import { seriesStyle } from './series-style'
 import { CLASSES, pointRadius, seriesKey } from './marks'
 import { assumed, figureless, withUnit, type MapDrawing } from './drawings'
@@ -175,8 +175,7 @@ function seriesItems(drawing: MapDrawing, hiddenSeries: string[]): LegendItem[] 
         color: 'var(--color-chart-default)',
         fixed: true,
       })
-  } else if (drawing.values.some((value) => value.value == null))
-    items.push({ label: 'geen gegevens', shape: 'hatch', fixed: true })
+  } else if (drawing.values.some((value) => value.value == null)) items.push(NO_DATA_KEY)
   return items
 }
 

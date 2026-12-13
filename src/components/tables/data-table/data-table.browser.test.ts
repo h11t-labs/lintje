@@ -237,7 +237,7 @@ describe('a sorting head with a hint', () => {
     for (const th of [left!, right!]) {
       th.querySelector<HTMLElement>('.lintje-data-table__sort-button')!.click()
       await element.updateComplete
-      expect(th.classList.contains('is-active')).toBe(true)
+      expect(th.classList.contains('is-sorted')).toBe(true)
       expect(place()).toEqual(resting)
     }
   })

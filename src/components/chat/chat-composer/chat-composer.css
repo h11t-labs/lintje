@@ -15,6 +15,7 @@
   display: flex; align-items: center; justify-content: space-between;
   gap: var(--space-3);
   width: 100%;
+  border-radius: inherit;
   min-height: var(--h-touch);
   padding: 0 var(--space-3);
   border: 0;
@@ -55,6 +56,7 @@
   gap: var(--space-1);
   padding: var(--space-2) var(--space-4);
   border: 2px solid var(--color-accent-line);
+  border-radius: inherit;
   background: var(--color-bg-selected);
   font: var(--text-ui);
   color: var(--color-text-primary);
@@ -136,7 +138,15 @@
   gap: var(--space-2);
   padding: var(--space-2);
 }
-.lintje-chat-composer__sources { flex: 0 1 auto; width: auto; min-width: 0; }
+/* The sources stand among buttons: a quiet chevron, so "Versturen" stays the one filled surface,
+   and narrow enough to keep "Stoppen" beside it on a phone. */
+.lintje-chat-composer__sources {
+  flex: 0 1 auto; width: auto; min-width: 0;
+  --lintje-multiselect-box: transparent;
+  --lintje-multiselect-box-ink: var(--color-accent-text);
+  --lintje-multiselect-box-width: var(--space-8);
+  --lintje-multiselect-box-gap: 0px;
+}
 .lintje-chat-composer__hint {
   flex: 1 1 auto; min-width: 0;
   font: var(--text-small);

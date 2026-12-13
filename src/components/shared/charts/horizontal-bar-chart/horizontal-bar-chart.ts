@@ -1,7 +1,8 @@
 /**
  * Horizontal bars with a threshold. The threshold is black and dashed,
- * never a second data color; a row above it takes variable c's color, so the
- * exceedance is carried by more than the bar length alone.
+ * never a second data color; a row above it takes `aboveThresholdColor` (red by default), so the
+ * exceedance is carried by more than the bar length alone. The threshold is the legend's one
+ * switch; the bars have no key.
  */
 import { html, svg, nothing, type TemplateResult } from 'lit'
 import { ref } from 'lit/directives/ref.js'
@@ -13,7 +14,15 @@ import { chartColor } from '../shared/colors'
 import { renderTooltip } from '../shared/tooltip'
 import type { ChartOptions, TooltipContent } from '../shared/controller'
 import { markSelection } from '../shared/mark-select'
-import { drawingRole, focusRingStyle, renderFocusRing } from '../shared/axes'
+import {
+  drawingRole,
+  focusRingStyle,
+  renderFocusRing,
+  renderLegend,
+  NO_DATA_KEY,
+  THRESHOLD_KEY,
+  type LegendItem,
+} from '../shared/axes'
 import { plotKeys, renderPlotStatus } from '../shared/plot-keys'
 import type { ChartSpec } from '../shared/types'
 
@@ -38,7 +47,7 @@ export const renderRowGap = (id: string, x: number, y: number, width: number) =>
     <text x=${x + 6} y=${y + BAR_HEIGHT - 3}
           class="lintje-chart__data-label lintje-chart__data-label--halo">${NO_DATA}</text>`
 
-/** Horizontal bars draw 26 px per row plus the axis line. */
+/** Row charts draw 26 px per row; the 24 px under them hold the norm's label. */
 export function rowsHeight(count: number): number {
   return count * 26 + 24
 }
@@ -78,6 +87,19 @@ export function renderHorizontalBarChart(
   const scale = (value: number) => (plotWidth * value) / max
   const withUnit = (value: number | null) =>
     value == null ? NO_DATA : `${formatNumber(value)}${unit ? ` ${unit}` : ''}`
+  const normOff = threshold != null && controller.hiddenSeries.includes(THRESHOLD_KEY)
+  const missing = rows.some((row) => row.value == null)
+  const legend: LegendItem[] = []
+  if (threshold != null) {
+    legend.push({
+      key: THRESHOLD_KEY,
+      label: thresholdLabel ?? `Norm ${withUnit(threshold)}`,
+      color: 'var(--color-chart-emphasis)',
+      shape: 'dashed',
+      hidden: normOff,
+    })
+  }
+  if (missing) legend.push(NO_DATA_KEY)
   const contentAt = (i: number): TooltipContent => {
     const row = rows[i]
     const above = threshold != null && row.value != null && row.value > threshold
@@ -85,7 +107,7 @@ export function renderHorizontalBarChart(
       title: row.label,
       rows: [
         { label: 'Waarde', value: withUnit(row.value), color: above ? aboveThresholdColor : color },
-        ...(threshold != null
+        ...(threshold != null && !normOff
           ? [{ label: 'Norm', value: withUnit(threshold), color: 'var(--color-chart-emphasis)' }]
           : []),
       ],
@@ -98,23 +120,31 @@ export function renderHorizontalBarChart(
   }))
 
   return html`
-    <figure class="lintje-chart lintje-chart--rows" ${ref(controller.attach)} ?data-in-view=${controller.inView}
-            data-tooltip-anchor
-            @keydown=${(event: KeyboardEvent) => controller.dismiss(event) || selection.escape(event)}>
+    <div class="lintje-chart-wrap lintje-chart--rows" ${ref(controller.attach)} ?data-in-view=${controller.inView}
+         data-tooltip-anchor
+         @keydown=${(event: KeyboardEvent) => controller.dismiss(event) || selection.escape(event)}>
+      ${
+        legend.length > 0
+          ? renderLegend({ items: legend, onToggle: (key) => controller.toggleSeries(key) })
+          : nothing
+      }
+      <figure class="lintje-chart">
       <svg viewBox="0 0 ${width} ${height}" class="lintje-chart__svg" role=${drawingRole(selection.interactive)}
            aria-labelledby="${id}-desc" width=${width} height=${height}
            ${styleProps({ height: `${height}px`, ...focusRingStyle(id) })}
            tabindex="0" @keydown=${keys.keydown} @focus=${keys.focus} @blur=${keys.blur}>
         <desc id="${id}-desc">${description}</desc>
-        <defs>${renderFocusRing(id)}${rows.some((row) => row.value == null) ? renderRowHatch(id) : nothing}</defs>
+        <defs>${renderFocusRing(id)}${missing ? renderRowHatch(id) : nothing}</defs>
         ${
           threshold != null
             ? svg`
-          <line class="lintje-chart__threshold" x1=${barStart + scale(threshold)} x2=${barStart + scale(threshold)}
-                y1=${4} y2=${rows.length * rowHeight + 2} />
-          <text x=${barStart + scale(threshold) + 6} y=${rows.length * rowHeight + 16} class="lintje-chart__axis-label">
-            ${thresholdLabel ?? `norm ${withUnit(threshold)}`}
-          </text>
+          <g class="lintje-chart__series ${normOff ? 'is-off' : ''}">
+            <line class="lintje-chart__threshold" x1=${barStart + scale(threshold)} x2=${barStart + scale(threshold)}
+                  y1=${4} y2=${rows.length * rowHeight + 2} />
+            <text x=${barStart + scale(threshold) + 6} y=${rows.length * rowHeight + 16} class="lintje-chart__axis-label">
+              ${thresholdLabel ?? `norm ${withUnit(threshold)}`}
+            </text>
+          </g>
         `
             : nothing
         }
@@ -156,9 +186,11 @@ export function renderHorizontalBarChart(
             </g>
           `
         })}
+        <line class="lintje-chart__row-base" x1=${barStart} x2=${barStart} y1=${0} y2=${rows.length * rowHeight + 2} />
       </svg>
+      </figure>
       ${renderTooltip(controller)}
       ${renderPlotStatus(controller)}
-    </figure>
+    </div>
   `
 }

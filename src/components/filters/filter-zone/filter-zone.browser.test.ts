@@ -4,6 +4,7 @@
  * changes the height of the page.
  */
 import { afterEach, describe, expect, it } from 'vitest'
+import { page } from 'vitest/browser'
 import { deepActiveElement } from '../../../core/focus'
 import './filter-zone'
 import type { LintjeFilterZone } from './filter-zone'
@@ -51,7 +52,7 @@ describe('the focus in the filter zone', () => {
     expect(toggle(element).getAttribute('aria-expanded')).toBe('false')
   })
 
-  it('goes from "Herstel standaard" to the toggle when the reset leaves', async () => {
+  it('goes from "Standaard herstellen" to the toggle when the reset leaves', async () => {
     const element = await mount(true, 2)
     const reset = element.shadowRoot!.querySelector<HTMLButtonElement>('.lintje-filter-bar__reset')!
     reset.focus()
@@ -122,6 +123,35 @@ describe('pinning the zone', () => {
     document.body.style.margin = '0'
     const reports = await pinnable(200, 2000)
     expect(reports).toEqual([true])
+  })
+})
+
+describe('the closed bar on a narrow host', () => {
+  afterEach(async () => {
+    await page.viewport(1440, 900)
+  })
+
+  // The reset wraps under the sentence, so the bar is taller than `--h-contextbar`.
+  it('reports its two lines, and its placeholder keeps them when it pins', async () => {
+    await page.viewport(800, 900)
+    await expect.poll(() => window.innerWidth).toBe(800)
+    const element = await mount(false, 2)
+    const heights: number[] = []
+    element.addEventListener('lintje-zone-bar-height', (event) =>
+      heights.push((event as CustomEvent<{ height: number }>).detail.height),
+    )
+    element.stick = 'fixed'
+    element.scrolled = true
+    await element.updateComplete
+    await frames(2)
+    const bar = element.shadowRoot!.querySelector<HTMLElement>('.lintje-filter-bar')!
+    const placeholder = element.shadowRoot!.querySelector<HTMLElement>(
+      '.lintje-filter-bar__placeholder',
+    )!
+    const height = bar.getBoundingClientRect().height
+    expect(height).toBeGreaterThan(60)
+    expect(heights.at(-1)).toBeCloseTo(height, 0)
+    expect(placeholder.getBoundingClientRect().height).toBeCloseTo(height, 0)
   })
 })
 

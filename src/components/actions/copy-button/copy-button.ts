@@ -21,15 +21,15 @@ import { iconStyles, renderIcon } from '../../../icons/render'
 import '../button/button'
 import '../icon-button/icon-button'
 import '../../feedback/toast/toast'
-import { ANNOUNCE_GAP, COPIED_FOR, copyText } from '../../shared/copied'
+import { ANNOUNCE_GAP, COPIED_FOR, COPY_FAILED, copyText } from '../../shared/copied'
 import { BUTTON_ICON_SIZE } from '../shared/button-icon'
 import buttonCss from '../button/button.css?inline'
 import copyButtonCss from './copy-button.css?inline'
 import screenOnlyCss from '../../shared/screen-only.css?inline'
+import { nameTip } from '../../shared/name-tip'
 
 const LABEL = 'Kopiëren'
 const COPIED = 'Gekopieerd'
-const FAILED = 'Kopiëren is niet gelukt. Selecteer de tekst en kopieer hem zelf.'
 const REASON_ID = 'lintje-copy-button-reason'
 
 export class LintjeCopyButton extends LintjeElement {
@@ -197,7 +197,9 @@ export class LintjeCopyButton extends LintjeElement {
       // lintje-button has no square form: a native button in its classes, as the menu button does.
       const name = this.copied ? COPIED : LABEL
       const reasoned = this.unavailable && Boolean(this.reason)
-      return html`<button
+      return html`${nameTip(
+        name,
+        html`<button
           type="button"
           class=${classMap({
             'lintje-button': true,
@@ -206,7 +208,6 @@ export class LintjeCopyButton extends LintjeElement {
             'lintje-copy-button__square': true,
             'is-disabled': this.unavailable,
           })}
-          title=${name}
           aria-label=${name}
           aria-disabled=${this.unavailable ? 'true' : nothing}
           aria-describedby=${reasoned ? REASON_ID : nothing}
@@ -214,13 +215,14 @@ export class LintjeCopyButton extends LintjeElement {
           @click=${this.copy}
         >
           ${renderIcon(icon, { size: BUTTON_ICON_SIZE, className: 'lintje-button__icon' })}</button
-        >${
-          reasoned
-            ? html`<span id=${REASON_ID} class="visually-hidden"
+        >`,
+      )}${
+        reasoned
+          ? html`<span id=${REASON_ID} class="visually-hidden"
                 >${this.description ? `${this.description}. ` : ''}${this.reason}</span
               >`
-            : nothing
-        }`
+          : nothing
+      }`
     }
     // Both labels share one grid cell, so the width does not change on copy.
     return html`<lintje-button
@@ -248,7 +250,7 @@ export class LintjeCopyButton extends LintjeElement {
         >${this.status || nothing}</span
       >${
         this.failed
-          ? html`<lintje-toast kind="error" @lintje-close=${this.onToastClose}>${FAILED}</lintje-toast>`
+          ? html`<lintje-toast kind="error" @lintje-close=${this.onToastClose}>${COPY_FAILED}</lintje-toast>`
           : nothing
       }`
   }

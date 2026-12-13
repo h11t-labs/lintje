@@ -4,6 +4,9 @@ export const COPIED_FOR = 2000
 /** The same words again are no change to a live region: it is emptied for this long first. */
 export const ANNOUNCE_GAP = 100
 
+/** What a failed copy says, in the error toast: the reader can still copy by hand. */
+export const COPY_FAILED = 'Kopiëren is niet gelukt. Selecteer de tekst en kopieer hem zelf.'
+
 /**
  * Puts text on the clipboard. Rejects when the page has no clipboard (an http page that is not
  * localhost) or the browser refuses: a copy is confirmed only once this resolves.

@@ -304,6 +304,19 @@ export default {
           setup: (stage) => menu(stage, ACTIONS),
         },
         {
+          label: 'Met een sneltoets',
+          note: 'Een sneltoets staat als toets aan het eind van de rij (`keys`); de grijze hint is voor een formaat of een grootte.',
+          // In a frame of its own, which opens it: the open menu stays inside its row.
+          frame: true,
+          html: '<lintje-menu-button label="Bewerken"></lintje-menu-button>',
+          setup: (stage) =>
+            menu(stage, [
+              { value: 'opslaan', label: 'Opslaan', keys: ['Ctrl', 'S'] },
+              { value: 'zoeken', label: 'Zoeken', keys: ['/'] },
+              { value: 'pdf', label: 'Als PDF', hint: '.pdf' },
+            ]),
+        },
+        {
           label: 'Alleen een icoon',
           note:
             'Met `icon-only` valt de tekst weg en is het label de naam. Het icoon is `leading-icon`, ' +

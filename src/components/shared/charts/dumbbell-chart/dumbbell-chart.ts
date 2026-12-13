@@ -17,6 +17,7 @@ import type { ChartOptions, TooltipContent, TooltipRow } from '../shared/control
 import { markSelection } from '../shared/mark-select'
 import {
   drawingRole,
+  NO_DATA_KEY,
   renderLegend,
   THRESHOLD_KEY,
   type KeyMark,
@@ -208,7 +209,7 @@ export function renderDumbbellChart(spec: DumbbellSpec, options: ChartOptions): 
           },
         ]
       : []),
-    ...(missing ? [{ label: 'Geen gegevens', shape: 'hatch' as const, fixed: true }] : []),
+    ...(missing ? [NO_DATA_KEY] : []),
     ...(outside
       ? [
           {

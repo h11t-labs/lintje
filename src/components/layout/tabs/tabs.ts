@@ -107,7 +107,7 @@ export class LintjeTabs extends LintjeElement {
   }
 
   private onPanelFocus(event: FocusEvent): void {
-    ;(event.currentTarget as HTMLElement).classList.toggle('is-pressed', this.#pressed)
+    ;(event.currentTarget as HTMLElement).classList.toggle('is-pointer', this.#pressed)
     this.#pressed = false
   }
 
@@ -219,7 +219,7 @@ export class LintjeTabs extends LintjeElement {
     const classes = classMap({
       'lintje-tabs__tab': true,
       'focus-inset': true,
-      'is-active': selected,
+      'is-selected': selected,
       'is-disabled': Boolean(tab.disabled),
     })
     const label = html`<span class="lintje-tabs__label bold-room" data-text=${tab.label}>${tab.label}</span>${
@@ -315,7 +315,7 @@ export class LintjeTabs extends LintjeElement {
           ?hidden=${index !== chosen}
           @pointerdown=${this.onPanelPress}
           @focus=${this.onPanelFocus}
-          @blur=${(event: FocusEvent) => (event.currentTarget as HTMLElement).classList.remove('is-pressed')}
+          @blur=${(event: FocusEvent) => (event.currentTarget as HTMLElement).classList.remove('is-pointer')}
         >
           <slot name=${tab.value}></slot>
         </div>`,

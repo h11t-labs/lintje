@@ -10,7 +10,8 @@ import { noAccessMark, unavailableNote } from '../shared/unavailable'
 import type { ShellLink } from '../../../types'
 import { renderSheetHead } from '../../shared/sheet'
 import type { LintjeShell } from './shell'
-import { feedbackLabel, navBadge, versionText } from './navigation'
+import { feedbackLabel, navBadge } from './navigation'
+import { versionText } from '../shared/version'
 import { renderShare, renderView } from './top-bar'
 import { renderTabBar, type TabPlan } from './tab-bar'
 import { isPlainClick } from '../../../core/links'
@@ -276,7 +277,7 @@ export function renderMobileItem(shell: LintjeShell, item: ShellLink): TemplateR
       class=${classMap({
         'lintje-mobile-menu__item': true,
         'lintje-mobile-menu__item--action': true,
-        'is-active': Boolean(item.active),
+        'is-current': Boolean(item.active),
       })}
       aria-current=${item.active ? 'page' : nothing}
       @click=${() => {
@@ -301,7 +302,7 @@ export function renderMobileItem(shell: LintjeShell, item: ShellLink): TemplateR
   // Selecting closes the menu.
   return html`<a
     href=${item.href as string}
-    class=${classMap({ 'lintje-mobile-menu__item': true, 'is-active': Boolean(item.active) })}
+    class=${classMap({ 'lintje-mobile-menu__item': true, 'is-current': Boolean(item.active) })}
     aria-current=${item.active ? 'page' : nothing}
     @click=${(event: MouseEvent) => {
       if (!isPlainClick(event)) return
