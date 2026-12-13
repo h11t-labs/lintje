@@ -2,6 +2,7 @@
  * The tag reference is derived from the source (`scripts/manifest.mjs`), so it has to find
  * every tag the bundle defines, with its properties, events and slots.
  */
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { buildDataTypes, buildManifest, declarationsByTag } from '../../scripts/manifest.mjs'
 import { LINTJE_TAGS } from './index'
@@ -57,6 +58,50 @@ describe('the tag reference', () => {
     expect(names('lintje-job-list')).toContain('lintje-job-retry')
   })
 
+  const eventType = (tag: string, name: string) =>
+    of(tag).events.find((event) => event.name === name)?.type.text
+
+  it('gives lintje-navigate the href a link sends, with newTab on a modifier click', () => {
+    for (const tag of ['lintje-chart', 'lintje-map', 'lintje-data-table', 'lintje-breadcrumbs'])
+      expect(eventType(tag, 'lintje-navigate')).toBe('CustomEvent<{ href, newTab? }>')
+  })
+
+  it('gives every name of a union-typed emit that call’s detail', () => {
+    for (const name of ['cancel', 'retry', 'resume', 'remove'])
+      expect(eventType('lintje-job-list', `lintje-job-${name}`)).toBe('CustomEvent<{ id }>')
+    for (const name of ['lintje-row-click', 'lintje-row-open'])
+      expect(eventType('lintje-data-table', name)).toBe('CustomEvent<RowClickDetail>')
+  })
+
+  it('reads the detail of every data table event, a field and a nullable type included', () => {
+    expect(eventType('lintje-data-table', 'lintje-sort-change')).toBe(
+      'CustomEvent<SortState | null>',
+    )
+    expect(eventType('lintje-data-table', 'lintje-cell-edit')).toBe(
+      'CustomEvent<{ id, column, value }>',
+    )
+    expect(eventType('lintje-data-table', 'lintje-columns-change')).toBe(
+      'CustomEvent<{ order, hidden }>',
+    )
+  })
+
+  it('writes a detail as an object shape or a type name, never as source code', () => {
+    const types = [...declarations.values()].flatMap((d) => d.events.map((e) => e.type.text))
+    const code = types.filter(
+      (text) =>
+        !/^CustomEvent(<(\{ .* \}|[A-Z][\w.]*(<[\w, ]+>)?(\[\])?( \| null)?)>)?$/.test(text),
+    )
+    expect(code).toEqual([])
+  })
+
+  it('names a detail only after a type a host can look up', () => {
+    const names = [...declarations.values()].flatMap((d) =>
+      d.events.flatMap((e) => /^CustomEvent<([A-Z]\w*)/.exec(e.type.text)?.[1] ?? []),
+    )
+    const unknown = names.filter((name) => name !== 'Record' && !data.types[name])
+    expect(unknown).toEqual([])
+  })
+
   it('finds what a host may call: the public methods and getters that carry a doc', () => {
     const names = of('lintje-form').methods.map((method) => method.name)
     expect(names).toEqual(expect.arrayContaining(['submit', 'saved', 'restoredDraft']))
@@ -74,6 +119,16 @@ describe('the tag reference', () => {
       expect(slots.map((slot) => slot.name)).toEqual(['<value>'])
       expect(slots[0]!.description).toContain('per item')
     }
+  })
+})
+
+describe('the events guide', () => {
+  const guide = readFileSync('docs/guides/events.md', 'utf8')
+
+  it('lists the download a data table with host paging leaves to the host', () => {
+    expect(guide).toMatch(
+      /^\| `lintje-tile-download` \| `lintje-data-table` \(met `paging: 'host'`/m,
+    )
   })
 })
 

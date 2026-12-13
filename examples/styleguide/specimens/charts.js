@@ -1206,6 +1206,57 @@ const missingValues = [
   },
   {
     label: 'Ontbrekende waarde',
+    note: 'De plek van deze week op donderdag is gearceerd; vorige week staat ernaast.',
+    description: 'Afgehandelde aanvragen per dag, deze week naast vorige week. Van deze week ontbreekt donderdag.',
+    chart: {
+      kind: 'grouped-bar', labels: weekdays, axisTitle: 'Afgehandelde aanvragen per dag',
+      series: [
+        { label: 'Deze week', values: share(1), color: 'sky-blue' },
+        { label: 'Vorige week', values: daily.map((row) => row.requests_last_week), comparison: true },
+      ],
+    },
+  },
+  {
+    label: 'Ontbrekende waarde',
+    note: 'Het servicepunt ontbreekt op donderdag: de balie eronder blijft staan, erboven is het gearceerd.',
+    description: 'Afgehandelde aanvragen per dag aan de balie en bij het servicepunt. Van het servicepunt ontbreekt donderdag.',
+    chart: {
+      kind: 'stacked-bar', labels: weekdays, axisTitle: 'Afgehandelde aanvragen per dag',
+      series: [
+        { label: 'Balie', values: daily.map((row) => Math.round(row.requests * 0.6)) },
+        { label: 'Servicepunt', values: share(0.4) },
+      ],
+    },
+  },
+  {
+    label: 'Ontbrekende waarde',
+    note: 'Het tweede loket heeft geen wachttijd: de rij is gearceerd.',
+    description: 'Wachttijd in het laatste uur per loket, tegen de norm van 15 minuten. Van één loket ontbreekt de wachttijd.',
+    chart: {
+      kind: 'horizontal-bar', unit: 'min', threshold: meta.thresholds.wait_time_threshold,
+      rows: breakdown('wait_time_last_hour').map((row, i) => ({ label: row.label, value: i === 1 ? null : row.value })),
+    },
+  },
+  {
+    label: 'Ontbrekende waarde',
+    note: 'De tweede regio heeft geen bezetting: de rij is gearceerd.',
+    description: 'Bezetting per regio als percentage van de norm. Van één regio ontbreekt de bezetting.',
+    chart: {
+      kind: 'target-progress', target: 100,
+      rows: breakdown('staffing_per_region').map((row, i) => ({ label: row.label, value: i === 1 ? null : row.value })),
+    },
+  },
+  {
+    label: 'Ontbrekende waarde',
+    note: 'Van de derde grond zijn geen gegevens: ze is geen stuk en staat als "geen gegevens" in de tabel.',
+    description: 'Afwijzingen naar grond. Van de derde grond zijn geen gegevens.',
+    chart: {
+      kind: 'pie', labelHeader: 'Grond',
+      segments: breakdown('rejection_grounds').map((row, i) => ({ label: row.label, value: i === 2 ? null : row.value })),
+    },
+  },
+  {
+    label: 'Ontbrekende waarde',
     note: 'Loketten die vertraagd aanleveren, missen hun wachttijd en staan er niet in.',
     description: `Gemiddelde wachttijd tegen het aantal aanvragen per loket. ${lateDesks.join(' en ')} leveren vertraagd aan: hun wachttijd ontbreekt, dus ze staan niet in de grafiek.`,
     chart: deskScatter(true),

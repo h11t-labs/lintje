@@ -171,8 +171,9 @@ export class LintjeMultiselect extends LintjeInputElement {
 
   protected override willUpdate(changed: PropertyValues<this>): void {
     super.willUpdate(changed)
-    // A field turned off closes its popover, without giving the focus back to its button.
+    // A field turned off closes its popover; its button is off too, so the focus goes past it.
     if (this.open && this.isDisabled) {
+      this.leavePanel(this.renderRoot.querySelector('.lintje-multiselect__popover'))
       this.open = false
       this.query = ''
     }

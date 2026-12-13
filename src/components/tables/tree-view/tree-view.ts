@@ -17,6 +17,7 @@ import {
 } from 'lit'
 import { classMap } from 'lit/directives/class-map.js'
 import { LintjeElement, define } from '../../../core/element'
+import { deepActiveElement, passFocus, standsIn } from '../../../core/focus'
 import { styleProps } from '../../../core/style-props'
 import { shadowCss } from '../../../core/styles'
 import { iconStyles, renderIcon } from '../../../icons/render'
@@ -120,9 +121,53 @@ export class LintjeTreeView extends LintjeElement {
   protected open: Set<string> = new Set()
   protected focusId: string | null = null
 
+  /** Set when the item with the focus is gone from the rows: `updated()` focuses the stop. */
+  #refocus = false
+
   protected override willUpdate(changed: PropertyValues<this>): void {
     super.willUpdate(changed)
     if (changed.has('expanded')) this.open = new Set(this.expanded)
+    if (changed.has('nodes') || changed.has('expanded')) this.keepFocus()
+  }
+
+  protected override updated(changed: PropertyValues<this>): void {
+    super.updated(changed)
+    if (!this.#refocus) return
+    this.#refocus = false
+    this.renderRoot.querySelector<HTMLElement>('[role="treeitem"][tabindex="0"]')?.focus()
+  }
+
+  /**
+   * The host folds, takes away or moves the item with the focus: the focus goes to the item where
+   * it now stands, else to the nearest branch still shown that holds it, else to the tree's stop,
+   * never to `body`. Read from the old DOM, as the ids are what count: Lit reuses an `<li>` by
+   * place, for another node.
+   */
+  private keepFocus(): void {
+    const active = deepActiveElement()
+    if (!active || !standsIn(active, this)) return
+    const item = active.closest<HTMLElement>('[role="treeitem"]')
+    const rows = this.rows
+    const shown = (id: string | undefined): boolean => rows.some((row) => row.node.id === id)
+    if (!item) return
+    // Still shown, but maybe in another `<li>` now: focus it again where it lands.
+    if (shown(item.dataset.id)) {
+      this.focusId = item.dataset.id!
+      this.#refocus = true
+      return
+    }
+    // An empty tree keeps no item to land on.
+    if (!rows.length) {
+      passFocus(this)
+      return
+    }
+    const branches: string[] = []
+    for (let at = item.parentElement?.closest<HTMLElement>('[role="treeitem"]'); at;) {
+      if (at.dataset.id) branches.push(at.dataset.id)
+      at = at.parentElement?.closest<HTMLElement>('[role="treeitem"]')
+    }
+    this.focusId = branches.find(shown) ?? this.tabStop(rows)
+    this.#refocus = true
   }
 
   private get rows(): VisibleRow[] {

@@ -281,7 +281,9 @@ describe('the chosen row', () => {
       'utf8',
     )
     const rule = /\.lintje-app-search__option\.is-active \{([^}]*)\}/.exec(appSearchCss)![1]
-    expect(rule).toContain('outline: var(--focus-width) solid var(--color-focus)')
+    expect(rule).toContain(
+      'outline: var(--focus-width) solid var(--lintje-focus, var(--color-focus))',
+    )
     expect(rule).toContain('outline-offset: var(--focus-inset)')
   })
 })

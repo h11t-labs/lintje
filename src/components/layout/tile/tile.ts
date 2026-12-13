@@ -109,7 +109,10 @@ export class LintjeTile extends LintjeGridItemElement {
   asideSlotted: boolean = false
   /** A notice or legend stands above the content: a flush tile then keeps its top padding. */
   aboveSlotted: boolean = false
-  /** Places the `legend` slot below the content; it appears above by default. */
+  /**
+   * Places the `legend` slot below the content.
+   * @deprecated A legend stands above the plot; this works until 1.0.0.
+   */
   legendBelow: boolean = false
   /** Shows the expand action when the tile is `ready`. */
   expandable: boolean = false

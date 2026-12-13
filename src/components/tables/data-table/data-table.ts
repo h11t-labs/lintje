@@ -134,6 +134,14 @@ function scrollerAround(element: Element): Element | null {
 const NUMERIC_FORMATS = new Set(['number', 'percent', 'decimal', 'change', 'change-compact'])
 const STATUS_TONES = new Set<string>(['complete', 'delayed', 'outage', 'no-data'])
 
+/** Text in Dutch order, its numbers as numbers: "Loket 2" before "Loket 10". */
+const TEXT_ORDER = new Intl.Collator('nl', { numeric: true })
+
+/** A change as it shows, rounded to its decimals: its glyph and sign follow it, never -0. */
+function shownChange(column: TableColumnData, value: number): number {
+  return Number(value.toFixed(column.decimals ?? 0)) || 0
+}
+
 function isNumeric(column: TableColumnData, rows: Row[]): boolean {
   if (column.format) return NUMERIC_FORMATS.has(column.format)
   return typeof rows.find((row) => row[column.key] != null)?.[column.key] === 'number'
@@ -196,8 +204,9 @@ function formatText(column: TableColumnData, value: CellValue): string | null {
   if (typeof value === 'string' || column.format === 'text') text = String(value)
   else if (column.format === 'change' || column.format === 'change-compact') {
     // Both read the same words; `change-compact` only draws less of them.
-    const glyph = value > 0 ? '▲' : value < 0 ? '▼' : '●'
-    text = `${glyph} ${value > 0 ? '+' : ''}${formatNumber(value, column.decimals ?? 0)}%`
+    const shown = shownChange(column, value)
+    const glyph = shown > 0 ? '▲' : shown < 0 ? '▼' : '●'
+    text = `${glyph} ${shown > 0 ? '+' : ''}${formatNumber(shown, column.decimals ?? 0)}%`
   } else if (column.format === 'percent') text = formatPercent(value, column.decimals ?? 0)
   else if (column.format === 'decimal') text = formatNumber(value, column.decimals ?? 1)
   else text = formatNumber(value, column.decimals ?? 0)
@@ -432,7 +441,7 @@ export class LintjeDataTable extends LintjeContentTileElement {
 
   readonly #editing = new CellEditing({
     requestUpdate: () => this.requestUpdate(),
-    editCell: (detail) => this.emit('lintje-cell-edit', detail),
+    editCell: ({ id, column, value }) => this.emit('lintje-cell-edit', { id, column, value }),
   })
   #filtersSeen = JSON.stringify({})
   #columnsSeen = ''
@@ -814,7 +823,7 @@ export class LintjeDataTable extends LintjeContentTileElement {
       const order =
         typeof valueA === 'number' && typeof valueB === 'number'
           ? valueA - valueB
-          : String(valueA).localeCompare(String(valueB), 'nl')
+          : TEXT_ORDER.compare(String(valueA), String(valueB))
       return sort.direction === 'asc' ? order : -order
     })
     return copy
@@ -1027,7 +1036,7 @@ export class LintjeDataTable extends LintjeContentTileElement {
     const change = columnsChange(first.key, order, checked)
     this.columnOrder = order
     this.hiddenKeys = change.hidden
-    this.emit('lintje-columns-change', change)
+    this.emit('lintje-columns-change', { order: change.order, hidden: change.hidden })
   }
 
   /** Every column shown, in the order the host declared them. */
@@ -2651,7 +2660,8 @@ export class LintjeDataTable extends LintjeContentTileElement {
       typeof value === 'number'
     ) {
       // Colour and glyph together (rule 13).
-      const tone = value === 0 ? 'flat' : value > 0 ? 'up' : 'down'
+      const shown = shownChange(column, value)
+      const tone = shown === 0 ? 'flat' : shown > 0 ? 'up' : 'down'
       if (column.format === 'change-compact') {
         // The glyph alone is seen, its words in the tooltip; a reader hears them, and where no
         // pointer shows a tooltip they stand whole in its place, as a truncated value does.
@@ -2660,7 +2670,7 @@ export class LintjeDataTable extends LintjeContentTileElement {
             class="lintje-data-table__change lintje-data-table__change--${tone} lintje-data-table__change--compact"
             aria-hidden="true"
             title=${words}
-            >${value > 0 ? '▲' : value < 0 ? '▼' : '●'}</span
+            >${shown > 0 ? '▲' : shown < 0 ? '▼' : '●'}</span
           ><span class="lintje-data-table__change-words" aria-hidden="true">${words}</span
           ><span class="visually-hidden">${words}</span>`
       }

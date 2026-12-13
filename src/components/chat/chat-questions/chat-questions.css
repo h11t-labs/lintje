@@ -88,7 +88,7 @@
 }
 .lintje-chat-questions__chip:hover { background: var(--color-bg-subtle); }
 .lintje-chat-questions__chip:focus-visible {
-  outline: var(--focus-width) solid var(--color-focus);
+  outline: var(--focus-width) solid var(--lintje-focus, var(--color-focus));
   outline-offset: var(--focus-offset);
 }
 /* Chosen is quiet, as a chosen option: the wash and an edge in the accent line. */

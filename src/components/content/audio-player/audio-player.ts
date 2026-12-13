@@ -37,15 +37,14 @@ import {
   playedFraction,
   resamplePeaks,
   speakerAt,
-  speakerColours,
   speakerStretches,
   speedLabel,
   timeAtPointer,
   valueText,
   volumeForKey,
-  type SpeakerColour,
   type SpeakerTurn,
 } from '../shared/playback'
+import { speakerColours, type SpeakerColour } from '../../shared/speaker-colour'
 import { LintjePlayerElement } from '../shared/player'
 import playerCss from '../shared/player.css?inline'
 import audioPlayerCss from './audio-player.css?inline'

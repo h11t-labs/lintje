@@ -21,6 +21,7 @@ import { iconStyles, renderIcon } from '../../../icons/render'
 import { DialogHold } from '../../shared/dialog'
 import { focusTarget, tabbables } from '../../shared/focus-trap'
 import drawerCss from './drawer.css?inline'
+import bandResetCss from '../../shared/band-reset.css?inline'
 import dialogCloseCss from '../../shared/dialog-close.css?inline'
 
 export type DrawerCloseReason = 'escape' | 'button' | 'scrim'
@@ -32,7 +33,12 @@ const FIELD =
 const FALLBACK_NAME = 'Zijpaneel'
 
 export class LintjeDrawer extends LintjeElement {
-  static override styles = [iconStyles, shadowCss(dialogCloseCss), shadowCss(drawerCss)]
+  static override styles = [
+    iconStyles,
+    shadowCss(dialogCloseCss),
+    shadowCss(bandResetCss),
+    shadowCss(drawerCss),
+  ]
 
   static override properties: PropertyDeclarations = {
     open: { type: Boolean, reflect: true },

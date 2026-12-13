@@ -13,7 +13,7 @@ import { isPlainClick } from '../../../core/links'
 import { shadowCss } from '../../../core/styles'
 import { iconStyles } from '../../../icons/render'
 import { avatarStyles, renderAvatar, type AvatarSize } from '../../shared/avatar'
-import type { SpeakerColour } from '../../content/shared/playback'
+import type { SpeakerColour } from '../../shared/speaker-colour'
 import type { Person } from '../../../types'
 import personCss from './person.css?inline'
 
