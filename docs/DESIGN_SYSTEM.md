@@ -611,7 +611,8 @@ De besluiten hieronder gelden voor alle elementen.
   en de meerkeuze: aan het eind van het veld, binnen zijn rand, een vak in de primaire kleur met
   het witte teken; uitgeschakeld grijs, zoals het veld. In de eerdere huisstijl is het een
   pijltje in de tekstkleur. De meerkeuze toont het in elke vorm, met chips, met de plaatshouder
-  en als samenvatting.
+  en als samenvatting. Alleen de bronkeuze in het vraagvak heeft het rustige pijltje van een
+  secundaire knop: ze staat tussen knoppen, en daar is verzenden het enige gevulde vlak.
 - **Een veld legt vast als de lezer het verlaat of op Enter drukt.** Enter verstuurt daarna het
   formulier eromheen, ook in een datum- of tijdveld. Weigert het veld wat getypt is — een dag die
   niet bestaat, een getal, dag of tijd buiten `min` en `max` — dan zegt het waarom op de plek van

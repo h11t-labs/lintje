@@ -26,18 +26,19 @@
 .lintje-multiselect__field:disabled .lintje-multiselect__box { color: var(--color-text-disabled); }
 /* In the new style it sits inside the bordered button, whose padding box already starts inside
    the border: offsets 0, not the border width as in the select. It stretches as the chips wrap.
-   The padding keeps its width and the gap, nothing more: the chips get every pixel left. */
-[data-style-version='new'] .lintje-multiselect__field { padding-right: calc(var(--h-control) - 2 * var(--lintje-field-border) + var(--space-2)); }
+   The padding keeps its width and the gap, nothing more: the chips get every pixel left.
+   The `--lintje-multiselect-box*` hooks let the bar of the chat composer draw it quiet. */
+[data-style-version='new'] .lintje-multiselect__field { padding-right: calc(var(--lintje-multiselect-box-width, calc(var(--h-control) - 2 * var(--lintje-field-border))) + var(--lintje-multiselect-box-gap, var(--space-2))); }
 [data-style-version='new'] .lintje-multiselect__box {
   position: absolute;
   top: 0;
   right: 0;
   bottom: 0;
-  width: calc(var(--h-control) - 2 * var(--lintje-field-border));
+  width: var(--lintje-multiselect-box-width, calc(var(--h-control) - 2 * var(--lintje-field-border)));
   display: flex; align-items: center; justify-content: center;
-  background: var(--color-action-primary);
-  color: var(--color-action-primary-text);
-  box-shadow: inset 0 0 0 1px var(--color-action-primary-border);
+  background: var(--lintje-multiselect-box, var(--color-action-primary));
+  color: var(--lintje-multiselect-box-ink, var(--color-action-primary-text));
+  box-shadow: inset 0 0 0 1px var(--lintje-multiselect-box, var(--color-action-primary-border));
   border-radius: 0 calc(var(--radius-control) - var(--lintje-field-border)) calc(var(--radius-control) - var(--lintje-field-border)) 0;
 }
 [data-style-version='new'] .lintje-multiselect__field.is-error:not(:disabled) .lintje-multiselect__box {

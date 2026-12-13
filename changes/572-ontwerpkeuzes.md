@@ -12,7 +12,7 @@
 - Een grafiek houdt zijn hoogte bij laden, leeg en fout. (#572)
 - Een knop met alleen een icoon toont zijn naam in de tooltip van Lintje. (#572)
 - Een filterlabel is een gewoon veldlabel, en een afwijkende waarde is niet meer vet; `bold` op `lintje-segmented`, `lintje-select` en `lintje-date-range` tekent niets meer. (#572)
-- Elk veld dat een lijst opent heeft hetzelfde pijlvak en opent met pijl omlaag en omhoog. (#572)
+- Elk veld dat een lijst opent heeft hetzelfde pijlvak, behalve de bronkeuze in het vraagvak, en opent met pijl omlaag en omhoog. (#572)
 - In de nieuwe huisstijl staan de knoppen van `lintje-drawer` links, het antwoord eerst. (#572)
 - Inhoud die niet laadt, is in de audiospeler, documentviewer en videospeler een fout, geen storing. (#572)
 - In `lintje-log-viewer` kies je een regel door op de hele rij te klikken. (#572)
