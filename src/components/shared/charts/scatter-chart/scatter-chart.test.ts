@@ -6,7 +6,7 @@
 import { render } from 'lit'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ChartController, POINTER_GRACE, type ChartOptions } from '../shared/controller'
-import { renderScatterChart } from './scatter-chart'
+import { placeDataLabels, renderScatterChart } from './scatter-chart'
 import type { ChartSpec } from '../shared/types'
 
 type ScatterSpec = Extract<ChartSpec, { kind: 'scatter' }>
@@ -330,5 +330,93 @@ describe('the scatter plot', () => {
     drawing.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true }))
     const casing = host.querySelector('.lintje-chart__hover-casing')
     expect(casing?.getAttribute('stroke')).toBe('var(--color-chart-dark-yellow-edge)')
+  })
+})
+
+/**
+ * In px: the norm at 100 with its word at the left, a drawing of 400 × 300. Without a canvas
+ * a character is 6.5 px wide, so 'Loket D' is 45.5.
+ */
+describe('a point’s label beside the norm', () => {
+  const area = { width: 400, height: 300, left: 40, right: 20, top: 20, bottom: 44 }
+  const norm = { y: 100, word: { left: 46, right: 117, top: 82, bottom: 97 } }
+  const place = (
+    points: [label: string, x: number, y: number][],
+    names = ['Loket D'],
+    line: typeof norm | null = norm,
+  ) =>
+    placeDataLabels(
+      points.map(([label, x, y]) => ({ label, x, y })),
+      names,
+      area,
+      '',
+      line ?? undefined,
+    ).map(({ label, x, y, anchor }) => [label, x, y, anchor])
+
+  it('goes below a point just under the line, whose label above would stand on it', () => {
+    expect(place([['Loket D', 200, 112]])).toEqual([['Loket D', 192, 130, 'end']])
+    expect(place([['Loket D', 200, 112]], ['Loket D'], null)).toEqual([
+      ['Loket D', 192, 103, 'end'],
+    ])
+  })
+
+  it('stays above a point just over the line, and above one further under it', () => {
+    expect(place([['Loket D', 200, 94]])).toEqual([['Loket D', 192, 85, 'end']])
+    expect(place([['Loket D', 200, 130]])).toEqual([['Loket D', 192, 121, 'end']])
+  })
+
+  it('goes below-right where a point or another label has the room below-left', () => {
+    expect(
+      place([
+        ['Loket C', 170, 125],
+        ['Loket D', 200, 112],
+      ]),
+    ).toEqual([['Loket D', 208, 130, 'start']])
+  })
+
+  it('stands on the line in its halo where there is no room below', () => {
+    expect(
+      place([
+        ['Loket C', 170, 125],
+        ['Loket D', 200, 112],
+        ['Loket E', 230, 125],
+      ]),
+    ).toEqual([['Loket D', 192, 103, 'end']])
+  })
+
+  it('stands on the line rather than below the plot', () => {
+    const low = { y: 242, word: { left: 46, right: 117, top: 224, bottom: 239 } }
+    expect(place([['Loket D', 200, 250]], ['Loket D'], low)).toEqual([['Loket D', 192, 241, 'end']])
+  })
+
+  it('never covers the norm’s word', () => {
+    // Over the line at the left: the word has the room above the point, so it goes below.
+    expect(place([['Loket D', 60, 99]])).toEqual([['Loket D', 68, 117, 'start']])
+  })
+
+  it('leaves a later label its room, so moving one never hides them all', () => {
+    // Below its point Loket D would take the one place Loket E has.
+    const both = place(
+      [
+        ['Loket D', 200, 112],
+        ['Loket E', 203, 140],
+        ['p', 225, 125],
+      ],
+      ['Loket D', 'Loket E'],
+    )
+    expect(both).toEqual([
+      ['Loket D', 192, 103, 'end'],
+      ['Loket E', 195, 131, 'end'],
+    ])
+  })
+
+  it('measures the norm’s own line and word in the chart, and not once it is switched off', () => {
+    const { host } = draw({ ...SPEC, threshold: 13, dataLabels: ['Utrecht'] })
+    const utrecht = centre(points(host).at(-1)!)[1]
+    const label = () => Number(host.querySelector('.lintje-chart__data-label')!.getAttribute('y'))
+    expect(label()).toBe(utrecht + 18)
+    const legend = [...host.querySelectorAll<HTMLButtonElement>('.lintje-legend__button')]
+    legend.at(-1)!.click()
+    expect(label()).toBe(utrecht - 9)
   })
 })
