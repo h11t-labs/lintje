@@ -17,7 +17,13 @@ import {
 import { formatNumber, formatDataLabel, dataLabelFits } from '../../../../core/format'
 import { staggerStyle } from '../shared/stagger'
 import { DEFAULT_SERIES_COLOR, chartColor, lineCasing } from '../shared/colors'
-import { renderAsOfMarker, renderChartFrame, renderLegend, type SvgSlot } from '../shared/axes'
+import {
+  renderAsOfMarker,
+  renderChartFrame,
+  renderLegend,
+  thinNames,
+  type SvgSlot,
+} from '../shared/axes'
 import { renderTooltip } from '../shared/tooltip'
 import { chartArea, type ChartOptions, type TooltipContent } from '../shared/controller'
 import { markSelection } from '../shared/mark-select'
@@ -249,7 +255,10 @@ export function renderBarChart(spec: BarSpec, options: ChartOptions): TemplateRe
               ? `${description} ${forecastDescription(labels, from, forecastLabel)}`
               : description,
           formatTick: axis.format,
-          xLabels: labels.map((label, i) => ({ label, x: band(i, labels.length, area).center })),
+          xLabels: thinNames(
+            labels.map((label, i) => ({ label, x: band(i, labels.length, area).center })),
+            controller,
+          ),
           underlay:
             from != null
               ? svg`<rect class="lintje-chart__forecast-ground" x=${boundaryX} y=${area.top}

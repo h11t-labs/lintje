@@ -630,3 +630,88 @@ describe('lintje-chart series without a colour', () => {
     expect(warn).not.toHaveBeenCalled()
   })
 })
+
+describe('lintje-chart names its bars', () => {
+  const names = [
+    'Utrecht Centraal Station en omgeving',
+    'Amersfoort',
+    'Zwolle',
+    'Deventer',
+    'Apeldoorn',
+    'Arnhem',
+    'Nijmegen',
+    'Ede',
+  ]
+  const months = Array.from({ length: 12 }, (_, i) => `maand ${i + 1}`)
+  const counts = (labels: string[]) => labels.map((_, i) => 10 + i)
+  const series = (labels: string[]) => [
+    { label: 'Balie', values: counts(labels), color: 'sky-blue' as const },
+    { label: 'Post', values: counts(labels), color: 'dark-yellow' as const },
+  ]
+  const data = (chart: ChartData['chart']): ChartData => ({ description: 'Aanvragen.', chart })
+  const drawn = (element: LintjeChart) =>
+    [...element.renderRoot.querySelectorAll('.lintje-chart__axis-label')].map((label) =>
+      label.textContent!.trim(),
+    )
+
+  it.each<[string, string[], ChartData['chart']]>([
+    ['bar', names, { kind: 'bar', labels: names, values: counts(names) }],
+    ['grouped-bar', names, { kind: 'grouped-bar', labels: names, series: series(names) }],
+    ['stacked-bar', names, { kind: 'stacked-bar', labels: names, series: series(names) }],
+    [
+      'dual-axis',
+      months,
+      {
+        kind: 'dual-axis',
+        labels: months,
+        left: { label: 'Aanvragen', values: counts(months), color: 'sky-blue' },
+        right: { label: 'Wachttijd', values: counts(months), color: 'dark-yellow' },
+      },
+    ],
+  ])('says which bars of a %s chart stand without a name', async (_kind, labels, chart) => {
+    const element = await tile(data(chart))
+    expect(element.hasAttribute('data-labels-thinned')).toBe(true)
+    expect(element.thinnedLabels.length).toBeGreaterThan(0)
+    expect(element.thinnedLabels).toEqual(labels.filter((label) => !drawn(element).includes(label)))
+  })
+
+  it.each<[string, ChartData['chart']]>([
+    ['line', { kind: 'line', labels: months, series: series(months) }],
+    ['stacked-area', { kind: 'stacked-area', labels: months, series: series(months) }],
+    [
+      'histogram',
+      {
+        kind: 'histogram',
+        bins: Array.from({ length: 40 }, (_, i) => ({
+          from: i * 1000,
+          to: i * 1000 + 1000,
+          count: i,
+        })),
+      },
+    ],
+  ])('does not count the labels a %s chart skips', async (_kind, chart) => {
+    const element = await tile(data(chart))
+    expect(element.thinnedLabels).toEqual([])
+    expect(element.hasAttribute('data-labels-thinned')).toBe(false)
+  })
+
+  it('says nothing more once the data is short, loading, another kind or gone', async () => {
+    const long = data({ kind: 'bar', labels: names, values: counts(names) })
+    const others: (ChartData | null)[] = [
+      data({ kind: 'bar', labels: ['Noord', 'Zuid'], values: [1, 2] }),
+      { ...long, state: 'loading' },
+      data({ kind: 'line', labels: months, series: series(months) }),
+      null,
+    ]
+    const element = await tile(long)
+    for (const other of others) {
+      element.data = long
+      await element.updateComplete
+      expect(element.hasAttribute('data-labels-thinned')).toBe(true)
+      element.data = other
+      await element.updateComplete
+      expect(element.hasAttribute('data-labels-thinned')).toBe(false)
+      expect(element.thinnedLabels).toEqual([])
+    }
+  })
+})

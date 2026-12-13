@@ -3,6 +3,7 @@ import { html, svg, nothing, type SVGTemplateResult, type TemplateResult } from 
 import { styleProps } from '../../../../core/style-props'
 import { AXIS_GAP, DEFAULT_PLOT_AREA, plotWidth, yPosition, type PlotArea } from './scale'
 import { formatNumber, textWidth, type TextFont } from '../../../../core/format'
+import type { ChartController } from './controller'
 import type { PlotKeys } from './plot-keys'
 import { markPath, type SeriesKey, seriesShapePath, type SeriesShape } from './series-shapes'
 import { DEFAULT_SERIES_COLOR, lineCasing } from './colors'
@@ -278,6 +279,19 @@ export function thinLabels<T extends { label: string; x: number; anchor?: XAncho
   let stride = 1
   while (stride < labels.length && !fits(stride)) stride += 1
   return stride === 1 ? labels : labels.filter((_, index) => index % stride === 0)
+}
+
+/**
+ * `thinLabels` for the names of bars: what it leaves out is kept on the controller, since a bar
+ * without its name can only be told by its tooltip. A line's or a value axis' label is no name.
+ */
+export function thinNames<T extends { label: string; x: number; anchor?: XAnchor }>(
+  names: T[],
+  controller: ChartController,
+): T[] {
+  const shown = thinLabels(names, controller.font)
+  controller.thinnedLabels = names.filter((name) => !shown.includes(name)).map((name) => name.label)
+  return shown
 }
 
 export function renderChartFrame(

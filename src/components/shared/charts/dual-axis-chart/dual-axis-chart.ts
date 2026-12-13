@@ -78,6 +78,7 @@ export function renderDualAxisChart(spec: DualAxisSpec, options: ChartOptions): 
   ]
 
   const step = Math.max(1, Math.ceil(labels.length / 8))
+  controller.thinnedLabels = labels.filter((_, i) => i % step !== 0)
   const hoverIndex = controller.hoverIndex
   const rightCasing = lineCasing(rightColor)
   // A missing value breaks the line (rule 15): one polyline per run of known values.

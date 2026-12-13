@@ -14,7 +14,13 @@ import {
 } from '../../../../core/format'
 import { staggerStyle } from '../shared/stagger'
 import { chartColor, insideLabelClass, labelInk } from '../shared/colors'
-import { renderChartFrame, renderLegend, type LegendItem, type SvgSlot } from '../shared/axes'
+import {
+  renderChartFrame,
+  renderLegend,
+  thinNames,
+  type LegendItem,
+  type SvgSlot,
+} from '../shared/axes'
 import { renderTooltip } from '../shared/tooltip'
 import { chartArea, type ChartOptions, type TooltipContent } from '../shared/controller'
 import { layerMotion, layerWeights } from '../shared/layer-motion'
@@ -234,7 +240,10 @@ export function renderStackedBarChart(spec: StackedBarSpec, options: ChartOption
           axisTitle,
           description,
           formatTick: axis.format,
-          xLabels: labels.map((label, i) => ({ label, x: band(i, labels.length, area).center })),
+          xLabels: thinNames(
+            labels.map((label, i) => ({ label, x: band(i, labels.length, area).center })),
+            controller,
+          ),
           interactive: selection.interactive,
           keys,
         },
