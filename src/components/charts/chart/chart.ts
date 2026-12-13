@@ -462,7 +462,8 @@ export class LintjeChart extends LintjeContentTileElement {
    * in the order of `labels`; empty when every bar has its name. While there are any the element
    * carries the attribute `data-labels-thinned`. Both follow a resize and new `data`, and speak of
    * the tile, not of the enlarged chart. A bar chart over time names its months or hours here too;
-   * the points of a line or an area and the numbers on a value axis never count.
+   * the points of a line or an area and the numbers on a value axis never count. A chart that is
+   * not displayed is drawn at the smallest width: read it a frame after it shows, once it updated.
    */
   get thinnedLabels(): readonly string[] {
     return this.data && this.ready ? this.#chart.thinnedLabels : []

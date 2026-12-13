@@ -978,4 +978,21 @@ describe('bars without their name', () => {
     tile.style.width = '620px'
     await expect.poll(() => state(tile)).toEqual(dropped)
   })
+
+  it('are told at the real width once a hidden chart shows', async () => {
+    const tile = document.createElement('lintje-chart')
+    tile.style.width = '1200px'
+    tile.style.display = 'none'
+    tile.data = {
+      title: 'Aanvragen per loket',
+      description: 'Aanvragen per loket.',
+      chart: { kind: 'bar', labels: names, values: [41, 26, 19, 17, 22, 24, 23, 14] },
+    }
+    document.body.append(tile)
+    await tile.updateComplete
+    tile.style.display = 'block'
+    await frames(2)
+    await tile.updateComplete
+    expect(state(tile)).toEqual({ missing: 0, said: 0, attribute: false })
+  })
 })
