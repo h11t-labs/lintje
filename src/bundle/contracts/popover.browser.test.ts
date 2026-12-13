@@ -187,7 +187,7 @@ const span = (rect: DOMRect, axis: 'x' | 'y'): string =>
 function atAnchor(anchor: DOMRect, panel: DOMRect, beside = false): string | null {
   const below = panel.top - anchor.bottom
   const above = anchor.top - panel.bottom
-  const near = (gap: number): boolean => gap >= -0.5 && gap <= GAP
+  const near = (gap: number): boolean => gap >= -0.5 && gap <= GAP + 0.5
   // Beside it, as a submenu beside its row: level with it on either side.
   if (beside && (near(panel.left - anchor.right) || near(anchor.left - panel.right))) {
     return panel.bottom <= anchor.top || panel.top >= anchor.bottom
