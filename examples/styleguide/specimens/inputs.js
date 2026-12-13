@@ -1185,6 +1185,7 @@ export default {
         },
         {
           label: 'Als instellingsrij',
+          wide: true,
           note: 'Met `layout="row"` staan naam en hint links en de schakelaar rechts.',
           html: '<lintje-toggle layout="row" label="Zachte spraak versterken" hint="Voor iemand die zacht of ver van de microfoon praat." checked></lintje-toggle>',
         },
@@ -1508,7 +1509,7 @@ export default {
     },
     {
       tag: 'lintje-date-range',
-      title: 'Een periode kiezen met de kalender en zes vaste keuzes',
+      title: 'Een periode kiezen met de kalender en vaste keuzes',
       specimens: [
         {
           label: 'Rust',
@@ -1537,6 +1538,7 @@ export default {
         },
         {
           label: 'Als instellingsrij',
+          wide: true,
           note: 'Met `layout="row"` staan het label en de hint links en het veld rechts, zoals bij elk veld.',
           html: '<lintje-date-range layout="row" label="Standaardperiode" hint="Waarmee een nieuw overzicht opent."></lintje-date-range>',
           setup: setRange,
@@ -1549,7 +1551,7 @@ export default {
             setRange(stage)
             const element = stage.querySelector('lintje-date-range')
             await element.updateComplete
-            element.shadowRoot.querySelector('.lintje-date-range-picker__field').click()
+            element.shadowRoot.querySelector('.lintje-date-range__field').click()
           },
         },
         {
@@ -1561,7 +1563,7 @@ export default {
             const element = stage.querySelector('lintje-date-range')
             element.today = new Date(2026, 8, 4)
             await element.updateComplete
-            element.shadowRoot.querySelector('.lintje-date-range-picker__field').click()
+            element.shadowRoot.querySelector('.lintje-date-range__field').click()
           },
         },
       ],
@@ -1577,7 +1579,7 @@ export default {
             'Eronder staat wat de host hoort.',
           html: '<lintje-slot-picker name="afspraak" label="Kies een tijd" hint="Een gesprek duurt een half uur."></lintje-slot-picker>',
           setup(stage) {
-            setDays(stage, '2026-10-12T09:30')
+            setDays(stage, '2026-10-12T09:00')
             hearValues(stage, 'lintje-slot-picker')
           },
         },
@@ -1596,7 +1598,7 @@ export default {
           note: 'Met `reset-label` staat er een link onder het veld die `lintje-reset` stuurt.',
           html: '<lintje-slot-picker label="Kies een tijd" modified reset-label="Terugzetten naar maandag 09:00"></lintje-slot-picker>',
           setup(stage) {
-            setDays(stage, '2026-10-13T10:00')
+            setDays(stage, '2026-10-13T09:30')
             const picker = stage.querySelector('lintje-slot-picker')
             picker.addEventListener('lintje-reset', () => {
               picker.value = '2026-10-12T09:00'

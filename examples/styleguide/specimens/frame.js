@@ -206,6 +206,7 @@ const LONG_CRUMBS = [
   { label: 'Opnames', href: '#opnames' },
   { label: '2026', href: '#2026' },
   { label: 'Oktober', href: '#oktober' },
+  { label: 'Team Noord', href: '#team-noord' },
   { label: 'Week 40', href: '#week-40' },
   { label: 'Teamoverleg 2 oktober' },
 ]
@@ -694,9 +695,13 @@ export default {
         {
           label: 'Items zonder pagina of toegang',
           note:
-            'Een item zonder pagina zegt “niet beschikbaar” achter zijn label in de balk en eronder ' +
-            'in het submenu; een item zonder toegang heeft het slotje. Open “Beheer” voor het submenu.',
-          html: `<lintje-shell>
+            'Een item zonder pagina is in de balk gedempt (een schermlezer hoort “niet beschikbaar”) ' +
+            'en zegt het in het submenu onder zijn label; een item zonder toegang heeft het slotje. ' +
+            'Onder 768 px staan ze als tabs onderaan, zonder toegang doorgestreept. ' +
+            'Open “Beheer” voor het submenu.',
+          // In its own page: below 768 px the tab bar is fixed to the bottom of the window.
+          frame: 'page',
+          html: `<lintje-shell mobile-tabs>
             <lintje-page-header slot="header"></lintje-page-header>
             <p>Rapporten en Sjablonen hebben nog geen pagina; Archief en Instellingen zijn niet toegankelijk.</p>
           </lintje-shell>`,

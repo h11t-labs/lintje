@@ -188,6 +188,8 @@ export function rowByLetter(rows: MenuItem[], from: number, letter: string): num
   return -1
 }
 
+const REASON_ID = 'lintje-menu-button-reason'
+
 export class LintjeMenuButton extends LintjeElement {
   static override styles = [
     iconStyles,
@@ -206,6 +208,7 @@ export class LintjeMenuButton extends LintjeElement {
     icon: { type: Boolean, reflect: true },
     leadingIcon: { type: String, attribute: 'leading-icon' },
     disabled: { type: Boolean, reflect: true },
+    reason: { type: String },
     busyLabel: { type: String, attribute: 'busy-label' },
     placement: { type: String },
     items: { attribute: false },
@@ -244,6 +247,11 @@ export class LintjeMenuButton extends LintjeElement {
   leadingIcon: string = ''
   /** Prevents activation of the trigger and, in a split button, the main action. */
   disabled: boolean = false
+  /**
+   * Why the trigger is disabled, read with it. Say it on the page as well: a mouse does not hear
+   * it.
+   */
+  declare reason?: string
   /**
    * An action is under way: the trigger is disabled and this sentence stands beside the spinner,
    * read out when it appears. A split button keeps its size and colours: only its icon turns into
@@ -313,6 +321,11 @@ export class LintjeMenuButton extends LintjeElement {
     return this.disabled || Boolean(this.busyLabel)
   }
 
+  /** Busy says its own sentence: the reason is for a disabled trigger only. */
+  private get reasoned(): boolean {
+    return this.disabled && !this.busyLabel && Boolean(this.reason)
+  }
+
   private get rows(): MenuItem[] {
     return this.items.filter(isItem)
   }
@@ -328,6 +341,13 @@ export class LintjeMenuButton extends LintjeElement {
 
   private get trigger(): HTMLButtonElement | null {
     return this.renderRoot.querySelector<HTMLButtonElement>('.lintje-menu-button__trigger')
+  }
+
+  // Not `delegatesFocus`: a press on the menu's padding would hand the focus back to the trigger.
+  override focus(options?: FocusOptions): void {
+    this.renderRoot
+      .querySelector<HTMLButtonElement>('.lintje-menu-button__main, .lintje-menu-button__trigger')
+      ?.focus(options)
   }
 
   /** The row whose submenu is open. */
@@ -646,6 +666,7 @@ export class LintjeMenuButton extends LintjeElement {
         title=${square ? this.label : nothing}
         aria-label=${square ? this.label : nothing}
         aria-disabled=${actionOff ? 'true' : nothing}
+        aria-describedby=${this.reasoned ? REASON_ID : nothing}
         aria-busy=${busy ? 'true' : nothing}
         @click=${() => {
           if (!actionOff) this.emit('lintje-action', { value: this.action })
@@ -653,7 +674,7 @@ export class LintjeMenuButton extends LintjeElement {
       >
         ${
           busy
-            ? html`<span class="lintje-menu-button__busy" aria-hidden="true"></span>`
+            ? html`<span class="lintje-button__busy lintje-menu-button__busy" aria-hidden="true"></span>`
             : this.leadingIcon
               ? renderIcon(this.leadingIcon, {
                   size: BUTTON_ICON_SIZE,
@@ -684,6 +705,7 @@ export class LintjeMenuButton extends LintjeElement {
         aria-expanded=${String(this.open)}
         aria-controls=${this.menuId}
         aria-disabled=${disabled}
+        aria-describedby=${this.reasoned ? REASON_ID : nothing}
         @click=${this.onTriggerClick}
         @keydown=${this.onTriggerKeydown}
       >
@@ -713,6 +735,7 @@ export class LintjeMenuButton extends LintjeElement {
         aria-expanded=${String(this.open)}
         aria-controls=${this.menuId}
         aria-disabled=${disabled}
+        aria-describedby=${this.reasoned ? REASON_ID : nothing}
         @click=${this.onTriggerClick}
         @keydown=${this.onTriggerKeydown}
       >
@@ -737,6 +760,7 @@ export class LintjeMenuButton extends LintjeElement {
       aria-expanded=${String(this.open)}
       aria-controls=${this.menuId}
       aria-disabled=${disabled}
+      aria-describedby=${this.reasoned ? REASON_ID : nothing}
       @click=${this.onTriggerClick}
       @keydown=${this.onTriggerKeydown}
     >
@@ -930,7 +954,11 @@ export class LintjeMenuButton extends LintjeElement {
         role="status"
       >${
         busy ? html`<lintje-spinner></lintje-spinner><span>${this.busyLabel}</span>` : nothing
-      }</div>`
+      }</div>${
+        this.reasoned
+          ? html`<span id=${REASON_ID} class="visually-hidden">${this.reason}</span>`
+          : nothing
+      }`
   }
 }
 

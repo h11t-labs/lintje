@@ -48,7 +48,7 @@ export class LintjeLevelMeter extends LintjeElement {
   words: boolean = true
   /** Rising steps instead of the voice shape, as many as given; the level lights its share. */
   declare steps?: number
-  /** The colour of what is lit, in steps: `success`, `warning` or `error`; the accent without. */
+  /** The colour of what is lit, in steps: the line colour of the tone; the accent for `busy` or without. */
   declare tone?: Tone
   /** What the meter measures, for the screen reader ("Verbinding: zwak"). */
   name: string = 'Geluid'
@@ -92,7 +92,7 @@ export class LintjeLevelMeter extends LintjeElement {
       class=${classMap({
         'lintje-level-meter': true,
         'is-quiet': quiet,
-        [`is-${this.tone}`]: Boolean(this.tone),
+        [`lintje-level-meter--${this.tone}`]: Boolean(this.tone),
       })}
       role="img"
       aria-label=${`${this.name}: ${spoken}`}

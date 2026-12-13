@@ -130,7 +130,7 @@ export class LintjeDescriptionList extends LintjeGridItemElement {
     return html`<div
       class=${classMap({
         'lintje-description-list__row': true,
-        [`is-${tone}`]: Boolean(tone),
+        [`lintje-description-list__row--${tone}`]: Boolean(tone),
       })}
     >
       <dt class="lintje-description-list__label">${item.label}</dt>

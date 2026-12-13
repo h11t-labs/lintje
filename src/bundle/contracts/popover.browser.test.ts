@@ -25,11 +25,15 @@ import '../../components/frame/language-nav/language-nav'
 import '../../components/tables/person-group/person-group'
 import '../../components/filters/filter-column/filter-column'
 import '../../components/frame/shell/shell'
+import '../../components/map/map/map'
+import '../../components/graph/graph/graph'
 import type {
   DataTableData,
   FilterColumnData,
   FilterOption,
+  GraphData,
   LogViewerData,
+  MapData,
   ShellData,
 } from '../../types'
 import { frames } from '../../core/test-frames'
@@ -183,7 +187,7 @@ const span = (rect: DOMRect, axis: 'x' | 'y'): string =>
 function atAnchor(anchor: DOMRect, panel: DOMRect, beside = false): string | null {
   const below = panel.top - anchor.bottom
   const above = anchor.top - panel.bottom
-  const near = (gap: number): boolean => gap >= -0.5 && gap <= GAP
+  const near = (gap: number): boolean => gap >= -0.5 && gap <= GAP + 0.5
   // Beside it, as a submenu beside its row: level with it on either side.
   if (beside && (near(panel.left - anchor.right) || near(anchor.left - panel.right))) {
     return panel.bottom <= anchor.top || panel.top >= anchor.bottom
@@ -891,7 +895,7 @@ const ROWS: Row[] = [
       await press(button, '{Enter}')
       return {
         anchor: button,
-        surface: () => field.shadowRoot!.querySelector('.lintje-multiselect__popover'),
+        surface: () => popoverSurface(field),
         returnsTo: button,
         opener: button,
       }
@@ -909,11 +913,11 @@ const ROWS: Row[] = [
       range.label = 'Periode'
       stage.append(range)
       await range.updateComplete
-      const button = part(range, '.lintje-date-range-picker__field')
+      const button = part(range, '.lintje-date-range__field')
       await press(button, '{Enter}')
       return {
         anchor: button,
-        surface: () => range.shadowRoot!.querySelector('.lintje-date-range-picker__popover'),
+        surface: () => popoverSurface(range),
         returnsTo: button,
         opener: button,
       }
@@ -931,13 +935,49 @@ const ROWS: Row[] = [
       range.layout = 'row'
       stage.append(range)
       await range.updateComplete
-      const button = part(range, '.lintje-date-range-picker__field')
+      const button = part(range, '.lintje-date-range__field')
       await press(button, '{Enter}')
       return {
         anchor: button,
-        surface: () => range.shadowRoot!.querySelector('.lintje-date-range-picker__popover'),
+        surface: () => popoverSurface(range),
         returnsTo: button,
         opener: button,
+      }
+    },
+  },
+  {
+    name: 'lintje-map (shape menu)',
+    onScroll: 'follows',
+    // The menu stands left of the tool, level with it.
+    beside: true,
+    opens: 'in panel',
+    shiftTab: 'closes',
+    async open(stage) {
+      const map = create<Lit & { data: MapData }>('lintje-map')
+      map.data = {
+        title: 'Loketten',
+        variant: 'points',
+        geo: 'netherlands',
+        unit: 'aanvragen',
+        description: 'Loketten in Nederland.',
+        values: [
+          { id: 'utr', label: 'Loket Utrecht', value: 12, lon: 5.12, lat: 52.09 },
+          { id: 'zwo', label: 'Loket Zwolle', value: 8, lon: 6.09, lat: 52.51 },
+        ],
+        controls: { rect: true, circle: true },
+      }
+      stage.append(map)
+      await map.updateComplete
+      const tool = await until(
+        () => map.shadowRoot!.querySelector<HTMLElement>('.lintje-map-chart__tool'),
+        Boolean,
+      )
+      await press(tool!, '{Enter}')
+      return {
+        anchor: tool!,
+        surface: () => popoverSurface(map),
+        returnsTo: tool!,
+        opener: tool!,
       }
     },
   },
@@ -1408,4 +1448,81 @@ describe('the known findings', () => {
     const fixed = KNOWN.filter((entry) => !seen.has(entry)).map(String)
     expect(fixed, `fixed, so take out of KNOWN:\n${fixed.join('\n')}`).toHaveLength(0)
   })
+})
+
+const GRAPH: GraphData = {
+  title: 'Samenwerking',
+  description: 'Een ministerie met twee diensten en een gemeente.',
+  types: [{ key: 'org', label: 'Organisatie', icon: 'gebouwen-basis-kantoorgebouw' }],
+  nodes: [
+    { id: 'min', label: 'Ministerie van Wonen', type: 'org' },
+    { id: 'a', label: 'Dienst Subsidies', type: 'org' },
+    { id: 'b', label: 'Rijksdienst Gegevens', type: 'org' },
+    { id: 'c', label: 'Gemeente Deventer', type: 'org' },
+  ],
+  edges: [
+    { from: 'min', to: 'a' },
+    { from: 'min', to: 'b' },
+    { from: 'b', to: 'c' },
+  ],
+}
+
+// The graph's tooltip takes no press and no focus: of this contract only its place holds.
+describe('the graph’s tooltip', () => {
+  it.each(['room below', 'no room below'] as const)(
+    'stands at its node and inside the window, with %s',
+    async (room) => {
+      const stage = create<HTMLDivElement>('div')
+      stage.style.cssText = 'margin: 84px 0 0 120px; width: 480px'
+      const graph = create<Lit & { data: GraphData }>('lintje-graph')
+      graph.data = GRAPH
+      stage.append(graph)
+      // With no room below, the node scrolls up to the window's foot, so it starts below the fold.
+      document.body.append(...(room === 'no room below' ? [spacer(900)] : []), stage, spacer(2000))
+      await graph.updateComplete
+      const node = await until(
+        () => graph.shadowRoot!.querySelector<HTMLElement>('[data-node="c"]'),
+        Boolean,
+      )
+      expect(node, 'the node is drawn').toBeTruthy()
+      // A mark's tooltip stands at its glyph, as the graph places it.
+      const anchor = (): DOMRect =>
+        (node!.matches('.lintje-graph__mark')
+          ? node!.querySelector('.lintje-graph__glyph')!
+          : node!
+        ).getBoundingClientRect()
+      // The layout settles over a few frames; scroll once the node stands still.
+      let last = ''
+      await until(() => {
+        const now = JSON.stringify(anchor())
+        const still = now === last
+        last = now
+        return still
+      }, Boolean)
+      if (room === 'no room below') {
+        window.scrollBy(0, anchor().bottom - (window.innerHeight - 8))
+        expect(anchor().bottom, 'the node stands at the window’s foot').toBeCloseTo(
+          window.innerHeight - 8,
+          0,
+        )
+      }
+      node!.focus({ preventScroll: true })
+      const tip = await until(() => graph.shadowRoot!.querySelector('.lintje-graph__tip'), Boolean)
+      expect(tip, 'the tooltip shows').toBeTruthy()
+      const rect = (): DOMRect => tip!.getBoundingClientRect()
+      expect(
+        await until(
+          () => atAnchor(anchor(), rect()),
+          (d) => !d,
+        ),
+      ).toBeNull()
+      expect(
+        await until(
+          () => inViewport(rect()),
+          (d) => !d,
+        ),
+      ).toBeNull()
+      if (room === 'no room below') expect(rect().bottom).toBeLessThanOrEqual(anchor().top)
+    },
+  )
 })

@@ -8,6 +8,8 @@
   min-width: 0;
 }
 :host([hidden]) { display: none; }
+/* Columns: the host's width decides where the content stands. */
+:host([columns]) { container-type: inline-size; }
 
 /* --- */
 
@@ -95,7 +97,6 @@
 
 /* Columns: the title in its own column, the content beside it in the text's column, the actions
    at the end; the host's width decides, so a narrow one stacks again. */
-:host([columns]) { container-type: inline-size; }
 .lintje-expander--columns {
   display: grid;
   grid-template-columns: var(--lintje-expander-label, calc(4 * var(--space-10))) minmax(0, 1fr) auto;
@@ -126,14 +127,18 @@
   padding: var(--expander-pad);
 }
 .lintje-expander .lintje-disclosure__title { color: var(--color-expander-title); }
+.lintje-expander .lintje-disclosure__chevron { color: var(--color-expander-chevron); }
 .lintje-expander__content { font: var(--text-body); color: var(--color-expander-content); }
 /* `card`: an outlined card on the surface, for one expander on its own. */
 .lintje-expander--card {
   background: var(--color-bg-surface);
   border: 1px solid var(--color-border-default);
   border-radius: var(--radius);
-  padding: var(--space-2) var(--tile-pad-x) var(--tile-pad-y);
+  padding: var(--space-2) var(--tile-pad-x);
 }
+/* The header's own height gives the title its room; closed, the card is as deep above as below,
+   and open, the content ends a tile's padding above the edge. */
+.lintje-expander--card .lintje-disclosure__content { padding-bottom: calc(var(--tile-pad-y) - var(--space-2)); }
 /* `flat`: an expander inside a tile is not a second card, and draws no lines. */
 .lintje-expander--flat { background: none; border: none; padding: 0; }
 /* The actions stand beside the title's button, never inside it. */

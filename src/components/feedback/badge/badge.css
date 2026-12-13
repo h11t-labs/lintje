@@ -12,7 +12,7 @@
   border: 1px solid transparent;
   border-radius: var(--radius);
   font-family: var(--font-ui);
-  font-size: 0.875rem; font-weight: 700; line-height: 1;
+  font-size: var(--label-size); font-weight: var(--label-weight); line-height: 1;
   white-space: nowrap;
 }
 .lintje-badge__icon { flex: none; margin-inline-end: var(--space-1); }

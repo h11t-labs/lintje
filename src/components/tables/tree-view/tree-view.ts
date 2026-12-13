@@ -26,6 +26,7 @@ import '../../feedback/empty-state/empty-state'
 import '../../feedback/spinner/spinner'
 import treeViewCss from './tree-view.css?inline'
 import { titleWhenCut } from '../../shared/cut-text'
+import { onPrintMedia } from '../../../core/print'
 
 export interface TreeNode {
   id: string
@@ -174,6 +175,30 @@ export class LintjeTreeView extends LintjeElement {
     return visibleRows(this.nodes, this.open)
   }
 
+  /** On paper every branch whose children are known stands open; the host's state stays. */
+  #printing = false
+  #offPrint: (() => void) | null = null
+
+  override connectedCallback(): void {
+    super.connectedCallback()
+    // Drawn at once: the paper is laid out before a queued update would land.
+    this.#offPrint = onPrintMedia((printing) => {
+      this.#printing = printing
+      this.requestUpdate()
+      this.performUpdate()
+    })
+  }
+
+  override disconnectedCallback(): void {
+    this.#offPrint?.()
+    this.#offPrint = null
+    super.disconnectedCallback()
+  }
+
+  private isOpen(node: TreeNode): boolean {
+    return this.open.has(node.id) || (this.#printing && node.children !== undefined)
+  }
+
   private tabStop(rows: VisibleRow[]): string | null {
     const visible = (id: string | null | undefined): boolean =>
       Boolean(id) && rows.some((row) => row.node.id === id)
@@ -262,7 +287,7 @@ export class LintjeTreeView extends LintjeElement {
         ><lintje-spinner></lintje-spinner
       ></span>`
     }
-    const open = this.open.has(node.id)
+    const open = this.isOpen(node)
     return html`<span
       class="lintje-tree__arrow lintje-tree__arrow--toggle"
       aria-hidden="true"
@@ -290,7 +315,7 @@ export class LintjeTreeView extends LintjeElement {
 
   private item(node: TreeNode, level: number, tabStop: string | null): TemplateResult {
     const branch = isBranch(node)
-    const open = branch && this.open.has(node.id)
+    const open = branch && this.isOpen(node)
     const selected = node.id === this.selectedId
     const count = node.count ?? node.children?.length
     return html`<li

@@ -7,6 +7,9 @@
  *
  * With a `color` the icon stands on a square surface and marks the kind of a thing; the `label`
  * then names that kind.
+ *
+ * A `-gekleurd` status icon draws its glyph white: set its status colour on it (`color:
+ * var(--color-error-line)`), or in dark the shape and glyph are both light.
  */
 import { html, nothing, type TemplateResult } from 'lit'
 import { LintjeElement, define } from '../../../core/element'
@@ -42,7 +45,7 @@ export class LintjeIcon extends LintjeElement {
   /** An SVG file the host resolved, as a URL or data URI. Wins over `name`. */
   declare src?: string
   /**
-   * 14 status, 16 text line, 18 button, 20 menu. On a surface 16, 20, 24 or 32: the surface is
+   * 14 status, 16 text line and button, 20 menu. On a surface 16, 20, 24 or 32: the surface is
    * 24, 32, 40 or 48.
    */
   size: number = 16

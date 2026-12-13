@@ -425,6 +425,7 @@ export default {
           html: `<lintje-filter-zone total="2" modified="0">${CONTROLS(false)}</lintje-filter-zone>`,
           setup(stage) {
             const zone = stage.querySelector('lintje-filter-zone')
+            zone.open = true
             zone.sentence = sentence(ALL.value)
             fillControls(stage)
             // The zone reports the reader's wish; its owner keeps `open`.

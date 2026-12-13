@@ -1,4 +1,5 @@
 :host { display: contents; }
+:host([hidden]) { display: none; }
 
 /* ------------------------------------------------------------------------ */
 
@@ -43,8 +44,6 @@
 }
 .lintje-drawer__title { font: var(--text-h2); }
 .lintje-drawer__subtitle { font: var(--text-small); color: var(--color-text-muted); margin-top: var(--space-1); }
-/* No hover while the close button is unavailable. */
-.lintje-drawer__close:not([aria-disabled='true']):hover { color: var(--color-text-primary); }
 
 .lintje-drawer__body {
   flex: 1; min-height: 0; overflow-y: auto;
@@ -80,4 +79,6 @@
   .lintje-drawer__header,
   .lintje-drawer__body,
   .lintje-drawer__footer { padding-left: var(--space-4); padding-right: var(--space-4); }
+  /* The buttons stack as the dialog's do, the last (the answer) on top. */
+  .lintje-drawer__footer { flex-direction: column-reverse; }
 }

@@ -87,7 +87,7 @@ form.addEventListener('lintje-submit', async (event) => {
 
 - In een `<lintje-form>` wordt de waarde van een veld gemeld in `lintje-submit`, niet gepost.
 - Is een veld met `required` leeg, of staat er in een getal-, datum- of tijdveld tekst die het weigerde,
-  dan komt er geen `lintje-submit`: het formulier zet de melding onder het veld, de focus op het eerste
+  dan komt er geen `lintje-submit`: het formulier zet de melding bij het veld, de focus op het eerste
   zulke veld en noemt het in de foutsamenvatting, naast jouw `errors`. Op leeg hoef je dus niet zelf te
   controleren; een eigen tekst zet je met `required-message` op het veld, en een regel van jou in
   `errors.fields` voor dat veld gaat voor.
@@ -139,7 +139,7 @@ Een *toestand* is iets wat je bewaart en terugzet op het element (en in de URL m
 | `lintje-time-change`, `lintje-play`, `lintje-pause` | `lintje-audio-player`, `lintje-video-player` | toestand |
 | `lintje-seek` | `lintje-audio-player`, `lintje-video-player`, `lintje-transcript` | actie |
 | `lintje-node-toggle` | `lintje-tree-view` | actie |
-| `lintje-toggle` | `lintje-expander`, `lintje-toggletip`, `lintje-user-menu`, `lintje-person-group` | actie (niets te beantwoorden) |
+| `lintje-toggle` | `lintje-expander`, `lintje-toggletip`, `lintje-user-menu`, `lintje-person-group`, `lintje-tile` (met `collapsed-mobile`), `lintje-chat-steps`, `lintje-chat-strip` | actie (niets te beantwoorden) |
 | `lintje-copy`, `lintje-copy-error` | `lintje-copy-button`, `lintje-qr-code` | actie (niets te beantwoorden) |
 | `lintje-job-cancel`, `lintje-job-resume`, `lintje-job-retry`, `lintje-job-remove` | `lintje-job-list` | actie |
 | `lintje-jobs-empty` | `lintje-job-list`: de laatste taak ging met de focus erin; annuleer het en zet de focus zelf op een zichtbaar doel | actie |
@@ -147,7 +147,7 @@ Een *toestand* is iets wat je bewaart en terugzet op het element (en in de URL m
 | `lintje-log-filter-change`, `lintje-log-select`, `lintje-log-action`, `lintje-log-retry` | `lintje-log-viewer` | toestand, toestand, actie, actie |
 | `lintje-text-change`, `lintje-languages-swap` | `lintje-translator` | toestand, actie |
 | `lintje-segment-edit`, `lintje-segment-save`, `lintje-segment-cancel`, `lintje-segment-speaker`, `lintje-speaker-new`, `lintje-speaker-rename` | `lintje-transcript` | actie |
-| `lintje-action` | `lintje-menu-button`, `lintje-user-menu`, `lintje-app-search`, `lintje-sub-nav` | actie |
+| `lintje-action` | `lintje-menu-button`, `lintje-user-menu`, `lintje-app-search`, `lintje-sub-nav`, `lintje-shell`, `lintje-text-input`, `lintje-toast` (zonder inhoud) | actie |
 | `lintje-language-change` | `lintje-language-nav` | toestand |
 | `lintje-search-open`, `lintje-logout`, `lintje-notification-open`, `lintje-notifications-read` | de shell: `lintje-shell`, `lintje-user-menu`, `lintje-notifications` | actie |
 | `lintje-conflict-keep-mine`, `lintje-conflict-take-theirs`, `lintje-conflict-compare` | `lintje-conflict-alert` | actie |

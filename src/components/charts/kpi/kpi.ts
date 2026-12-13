@@ -22,8 +22,9 @@ import { onBeforePrint } from '../../../core/print'
 import { shadowCss } from '../../../core/styles'
 import { LintjeGridItemElement, spanStyles } from '../../shared/grid-item-element'
 import { LiveMessage } from '../../shared/live-message'
-import { iconStyles, renderIcon } from '../../../icons/render'
-import '../../feedback/status-dot/status-dot'
+import { iconStyles, renderLeadingIcon } from '../../../icons/render'
+import { renderStatusDot, statusDotStyles } from '../../feedback/status-dot/status-dot'
+import { EMPTY_TEXT, ERROR_TEXT, LOADING_TEXT } from '../../layout/tile/tile'
 import '../../feedback/skeleton/skeleton'
 import skeletonCss from '../../feedback/skeleton/skeleton.css?inline'
 import kpiCss from './kpi.css?inline'
@@ -128,7 +129,13 @@ function formatCount(count: Counted, n: number): string {
 }
 
 export class LintjeKpi extends LintjeGridItemElement {
-  static override styles = [spanStyles, iconStyles, shadowCss(skeletonCss), shadowCss(kpiCss)]
+  static override styles = [
+    spanStyles,
+    iconStyles,
+    statusDotStyles,
+    shadowCss(skeletonCss),
+    shadowCss(kpiCss),
+  ]
 
   static override properties: PropertyDeclarations = {
     label: { type: String },
@@ -395,11 +402,7 @@ export class LintjeKpi extends LintjeGridItemElement {
         '--kpi-index': this.index,
       })}
     >
-      ${
-        this.icon
-          ? html`<span class="lintje-kpi__icon">${renderIcon(this.icon, { size: 20 })}</span>`
-          : nothing
-      }
+      ${renderLeadingIcon(this.icon, 'lintje-kpi__icon')}
       ${renderHeading(this.level, 'lintje-kpi__label', this.label)}
       ${this.body(figures, primary)}
       ${
@@ -562,11 +565,11 @@ export class LintjeKpi extends LintjeGridItemElement {
     return html`
       ${ready && this.trend ? this.trendLine(withDetail) : nothing}
       ${ready && !this.trend && this.note ? html`<p class="lintje-kpi__note">${this.note}</p>` : nothing}
-      ${this.state === 'empty' ? html`<p class="lintje-kpi__note">${this.message ?? 'Geen gegevens'}</p>` : nothing}
+      ${this.state === 'empty' ? html`<p class="lintje-kpi__note">${this.message ?? EMPTY_TEXT}</p>` : nothing}
       ${
         this.state === 'error'
           ? html`<p class="lintje-kpi__note lintje-kpi__note--error">
-            <span class="lintje-kpi__dot" aria-hidden="true"></span>${this.message ?? 'Niet geladen'}
+            ${renderStatusDot({ tone: 'error', label: this.message ?? ERROR_TEXT, size: 8 })}
           </p>${this.lastKnown ? html`<p class="lintje-kpi__last-known">${this.lastKnown}</p>` : nothing}`
           : nothing
       }
@@ -674,9 +677,9 @@ export class LintjeKpi extends LintjeGridItemElement {
 
 /** What a state says, as its line shows it: `null` for a ready KPI. */
 export function kpiStateWords(state: ContentStateKind, message?: string): string | null {
-  if (state === 'loading') return 'Laden'
-  if (state === 'empty') return message ?? 'Geen gegevens'
-  if (state === 'error') return message ?? 'Niet geladen'
+  if (state === 'loading') return LOADING_TEXT
+  if (state === 'empty') return message ?? EMPTY_TEXT
+  if (state === 'error') return message ?? ERROR_TEXT
   return null
 }
 

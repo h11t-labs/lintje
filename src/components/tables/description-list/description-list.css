@@ -71,15 +71,15 @@
 }
 
 /* A tone is its glyph before the value; the words stay the host's. */
-.is-success .lintje-description-list__main .lintje-icon { color: var(--color-success-line); }
-.is-info .lintje-description-list__main .lintje-icon { color: var(--color-info-line); }
-.is-error .lintje-description-list__main .lintje-icon,
-.is-live .lintje-description-list__main .lintje-icon { color: var(--color-error-line); }
-.is-attention .lintje-description-list__main .lintje-icon,
-.is-warning .lintje-description-list__main .lintje-icon { color: var(--color-attention-line); }
-.is-busy .lintje-description-list__main .lintje-icon { color: var(--color-accent-text); }
-.is-neutral .lintje-description-list__main .lintje-icon,
-.is-subtle .lintje-description-list__main .lintje-icon { color: var(--color-text-muted); }
+.lintje-description-list__row--success .lintje-description-list__main .lintje-icon { color: var(--color-success-line); }
+.lintje-description-list__row--info .lintje-description-list__main .lintje-icon { color: var(--color-info-line); }
+.lintje-description-list__row--error .lintje-description-list__main .lintje-icon,
+.lintje-description-list__row--live .lintje-description-list__main .lintje-icon { color: var(--color-error-line); }
+.lintje-description-list__row--attention .lintje-description-list__main .lintje-icon,
+.lintje-description-list__row--warning .lintje-description-list__main .lintje-icon { color: var(--color-attention-line); }
+.lintje-description-list__row--busy .lintje-description-list__main .lintje-icon { color: var(--color-accent-text); }
+.lintje-description-list__row--neutral .lintje-description-list__main .lintje-icon,
+.lintje-description-list__row--subtle .lintje-description-list__main .lintje-icon { color: var(--color-text-muted); }
 
 @media (prefers-reduced-motion: reduce) {
   .lintje-description-list__action { transition: none; }

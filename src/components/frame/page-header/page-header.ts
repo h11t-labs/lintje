@@ -26,16 +26,17 @@ import { shadowCss } from '../../../core/styles'
 import { lengthPx } from '../../../core/length'
 import { MOBILE, MediaController } from '../../../core/media'
 import { setTitleHidden } from '../../../core/frame-state'
-import { iconStyles, renderKindIcon } from '../../../icons/render'
+import { iconStyles, renderIcon, renderKindIcon } from '../../../icons/render'
 import { OverflowController } from '../../shared/overflow'
 import '../../feedback/announcement/announcement'
 import '../../actions/menu-button/menu-button'
 import '../../actions/icon-button/icon-button'
+import bandInkCss from '../shared/band-ink.css?inline'
 import headerCss from './page-header.css?inline'
 import type { PageHeaderData } from '../../../types'
 
 export class LintjePageHeader extends LintjeElement {
-  static override styles = [iconStyles, shadowCss(headerCss)]
+  static override styles = [iconStyles, shadowCss(bandInkCss), shadowCss(headerCss)]
 
   static override properties: PropertyDeclarations = {
     data: { attribute: false },
@@ -164,7 +165,7 @@ export class LintjePageHeader extends LintjeElement {
       meta.push(html`<span aria-hidden="true"> · </span>`)
       meta.push(
         html`<a href=${more.href} class="lintje-page-header__more"
-          >${more.label ?? 'Meer over deze cijfers'} ›</a
+          >${more.label ?? 'Meer over deze cijfers'}${renderIcon('functioneel-delta-rechts', { size: 16 })}</a
         >`,
       )
     }

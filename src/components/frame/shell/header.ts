@@ -23,6 +23,7 @@ import '../../actions/logo/logo'
 import { renderBadge } from '../../feedback/badge/badge'
 import type { ShellLink } from '../../../types'
 import { answerEscape, isFreshEscape } from '../../../core/escape'
+import { noAccessMark, unavailableNote, unavailableWord } from '../shared/unavailable'
 
 /** Pages as the bars draw them: adjacent loose pages form one group without a heading. */
 export interface NavGroup {
@@ -110,25 +111,6 @@ export const hasPage = (item: ShellLink): boolean => Boolean(item.href) && !item
 /** An entry that opens something of the host's (`action`) instead of a page. */
 export const isAction = (item: ShellLink): boolean =>
   Boolean(item.action) && !item.href && !item.noAccess
-
-/** Why an entry cannot be opened, in words: `aria-disabled` means nothing on a plain span, and
- * the muted colour alone is no reason (rule 13). Only heard: in the bar and the shut rail. */
-export function unavailableWord(item: ShellLink): TemplateResult {
-  return html`<span class="visually-hidden"
-    >${item.noAccess ? ', geen toegang' : ', niet beschikbaar'}</span
-  >`
-}
-
-/** The lock, or the words "geen toegang": the strikethrough alone is not a reason (rule 13). */
-export function noAccessMark(className: string): TemplateResult {
-  const glyph = renderIcon('gebruiksvoorwerpen-hangslot-dicht', { size: 16, label: 'Geen toegang' })
-  return glyph === nothing ? html`<span class=${className}>geen toegang</span>` : glyph
-}
-
-/** An entry without a page says so where it is seen, in small text; heard once, after a pause. */
-export function unavailableNote(className: string): TemplateResult {
-  return html`<span class=${className}><span class="visually-hidden">, </span>niet beschikbaar</span>`
-}
 
 function follow(options: NavBarOptions, item: ShellLink, event: MouseEvent): void {
   if (!isPlainClick(event)) return
@@ -284,7 +266,7 @@ function barPanel(
         ...extra,
       })}
       aria-expanded=${whole ? nothing : String(open)}
-      aria-controls=${whole && !open ? nothing : panel}
+      aria-controls=${open ? panel : nothing}
       @pointerdown=${
         whole
           ? nothing

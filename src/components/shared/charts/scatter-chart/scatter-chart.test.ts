@@ -149,13 +149,13 @@ describe('the scatter plot', () => {
   it('brings the norm in with its label, as a reference', () => {
     const { host } = draw({ ...SPEC, threshold: 10 })
     const reference = host.querySelector('.lintje-chart__reference')
-    expect(reference?.querySelector('line[stroke-dasharray="3 3"]')).not.toBeNull()
+    expect(reference?.querySelector('line.lintje-chart__threshold')).not.toBeNull()
     expect(reference?.textContent).toContain('norm 10 min')
   })
 
   it('draws the norm dashed, with its value and unit', () => {
     const { host } = draw({ ...SPEC, threshold: 10 })
-    expect(host.querySelector('line[stroke-dasharray="3 3"]')).not.toBeNull()
+    expect(host.querySelector('line.lintje-chart__threshold')).not.toBeNull()
     expect(host.textContent).toContain('norm 10 min')
   })
 

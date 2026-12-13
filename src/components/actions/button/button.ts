@@ -246,7 +246,13 @@ export class LintjeButton extends LintjeElement {
       ></span>
       ${
         this.iconRight
-          ? renderIcon(this.iconRight, { size: BUTTON_ICON_SIZE, className: 'lintje-button__icon' })
+          ? renderIcon(this.iconRight, {
+              size: BUTTON_ICON_SIZE,
+              className: 'lintje-button__icon',
+              // A trailing chevron points up while what it opens is open (⌄ ⌃).
+              rotate:
+                this.expanded && this.iconRight === 'functioneel-delta-omlaag' ? 180 : undefined,
+            })
           : nothing
       }`
   }

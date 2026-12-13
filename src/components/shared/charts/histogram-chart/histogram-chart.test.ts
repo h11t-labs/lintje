@@ -11,6 +11,9 @@ import { renderChart } from '../shared/render-chart'
 import type { ChartSpec } from '../shared/types'
 import { placeLineLabels, setForm } from './histogram-chart'
 
+/** The median (solid) and the threshold (the shared dashed class). */
+const REFERENCE_LINE = 'line[stroke="var(--color-chart-emphasis)"], line.lintje-chart__threshold'
+
 type HistogramSpec = Extract<ChartSpec, { kind: 'histogram' }>
 
 const BINS = [40, 120, 260, 310, 280, 220, 170, 130, 95, 70, 52, 40, 30, 22, 16, 45].map(
@@ -83,7 +86,7 @@ describe('the histogram', () => {
       'line[stroke-width="1.5"][stroke="var(--color-chart-emphasis)"]',
     )
     expect(median?.hasAttribute('stroke-dasharray')).toBe(false)
-    const dashed = host.querySelector('line[stroke-dasharray="3 3"]')
+    const dashed = host.querySelector('line.lintje-chart__threshold')
     expect(dashed).not.toBeNull()
     const labels = [...host.querySelectorAll('[class*="-label--halo"]')].map((text) =>
       text.textContent?.trim(),
@@ -178,7 +181,7 @@ describe('the histogram', () => {
   it('draws a line only on the closed part of the scale, and no legend line without one', () => {
     for (const value of [-1, 40, 31]) {
       const { host } = draw({ median: value, threshold: value })
-      expect(host.querySelector('line[stroke="var(--color-chart-emphasis)"]')).toBeNull()
+      expect(host.querySelector(REFERENCE_LINE)).toBeNull()
       const legend = [...host.querySelectorAll('.lintje-legend__label')].map(
         (label) => label.textContent,
       )
@@ -186,7 +189,7 @@ describe('the histogram', () => {
       document.body.innerHTML = ''
     }
     const { host } = draw({ median: 30, threshold: 0 })
-    expect(host.querySelectorAll('line[stroke="var(--color-chart-emphasis)"]')).toHaveLength(2)
+    expect(host.querySelectorAll(REFERENCE_LINE)).toHaveLength(2)
   })
 
   it('draws each line with its label in one reference group, kept under the keyboard', () => {
@@ -194,7 +197,7 @@ describe('the histogram', () => {
     const groups = [...host.querySelectorAll('g.lintje-chart__reference')]
     expect(groups).toHaveLength(2)
     for (const group of groups) {
-      expect(group.querySelector('line[stroke="var(--color-chart-emphasis)"]')).not.toBeNull()
+      expect(group.querySelector(REFERENCE_LINE)).not.toBeNull()
       expect(group.querySelector('text')?.textContent).toMatch(/mediaan|norm/)
     }
     const drawing = host.querySelector('svg[tabindex="0"]')!

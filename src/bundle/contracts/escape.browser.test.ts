@@ -32,6 +32,17 @@ import '../../components/content/transcript/transcript'
 import '../../components/charts/chart/chart'
 import '../../components/map/map/map'
 import '../../components/filters/filter-column/filter-column'
+import '../../components/feedback/toast/toast'
+import '../../components/filters/filter-zone/filter-zone'
+import '../../components/filters/filter-sheet/filter-sheet'
+import '../../components/overlays/drawer/drawer'
+import '../../components/overlays/dialog/dialog'
+import '../../components/frame/app-search/app-search'
+import '../../components/frame/notifications/notifications'
+import '../../components/frame/language-nav/language-nav'
+import '../../components/inputs/tag-input/tag-input'
+import '../../components/inputs/text-editor/text-editor'
+import '../../components/tables/person-group/person-group'
 import type { ListItem } from '../../components/tables/list/list'
 import type { DataTableData, FilterColumnData, GraphData } from '../../types'
 import { frames } from '../../core/test-frames'
@@ -584,6 +595,31 @@ async function map(data: Record<string, unknown>): Promise<HTMLElement> {
 
 const CHART_ROWS: Row[] = [
   {
+    name: 'lintje-chart :: the tooltip of a heatmap cell reached by the grid’s keys, gone on Escape',
+    build: async () => {
+      const tile = await hostedChart(
+        {
+          kind: 'heatmap',
+          columnLabels: ['ochtend', 'middag'],
+          rowLabels: ['ma', 'di'],
+          values: [
+            [12, 8],
+            [5, 3],
+          ],
+        },
+        null,
+      )
+      const grid = (): HTMLElement | null =>
+        tile.shadowRoot!.querySelector<HTMLElement>('.lintje-heatmap__grid')
+      await drawn(grid)
+      grid()!.focus()
+      await userEvent.keyboard('{ArrowRight}')
+      const tip = (): boolean => tile.shadowRoot!.querySelector('.lintje-chart-tooltip') !== null
+      await expect.poll(tip).toBe(true)
+      return tip
+    },
+  },
+  {
     name: 'lintje-chart :: the tooltip of a mark with the focus, gone on Escape',
     build: async () => {
       const tile = await hostedChart(SLICES, null)
@@ -653,6 +689,96 @@ const CHART_ROWS: Row[] = [
   },
 ]
 
+/* --- Feedback and the filter zone ------------------------------------------ */
+
+const FEEDBACK_ROWS: Row[] = [
+  {
+    name: 'lintje-toast :: a toast with the focus, closed on Escape',
+    build: async () => {
+      const element = await mount<HTMLElement & { leaving: string | null }>('lintje-toast', {
+        kind: 'error',
+      })
+      element.textContent = 'Het opslaan is niet gelukt.'
+      const close = (): HTMLElement | null => inside(element, '.lintje-toast__close')
+      await drawn(close)
+      close()!.focus()
+      return () => element.leaving
+    },
+  },
+  {
+    name: 'lintje-filter-zone :: the stuck panel, closed on Escape',
+    build: async () => {
+      const element = document.createElement('lintje-filter-zone') as unknown as Layer
+      Object.assign(element, { total: 3, modified: 0, open: true, scrolled: true, sentence: [] })
+      element.innerHTML = '<label>Regio <select><option>Alle</option></select></label>'
+      // The host holds `open`, as a page does.
+      element.addEventListener('lintje-zone-open-change', (event) => {
+        element.open = (event as CustomEvent<{ open: boolean }>).detail.open
+      })
+      document.body.append(element)
+      await element.updateComplete
+      const select = (): HTMLElement | null => element.querySelector('select')
+      await drawn(select)
+      select()!.focus()
+      return () => element.open
+    },
+  },
+]
+
+/* --- Windows ----------------------------------------------------------------- */
+
+/** An open window whose host closes it on the event it asks with, as a page does. */
+function windowRow(tag: string, props: object, content: string, ask = 'lintje-close'): Row {
+  return {
+    name: `${tag} :: the open window, closed on Escape`,
+    build: async () => {
+      const element = Object.assign(document.createElement(tag), props, {
+        open: true,
+      }) as unknown as Layer
+      element.innerHTML = content
+      element.addEventListener(ask, () => (element.open = false))
+      document.body.append(element)
+      await element.updateComplete
+      await frames(2)
+      return () => element.open
+    },
+  }
+}
+
+const WINDOW_ROWS: Row[] = [
+  windowRow('lintje-modal', { heading: 'Details' }, '<p>Aanvraag 12, ontvangen op 3 maart.</p>'),
+  windowRow('lintje-drawer', { heading: 'Aanvraag' }, '<p>Aanvraag 12, ontvangen op 3 maart.</p>'),
+  windowRow(
+    'lintje-dialog',
+    { heading: 'Aanvraag verwijderen?' },
+    `De aanvraag wordt verwijderd.
+      <lintje-button slot="actions" variant="secondary">Annuleren</lintje-button>
+      <lintje-button slot="actions" variant="danger">Verwijderen</lintje-button>`,
+  ),
+  windowRow(
+    'lintje-filter-sheet',
+    {},
+    '<label>Regio <select><option>Alle</option></select></label>',
+    'lintje-sheet-close',
+  ),
+  windowRow('lintje-app-search', {}, ''),
+  {
+    name: 'lintje-notifications :: the sheet on a phone, closed on Escape',
+    build: async () => {
+      await phone()
+      const element = await mount<HTMLElement & { open: boolean }>('lintje-notifications', {
+        items: [{ id: 'a', title: 'Export klaar', when: '2 minuten geleden', unread: true }],
+      })
+      const bell = (): HTMLElement | null => inside(element, '.lintje-notifications__bell')
+      await drawn(bell)
+      bell()!.focus()
+      await userEvent.keyboard('{Enter}')
+      await expect.poll(() => element.open).toBe(true)
+      return () => element.open
+    },
+  },
+]
+
 /* --- The filter column ----------------------------------------------------------- */
 
 type Column = Updating & { data: FilterColumnData; moreOpen: boolean; sheetOpen: boolean }
@@ -703,6 +829,8 @@ const ROWS: Row[] = [
   ...LIST_ROWS,
   ...CONTENT_ROWS,
   ...CHART_ROWS,
+  ...FEEDBACK_ROWS,
+  ...WINDOW_ROWS,
   ...COLUMN_ROWS,
 ]
 
@@ -813,6 +941,8 @@ interface Floating {
   name: string
   /** Builds the element in `stage` and opens its layer as a reader does; returns it. */
   open: (stage: HTMLElement) => Promise<Layer>
+  /** The focus goes back to a button whose tooltip it shows, which the next Escape closes first. */
+  tipOnReturn?: true
 }
 
 /** Its button, inside its own root: the first that matches. */
@@ -837,6 +967,32 @@ async function opened<T extends Layer>(
 const OPTIONS = [
   { value: 'web', label: 'Website' },
   { value: 'mail', label: 'E-mail' },
+]
+
+/** Every `<lintje-popover>` under a root, through every shadow root. */
+function popovers(root: ParentNode, found: Layer[] = []): Layer[] {
+  for (const element of root.querySelectorAll('*')) {
+    if (element.localName === 'lintje-popover') found.push(element as unknown as Layer)
+    if (element.shadowRoot) popovers(element.shadowRoot, found)
+  }
+  return found
+}
+
+/** The popover an element draws, as the layer: for an element that keeps no `open` of its own. */
+function popoverLayer(host: Element): Layer {
+  return {
+    get open(): boolean {
+      return popovers(host.shadowRoot!).some((popover) => popover.open)
+    },
+  } as unknown as Layer
+}
+
+const PEOPLE = [
+  { name: 'A. Bakker', initials: 'AB' },
+  { name: 'S. Yılmaz', initials: 'SY' },
+  { name: 'M. Jansen', initials: 'MJ' },
+  { name: 'R. Visser', initials: 'RV' },
+  { name: 'L. de Boer', initials: 'LB' },
 ]
 
 const FLOATING: Floating[] = [
@@ -893,7 +1049,7 @@ const FLOATING: Floating[] = [
   {
     name: 'lintje-date-range',
     open: (stage) =>
-      opened(stage, 'lintje-date-range', { label: 'Periode' }, '.lintje-date-range-picker__field'),
+      opened(stage, 'lintje-date-range', { label: 'Periode' }, '.lintje-date-range__field'),
   },
   {
     name: 'lintje-menu-button',
@@ -920,6 +1076,154 @@ const FLOATING: Floating[] = [
       return element
     },
   },
+  {
+    name: 'lintje-tag-input',
+    open: async (stage) => {
+      const element = Object.assign(document.createElement('lintje-tag-input'), {
+        label: 'Trefwoorden',
+        options: OPTIONS,
+      }) as unknown as Layer
+      stage.append(element)
+      await element.updateComplete
+      const input = part(element, '.lintje-tag-input__input')
+      input.focus()
+      await userEvent.keyboard('e')
+      const layer = popoverLayer(element)
+      await expect.poll(() => layer.open).toBe(true)
+      return layer
+    },
+  },
+  {
+    name: 'lintje-language-nav',
+    open: (stage) =>
+      opened(
+        stage,
+        'lintje-language-nav',
+        {
+          languages: [
+            { code: 'nl', label: 'Nederlands' },
+            { code: 'en', label: 'English' },
+          ],
+          current: 'nl',
+        },
+        '.lintje-language-nav__button',
+      ),
+  },
+  {
+    name: 'lintje-user-menu',
+    open: (stage) =>
+      opened(
+        stage,
+        'lintje-user-menu',
+        {
+          user: { name: 'J. de Vries', initials: 'JV' },
+          items: [{ value: 'weergave', label: 'Weergave' }],
+        },
+        '.lintje-user-menu__trigger',
+      ),
+  },
+  {
+    name: 'lintje-notifications',
+    open: (stage) =>
+      opened(
+        stage,
+        'lintje-notifications',
+        { items: [{ id: 'a', title: 'Export klaar', when: '2 minuten geleden', unread: true }] },
+        '.lintje-notifications__bell',
+      ),
+  },
+  {
+    name: 'lintje-person-group',
+    open: (stage) =>
+      opened(
+        stage,
+        'lintje-person-group',
+        { label: 'Meelezers', people: PEOPLE },
+        '.lintje-person-group__button',
+      ),
+  },
+  {
+    name: 'lintje-text-editor (link)',
+    open: async (stage) => {
+      const element = Object.assign(document.createElement('lintje-text-editor'), {
+        label: 'Toelichting',
+        value: 'Lees meer op de website.',
+      }) as unknown as Layer
+      stage.append(element)
+      await element.updateComplete
+      const surface = part(element, '.lintje-text-editor__surface')
+      const text = surface.querySelector('p')?.firstChild ?? surface.firstChild!
+      surface.focus({ preventScroll: true })
+      document.getSelection()!.collapse(text, text.textContent!.indexOf('de website'))
+      await userEvent.keyboard(`{Shift>}${'{ArrowRight}'.repeat('de website'.length)}{/Shift}`)
+      // The element sees the selection a turn later.
+      await new Promise((resolve) => setTimeout(resolve, 20))
+      await userEvent.keyboard('{Control>}k{/Control}')
+      const layer = popoverLayer(element)
+      await expect.poll(() => layer.open).toBe(true)
+      return layer
+    },
+  },
+  {
+    name: 'lintje-data-table (column filter)',
+    open: async (stage) => {
+      const element = Object.assign(document.createElement('lintje-data-table'), {
+        data: {
+          caption: 'Loketten',
+          rowKey: 'name',
+          columns: [
+            { key: 'name', header: 'Loket' },
+            {
+              key: 'status',
+              header: 'Status',
+              filter: {
+                kind: 'options',
+                options: [{ value: 'Op schema' }, { value: 'Achter op schema' }],
+              },
+            },
+          ],
+          rows: [
+            { name: 'Utrecht', status: 'Op schema' },
+            { name: 'Zwolle', status: 'Achter op schema' },
+          ],
+        } satisfies DataTableData,
+      }) as unknown as Layer
+      stage.append(element)
+      await element.updateComplete
+      const funnel = (): HTMLElement | null =>
+        inside(element, '.lintje-data-table__funnel[data-column="status"]')
+      await drawn(funnel)
+      funnel()!.focus()
+      await userEvent.keyboard('{Enter}')
+      const layer = popoverLayer(element)
+      await expect.poll(() => layer.open).toBe(true)
+      return layer
+    },
+  },
+  {
+    name: 'lintje-map (shape menu)',
+    tipOnReturn: true,
+    open: async (stage) => {
+      const element = Object.assign(document.createElement('lintje-map'), {
+        data: {
+          variant: 'points',
+          geo: 'netherlands',
+          values: POINTS,
+          unit: 'aanvragen',
+          description: 'Loketten in Nederland.',
+          controls: { rect: true, circle: true },
+        },
+      }) as unknown as Layer
+      stage.append(element)
+      await element.updateComplete
+      const tool = (): HTMLElement | null => inside(element, '.lintje-map-chart__tool')
+      await drawn(tool)
+      tool()!.click()
+      const layer = popoverLayer(element)
+      await expect.poll(() => layer.open).toBe(true)
+      return layer
+    },
+  },
 ]
 
 describe('a floating layer’s close stays with it', () => {
@@ -944,6 +1248,11 @@ describe('a floating layer’s close stays with it', () => {
       await settle()
       expect(heard, 'what the modal heard').toEqual([])
       expect(modal.open).toBe(true)
+      if (row.tipOnReturn) {
+        await userEvent.keyboard('{Escape}')
+        await settle()
+        expect(modal.open, 'the tooltip’s Escape').toBe(true)
+      }
       await userEvent.keyboard('{Escape}')
       await expect.poll(() => modal.open).toBe(false)
       expect(heard).toEqual([modal])

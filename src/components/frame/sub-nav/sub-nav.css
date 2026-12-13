@@ -81,6 +81,8 @@
 .lintje-sub-nav__link.is-no-access { color: var(--color-text-disabled); cursor: default; }
 .lintje-sub-nav__link.is-no-access { cursor: not-allowed; }
 .lintje-sub-nav__link.is-no-access .lintje-sub-nav__label { text-decoration: line-through; }
+/* Why an item cannot be opened: a small line under its label, as in the shell's menus. */
+.lintje-sub-nav__note { display: block; font: var(--text-small); }
 
 /* Icon, lock and count stand on the first line of a label that wraps. */
 .lintje-sub-nav__icon { flex: none; margin-top: calc((1lh - 20px) / 2); }

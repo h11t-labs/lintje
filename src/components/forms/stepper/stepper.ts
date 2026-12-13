@@ -26,6 +26,7 @@ import '../../feedback/progress-bar/progress-bar'
 import stepperCss from './stepper.css?inline'
 import { isPlainClick } from '../../../core/links'
 import { FrameResizeObserver } from '../../shared/frame-resize-observer'
+import { TONE_ICON } from '../../shared/tone'
 
 export type StepState = 'done' | 'current' | 'next'
 
@@ -177,12 +178,12 @@ export class LintjeStepper extends LintjeElement {
     const failed = step.state === 'done' && Boolean(step.errors)
     const classes = classMap({
       'lintje-stepper__marker': true,
-      [`lintje-stepper__marker--${step.state}`]: true,
+      [`is-${step.state}`]: true,
       'is-error': failed,
     })
     let glyph: TemplateResult | typeof nothing | string = String(index + 1)
     if (step.state === 'done') {
-      glyph = renderIcon(failed ? 'functioneel-waarschuwing' : 'functioneel-vinkje', { size: 16 })
+      glyph = renderIcon(failed ? TONE_ICON.error : 'functioneel-vinkje', { size: 16 })
     }
     return html`<span class=${classes} aria-hidden="true">${glyph}</span>`
   }
@@ -245,7 +246,9 @@ export class LintjeStepper extends LintjeElement {
     </nav>`
   }
 
-  protected override render(): TemplateResult {
+  protected override render(): TemplateResult | typeof nothing {
+    // Without steps there is no rail: an empty landmark would read as a gap.
+    if (!this.steps.length) return nothing
     if (this.#mobile.matches && !this.vertical) return this.renderPhone()
     return html`<nav class="lintje-stepper" aria-label=${this.label}>
       <ol class="lintje-stepper__list lintje-stepper__list--${this.layout}" role="list">
@@ -253,7 +256,7 @@ export class LintjeStepper extends LintjeElement {
           (step, index) => html`<li
             class=${classMap({
               'lintje-stepper__step': true,
-              [`lintje-stepper__step--${step.state}`]: true,
+              [`is-${step.state}`]: true,
             })}
             aria-current=${step.state === 'current' ? 'step' : nothing}
           >

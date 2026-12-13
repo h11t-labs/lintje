@@ -39,14 +39,16 @@
   text-overflow: ellipsis;
 }
 /* The navigation bar's hover and mark, in its tokens; not bold. */
-.lintje-tab-bar__tab:hover:not(.is-muted) { background: var(--color-navbar-hover); }
-.lintje-tab-bar__tab:hover:not(.is-muted) .lintje-tab-bar__label { text-decoration: underline; }
+.lintje-tab-bar__tab:hover:not(.is-no-page):not(.is-no-access) { background: var(--color-navbar-hover); }
+.lintje-tab-bar__tab:hover:not(.is-no-page):not(.is-no-access) .lintje-tab-bar__label { text-decoration: underline; }
 .lintje-tab-bar__tab.is-active {
   background: var(--color-navbar-active);
   border-bottom-color: var(--color-navbar-active-edge);
   color: var(--color-nav-active-text);
 }
-.lintje-tab-bar__tab.is-muted { color: var(--color-nav-disabled); cursor: default; }
+.lintje-tab-bar__tab.is-no-page { color: var(--color-nav-disabled); cursor: default; }
+.lintje-tab-bar__tab.is-no-access { color: var(--color-nav-disabled); cursor: not-allowed; }
+.lintje-tab-bar__tab.is-no-access .lintje-tab-bar__label { text-decoration: line-through; }
 
 /* The menu's badge on the glyph's top right corner; the word "Nieuw" becomes a dot, as in the
    folded rail. */
@@ -71,5 +73,6 @@
 
 @media (forced-colors: active) {
   .lintje-tab-bar__tab.is-active { border-bottom-color: Highlight; }
-  .lintje-tab-bar__tab.is-muted { color: GrayText; }
+  .lintje-tab-bar__tab.is-no-page,
+  .lintje-tab-bar__tab.is-no-access { color: GrayText; }
 }

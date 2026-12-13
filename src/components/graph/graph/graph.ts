@@ -38,7 +38,7 @@ import { formatNumber, textWidth } from '../../../core/format'
 import { renderIcon, iconStyles } from '../../../icons/render'
 import { chartToken, DATA_COLORS } from '../../../tokens/colors'
 import { spanStyles } from '../../shared/grid-item-element'
-import { LintjeContentTileElement } from '../../shared/content-tile'
+import { LintjeContentTileElement, plainStateStyles } from '../../shared/content-tile'
 import { FrameResizeObserver } from '../../shared/frame-resize-observer'
 import { place, stand, viewport, type Rect } from '../../shared/place'
 import { avatarStyles, renderAvatar } from '../../shared/avatar'
@@ -84,8 +84,10 @@ import {
   type Level,
   type View,
 } from './view'
-import { OverviewDrag, overviewFits, renderOverview } from '../../shared/overview'
+import { OverviewDrag, overviewFits, overviewSize, renderOverview } from '../../shared/overview'
 import overviewCss from '../../shared/overview.css?inline'
+import { renderZoomHint, renderZoomStack, zoomButtons } from '../../shared/zoom-stack'
+import zoomStackCss from '../../shared/zoom-stack.css?inline'
 import '../../feedback/announcement/announcement'
 import '../../feedback/spinner/spinner'
 import '../../layout/tile/tile'
@@ -139,8 +141,8 @@ const CARD = {
   sub: 20,
   min: 40,
 }
-/** A mark's circle, and the gap before its name. */
-const MARK = { radius: 14, gap: 8 }
+/** A mark's circle, the gap before its name, and the room the name keeps for a counter. */
+const MARK = { radius: 14, gap: 8, counted: 16 }
 /** The counter: its target, its sign, the space beside its number, its inset and gap in a card. */
 const COUNTER = { size: 24, sign: 12, pad: 4, digit: 7, inset: 12, gap: 6 }
 /** The thinnest and the thickest line, by the number a relation carries. */
@@ -151,8 +153,6 @@ const CHOSEN = { more: 1.5, min: 3 }
 const LINE_REACH = 12
 /** A pointer that moves less than this is a click, not a drag. */
 const DRAG_FROM = 4
-/** The overview's box, as wide as the shared one allows. */
-const OVERVIEW = { width: 180, height: 100 }
 /** The zoom buttons' inset, and how many stand at most: with a chosen node, four. */
 const ZOOM_STACK = { inset: 8, most: 4 }
 
@@ -293,6 +293,7 @@ export class LintjeGraph extends LintjeContentTileElement {
   static override styles = [
     spanStyles,
     shadowCss(tileHostCss),
+    ...plainStateStyles,
     shadowCss(skeletonCss),
     chartFrameStyles,
     iconStyles,
@@ -300,6 +301,7 @@ export class LintjeGraph extends LintjeContentTileElement {
     statusDotStyles,
     shadowCss(bubbleCss),
     shadowCss(overviewCss),
+    shadowCss(zoomStackCss),
     shadowCss(graphCss),
   ]
 
@@ -1214,7 +1216,7 @@ export class LintjeGraph extends LintjeContentTileElement {
     >
       ${
         data.notice
-          ? html`<lintje-announcement slot="notice" compact .data=${data.notice}></lintje-announcement>`
+          ? html`<lintje-announcement slot="notice" .data=${data.notice}></lintje-announcement>`
           : nothing
       }
       ${this.content(height)}
@@ -1477,7 +1479,7 @@ export class LintjeGraph extends LintjeContentTileElement {
                   <path class="lintje-graph__ring-gap" d=${route.d}></path>
                   <path class="lintje-graph__ring-inner" d=${route.d}></path>`
               : nothing
-          return svg`<g class="lintje-graph__edge ${lit ? 'is-lit' : ''} ${litEdges && !lit && !picked && surface.focusedEdge !== edge.key ? 'is-dim' : ''} ${picked ? 'is-selected' : ''} ${state}"
+          return svg`<g class="lintje-graph__edge ${lit ? 'is-lit' : ''} ${litEdges && !lit && !picked && surface.focusedEdge !== edge.key ? 'is-dimmed' : ''} ${picked ? 'is-selected' : ''} ${state}"
               ${styleProps({ '--lintje-graph-edge-w': `${width}px` })}>
             ${ring}
             <path class="lintje-graph__line" d=${route.d} stroke-width=${width}></path>
@@ -1515,6 +1517,7 @@ export class LintjeGraph extends LintjeContentTileElement {
 
     const named =
       level === 'card' ? new Set<string>() : this.markNames(shown, shapes, level, hover, surface)
+    const crowded = level === 'card' ? new Set<string>() : this.crowdedCounters(shown, shapes)
     const nodes = [
       ...shown.map((node) => ({ node, leaving: false })),
       ...[...this.#leaving.values()]
@@ -1523,10 +1526,12 @@ export class LintjeGraph extends LintjeContentTileElement {
     ]
 
     const box = boundsOf(layout.positions, this.#sizes)
+    // The overview takes the shape of what it shows, as the map's does.
+    const overviewShape = overviewSize(box)
     const showOverview =
       data.overview !== false &&
       !fits(box, view, surface) &&
-      overviewFits(OVERVIEW, {
+      overviewFits(overviewShape, {
         area: surface,
         buttons: ZOOM_STACK.inset + ZOOM_STACK.most * (surface.controls - ZOOM_STACK.inset),
         below: ZOOM_STACK.inset,
@@ -1551,6 +1556,7 @@ export class LintjeGraph extends LintjeContentTileElement {
                 size,
                 dim: false,
                 named: false,
+                crowded: false,
                 leaving: true,
               })
             }
@@ -1561,6 +1567,7 @@ export class LintjeGraph extends LintjeContentTileElement {
               size: this.#sizes.get(node.id)!,
               dim: dim(node.id),
               named: named.has(node.id),
+              crowded: crowded.has(node.id),
               leaving: false,
             })
           },
@@ -1569,7 +1576,7 @@ export class LintjeGraph extends LintjeContentTileElement {
       </div>
       ${this.tooltip(surface, level)}
       ${busy}
-      ${surface.hint ? html`<p class="lintje-graph__hint" role="status">${surface.hint}</p>` : nothing}
+      ${renderZoomHint(surface.hint, 'lintje-graph__hint')}
       ${this.controls(surface)}
       ${
         showOverview
@@ -1581,7 +1588,7 @@ export class LintjeGraph extends LintjeContentTileElement {
                 width: surface.width / k,
                 height: surface.height / k,
               },
-              size: OVERVIEW,
+              size: overviewShape,
               drag: surface.overview,
               go: (centre) => {
                 const current = this.viewOf(surface)
@@ -1675,16 +1682,64 @@ export class LintjeGraph extends LintjeContentTileElement {
     )}`
   }
 
+  /** The box the zoom buttons take, top right, with as many as are shown. */
+  private zoomStack(area: { width: number; controls: number }): {
+    x: number
+    y: number
+    w: number
+    h: number
+  } {
+    const count = this.#selected && this.#model?.byId.has(this.#selected) ? 4 : 3
+    return {
+      x: area.width - area.controls,
+      y: 0,
+      w: area.controls,
+      h: ZOOM_STACK.inset + count * (area.controls - ZOOM_STACK.inset),
+    }
+  }
+
+  /**
+   * The marks whose closed counter would cover another node at this zoom: it waits, as an open
+   * one does, for the pointer, the focus or the choice.
+   */
+  private crowdedCounters(shown: DrawnNode[], shapes: Map<string, Shape>): Set<string> {
+    const model = this.#model!
+    const crowded = new Set<string>()
+    for (const node of shown) {
+      const counter = this.counterOf(node, model)
+      if (!counter || counter.open || counter.busy) continue
+      const shape = shapes.get(node.id)!
+      const at = this.markCounterAt(shape.cx, shape.cy)
+      const width = this.counterWidth(counter.count, true)
+      const covers = [...shapes].some(
+        ([id, other]) =>
+          id !== node.id &&
+          at.x < other.cx + other.hw &&
+          at.x + width > other.cx - other.hw &&
+          at.y < other.cy + other.hh &&
+          at.y + COUNTER.size > other.cy - other.hh,
+      )
+      if (covers) crowded.add(node.id)
+    }
+    return crowded
+  }
+
+  /** A mark's counter, on its rim top right, clear of the mark's own target. */
+  private markCounterAt(x: number, y: number): Point {
+    return { x: x - 2, y: y - MARK.radius - COUNTER.size + 2 }
+  }
+
   /**
    * Which marks show their name beside them: the one pointed at and the chosen one first, then
    * the busiest, each only where it covers no node and no other name. Far out, only the first two.
+   * No name runs past the area's edge or under the zoom buttons, the first two neither.
    */
   private markNames(
     shown: DrawnNode[],
     shapes: Map<string, Shape>,
     level: Level,
     hover: Hover,
-    area: { width: number; height: number },
+    area: { width: number; height: number; controls: number },
   ): Set<string> {
     const model = this.#model!
     const must = new Set([this.#selected, hover && 'node' in hover ? hover.node : null])
@@ -1702,19 +1757,31 @@ export class LintjeGraph extends LintjeContentTileElement {
     const kept: { x: number; y: number; w: number; h: number }[] = []
     const overlaps = (a: (typeof kept)[number], b: (typeof kept)[number]) =>
       a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y
+    const buttons = this.zoomStack(area)
     const named = new Set<string>()
     for (const node of ranked) {
       const forced = must.has(node.id)
       if (level === 'icon' && !forced) continue
       const shape = shapes.get(node.id)!
-      const width = textWidth(node.label, this.#font.family, 400, 14) + 12
-      const box = { x: shape.cx + MARK.radius + MARK.gap, y: shape.cy - 10, w: width, h: 20 }
-      const outside = box.x + box.w > area.width || box.y < 0 || box.y + box.h > area.height
+      const weight = node.id === this.#selected ? 700 : 400
+      const width = textWidth(node.label, this.#font.family, weight, 14) + 12
+      const counted = this.counterOf(node, model) ? MARK.counted : 0
+      const box = {
+        x: shape.cx + MARK.radius + MARK.gap + counted,
+        y: shape.cy - 10,
+        w: width,
+        h: 20,
+      }
+      const outside =
+        box.x + box.w > area.width ||
+        box.y < 0 ||
+        box.y + box.h > area.height ||
+        overlaps(box, buttons)
       if (
-        !forced &&
-        (outside ||
-          boxes.some((other) => overlaps(box, other)) ||
-          kept.some((other) => overlaps(box, other)))
+        outside ||
+        (!forced &&
+          (boxes.some((other) => overlaps(box, other)) ||
+            kept.some((other) => overlaps(box, other))))
       )
         continue
       kept.push(box)
@@ -1738,6 +1805,7 @@ export class LintjeGraph extends LintjeContentTileElement {
       size: { width: number; height: number }
       dim: boolean
       named: boolean
+      crowded: boolean
       leaving: boolean
     },
   ): TemplateResult {
@@ -1750,7 +1818,8 @@ export class LintjeGraph extends LintjeContentTileElement {
     const hovered = Boolean(
       surface.hover && 'node' in surface.hover && surface.hover.node === node.id,
     )
-    const quiet = counter?.open && !hovered && !selected && surface.focused !== node.id
+    const quiet =
+      (counter?.open || spot.crowded) && !hovered && !selected && surface.focused !== node.id
     const k = this.viewOf(surface)?.k ?? 1
     const color = this.typeColor(node.type)
     const classes = [
@@ -1759,8 +1828,8 @@ export class LintjeGraph extends LintjeContentTileElement {
       card && node.group ? 'lintje-graph__card--group' : '',
       !card && counter ? 'lintje-graph__mark--counted' : '',
       selected ? 'is-selected' : '',
-      spot.dim ? 'is-dim' : '',
-      hovered ? 'is-hover' : '',
+      spot.dim ? 'is-dimmed' : '',
+      hovered ? 'is-hovered' : '',
       spot.leaving ? 'is-leaving' : this.#late.has(node.id) ? 'is-late' : '',
     ].join(' ')
     const sub = node.status
@@ -1838,8 +1907,7 @@ export class LintjeGraph extends LintjeContentTileElement {
       this.leave(surface)
     }
     const width = this.counterWidth(counter.count, !card)
-    // In a card at the end of its name line; on a mark on its rim, top right, clear of the
-    // mark's own target.
+    // In a card at the end of its name line; on a mark on its rim.
     const at = card
       ? {
           x:
@@ -1849,7 +1917,7 @@ export class LintjeGraph extends LintjeContentTileElement {
             (counter.open ? COUNTER.size : width),
           y: spot.y - COUNTER.size / 2,
         }
-      : { x: spot.x - 2, y: spot.y - MARK.radius - COUNTER.size + 2 }
+      : this.markCounterAt(spot.x, spot.y)
     const sign = card ? COUNTER.sign : 10
     return html`<button type="button"
         class="lintje-graph__counter ${card ? '' : 'lintje-graph__counter--small'} ${counter.open ? 'is-open' : ''} ${quiet ? 'is-quiet' : ''} ${this.#late.has(node.id) ? 'is-late' : ''}"
@@ -1920,28 +1988,18 @@ export class LintjeGraph extends LintjeContentTileElement {
 
   private controls(surface: Surface): TemplateResult {
     const buttons = [
-      {
-        label: 'Inzoomen',
-        icon: 'functioneel-plus',
-        text: '+',
-        act: () => this.zoom(surface, ZOOM.step),
-      },
-      {
-        label: 'Uitzoomen',
-        icon: 'functioneel-minus',
-        text: '−',
-        act: () => this.zoom(surface, 1 / ZOOM.step),
-      },
-      {
-        label: 'Tekening terugzetten',
-        icon: 'functioneel-refresh',
-        flip: 'horizontal' as const,
-        text: 'Terug',
-        act: () => this.reset(surface),
-      },
+      ...zoomButtons(
+        {
+          in: () => this.zoom(surface, ZOOM.step),
+          out: () => this.zoom(surface, 1 / ZOOM.step),
+          home: () => this.reset(surface),
+        },
+        { home: 'Tekening terugzetten' },
+      ),
       ...(this.#selected && this.#model?.byId.has(this.#selected)
         ? [
             {
+              action: 'selection',
               label: 'Inzoomen op de gekozen knoop',
               icon: 'functioneel-vergrootglas-plus',
               text: 'Gekozen',
@@ -1950,18 +2008,11 @@ export class LintjeGraph extends LintjeContentTileElement {
           ]
         : []),
     ]
-    return html`<div class="lintje-graph__zoom">
-      ${buttons.map((button) => {
-        const glyph = renderIcon(button.icon, {
-          size: 16,
-          flip: 'flip' in button ? button.flip : undefined,
-        })
-        return html`<lintje-tooltip class="lintje-graph__zoom-tip" text=${button.label} placement="left" no-describe>
-          <button type="button" class="lintje-graph__zoom-button" aria-label=${button.label}
-                  @click=${button.act}>${glyph === nothing ? button.text : glyph}</button>
-        </lintje-tooltip>`
-      })}
-    </div>`
+    return renderZoomStack(buttons, {
+      stack: 'lintje-graph__zoom',
+      tip: 'lintje-graph__zoom-tip',
+      button: 'lintje-graph__zoom-button',
+    })
   }
 
   protected override updated(changed: PropertyValues<this>): void {

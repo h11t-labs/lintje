@@ -6,6 +6,8 @@
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import './drawer'
+import '../../actions/button/button'
+import type { LintjeButton } from '../../actions/button/button'
 import type { LintjeDrawer } from './drawer'
 import { deepActiveElement } from '../../shared/focus-trap'
 import '../../inputs/multiselect/multiselect'
@@ -89,6 +91,38 @@ describe('lintje-drawer', () => {
     expect(element.shadowRoot!.querySelector('[role="dialog"]')!.getAttribute('aria-busy')).toBe(
       'true',
     )
+  })
+
+  it('while busy: the answer turns busy, the rest disabled, and all comes back', async () => {
+    const element = await mount(
+      { open: true },
+      '<lintje-button slot="footer" variant="tertiary">Annuleren</lintje-button>' +
+        '<lintje-button slot="footer" variant="primary">Opslaan</lintje-button>',
+    )
+    const [cancel, save] = element.querySelectorAll<LintjeButton>('lintje-button')
+    element.busy = true
+    await element.updateComplete
+    expect(save!.busy).toBe(true)
+    expect(cancel!.disabled).toBe(true)
+    element.busy = false
+    await element.updateComplete
+    expect(save!.busy).toBe(false)
+    expect(cancel!.disabled).toBe(false)
+  })
+
+  it('leaves a button the host set busy or disabled itself to the host', async () => {
+    const element = await mount(
+      { open: true },
+      '<lintje-button slot="footer" variant="tertiary">Annuleren</lintje-button>' +
+        '<lintje-button slot="footer" variant="primary">Opslaan</lintje-button>',
+    )
+    const [cancel, save] = element.querySelectorAll<LintjeButton>('lintje-button')
+    element.busy = save!.busy = cancel!.disabled = true
+    await element.updateComplete
+    element.busy = save!.busy = cancel!.disabled = false
+    await element.updateComplete
+    expect(save!.busy).toBe(false)
+    expect(cancel!.disabled).toBe(false)
   })
 
   it('shows the subtitle under the title only when there is one', async () => {
@@ -221,7 +255,7 @@ describe('Escape inside the drawer', () => {
     popup.open = true
     await popup.updateComplete
     const inside = popup.shadowRoot!.querySelector<HTMLElement>(
-      '.lintje-multiselect__search-input, .lintje-date-range-picker__nav',
+      '.lintje-multiselect__search-input, .lintje-month-head__nav',
     )!
     inside.focus()
     return { drawer, popup, reasons }

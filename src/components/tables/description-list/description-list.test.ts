@@ -19,7 +19,9 @@ describe('lintje-description-list', () => {
       .shadowRoot!
     const expected = document.createElement('div')
     render(renderIcon('functioneel-cirkel-vinkje'), expected)
-    const glyph = root.querySelector('.is-success .lintje-description-list__main svg')
+    const glyph = root.querySelector(
+      '.lintje-description-list__row--success .lintje-description-list__main svg',
+    )
     expect(glyph).not.toBeNull()
     expect(glyph!.innerHTML).toBe(expected.querySelector('svg')!.innerHTML)
   })
@@ -99,9 +101,9 @@ describe('lintje-description-list', () => {
     ])
     const root = element.shadowRoot!
     const [speakers, mic, lists] = [...root.querySelectorAll('.lintje-description-list__row')]
-    expect(speakers!.classList.contains('is-changed')).toBe(true)
+    expect(speakers!.classList.contains('lintje-description-list__row--changed')).toBe(true)
     expect(speakers!.textContent).toContain('Aangepast')
-    expect(mic!.classList.contains('is-warning')).toBe(true)
+    expect(mic!.classList.contains('lintje-description-list__row--warning')).toBe(true)
     expect(mic!.querySelector('.lintje-icon')).not.toBeNull()
     expect([...lists!.querySelectorAll('li')].map((tag) => tag.textContent)).toEqual([
       'Afkortingen Rijksoverheid',

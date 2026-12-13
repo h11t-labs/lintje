@@ -17,6 +17,7 @@ import { iconStyles, renderIcon } from '../../../icons/render'
 import { isPlainClick } from '../../../core/links'
 import { standsIn } from '../../../core/focus'
 import { uniqueId } from '../../../core/id'
+import { rowByLetter } from '../../actions/menu-button/menu-button'
 import '../../overlays/popover/popover'
 import menuCss from '../../shared/menu.css?inline'
 import languageNavCss from './language-nav.css?inline'
@@ -124,6 +125,16 @@ export class LintjeLanguageNav extends LintjeElement {
         // Tab goes on from the button, past the list that stands after it.
         if (!event.shiftKey) this.trigger?.focus()
         this.hide(false)
+        return
+      default:
+        if (event.key.length === 1 && event.key !== ' ' && !event.ctrlKey && !event.metaKey) {
+          const labels = rows.map((row) => ({
+            value: '',
+            label: row.querySelector('.lintje-menu__label')?.textContent?.trim() ?? '',
+          }))
+          const index = rowByLetter(labels, current, event.key)
+          if (index >= 0) rows[index]?.focus()
+        }
     }
   }
 

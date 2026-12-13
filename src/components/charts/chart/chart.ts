@@ -7,7 +7,8 @@
  * tab, without that event.
  *
  * Events: `lintje-mark-select` `{ id, label, href }` (a mark with an `href` was clicked;
- * deselected, `{ id: null, label: null, href: data.clearHref }`).
+ * deselected, `{ id: null, label: null, href: data.clearHref }`), `lintje-navigate`
+ * `{ href, newTab? }` (to that `href`; cancelable).
  */
 import {
   html,
@@ -20,6 +21,7 @@ import { define, type FrameSettings } from '../../../core/element'
 import { deepActiveElement } from '../../../core/focus'
 import { shadowCss } from '../../../core/styles'
 import { spanStyles } from '../../shared/grid-item-element'
+import type { HeadingLevel } from '../../shared/heading'
 import { LintjeContentTileElement } from '../../shared/content-tile'
 import { ChartController, type ChartOptions } from '../../shared/charts/shared/controller'
 import { renderChart } from '../../shared/charts/shared/render-chart'
@@ -357,10 +359,13 @@ export class LintjeChart extends LintjeContentTileElement {
 
   static override properties: PropertyDeclarations = {
     data: { attribute: false },
+    level: { type: Number },
   }
 
   /** The chart spec, accessible description, selection and tile options (`ChartData`). */
   declare data?: ChartData | null
+  /** The title's heading level, 2 to 6; `h3` when unset. It changes the element, not the look. */
+  declare level?: HeadingLevel
 
   readonly #chart = new ChartController(() => this.requestUpdate())
   // The modal draws the same chart with its own controller: the two never share hover or width.
@@ -453,6 +458,7 @@ export class LintjeChart extends LintjeContentTileElement {
         id=${titleId ?? nothing}
         span=${data.span ?? nothing}
         heading=${data.title ?? nothing}
+        level=${this.level ?? nothing}
       ?collapsed-mobile=${Boolean(data.collapsedMobile)}
         icon=${data.icon ?? nothing}
         subtitle=${subtitle ?? nothing}
@@ -476,11 +482,7 @@ export class LintjeChart extends LintjeContentTileElement {
       >
         ${
           data.notice
-            ? html`<lintje-announcement
-              slot="notice"
-              compact
-              .data=${data.notice}
-            ></lintje-announcement>`
+            ? html`<lintje-announcement slot="notice" .data=${data.notice}></lintje-announcement>`
             : nothing
         }
         ${this.content()}

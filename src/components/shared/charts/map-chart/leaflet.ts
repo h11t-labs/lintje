@@ -438,7 +438,8 @@ export class LeafletSurface {
     const frame = overview?.querySelector<HTMLElement>('.lintje-overview__frame')
     const world = frame ? this.overview() : null
     if (!frame || !world) return
-    const style = frameStyle(overviewMap(world.box, overviewSize(world.box)), world.seen)
+    const size = overviewSize(world.box)
+    const style = frameStyle(overviewMap(world.box, size), world.seen, size)
     for (const [name, value] of Object.entries(style)) frame.style.setProperty(name, value)
   }
 

@@ -395,7 +395,7 @@ export class LintjeChatQuestions extends LintjeElement {
             aria-disabled=${this.sending ? 'true' : nothing}
             @click=${() => this.pick(option.value)}
           >
-            ${option.label}
+            <span class="bold-room" data-text=${option.label}>${option.label}</span>
           </button>`,
         )}
         <button
@@ -410,7 +410,7 @@ export class LintjeChatQuestions extends LintjeElement {
           aria-disabled=${this.sending ? 'true' : nothing}
           @click=${() => this.toggleOther()}
         >
-          ${OTHER_LABEL}
+          <span class="bold-room" data-text=${OTHER_LABEL}>${OTHER_LABEL}</span>
         </button>
       </div>
       ${
@@ -459,7 +459,8 @@ export class LintjeChatQuestions extends LintjeElement {
           hide-label
           label="Vragen van de assistent"
           detail="${count}: ${question.label}"
-          .value=${(index / questions.length) * 100}
+          .value=${((index + 1) / questions.length) * 100}
+          state="busy"
         ></lintje-progress-bar>
       </div>
       <div class="lintje-chat-questions__body">

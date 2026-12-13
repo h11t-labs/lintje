@@ -18,6 +18,7 @@ import {
 import { classMap } from 'lit/directives/class-map.js'
 import { define } from '../../../core/element'
 import { MediaController, MOBILE } from '../../../core/media'
+import { FrameResizeObserver } from '../../shared/frame-resize-observer'
 import { styleProps } from '../../../core/style-props'
 import { shadowCss } from '../../../core/styles'
 import { iconStyles, renderIcon } from '../../../icons/render'
@@ -85,6 +86,7 @@ export class LintjeAudioPlayer extends LintjePlayerElement {
     waveWidth: { state: true },
     volume: { state: true },
     muted: { state: true },
+    narrow: { state: true },
   }
 
   /** The waveform's peaks, 0–1. Without them the position is a bar. */
@@ -105,11 +107,18 @@ export class LintjeAudioPlayer extends LintjePlayerElement {
   protected waveWidth: number = 0
   protected volume: number = 1
   protected muted: boolean = false
+  /** The row is narrower than time, volume and speed need: it takes the phone's form. */
+  protected narrow: boolean = false
 
   protected readonly mediaSelector = 'audio'
   private readonly mobile = new MediaController(this, MOBILE)
   private observer: ResizeObserver | null = null
   private observed: Element | null = null
+  #resize = new FrameResizeObserver(() => this.fit())
+  #measured: HTMLElement | null = null
+  /** The width the wide row needed when it last overflowed; it comes back from that width. */
+  #wideWidth: number = 0
+  #fitFrame: number = 0
 
   private get hasPeaks(): boolean {
     return Boolean(this.peaks && this.peaks.length > 0)
@@ -129,6 +138,10 @@ export class LintjeAudioPlayer extends LintjePlayerElement {
     this.observer?.disconnect()
     this.observer = null
     this.observed = null
+    this.#resize.disconnect()
+    this.#measured = null
+    cancelAnimationFrame(this.#fitFrame)
+    this.#fitFrame = 0
     super.disconnectedCallback()
   }
 
@@ -144,6 +157,7 @@ export class LintjeAudioPlayer extends LintjePlayerElement {
 
   protected override updated(changed: PropertyValues<this>): void {
     super.updated(changed)
+    this.measureControls()
     const wave = this.renderRoot.querySelector('.lintje-audio-player__wave')
     if (wave === this.observed) return
     this.observer?.disconnect()
@@ -154,6 +168,37 @@ export class LintjeAudioPlayer extends LintjePlayerElement {
       if (width !== this.waveWidth) this.waveWidth = width
     })
     this.observer.observe(wave)
+  }
+
+  private measureControls(): void {
+    const row = this.renderRoot.querySelector<HTMLElement>('.lintje-audio-player__controls')
+    if (row !== this.#measured) {
+      this.#resize.disconnect()
+      this.#measured = row
+      if (row) this.#resize.observe(row)
+    }
+    // The times grow with a loaded duration or a later position while the row keeps its width.
+    // A frame later, so the choice is not a second update inside this one.
+    if (this.#fitFrame) return
+    this.#fitFrame = requestAnimationFrame(() => {
+      this.#fitFrame = 0
+      if (this.isConnected) this.fit()
+    })
+  }
+
+  /** The player's own width chooses the row, as the video player's bar does, not the screen's. */
+  private fit(): void {
+    const row = this.#measured
+    if (!row || row.clientWidth === 0) return
+    if (!this.narrow) {
+      // A pixel of rounding is no overflow.
+      if (row.scrollWidth > row.clientWidth + 1) {
+        this.#wideWidth = row.scrollWidth
+        this.narrow = true
+      }
+    } else if (row.clientWidth >= this.#wideWidth) {
+      this.narrow = false
+    }
   }
 
   /** The slider also says who speaks, so the colours are never the only way to know. */
@@ -486,7 +531,7 @@ export class LintjeAudioPlayer extends LintjePlayerElement {
     ></lintje-menu-button>`
   }
 
-  /** On a phone the times stand under the slider: the row has room for the buttons only. */
+  /** In the narrow form the times stand under the slider: the row has room for the buttons only. */
   private renderTimes(): TemplateResult {
     return html`<div class="lintje-audio-player__times">
       <strong class="lintje-player__position">${formatTime(this.position)}</strong>
@@ -494,7 +539,7 @@ export class LintjeAudioPlayer extends LintjePlayerElement {
     </div>`
   }
 
-  /** A phone has its own volume buttons: there the player only mutes. */
+  /** A phone has its own volume buttons, a narrow row no room: there the player only mutes. */
   private renderFull(mobile: boolean): TemplateResult {
     return html`${this.renderLegend()} ${this.renderSlider()}
       ${mobile && !this.failed ? this.renderTimes() : nothing}
@@ -528,7 +573,7 @@ export class LintjeAudioPlayer extends LintjePlayerElement {
       @keydown=${this.onGroupKeydown}
     >
       <audio class="lintje-player__media" preload="metadata" src=${this.src || nothing}></audio>
-      ${compact ? this.renderCompact() : this.renderFull(mobile)}
+      ${compact ? this.renderCompact() : this.renderFull(mobile || this.narrow)}
     </div>`
   }
 }

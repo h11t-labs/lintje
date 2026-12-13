@@ -15,7 +15,9 @@ import '../../components/map/map/map'
 import '../../components/inputs/checkbox-group/checkbox-group'
 import '../../components/inputs/range/range'
 import '../../components/filters/filter-column/filter-column'
-import type { FilterColumnData, LogViewerData, MapData, ShellData } from '../../types'
+import '../../components/filters/filter-zone/filter-zone'
+import '../../components/graph/graph/graph'
+import type { FilterColumnData, GraphData, LogViewerData, MapData, ShellData } from '../../types'
 import { frames } from '../../core/test-frames'
 
 declare module 'vitest/browser' {
@@ -287,6 +289,52 @@ const ROWS: Row[] = [
       const ink = getComputedStyle(cross).fill
       expect(ink).not.toBe('none')
       expect(ink).not.toBe(system('Canvas'))
+    },
+  },
+  {
+    name: 'lintje-graph, gekozen knoop',
+    part: async () => {
+      const element = await mount<Lit & { data: GraphData }>('lintje-graph', (graph) => {
+        graph.style.cssText = 'display: block; width: 640px'
+        graph.data = {
+          title: 'Samenwerking',
+          description: 'Een ministerie met twee diensten.',
+          types: [{ key: 'org', label: 'Organisatie', icon: 'gebouwen-basis-kantoorgebouw' }],
+          nodes: [
+            { id: 'min', label: 'Ministerie van Wonen', type: 'org' },
+            { id: 'a', label: 'Dienst Subsidies', type: 'org' },
+            { id: 'b', label: 'Rijksdienst Gegevens', type: 'org' },
+          ],
+          edges: [
+            { from: 'min', to: 'a' },
+            { from: 'min', to: 'b' },
+          ],
+          selected: 'min',
+        }
+      })
+      const node = (): Element | null =>
+        element.shadowRoot!.querySelector('[data-node="min"].is-selected')
+      await expect.poll(node).not.toBeNull()
+      // A card carries the edge itself; a mark carries it on its glyph.
+      return node()!.matches('.lintje-graph__card')
+        ? node()!
+        : node()!.querySelector('.lintje-graph__glyph')!
+    },
+    check: (part) => expect(getComputedStyle(part).borderTopColor).toBe(system('Highlight')),
+  },
+  {
+    name: 'lintje-filter-zone, de stip',
+    part: async () => {
+      const element = await mount<Lit>('lintje-filter-zone', (zone) => {
+        Object.assign(zone, { total: 2, modified: 1, open: false, sentence: [] })
+      })
+      return shadow(element, '.lintje-summary-bar__dot')
+    },
+    // The dot is a fill that says something changed: in the text colour, not the ground's.
+    check: (part) => {
+      const fill = getComputedStyle(part).backgroundColor
+      expect(fill).toBe(system('CanvasText'))
+      expect(fill).not.toBe(system('Canvas'))
     },
   },
   {

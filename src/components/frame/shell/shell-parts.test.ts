@@ -1544,12 +1544,31 @@ describe('the mobile menu’s groups', () => {
     const group = panel(shell)!.querySelector('[role="group"]')!
     const heading = root(shell).getElementById(group.getAttribute('aria-labelledby')!)!
     expect(heading.textContent!.trim()).toBe('Aanvragen')
-    const muted = group.querySelector('.lintje-mobile-menu__item.is-muted')!
+    const muted = group.querySelector('.lintje-mobile-menu__item.is-no-page')!
     // Seen under the label, heard once.
     expect(
       muted.querySelector('.lintje-mobile-menu__label .lintje-mobile-menu__note')!.textContent,
     ).toBe(', niet beschikbaar')
     expect(muted.textContent!.match(/niet beschikbaar/g)).toHaveLength(1)
+  })
+
+  it('strikes a row without access through, with the lock, and draws the badge as the rail', async () => {
+    const shell = await mount({
+      navigation: [
+        { label: 'Wachtrij', href: '/wachtrij', badge: { value: 12, tone: 'count' } },
+        { label: 'Archief', href: '/archief', noAccess: true },
+      ],
+    })
+    await open(shell)
+    const rows = [...panel(shell)!.querySelectorAll<HTMLElement>('.lintje-mobile-menu__item')]
+    const queue = rows.find((row) => row.textContent!.includes('Wachtrij'))!
+    const badge = queue.querySelector('.lintje-mobile-menu__badge')!
+    expect(badge.classList.contains('lintje-badge--nav')).toBe(true)
+    expect(badge.textContent!.trim()).toBe('12')
+    const archive = rows.find((row) => row.textContent!.includes('Archief'))!
+    expect(archive.classList.contains('is-no-access')).toBe(true)
+    expect(archive.classList.contains('is-no-page')).toBe(false)
+    expect(archive.querySelector('[aria-label="Geen toegang"]')).not.toBeNull()
   })
 })
 

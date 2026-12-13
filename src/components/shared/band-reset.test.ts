@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest'
 /** The bands, each with the selector of the rules that set its hooks. */
 const BANDS: [file: string, selector: RegExp][] = [
   ['src/components/frame/page-header/page-header.css', /./],
-  ['src/components/frame/hero/hero.css', /./],
+  ['src/components/frame/shared/band-ink.css', /./],
   ['src/components/frame/shell/shell.css', /slot\[name='end'\]/],
 ]
 const RULE = /([^{}]+)\{([^{}]*)\}/g

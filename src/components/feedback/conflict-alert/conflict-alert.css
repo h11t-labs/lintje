@@ -18,7 +18,7 @@
   font: var(--text-ui);
   color: var(--color-text-primary);
 }
-.lintje-conflict-alert__label { margin-bottom: var(--space-1); font-size: 0.875rem; font-weight: 700; }
+.lintje-conflict-alert__label { margin-bottom: var(--space-1); font-size: var(--label-size); font-weight: var(--label-weight); }
 .lintje-conflict-alert__versions { overflow-wrap: anywhere; }
 .lintje-conflict-alert__legend { font: var(--text-small); color: var(--color-text-muted); }
 

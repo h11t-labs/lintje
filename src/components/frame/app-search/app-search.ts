@@ -358,7 +358,7 @@ export class LintjeAppSearch extends LintjeElement {
           ${resultsMessage(count, this.query, this.loading)}
         </p>
         ${
-          // A phone has no arrow keys and no Esc: there the close button stands beside the field.
+          // A phone has no arrow keys and no Esc: the sheet's head carries the close button.
           this.#mobile.matches
             ? nothing
             : html`<p class="lintje-app-search__keys">

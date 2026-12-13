@@ -348,6 +348,24 @@ describe('lintje-form', () => {
     expect(field(form, 'titel').value).toBe('Onbeheerde tas, ontvangsthal')
   })
 
+  it('a save before the first render still says when it was saved', async () => {
+    const form = document.createElement('lintje-form')
+    form.innerHTML = `
+      <lintje-text-input name="titel" label="Titel"></lintje-text-input>
+      <lintje-form-actions>
+        <lintje-button variant="primary" type="submit">Opslaan</lintje-button>
+      </lintje-form-actions>`
+    form.saved(new Date(2026, 9, 4, 10, 42))
+    document.body.append(form)
+    await form.updateComplete
+    const actions = form.querySelector<LintjeFormActions>('lintje-form-actions')!
+    expect(actions.state).toBe('saved')
+    await actions.updateComplete
+    expect(actions.shadowRoot!.querySelector('[role="status"]')!.textContent).toContain(
+      'Opgeslagen om 10:42',
+    )
+  })
+
   describe('every kind of field', () => {
     async function mountAll(attributes: Record<string, string> = {}): Promise<LintjeForm> {
       const form = document.createElement('lintje-form')

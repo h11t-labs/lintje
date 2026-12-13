@@ -25,6 +25,7 @@ import { iconStyles, renderIcon } from '../../../icons/render'
 import { avatarStyles, renderAvatar } from '../../shared/avatar'
 import {
   nextRow,
+  rowByLetter,
   renderMenuEntries,
   renderMenuMark,
   type MenuEntry,
@@ -99,6 +100,7 @@ export class LintjeUserMenu extends LintjeElement {
   open: boolean = false
 
   readonly #mobile = new MediaController(this, MOBILE)
+  #wasMobile: boolean | null = null
   readonly #menuId = uniqueId('lintje-user-menu')
   readonly #roleId = uniqueId('lintje-user-menu-role')
   #pendingFocus: 'first' | 'last' | null = null
@@ -121,11 +123,14 @@ export class LintjeUserMenu extends LintjeElement {
     return logout ? [...rows, logout] : rows
   }
 
-  /** The rows as `nextRow()` reads them: only whether each one is disabled counts. */
+  /** The rows as `nextRow()` and `rowByLetter()` read them: label and disabled state. */
   private rowStates(rows: HTMLElement[]): MenuItem[] {
     return rows.map((row) => ({
       value: '',
-      label: '',
+      label:
+        row.querySelector('.lintje-menu__label')?.textContent?.trim() ||
+        row.getAttribute('aria-label') ||
+        '',
       disabled: row.getAttribute('aria-disabled') === 'true',
     }))
   }
@@ -220,7 +225,13 @@ export class LintjeUserMenu extends LintjeElement {
           event.preventDefault()
           row.click()
         }
+        return
       }
+      default:
+        if (event.key.length === 1 && !event.ctrlKey && !event.metaKey) {
+          const index = rowByLetter(this.rowStates(rows), current, event.key)
+          if (index >= 0) rows[index]?.focus()
+        }
     }
   }
 
@@ -258,6 +269,15 @@ export class LintjeUserMenu extends LintjeElement {
     this.#released?.()
     this.#released = null
     super.disconnectedCallback()
+  }
+
+  protected override willUpdate(changed: PropertyValues<this>): void {
+    super.willUpdate(changed)
+    // A viewport of 768 px or wider closes the open sheet, as it closes the shell's menu and the
+    // notifications, and gives the focus to the trigger.
+    const sheetGone = this.#wasMobile === true && !this.#mobile.matches
+    if (sheetGone && this.open && this.variant !== 'side' && !this.inline) this.hide(true)
+    this.#wasMobile = this.#mobile.matches
   }
 
   protected override updated(changed: PropertyValues<this>): void {

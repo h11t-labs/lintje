@@ -268,6 +268,17 @@ describe('lintje-chat-questions, the steps', () => {
     expect(root(one).querySelector('lintje-checkbox-group')).not.toBeNull()
   })
 
+  it('fills the bar to the place of the question, as the stepper, and keeps the last one busy', async () => {
+    const element = await mount({ questions: [PERIOD, PROVINCES, NOTE] })
+    const bar = (): HTMLElement & { value?: number | null; state?: string | null } =>
+      root(element).querySelector('lintje-progress-bar')!
+    expect(bar().value).toBeCloseTo(100 / 3)
+    element.step = 2
+    await element.updateComplete
+    expect(bar().value).toBe(100)
+    expect(bar().state).toBe('busy')
+  })
+
   it('Volgende on a required question without an answer says so and puts the focus on it', async () => {
     const element = await mount({ questions: [PERIOD, PROVINCES] })
     button(element, 'next').click()

@@ -67,3 +67,9 @@
   .lintje-player__bar.is-disabled,
   .lintje-player__bar.is-disabled .lintje-player__bar-fill { background: GrayText; }
 }
+
+/* Paper cannot be played: the buttons stay off it; the bar and the times say where it stands. */
+@media print {
+  .lintje-player__play,
+  .lintje-player__icon-button { display: none; }
+}

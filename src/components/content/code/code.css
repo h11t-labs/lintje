@@ -39,6 +39,8 @@
   white-space: pre;
   tab-size: 2;
 }
+/* The browser's own code rule would put the text back in its generic monospace. */
+.lintje-code__text { font: inherit; }
 .lintje-code--labelled .lintje-code__block {
   padding-top: var(--space-1);
   border-top: 0;

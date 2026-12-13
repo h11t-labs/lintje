@@ -22,6 +22,14 @@ import '../../components/inputs/text-editor/text-editor'
 import '../../components/inputs/toggle/toggle'
 import '../../components/tables/card/card'
 import '../../components/tables/data-table/data-table'
+import '../../components/inputs/text-input/text-input'
+import '../../components/inputs/number-input/number-input'
+import '../../components/inputs/textarea/textarea'
+import '../../components/tables/list/list'
+import '../../components/tables/tree-view/tree-view'
+import '../../components/graph/graph/graph'
+import '../../components/map/map/map'
+import type { GraphData, MapData } from '../../types'
 import '../../components/chat/chat-composer/chat-composer'
 import '../../components/forms/error-summary/error-summary'
 import '../../components/inputs/range/range'
@@ -121,6 +129,26 @@ afterEach(async () => {
   delete document.documentElement.dataset.styleVersion
 })
 
+const GRAPH: GraphData = {
+  title: 'Samenwerking',
+  description: 'Een ministerie met twee diensten.',
+  types: [{ key: 'org', label: 'Organisatie', icon: 'gebouwen-basis-kantoorgebouw' }],
+  nodes: [
+    { id: 'min', label: 'Ministerie van Wonen', type: 'org' },
+    { id: 'a', label: 'Dienst Subsidies', type: 'org' },
+  ],
+  edges: [{ from: 'min', to: 'a' }],
+}
+
+const MAP: MapData = {
+  title: 'Loketten',
+  variant: 'points',
+  geo: 'netherlands',
+  unit: 'aanvragen',
+  description: 'Loketten in Nederland.',
+  values: [{ id: 'utr', label: 'Loket Utrecht', value: 12, lon: 5.12, lat: 52.09 }],
+}
+
 describe('the ring of the focus', () => {
   it('stays whole on the first and the last field in the scroll box of lintje-dialog', async () => {
     await page.viewport(1440, 600)
@@ -190,6 +218,35 @@ describe('the ring of the focus', () => {
     expect(ringBox(arrow).left).toBeLessThan(main.getBoundingClientRect().right)
     expect(over(arrow, main)).toBe(true)
   })
+
+  it.each(['lintje-graph', 'lintje-map'] as const)(
+    'lies over the next button of the zoom stack in %s',
+    async (tag) => {
+      await start()
+      const element = Object.assign(document.createElement(tag), {
+        data: tag === 'lintje-graph' ? GRAPH : MAP,
+      })
+      element.style.cssText = 'display: block; width: 640px'
+      await append(element)
+      const prefix = tag === 'lintje-graph' ? 'lintje-graph' : 'lintje-map-chart'
+      const zoom = (label: string): HTMLElement | null =>
+        element.shadowRoot!.querySelector<HTMLElement>(
+          `.${prefix}__zoom-button[aria-label="${label}"]`,
+        )
+      await expect.poll(() => zoom('Inzoomen')).not.toBeNull()
+      const zoomIn = zoom('Inzoomen')!
+      const zoomOut = zoom('Uitzoomen')!
+      for (let step = 0; step < 20 && deepActiveElement() !== zoomIn; step++)
+        await userEvent.keyboard(TAB)
+      expect(deepActiveElement()).toBe(zoomIn)
+      const over = (top: HTMLElement, under: HTMLElement): boolean =>
+        getComputedStyle(top).position !== 'static' &&
+        Number(getComputedStyle(top).zIndex) > (Number(getComputedStyle(under).zIndex) || 0)
+      // The ring reaches over the button under it, and is drawn above it.
+      expect(ringBox(zoomIn).bottom).toBeGreaterThan(zoomOut.getBoundingClientRect().top)
+      expect(over(zoomIn, zoomOut)).toBe(true)
+    },
+  )
 
   it('stands round the handle of lintje-range with the focus, not round the bar', async () => {
     await start()
@@ -267,6 +324,101 @@ describe('the links of a list', () => {
 })
 
 /** A colour as this browser writes it, alpha included, so `transparent` is a colour too. */
+/* --- A control inside the frame that rings it ---------------------------------- */
+
+/** A control whose ring its frame draws: in the new style it draws no line of its own. */
+const FRAMED: {
+  name: string
+  mount: () => Promise<HTMLElement>
+  target: (element: HTMLElement) => HTMLElement
+}[] = [
+  {
+    name: 'the title of lintje-list',
+    mount: () =>
+      lit('lintje-list', (list) =>
+        Object.assign(list, { items: [{ id: 'a', title: 'Eerste', href: '#eerste' }] }),
+      ),
+    target: (element) => shadow(element, '.lintje-list__title'),
+  },
+  {
+    name: 'an item of lintje-tree-view',
+    mount: () =>
+      lit('lintje-tree-view', (tree) =>
+        Object.assign(tree, { label: 'Organisaties', nodes: [{ id: 'a', label: 'Rijk' }] }),
+      ),
+    target: (element) => shadow(element, '.lintje-tree__item'),
+  },
+  {
+    name: 'the input of lintje-tag-input',
+    mount: () => lit('lintje-tag-input', (tags) => Object.assign(tags, { label: 'Trefwoorden' })),
+    target: (element) => shadow(element, '.lintje-tag-input__input'),
+  },
+  {
+    name: 'the control of lintje-find',
+    mount: () => lit('lintje-find', (find) => Object.assign(find, { label: 'Zoeken in de tekst' })),
+    target: (element) => shadow(element, '.lintje-find__control'),
+  },
+  {
+    name: 'the surface of lintje-text-editor',
+    mount: () =>
+      lit('lintje-text-editor', (editor) => Object.assign(editor, { label: 'Toelichting' })),
+    target: (element) => shadow(element, '.lintje-text-editor__surface'),
+  },
+  {
+    name: 'the plain lintje-textarea',
+    mount: () =>
+      lit('lintje-textarea', (area) =>
+        Object.assign(area, { label: 'Toelichting', variant: 'plain' }),
+      ),
+    target: (element) => shadow(element, '.lintje-textarea__control'),
+  },
+  {
+    name: 'the chip of lintje-attachment that is a link',
+    mount: () =>
+      lit('lintje-attachment', (chip) =>
+        Object.assign(chip, {
+          data: { id: '1', name: 'besluit.pdf', state: 'done', href: '#besluit' },
+        }),
+      ),
+    target: (element) => shadow(element, '.lintje-attachment__main'),
+  },
+  {
+    name: 'the link of lintje-card',
+    mount: () =>
+      lit('lintje-card', (card) =>
+        Object.assign(card, { data: { id: '1', title: 'Aanvragen', href: '#aanvragen' } }),
+      ),
+    target: (element) => shadow(element, '.lintje-card__link'),
+  },
+  {
+    name: 'a handle of lintje-range',
+    mount: () =>
+      lit('lintje-range', (range) =>
+        Object.assign(range, {
+          label: 'Openingstijd',
+          steps: ['8:00', '10:00', '12:00'],
+          from: 0,
+          to: 2,
+        }),
+      ),
+    target: (element) => shadow(element, '.lintje-range__input'),
+  },
+]
+
+describe.each(FRAMED)('$name, with the focus in the new style', (row) => {
+  it('draws no line of its own: the ring is its frame’s', async () => {
+    document.documentElement.dataset.styleVersion = 'new'
+    await start()
+    const element = await row.mount()
+    await expect.poll(() => element.dataset.styleVersion).toBe('new')
+    const target = row.target(element)
+    for (let step = 0; step < 6 && deepActiveElement() !== target; step++)
+      await userEvent.keyboard(TAB)
+    expect(deepActiveElement()).toBe(target)
+    expect(getComputedStyle(target).boxShadow).toBe('none')
+  })
+})
+
 function normalised(colour: string): string {
   const probe = document.createElement('span')
   probe.style.color = colour
@@ -347,6 +499,18 @@ const RING_ROWS: RingRow[] = [
     mount: () => lit('lintje-find', (find) => Object.assign(find, { label: 'Zoeken in de tekst' })),
     target: (element) => shadow(element, '.lintje-find__control'),
     ring: (element) => shadow(element, '.lintje-find'),
+  },
+  {
+    name: 'the field of lintje-text-input',
+    mount: () => lit('lintje-text-input', (field) => Object.assign(field, { label: 'Naam' })),
+    target: (element) => shadow(element, '.lintje-text-input__control'),
+    ring: (element) => shadow(element, '.lintje-text-input'),
+  },
+  {
+    name: 'the box of lintje-number-input',
+    mount: () => lit('lintje-number-input', (field) => Object.assign(field, { label: 'Aantal' })),
+    target: (element) => shadow(element, '.lintje-number-input__control'),
+    ring: (element) => shadow(element, '.lintje-number-input'),
   },
   {
     name: 'the field of lintje-tag-input',

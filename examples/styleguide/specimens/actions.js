@@ -2,6 +2,14 @@
 import * as lintje from '../../../dist-elements/lintje.js'
 import { log } from '../shared.js'
 
+// The line colour a status block draws each coloured status icon in.
+const STATUS_ICON_LINE = {
+  'functioneel-cirkel-vinkje-gekleurd': '--color-success-line',
+  'functioneel-waarschuwing-gekleurd': '--color-alert-warning-line',
+  'functioneel-foutmelding-gekleurd': '--color-error-line',
+  'functioneel-info-gekleurd': '--color-info-line',
+}
+
 const ACTIONS = [
   { value: 'dupliceren', label: 'Dupliceren', icon: 'functioneel-kopieren' },
   { value: 'exporteren', label: 'Exporteren', icon: 'functioneel-downloaden' },
@@ -163,6 +171,13 @@ export default {
           html: `<div class="guide__row">
             <lintje-button variant="secondary" icon="functioneel-filters">Filters</lintje-button>
             <lintje-button variant="tertiary" icon-right="functioneel-delta-omlaag">Meer</lintje-button>
+          </div>`,
+        },
+        {
+          label: 'Open',
+          note: 'Met `expanded` wijst de pijl aan het eind omhoog zolang wat de knop opent, open is.',
+          html: `<div class="guide__row">
+            <lintje-button variant="tertiary" icon-right="functioneel-delta-omlaag" expanded>Meer</lintje-button>
           </div>`,
         },
         {
@@ -489,6 +504,16 @@ export default {
           html: '<lintje-menu-button label="Exporteren" busy-label="Het Word-document wordt gemaakt"></lintje-menu-button>',
           setup: (stage) => menu(stage, FORMATS),
         },
+        {
+          label: 'Drie puntjes',
+          note: 'Met `variant="ellipsis"` het compacte “…” waarmee het kruimelpad de niveaus inkort.',
+          html: '<lintje-menu-button variant="ellipsis" label="Tussenliggende niveaus tonen"></lintje-menu-button>',
+          setup: (stage) =>
+            menu(stage, [
+              { value: 'dossiers', label: 'Dossiers', href: '#' },
+              { value: 'bezwaren', label: 'Bezwaren', href: '#' },
+            ]),
+        },
       ],
     },
     {
@@ -604,8 +629,8 @@ export default {
       title: 'Een icoon uit de huisset, op naam',
       specimens: [
         {
-          label: 'Vier maten',
-          html: '<div class="guide__row"><lintje-icon name="functioneel-info" size="14"></lintje-icon><lintje-icon name="functioneel-info"></lintje-icon><lintje-icon name="functioneel-info" size="18"></lintje-icon><lintje-icon name="functioneel-info" size="20"></lintje-icon></div>',
+          label: 'Drie maten',
+          html: '<div class="guide__row"><lintje-icon name="functioneel-info" size="14"></lintje-icon><lintje-icon name="functioneel-info"></lintje-icon><lintje-icon name="functioneel-info" size="20"></lintje-icon></div>',
         },
         {
           label: 'Met naam voor schermlezers',
@@ -676,6 +701,9 @@ export default {
                 const icon = document.createElement('lintje-icon')
                 icon.name = name
                 icon.size = 18
+                // A coloured status icon has a white glyph: only its status colour shows it.
+                const tone = STATUS_ICON_LINE[name]
+                if (tone) icon.style.color = `var(${tone})`
                 const label = document.createElement('span')
                 label.textContent = name
                 row.append(icon, label)

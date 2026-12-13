@@ -111,6 +111,20 @@ const ROWS: Row[] = [
     closers: [['de sluitknop', (element) => shadow(element, '.lintje-modal__close')]],
   },
   {
+    name: 'lintje-modal met autofocus',
+    mount: () => {
+      const modal = Object.assign(document.createElement('lintje-modal'), {
+        heading: 'Aanvragen per week',
+      })
+      modal.innerHTML = `<label>Week <input type="text"></label>
+        <lintje-button slot="actions" variant="primary" autofocus>Toepassen</lintje-button>`
+      return hosted(modal)
+    },
+    // The slotted element with `autofocus`, not the window.
+    first: (element) => focusTarget(element.querySelector<HTMLElement>('[autofocus]')!),
+    closers: [['de sluitknop', (element) => shadow(element, '.lintje-modal__close')]],
+  },
+  {
     name: 'lintje-drawer',
     mount: () => {
       const drawer = Object.assign(document.createElement('lintje-drawer'), { heading: 'Aanvraag' })
@@ -209,7 +223,7 @@ const ROWS: Row[] = [
       sheet.innerHTML = '<lintje-text-input label="Zaaknummer"></lintje-text-input>'
       return hosted(sheet, 'lintje-sheet-close')
     },
-    first: (element) => shadow(element, '.lintje-filter-sheet'),
+    first: (element) => shadow(element, '.lintje-filter-sheet__close'),
     closers: [['de sluitknop', (element) => shadow(element, '.lintje-filter-sheet__close')]],
   },
   ...[false, true].map((standalone): Row => ({
@@ -223,7 +237,8 @@ const ROWS: Row[] = [
       // The sentence under the header opens the sheet.
       return { element, trigger: (bar) => filterSentence(bar) }
     },
-    first: (bar) => filterSheet(bar)?.shadowRoot?.querySelector('.lintje-filter-sheet'),
+    first: (bar) =>
+      filterSheet(bar)?.shadowRoot?.querySelector<HTMLElement>('.lintje-filter-sheet__close'),
     closers: [
       [
         'de sluitknop',

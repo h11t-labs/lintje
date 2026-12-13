@@ -312,7 +312,7 @@ export class LintjeTimeInput extends LintjeInputElement {
           ?disabled=${this.isDisabled || this.readonly}
           @click=${this.toggle}
         >
-          ${renderIcon('functioneel-klok', { size: 18 })}
+          ${renderIcon('functioneel-klok', { size: 16 })}
         </button>
       </div>
       <lintje-popover

@@ -15,7 +15,7 @@
    the body, because browsers differ on whether a legend takes part in a fieldset's flex gap. */
 .lintje-repeater__legend {
   padding: 0 0 var(--space-2);
-  font-size: 0.875rem; font-weight: 700;
+  font: var(--field-label-font); font-size: var(--field-label-size); font-weight: var(--label-weight);
   color: var(--color-text-primary);
 }
 .lintje-repeater__body { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }

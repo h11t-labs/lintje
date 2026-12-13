@@ -10,6 +10,7 @@ import { ref } from 'lit/directives/ref.js'
 import { styleProps } from '../../../../core/style-props'
 import { formatNumber, textWidth } from '../../../../core/format'
 import { chartColor, lineCasing } from '../shared/colors'
+import { fractionDigits } from '../shared/scale'
 import { markPath, SERIES_KEYS, isSeriesKey, type SeriesKey } from '../shared/series-shapes'
 import {
   drawingRole,
@@ -114,9 +115,6 @@ export function radarTicks(max: number, step = max / 5): number[] {
   return [...ticks, max]
 }
 
-const fractionDigits = (value: number) =>
-  Number.isInteger(value) ? 0 : (String(value).split('.')[1]?.length ?? 0)
-
 /** Which layers fill: one alone does; of more, the emphasised one (`emphasis`), all or none. */
 export function radarFills(
   spec: Pick<RadarSpec, 'area'>,
@@ -139,7 +137,7 @@ export function radarFills(
 
 export function renderRadarChart(spec: RadarSpec, options: ChartOptions): TemplateResult {
   const { controller, description, mobile = false } = options
-  const { axes, unit, threshold, small = false } = spec
+  const { axes, unit, threshold } = spec
   const count = axes.length
   const layers = layersOf(spec)
   const hidden = (layer: Layer) => controller.hiddenSeries.includes(layer.label)
@@ -287,7 +285,7 @@ export function renderRadarChart(spec: RadarSpec, options: ChartOptions): Templa
   const keys = plotKeys(controller, count, (i) => ({ ...at(i), content: contentAt(i) }))
 
   return html`
-    <div class="lintje-chart-wrap ${small ? 'lintje-chart--small' : ''}"
+    <div class="lintje-chart-wrap"
          ${ref(controller.attach)} ?data-in-view=${controller.inView} data-tooltip-anchor
          @keydown=${(event: KeyboardEvent) => controller.dismiss(event)}>
       ${renderLegend({
@@ -297,7 +295,7 @@ export function renderRadarChart(spec: RadarSpec, options: ChartOptions): Templa
       })}
       <figure class="lintje-chart">
         <svg viewBox="0 0 ${width} ${height}" width=${width} height=${height}
-             class="lintje-chart__svg lintje-radar ${mobile ? 'lintje-radar--rows' : ''}"
+             class="lintje-chart__svg lintje-radar"
              ${styleProps({ height: `${height}px` })}
              role=${drawingRole(false)} aria-labelledby="${controller.id}-desc" tabindex="0"
              @keydown=${keys.keydown} @focus=${keys.focus} @blur=${keys.blur}>
@@ -524,7 +522,7 @@ function drawRadar({
     }),
     threshold != null
       ? svg`<g class="lintje-chart__series ${normOff ? 'is-off' : ''}">
-          <polygon class="lintje-chart__reference lintje-radar__norm" points=${ring(threshold)} />
+          <polygon class="lintje-chart__reference lintje-chart__threshold lintje-radar__norm" points=${ring(threshold)} />
         </g>`
       : nothing,
     order.map((item) => layer(item, 'area')),
@@ -638,7 +636,7 @@ function drawRows({
         ${
           threshold != null
             ? svg`<g class="lintje-chart__series ${normOff ? 'is-off' : ''}">
-                <line class="lintje-chart__reference lintje-radar__norm" x1=${x(threshold)} x2=${x(threshold)}
+                <line class="lintje-chart__reference lintje-chart__threshold lintje-radar__norm" x1=${x(threshold)} x2=${x(threshold)}
                       y1=${barTop - 3} y2=${barTop + barsHeight + 3} />
               </g>`
             : nothing

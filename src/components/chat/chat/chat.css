@@ -54,13 +54,13 @@
   gap: var(--space-3);
   width: 100%;
   margin: 0;
-  font: var(--text-meta);
+  font: var(--text-small);
   color: var(--color-text-muted);
 }
 .lintje-chat__divider-line { flex: 1 1 0; height: 1px; background: var(--color-border-default); }
 .lintje-chat__divider-note {
   margin: 0;
-  font: var(--text-meta);
+  font: var(--text-small);
   color: var(--color-text-muted);
   text-align: center;
 }

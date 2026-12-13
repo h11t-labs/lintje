@@ -94,7 +94,7 @@ describe('lintje-text-editor', () => {
     expect(list!.getAttribute('aria-pressed')).toBe('false')
     expect(link!.getAttribute('aria-label')).toBe('Link')
     expect(link!.getAttribute('aria-disabled')).toBe('true')
-    expect(link!.classList.contains('is-idle')).toBe(true)
+    expect(link!.classList.contains('is-disabled')).toBe(true)
   })
 
   it('shows the name of each button as its tooltip', async () => {

@@ -54,6 +54,7 @@ import '../../components/layout/split-pane/split-pane'
 import '../../components/forms/stepper/stepper'
 import '../../components/tables/timeline/timeline'
 import '../../components/frame/sub-nav/sub-nav'
+import '../../components/frame/user-menu/user-menu'
 import '../../components/layout/tabs/tabs'
 import '../../components/feedback/toast/toast'
 import '../../components/content/translator/translator'
@@ -1867,6 +1868,32 @@ const ROWS: Row[] = [
     },
   },
   {
+    tag: 'lintje-drawer',
+    marker: 'the buttons stand under each other, the answer on top',
+    mount: async () => {
+      const element = create('lintje-drawer', { open: true, heading: 'Aanvraag' })
+      element.innerHTML = `<lintje-button slot="footer" variant="tertiary">Annuleren</lintje-button>
+        <lintje-button slot="footer" variant="primary">Opslaan</lintje-button>`
+      return append(element)
+    },
+    wide: (element) => {
+      const save = find(element, '[variant="primary"]')
+      const cancel = find(element, '[variant="tertiary"]')
+      return seen(save) && level(save, cancel) && box(cancel).right <= box(save).left + 1
+    },
+    // As wide as the footer's content box, as in a dialog.
+    phone: (element) => {
+      const save = find(element, '[variant="primary"]')
+      const cancel = find(element, '[variant="tertiary"]')
+      const footer = find(element, '.lintje-drawer__footer')
+      if (!footer || !below(save, cancel)) return false
+      const style = getComputedStyle(footer)
+      const room =
+        box(footer).width - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)
+      return [save, cancel].every((button) => Math.abs(box(button).width - room) < 1)
+    },
+  },
+  {
     tag: 'lintje-modal',
     marker: 'the dialog fills the screen',
     mount: async () => {
@@ -2047,10 +2074,9 @@ const ROWS: Row[] = [
     marker: 'the legend goes to one column, a layer name over its key',
     mount: () => append(create('lintje-map', { data: STACKED_MAP })),
     wide: (element) =>
-      find(element, '.lintje-map-legend')?.classList.contains('lintje-map-legend--narrow') ===
-      false,
+      find(element, '.lintje-map-legend')?.classList.contains('is-phone') === false,
     phone: (element) =>
-      find(element, '.lintje-map-legend')?.classList.contains('lintje-map-legend--narrow') === true,
+      find(element, '.lintje-map-legend')?.classList.contains('is-phone') === true,
   },
   {
     tag: 'lintje-map',
@@ -2066,6 +2092,23 @@ const ROWS: Row[] = [
       ) === true,
   },
   subtitleRow('lintje-data-table', TABLE),
+  {
+    tag: 'lintje-user-menu',
+    marker: 'the open menu is a sheet from below, not a popover at the avatar',
+    mount: () =>
+      append(
+        create('lintje-user-menu', {
+          user: { name: 'J. de Vries', initials: 'JV' },
+          items: [{ value: 'a', label: 'Weergave' }],
+          open: true,
+        }),
+      ),
+    wide: (element) =>
+      find(element, 'lintje-popover') !== null &&
+      find(element, '.lintje-user-menu__sheet') === null,
+    phone: (element) =>
+      seen(find(element, '.lintje-user-menu__sheet')) && find(element, 'lintje-popover') === null,
+  },
   {
     tag: 'lintje-graph',
     marker: 'the zoom buttons take the touch size over a lower drawing',
@@ -2156,6 +2199,36 @@ describe('a phone’s sheet at 768 px', () => {
     await expect.poll(() => element.open).toBe(false)
     await expect.poll(() => shown(element, '.lintje-notifications__panel')).toBe(false)
     expect(deepActiveElement()).toBe(bell(element))
+  })
+
+  it('closes the user menu’s sheet when the viewport widens, with the focus on the avatar', async () => {
+    await viewport(390, 844)
+    const element = await append(
+      create('lintje-user-menu', {
+        user: { name: 'J. de Vries', initials: 'JV' },
+        items: [{ value: 'a', label: 'Weergave' }],
+      }),
+    )
+    const trigger = find(element, '.lintje-user-menu__trigger')!
+    trigger.click()
+    await expect.poll(() => element.open).toBe(true)
+    await viewport(1024, 768)
+    await expect.poll(() => element.open).toBe(false)
+    expect(deepActiveElement()).toBe(trigger)
+  })
+
+  it('keeps the user menu of the side menu a popover at 390 px', async () => {
+    await viewport(390, 844)
+    const element = await append(
+      create('lintje-user-menu', {
+        variant: 'side',
+        user: { name: 'J. de Vries', initials: 'JV' },
+        items: [{ value: 'a', label: 'Weergave' }],
+        open: true,
+      }),
+    )
+    await expect.poll(() => find(element, 'lintje-popover') !== null).toBe(true)
+    expect(find(element, '.lintje-user-menu__sheet')).toBeNull()
   })
 
   it('stays open as a sheet when the viewport narrows', async () => {

@@ -197,7 +197,6 @@ export class LintjeTextInput extends LintjeFormInputElement {
           'lintje-text-input': true,
           'lintje-text-input--clearable': clearable,
           'lintje-text-input--search': search,
-          'lintje-text-input--password': password,
           'lintje-text-input--button': password || action,
         })}
       >
@@ -223,7 +222,7 @@ export class LintjeTextInput extends LintjeFormInputElement {
             <input
               type=${this.inputType}
               id=${this.controlId}
-              class="lintje-text-input__control lintje-field__control focus-inset"
+              class="lintje-text-input__control lintje-field__control"
               .value=${this.value}
               placeholder=${this.placeholder}
               role=${search ? 'searchbox' : nothing}

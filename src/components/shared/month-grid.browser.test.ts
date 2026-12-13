@@ -20,7 +20,7 @@ async function open(tag: 'lintje-date-input' | 'lintje-date-range'): Promise<voi
   await element.updateComplete
   element
     .shadowRoot!.querySelector<HTMLButtonElement>(
-      '.lintje-date-input__toggle, .lintje-date-range-picker__field',
+      '.lintje-date-input__toggle, .lintje-date-range__field',
     )!
     .click()
   await element.updateComplete

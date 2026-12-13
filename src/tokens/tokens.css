@@ -304,6 +304,7 @@
   /* --- Component sizes --------------------------------------------------- */
   --h-topbar: 3.5rem;
   --h-contextbar: 3rem;
+  /* Deprecated and not drawn: the mobile header is --h-topbar. It goes at 1.0.0. */
   --h-mobile-header: 4.5rem;
   /* One tab of the tab bar below 768 px: the glyph, the label and the line under them. */
   --h-tab-bar: 4rem;
@@ -680,6 +681,7 @@
   --expander-radius: var(--radius);
   --expander-pad: var(--tile-pad-y) var(--tile-pad-x);
   --color-expander-title: var(--color-text-primary);
+  --color-expander-chevron: currentColor;
   --color-expander-content: var(--color-text-secondary);
   /* The current page in the pagination: the filled square, or the light tint with a dark digit. */
   --color-pagination-current-bg: var(--color-action-primary);
@@ -720,6 +722,13 @@
   --prose-h3-font: var(--text-h2);
   --prose-h4-font: var(--text-tile-title);
   --prose-h5-font: var(--text-body);
+  /* The two largest headings wrap as they come, or hold their room, balanced on their lines.
+     `initial` leaves `text-wrap` unset, so the heading inherits it. */
+  --prose-heading-wrap: initial;
+  /* The logo's name below the ribbon's top, in 48ths of the ribbon: rijksoverheid.nl's header,
+     or the capitals at 0.55 of the ribbon as the logo's specification has them. Unitless, as
+     `--lintje-ribbon` is set on the logo itself. */
+  --logo-name-top: 53;
   /* The page's head: inside the padded content, or above it, padding its words to the column
      itself; with tabs, as the band, and the band below 768 px. */
   --page-header-tabs-inset: 0px;
@@ -1024,6 +1033,7 @@
   --expander-radius: 0px;
   --expander-pad: var(--space-1) 0;
   --color-expander-title: var(--color-accent-text);
+  --color-expander-chevron: var(--color-accent-text);
   --color-alert-warning-bg: var(--color-warning-bg);
   /* The compact foot on the primary's wash, as the house style tints it. */
   --color-footer-compact-bg: var(--primary-wash);
@@ -1055,6 +1065,8 @@
   --prose-h3-font: var(--text-section);
   --prose-h4-font: var(--text-h2);
   --prose-h5-font: var(--text-tile-title);
+  --prose-heading-wrap: balance;
+  --logo-name-top: 49.5;
   --page-header-tabs-inset: calc(var(--page-pad-x) + var(--page-gutter));
   --page-header-band-inset: calc(var(--page-pad-x) + var(--page-gutter));
   --page-header-band-inset-narrow: calc(var(--page-pad-x) + var(--page-gutter));

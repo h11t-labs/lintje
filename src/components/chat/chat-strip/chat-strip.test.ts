@@ -88,13 +88,21 @@ describe('lintje-chat-strip', () => {
   })
 
   it('opens its details from a toggle that says so', async () => {
-    const element = await strip({ details: [{ term: 'Berekening', description: 'som per dag' }] })
+    const element = await strip({
+      details: [{ term: 'Berekening', description: 'som per dag' }],
+      turnId: 't1',
+    })
+    const toggles: unknown[] = []
+    element.addEventListener('lintje-toggle', (event) =>
+      toggles.push((event as CustomEvent).detail),
+    )
     const toggle = element.renderRoot.querySelector<HTMLButtonElement>('.lintje-chat-strip__toggle')
     expect(toggle?.textContent).toContain('Berekening')
     expect(toggle?.getAttribute('aria-expanded')).toBe('false')
     toggle?.click()
     await element.updateComplete
     expect(toggle?.getAttribute('aria-expanded')).toBe('true')
+    expect(toggles).toEqual([{ turnId: 't1', open: true }])
     expect(
       element.renderRoot.querySelector('.lintje-chat-strip')?.classList.contains('is-open'),
     ).toBe(true)

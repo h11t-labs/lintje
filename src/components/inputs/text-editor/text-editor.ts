@@ -322,7 +322,7 @@ export class LintjeTextEditor extends LintjeInputElement {
         [`lintje-text-editor__tool--${tool.format}`]: true,
         'lintje-text-editor__tool--word': content === tool.text && tool.text.length > 1,
         'is-pressed': pressed,
-        'is-idle': idle,
+        'is-disabled': idle,
       })}
       tabindex=${index === this.toolIndex ? '0' : '-1'}
       title=${tool.label}

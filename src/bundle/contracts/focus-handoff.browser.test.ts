@@ -18,6 +18,8 @@ import '../../components/forms/form/form'
 import '../../components/inputs/checkbox-group/checkbox-group'
 import '../../components/inputs/date-input/date-input'
 import '../../components/actions/date-stepper/date-stepper'
+import '../../components/actions/icon-button/icon-button'
+import '../../components/actions/copy-button/copy-button'
 import '../../components/inputs/radio-group/radio-group'
 import '../../components/inputs/time-input/time-input'
 import '../../components/inputs/date-range/date-range'
@@ -1104,15 +1106,11 @@ const INPUT_ROWS: Row[] = [
         label: 'Periode',
         range: { from: '02-03-2026', to: '13-03-2026' },
       })
-      const field = range.shadowRoot!.querySelector<HTMLElement>(
-        '.lintje-date-range-picker__field',
-      )!
+      const field = range.shadowRoot!.querySelector<HTMLElement>('.lintje-date-range__field')!
       field.focus()
       await userEvent.keyboard('{Enter}')
       const apply = (): HTMLElement | null =>
-        button(
-          range.shadowRoot!.querySelectorAll('.lintje-date-range-picker__actions lintje-button')[1],
-        )
+        button(range.shadowRoot!.querySelectorAll('.lintje-date-range__actions lintje-button')[1])
       await expect.poll(apply).toBeTruthy()
       apply()!.focus()
       await userEvent.keyboard('{Enter}')
@@ -2827,6 +2825,51 @@ async function barWithGroup(collapsed: boolean): Promise<HTMLElement> {
   return element
 }
 
+/* --- A focus on the tag itself ---------------------------------------------- */
+
+const HOST_FOCUS_ROWS: Row[] = [
+  {
+    name: 'lintje-icon-button :: a focus on the tag goes to its button',
+    run: async () => {
+      const element = await mount<HTMLElement>('lintje-icon-button', {
+        icon: 'functioneel-kruis',
+        label: 'Sluiten',
+      })
+      element.focus()
+      return () => button(element)
+    },
+  },
+  ...[false, true].map((split): Row => ({
+    name: `lintje-menu-button${split ? ' split' : ''} :: a focus on the tag goes to ${split ? 'its main half' : 'its trigger'}`,
+    run: async () => {
+      const element = await mount<HTMLElement>('lintje-menu-button', {
+        label: 'Verzenden',
+        split,
+        items: [{ value: 'later', label: 'Later verzenden' }],
+      })
+      element.focus()
+      return () =>
+        inside(element, split ? '.lintje-menu-button__main' : '.lintje-menu-button__trigger')
+    },
+  })),
+  ...[false, true].map((iconOnly): Row => ({
+    name: `lintje-copy-button${iconOnly ? ' icon-only' : ''} :: a focus on the tag goes to its button`,
+    run: async () => {
+      const element = await mount<HTMLElement>('lintje-copy-button', { text: 'AB-1234', iconOnly })
+      element.focus()
+      return () => button(inside(element, iconOnly ? 'lintje-icon-button' : 'lintje-button'))
+    },
+  })),
+  {
+    name: 'lintje-date-stepper :: a focus on the tag goes to its date, not to the first arrow',
+    run: async () => {
+      const element = await mount<HTMLElement>('lintje-date-stepper', { value: '2026-10-04' })
+      element.focus()
+      return () => inside(element, '.lintje-date-stepper__date')
+    },
+  },
+]
+
 const SHELL_VIEW_ROWS: Row[] = [
   ...[1440, 390].map((width): Row => ({
     name: `lintje-shell :: "Weergave", choosing the other layout at ${width} px, stays open with the focus on the choice`,
@@ -3478,8 +3521,8 @@ const POPOVER_FIELDS: [string, object, (field: Field) => Promise<void>][] = [
     { range: { from: '02-03-2026', to: '13-03-2026' } },
     // The calendar opens with the focus on its field: the reader steps into it.
     async (field) => {
-      await pressToggle(field, '.lintje-date-range-picker__field')
-      const back = (): HTMLElement | null => inside(field, '.lintje-date-range-picker__nav')
+      await pressToggle(field, '.lintje-date-range__field')
+      const back = (): HTMLElement | null => inside(field, '.lintje-month-head__nav')
       await expect.poll(back).toBeTruthy()
       back()!.focus()
     },
@@ -3645,6 +3688,7 @@ const ROWS: Row[] = [
   ...SHELL_VIEW_ROWS,
   ...PANEL_ROWS,
   ...GRAPH_ROWS,
+  ...HOST_FOCUS_ROWS,
 ]
 
 afterEach(async () => {

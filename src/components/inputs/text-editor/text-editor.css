@@ -34,6 +34,7 @@
   width: var(--h-icon-button); height: var(--h-icon-button);
   display: inline-flex; align-items: center; justify-content: center;
   border: 1px solid transparent;
+  border-radius: var(--radius-control);
   background: transparent;
   color: var(--color-text-primary);
   font-size: 1rem;
@@ -51,9 +52,10 @@
 .lintje-text-editor__tool--word {
   width: auto; min-width: var(--h-icon-button);
   padding: 0 var(--space-2);
-  font-size: 0.875rem; font-weight: 700;
+  font-size: var(--label-size); font-weight: var(--label-weight);
 }
-.lintje-text-editor__tool:hover:not(:disabled):not(.is-idle) { background: var(--color-bg-subtle); }
+.lintje-text-editor__tool:hover:not(:disabled):not(.is-disabled) { background: var(--color-bg-subtle); }
+.lintje-text-editor__tool:active:not(:disabled):not(.is-disabled):not(.is-pressed) { background: var(--color-action-tertiary-pressed); }
 /* The border keeps an edge in dark. */
 .lintje-text-editor__tool.is-pressed {
   background: var(--color-action-primary);
@@ -61,7 +63,7 @@
   border-color: var(--color-action-primary-border);
 }
 .lintje-text-editor__tool.is-pressed:hover:not(:disabled) { background: var(--color-action-primary); }
-.lintje-text-editor__tool.is-idle,
+.lintje-text-editor__tool.is-disabled,
 .lintje-text-editor__tool:disabled { color: var(--color-text-disabled); cursor: not-allowed; }
 
 /* --- The surface --------------------------------------------------------- */
@@ -71,7 +73,7 @@
   overflow-wrap: anywhere;
 }
 /* The ring is the frame's, not the surface's. */
-.lintje-text-editor__surface:focus-visible { outline: none; }
+.lintje-text-editor__surface:focus-visible { outline: none; box-shadow: none; }
 .lintje-text-editor.is-disabled .lintje-text-editor__surface {
   background: var(--color-bg-subtle);
   color: var(--color-text-disabled);
@@ -86,6 +88,10 @@
 /* Below 768 px the toolbar scrolls sideways; at 48 px high the hit areas stay whole. */
 @media screen and (max-width: 767px) {
   .lintje-text-editor__toolbar { flex-wrap: nowrap; overflow-x: auto; }
+}
+
+@media print {
+  .lintje-text-editor__toolbar { display: none; }
 }
 
 /* Forced colours drop the fill: the border turns Highlight, 2 px inside the fixed box. */

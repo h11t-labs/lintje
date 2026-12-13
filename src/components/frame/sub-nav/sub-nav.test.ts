@@ -101,11 +101,12 @@ describe('lintje-sub-nav', () => {
     expect(root.querySelector('a[href="#archief"]')).toBeNull()
   })
 
-  it('says in words that an item without a page is not available', async () => {
+  it('says under the label that an item without a page is not available, heard once', async () => {
     const root = (await mount([{ items: [{ label: 'Rapporten' }] }])).shadowRoot!
     const item = root.querySelector('.is-no-page')!
-    expect(item.querySelector('.visually-hidden')!.textContent).toBe(' (niet beschikbaar)')
-    expect(item.textContent!.replace(/\s+/g, ' ').trim()).toBe('Rapporten (niet beschikbaar)')
+    const note = item.querySelector('.lintje-sub-nav__label .lintje-sub-nav__note')!
+    expect(note.textContent).toBe(', niet beschikbaar')
+    expect(item.textContent!.match(/niet beschikbaar/g)).toHaveLength(1)
   })
 
   it('opens the level below only on the reader’s path, and marks its parent', async () => {

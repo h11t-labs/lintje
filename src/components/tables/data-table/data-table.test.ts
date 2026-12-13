@@ -202,10 +202,32 @@ describe('plain, on an application page', () => {
     element.data = { ...structuredClone(data), state: 'empty', message: 'Nog geen loketten.' }
     await element.updateComplete
     expect(root.querySelector('.lintje-data-table__full')).toBeNull()
-    // Without a tile the table composes the empty state itself, as a status region.
-    const empty = root.querySelector('lintje-empty-state')
-    expect(empty?.text).toBe('Nog geen loketten.')
-    expect(empty?.status).toBe(true)
+    // Without a tile the table draws the tile's empty state, as a status region filled a frame later.
+    await new Promise(requestAnimationFrame)
+    await element.updateComplete
+    const empty = root.querySelector('.lintje-chart-state--empty .lintje-empty-state')
+    expect(empty?.textContent?.trim()).toBe('Nog geen loketten.')
+    expect(empty?.getAttribute('role')).toBe('status')
+  })
+
+  it('says empty and error in its own words, with the last known value', async () => {
+    const element = document.createElement('lintje-data-table') as TableElement & { plain: boolean }
+    element.plain = true
+    element.data = { ...structuredClone(data), state: 'empty' }
+    document.body.append(element)
+    await element.updateComplete
+    await new Promise(requestAnimationFrame)
+    await element.updateComplete
+    const root = element.shadowRoot as ShadowRoot
+    expect(root.querySelector('.lintje-empty-state')?.textContent?.trim()).toBe('Geen gegevens.')
+
+    element.data = { ...structuredClone(data), state: 'error', lastKnown: '12 om 07:45' }
+    await element.updateComplete
+    const announcement = root.querySelector('lintje-announcement') as
+      | (HTMLElement & { data?: { text: string } })
+      | null
+    expect(announcement?.data?.text).toBe('Laden mislukt.')
+    expect(root.querySelector('.lintje-chart-state__last-known')?.textContent).toBe('12 om 07:45')
   })
 })
 
@@ -1060,6 +1082,17 @@ describe('a slot column', () => {
     const element = await mountSlots()
     expect(element.shadowRoot!.querySelectorAll('slot[name="count-Pennen"]')).toHaveLength(1)
     expect(element.shadowRoot!.querySelector('slot[name="name-Pennen"]')).toBeNull()
+  })
+})
+
+describe('lintje-data-table level', () => {
+  it('hands the heading level a host asks for to its tile', async () => {
+    const element = await mount()
+    const tile = (): Element | null => element.shadowRoot!.querySelector('lintje-tile')
+    expect(tile()?.hasAttribute('level')).toBe(false)
+    ;(element as TableElement & { level?: number }).level = 2
+    await element.updateComplete
+    expect(tile()?.getAttribute('level')).toBe('2')
   })
 })
 

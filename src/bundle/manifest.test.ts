@@ -202,3 +202,21 @@ describe('the data types', () => {
     ])
   })
 })
+
+describe('the events of a tag', () => {
+  const events = (tag: string) => of(tag).events?.map((event) => event.name) ?? []
+
+  it('gives an event to the class that sends it and its subclasses, not to its siblings', () => {
+    expect(events('lintje-checkbox-group')).toContain('lintje-other-change')
+    expect(events('lintje-radio-group')).toContain('lintje-other-change')
+    expect(events('lintje-text-input')).not.toContain('lintje-other-change')
+    expect(events('lintje-toggle')).not.toContain('lintje-other-change')
+    expect(events('lintje-text-input')).toContain('lintje-values-change')
+  })
+
+  it('keeps two tags of one file apart; the owner keeps what its part sends', () => {
+    expect(events('lintje-repeater')).toEqual(['lintje-row-add', 'lintje-row-remove'])
+    expect(events('lintje-repeater-row')).not.toContain('lintje-row-add')
+    expect(events('lintje-repeater-row')).toContain('lintje-row-remove')
+  })
+})

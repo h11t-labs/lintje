@@ -15,7 +15,8 @@
 /* The `title` needs a pointer: without hover and below 768 px the label wraps whole. */
 @media (hover: none), screen and (max-width: 767px) {
   .lintje-heatmap__row-label { white-space: normal; }
-  .lintje-heatmap__row-label-text { overflow-wrap: anywhere; }
+  /* break-word, not anywhere: the column never narrows below the longest word. */
+  .lintje-heatmap__row-label-text { overflow-wrap: break-word; }
 }
 .lintje-heatmap__slot { padding: 0; }
 
@@ -23,7 +24,7 @@
   width: 100%;
   height: 34px;
   display: flex; align-items: center; justify-content: center;
-  font-size: 0.75rem;
+  font: var(--text-axis);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   /* The class range is the same in both modes, so the text on it is too: ink up to the fourth
@@ -49,6 +50,17 @@
   color: var(--color-text-primary);
 }
 .lintje-heatmap__cell.is-empty { background: var(--color-bg-subtle); }
+/* The cell the grid's arrow keys stand on carries the ring a focused cell would. */
+.lintje-heatmap__grid:focus-visible .lintje-heatmap__cell.is-hovered {
+  outline: var(--focus-width) solid var(--lintje-focus, var(--color-focus));
+  outline-offset: var(--focus-offset);
+  box-shadow: 0 0 0 var(--focus-offset) var(--lintje-focus-inner, var(--color-focus-inner));
+}
+.lintje-heatmap__grid:focus-visible .lintje-heatmap__cell.is-hovered.is-selected {
+  box-shadow:
+    0 0 0 var(--focus-offset) var(--lintje-focus-inner, var(--color-focus-inner)),
+    inset 0 0 0 2px currentColor;
+}
 
 /* Cells fade in left to right, then top to bottom. Fill mode `backwards`: a held opacity would
    override a dimmed class. The paused declaration follows the shorthand, see chart.css. */
@@ -77,4 +89,5 @@
    (`forced-color-adjust: none`), as the legend's markers do. */
 @media (forced-colors: active) {
   .lintje-heatmap__cell { forced-color-adjust: none; }
+  .lintje-heatmap__grid:focus-visible .lintje-heatmap__cell.is-hovered { outline-color: Highlight; }
 }

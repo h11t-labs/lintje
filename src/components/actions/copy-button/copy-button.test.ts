@@ -70,6 +70,23 @@ describe('lintje-copy-button', () => {
     expect(button.disabled).toBe(true)
   })
 
+  it('passes why it is disabled on to the button it draws, in both forms', async () => {
+    for (const iconOnly of [false, true]) {
+      const element = await mount({ iconOnly, reason: 'Er is nog geen zaaknummer.' })
+      const button = element.shadowRoot!.querySelector('lintje-button, lintje-icon-button')!
+      expect(button.getAttribute('reason')).toBe('Er is nog geen zaaknummer.')
+    }
+  })
+
+  it('takes a focus on the host on the button it draws', async () => {
+    const element = await mount({ text: 'Z-2026-0042' })
+    const focused = vi.fn()
+    const button = element.shadowRoot!.querySelector<HTMLElement>('lintje-button')!
+    button.focus = focused
+    element.focus()
+    expect(focused).toHaveBeenCalled()
+  })
+
   it('is disabled while its for target is missing, and not when it appears', async () => {
     const element = await mount({})
     element.setAttribute('for', 'verslag')

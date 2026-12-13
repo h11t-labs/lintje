@@ -2,8 +2,9 @@
  * `<lintje-modal>` — the large window for content: a title, the content and a footer. A question
  * or a short form goes in the small `<lintje-dialog>`.
  *
- * The host holds `open`: Escape, the close button and the scrim only ask. It is `position: fixed`
- * above the app frame, so no ancestor may carry a `transform`, `filter` or `contain`.
+ * The host holds `open`: Escape, the close button and the scrim only ask. Focus goes to the
+ * slotted element with `autofocus`, else the window itself. It is `position: fixed` above the app
+ * frame, so no ancestor may carry a `transform`, `filter` or `contain`.
  *
  * Events: `lintje-close` `{ reason: 'escape' | 'scrim' | 'button' }`, `lintje-download-csv`,
  * `lintje-download-png`.
@@ -14,6 +15,7 @@ import { shadowCss } from '../../../core/styles'
 import { iconStyles, renderIcon } from '../../../icons/render'
 import '../../actions/button/button'
 import '../../actions/icon-button/icon-button'
+import { focusTarget } from '../../shared/focus-trap'
 import { DialogHold, ScrimClick } from '../../shared/dialog'
 import modalCss from './modal.css?inline'
 import bandResetCss from '../../shared/band-reset.css?inline'
@@ -124,6 +126,15 @@ export class LintjeModal extends LintjeElement {
       foot: this.renderRoot.querySelector<HTMLElement>('.lintje-modal__footer'),
     })
     dialog.focus()
+    const chosen = this.querySelector<HTMLElement>('[autofocus]')
+    if (!chosen) return
+    // The chosen element takes the focus once the slotted elements have drawn their own roots.
+    const drawn = Array.from(this.querySelectorAll('*'), (element) =>
+      'updateComplete' in element ? (element.updateComplete as Promise<unknown>) : null,
+    ).filter((promise) => promise !== null)
+    void Promise.all(drawn).then(() => {
+      if (this.open && this.#hold.isTopmost()) focusTarget(chosen).focus()
+    })
   }
 
   #release(): void {

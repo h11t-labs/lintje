@@ -68,6 +68,7 @@ describe('lintje-qr-code', () => {
     expect(element.shadowRoot!.querySelector('img')).toBeNull()
     expect(element.shadowRoot!.textContent).toContain('te lang voor een QR-code')
     expect(button(element).hasAttribute('disabled')).toBe(true)
+    expect(button(element).getAttribute('reason')).toBe('Deze link is te lang voor een QR-code.')
   })
 
   it('draws every dark module and nothing else, without a margin', () => {
@@ -87,6 +88,7 @@ describe('lintje-qr-code', () => {
     const element = await mount({})
     expect(element.shadowRoot!.querySelector('img')).toBeNull()
     expect(button(element).hasAttribute('disabled')).toBe(true)
+    expect(button(element).getAttribute('reason')).toBe('Er is nog geen QR-code.')
   })
 
   it('puts a PNG on the clipboard, says so and sends lintje-copy', async () => {

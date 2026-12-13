@@ -34,6 +34,23 @@ afterEach(() => {
 })
 
 describe('the line chart', () => {
+  it('gives a tooltip row the swatch its legend draws, also without a forecast', () => {
+    const { host, controller } = draw({
+      kind: 'line',
+      labels: ['1', '2'],
+      series: [
+        { label: 'A', values: [1, 2] },
+        { label: 'Vorig jaar', values: [2, 1], comparison: true },
+      ],
+    })
+    const svg = host.querySelector('svg.lintje-chart__svg') as SVGElement
+    svg.dispatchEvent(new FocusEvent('focus'))
+    svg.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home' }))
+    expect(controller.tooltip?.content.rows.map((row) => row.marker)).toEqual(['line', 'dashed'])
+    // The swatch takes no symbol, which would stand in for the dotted swatch of a forecast.
+    expect(controller.tooltip?.content.rows.every((row) => row.symbol == null)).toBe(true)
+  })
+
   it('breaks the line at a missing value instead of bridging it', () => {
     const { host } = draw({
       kind: 'line',

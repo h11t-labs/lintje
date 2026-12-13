@@ -1011,7 +1011,7 @@ export default {
           },
         },
         {
-          label: 'Bezig',
+          label: 'Laden',
           html: '<lintje-document-viewer name="Brief gemeente.pdf"></lintje-document-viewer>',
         },
         {

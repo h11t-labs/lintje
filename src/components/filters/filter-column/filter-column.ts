@@ -42,7 +42,7 @@ import '../../inputs/date-input/date-input'
 import '../filter-sheet/filter-sheet'
 import { LiveMessage } from '../../shared/live-message'
 import { FrameResizeObserver } from '../../shared/frame-resize-observer'
-import { overflowCount } from '../../shared/overflow'
+import { overflowCount, type OverflowItem } from '../../shared/overflow'
 import { DisclosureSettle, disclosureBody } from '../../shared/disclosure'
 import { clearedValues, filterChips, type FilterChip } from '../shared/chips'
 import { LONG_LIST_FROM, longListOptions } from '../shared/long-list'
@@ -73,6 +73,25 @@ function ordered(filter: FilterDefinition, chosen: string[]): string[] {
     ...order.filter((value) => chosen.includes(value)),
     ...chosen.filter((value) => !order.includes(value)),
   ]
+}
+
+/**
+ * How many chips go behind "+n", with `items` led by the chip that goes first. Unlike the page
+ * header's menu, "+1" exists here: only what does not fit goes.
+ */
+export function chipsBehind(
+  items: OverflowItem[],
+  moreWidth: number,
+  gap: number,
+  room: number,
+): number {
+  const hidden = overflowCount(items, moreWidth, gap, room)
+  const all = items.reduce((sum, item) => sum + item.width, 0) + gap * Math.max(0, items.length - 1)
+  // The helper turns one into two; "+1" in place of the first chip keeps as many gaps.
+  if (hidden === 2 && all - items[0].width + moreWidth <= room + 0.5) return 1
+  // One chip wider than the room goes behind "+1" rather than wrap the line.
+  if (hidden === 0 && all > room + 0.5) return items.filter((item) => !item.fixed).length
+  return hidden
 }
 
 const nextFrame = (): Promise<void> =>
@@ -325,12 +344,7 @@ export class LintjeFilterColumn extends LintjeElement {
       ...fixed.map((box) => ({ width: width(box), fixed: true })),
     ]
     const gap = parseFloat(getComputedStyle(line).columnGap) || 0
-    const room = line.clientWidth
-    let hidden = overflowCount(items, more ? width(more) : 0, gap, room)
-    const need =
-      items.reduce((sum, item) => sum + item.width, 0) + gap * Math.max(0, items.length - 1)
-    // One chip wider than the room goes behind "+1" rather than wrap the line.
-    if (hidden === 0 && need > room + 0.5) hidden = chips.length
+    const hidden = chipsBehind(items, more ? width(more) : 0, gap, line.clientWidth)
     if (hidden === this.overflow) return
     // What holds the focus may go inert or leave the list: drawn at once, the focus moves on in
     // the same task, before the browser could drop it to the page.

@@ -5,6 +5,7 @@
 :host(lintje-grid-item) {
   display: block;
 }
+:host([hidden]) { display: none; }
 :host([span]) {
   grid-column: span var(--lintje-span, 1);
 }

@@ -91,34 +91,34 @@
 }
 
 /* A tone fills the field and sets its glyph before the value; the words stay the host's. */
-.lintje-cells__cell.is-success { background: var(--color-success-bg); }
-.lintje-cells__cell.is-info { background: var(--color-info-bg); }
-.lintje-cells__cell.is-error,
-.lintje-cells__cell.is-live { background: var(--color-error-bg); }
-.lintje-cells__cell.is-attention { background: var(--color-attention-bg); }
-.lintje-cells__cell.is-warning { background: var(--color-warning-bg); }
+.lintje-cells__cell--success { background: var(--color-success-bg); }
+.lintje-cells__cell--info { background: var(--color-info-bg); }
+.lintje-cells__cell--error,
+.lintje-cells__cell--live { background: var(--color-error-bg); }
+.lintje-cells__cell--attention { background: var(--color-attention-bg); }
+.lintje-cells__cell--warning { background: var(--color-warning-bg); }
 /* On a status fill a link takes the colour that holds 4.5:1 there, in dark too. */
-.lintje-cells__cell.is-success .lintje-cells__link,
-.lintje-cells__cell.is-success .lintje-cells__action,
-.lintje-cells__cell.is-info .lintje-cells__link,
-.lintje-cells__cell.is-info .lintje-cells__action,
-.lintje-cells__cell.is-error .lintje-cells__link,
-.lintje-cells__cell.is-error .lintje-cells__action,
-.lintje-cells__cell.is-live .lintje-cells__link,
-.lintje-cells__cell.is-live .lintje-cells__action,
-.lintje-cells__cell.is-attention .lintje-cells__link,
-.lintje-cells__cell.is-attention .lintje-cells__action,
-.lintje-cells__cell.is-warning .lintje-cells__link,
-.lintje-cells__cell.is-warning .lintje-cells__action { color: var(--color-link-on-status); }
-.lintje-cells__cell.is-success .lintje-cells__value .lintje-icon { color: var(--color-success-line); }
-.lintje-cells__cell.is-info .lintje-cells__value .lintje-icon { color: var(--color-info-line); }
-.lintje-cells__cell.is-error .lintje-cells__value .lintje-icon,
-.lintje-cells__cell.is-live .lintje-cells__value .lintje-icon { color: var(--color-error-line); }
-.lintje-cells__cell.is-attention .lintje-cells__value .lintje-icon,
-.lintje-cells__cell.is-warning .lintje-cells__value .lintje-icon { color: var(--color-attention-line); }
-.lintje-cells__cell.is-busy .lintje-cells__value .lintje-icon { color: var(--color-accent-text); }
-.lintje-cells__cell.is-neutral .lintje-cells__value .lintje-icon,
-.lintje-cells__cell.is-subtle .lintje-cells__value .lintje-icon { color: var(--color-text-muted); }
+.lintje-cells__cell--success .lintje-cells__link,
+.lintje-cells__cell--success .lintje-cells__action,
+.lintje-cells__cell--info .lintje-cells__link,
+.lintje-cells__cell--info .lintje-cells__action,
+.lintje-cells__cell--error .lintje-cells__link,
+.lintje-cells__cell--error .lintje-cells__action,
+.lintje-cells__cell--live .lintje-cells__link,
+.lintje-cells__cell--live .lintje-cells__action,
+.lintje-cells__cell--attention .lintje-cells__link,
+.lintje-cells__cell--attention .lintje-cells__action,
+.lintje-cells__cell--warning .lintje-cells__link,
+.lintje-cells__cell--warning .lintje-cells__action { color: var(--color-link-on-status); }
+.lintje-cells__cell--success .lintje-cells__value .lintje-icon { color: var(--color-success-line); }
+.lintje-cells__cell--info .lintje-cells__value .lintje-icon { color: var(--color-info-line); }
+.lintje-cells__cell--error .lintje-cells__value .lintje-icon,
+.lintje-cells__cell--live .lintje-cells__value .lintje-icon { color: var(--color-error-line); }
+.lintje-cells__cell--attention .lintje-cells__value .lintje-icon,
+.lintje-cells__cell--warning .lintje-cells__value .lintje-icon { color: var(--color-attention-line); }
+.lintje-cells__cell--busy .lintje-cells__value .lintje-icon { color: var(--color-accent-text); }
+.lintje-cells__cell--neutral .lintje-cells__value .lintje-icon,
+.lintje-cells__cell--subtle .lintje-cells__value .lintje-icon { color: var(--color-text-muted); }
 
 /* Below 30 rem the grid is two columns; a wide cell, and a last one alone on its row, take the
    whole row, so no empty cell stands beside it. */

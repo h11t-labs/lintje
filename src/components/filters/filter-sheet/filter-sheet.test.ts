@@ -64,9 +64,9 @@ const applyButton = (): HTMLElement => {
 }
 
 describe('lintje-filter-sheet focus', () => {
-  it('moves the focus in when it opens', async () => {
+  it('moves the focus to the close button when it opens', async () => {
     await open()
-    expect(deepActiveElement()).toBe(sheet.shadowRoot!.querySelector('.lintje-filter-sheet'))
+    expect(deepActiveElement()).toBe(closeButton())
   })
 
   it('wraps Tab from "Toepassen" to the close button', async () => {

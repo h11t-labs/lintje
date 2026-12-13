@@ -288,7 +288,7 @@ export class LintjeDateInput extends LintjeInputElement {
           ?disabled=${this.isDisabled || this.readonly}
           @click=${this.toggle}
         >
-          ${renderIcon('functioneel-kalender', { size: 18 })}
+          ${renderIcon('functioneel-kalender', { size: 16 })}
         </button>
       </div>
       <lintje-popover

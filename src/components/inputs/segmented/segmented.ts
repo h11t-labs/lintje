@@ -42,8 +42,8 @@ export class LintjeSegmented extends LintjeInputElement {
   static override styles = [
     iconStyles,
     statusDotStyles,
-    shadowCss(segmentedCss),
     shadowCss(inputCss),
+    shadowCss(segmentedCss),
   ]
 
   static override properties: PropertyDeclarations = {
