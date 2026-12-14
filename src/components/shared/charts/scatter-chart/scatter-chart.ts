@@ -7,7 +7,7 @@ import { ref } from 'lit/directives/ref.js'
 import { repeat } from 'lit/directives/repeat.js'
 import { styleProps } from '../../../../core/style-props'
 import { staggerStyle } from '../shared/stagger'
-import { axisColumn, axisScale, plotWidth, yPosition, type PlotArea } from '../shared/scale'
+import { axisColumn, valueScale, plotWidth, yPosition, type PlotArea } from '../shared/scale'
 import { lengthPx } from '../../../../core/length'
 import { formatNumber, textWidth, type TextFont } from '../../../../core/format'
 import { chartColor, lineCasing } from '../shared/colors'
@@ -185,11 +185,15 @@ export function renderScatterChart(spec: ScatterSpec, options: ChartOptions): Te
   const indexOf = new Map(points.map((entry, i) => [entry.key, i]))
   const thresholdOff = controller.hiddenSeries.includes(THRESHOLD_KEY)
 
-  const x = axisScale(Math.max(...drawable.map(({ point }) => point.x), 1), options.mobile ? 3 : 6)
-  const y = axisScale(Math.max(...drawable.map(({ point }) => point.y), threshold ?? 0, 1))
+  const x = valueScale(
+    drawable.map(({ point }) => point.x),
+    options.mobile ? 3 : 6,
+  )
+  const y = valueScale([...drawable.map(({ point }) => point.y), threshold ?? 0])
   const axis = axisColumn(y.ticks, controller.width, { font: controller.font })
   const area = chartArea(options, { left: axis.width, bottom: BOTTOM })
-  const xPosition = (value: number) => area.left + (plotWidth(area) * value) / x.max
+  const xPosition = (value: number) =>
+    area.left + (plotWidth(area) * (value - x.min)) / (x.max - x.min)
 
   const xLabels = x.ticks.map((tick, i) => ({
     label: formatNumber(tick),
@@ -233,7 +237,7 @@ export function renderScatterChart(spec: ScatterSpec, options: ChartOptions): Te
   }
   const place = (point: { x: number; y: number }) => ({
     x: xPosition(point.x),
-    y: yPosition(point.y, y.max, area),
+    y: yPosition(point.y, y.max, area, y.min),
   })
   const at = (i: number) => place(points[i].point)
   const keys = plotKeys(controller, points.length, (i) => ({ ...at(i), content: contentAt(i) }))
@@ -248,7 +252,7 @@ export function renderScatterChart(spec: ScatterSpec, options: ChartOptions): Te
     selection.of(links[i], point.label, tooltipSentence(contentAt(i))),
   )
 
-  const thresholdY = threshold != null ? yPosition(threshold, y.max, area) : 0
+  const thresholdY = threshold != null ? yPosition(threshold, y.max, area, y.min) : 0
   const thresholdText = thresholdLabel ?? `norm ${withUnit(threshold ?? 0, unit)}`
   const dataLabels = placeDataLabels(
     points.map((entry, i) => ({ label: entry.point.label, ...at(i) })),
@@ -305,6 +309,12 @@ export function renderScatterChart(spec: ScatterSpec, options: ChartOptions): Te
   const pointing = hovered != null && marks[controller.hoverIndex!]?.clickable
 
   const drawing: SvgSlot = [
+    // Left of zero too: x takes a zero line of its own.
+    x.min < 0
+      ? svg`<line x1=${xPosition(0)} x2=${xPosition(0)} y1=${area.top} y2=${area.height - area.bottom}
+                  stroke="var(--color-chart-zero)" stroke-width="1.5" />`
+      : nothing,
+
     // The norm comes in with its label once the points are drawn.
     threshold != null
       ? svg`
@@ -385,6 +395,7 @@ export function renderScatterChart(spec: ScatterSpec, options: ChartOptions): Te
           id,
           ticks: y.ticks,
           max: y.max,
+          min: y.min,
           area,
           formatTick: axis.format,
           axisTitle,

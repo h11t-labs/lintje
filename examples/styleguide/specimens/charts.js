@@ -721,6 +721,18 @@ const CHARTS = [
     },
   },
   {
+    id: 'stacked-area-negative', title: 'Saldo per onderdeel',
+    description: 'Gestapelde vlakken, saldo per maand × € 1.000. Vergunningen blijft boven nul, inspecties onder nul en subsidies zakt in maart van 30 boven naar 35 onder nul, tot ze in juni weer op 20 staat.',
+    spec: {
+      kind: 'stacked-area', labels: ['jan', 'feb', 'mrt', 'apr', 'mei', 'jun'], axisTitle: 'Saldo × € 1.000',
+      series: [
+        { label: 'Vergunningen', values: [60, 75, 55, 70, 80, 65] },
+        { label: 'Subsidies', values: [40, 30, -35, -50, -15, 20] },
+        { label: 'Inspecties', values: [-20, -25, -30, -20, -35, -25] },
+      ],
+    },
+  },
+  {
     id: 'pie', title: 'Taart',
     description: 'Afwijzingen naar grond: onvolledig dossier 14, niet aan voorwaarden voldaan 9, termijn verstreken 6, onjuiste gegevens 5, overig 3.',
     spec: {
@@ -797,6 +809,15 @@ const CHARTS = [
     },
   },
   {
+    id: 'dual-axis-negative', title: 'Saldo en groei',
+    description: 'Saldo per maand als staven op de linkeras, × € 1.000, en de groei van het aantal aanvragen als lijn op de rechteras. Maart en mei hebben een saldo onder nul; de groei staat in februari en maart onder nul.',
+    spec: {
+      kind: 'dual-axis', labels: ['jan', 'feb', 'mrt', 'apr', 'mei', 'jun'],
+      left: { label: 'Saldo', values: [120, 80, -45, 60, -90, 30], unit: '× € 1.000', color: 'sky-blue' },
+      right: { label: 'Groei', values: [4, -2, -3, 5, 8, 6], unit: '%', color: 'dark-yellow' },
+    },
+  },
+  {
     id: 'scatter', title: 'Wachttijd tegen drukte',
     description: 'Gemiddelde wachttijd tegen het aantal aanvragen per loket, voor loketten en servicepunten, tegen de norm van 15 minuten. Amsterdam Centrum is het drukst en wacht het langst, 18 minuten.',
     spec: deskScatter(),
@@ -805,6 +826,23 @@ const CHARTS = [
     id: 'scatter-norm', title: 'Wachttijd tegen drukte',
     description: 'Gemiddelde wachttijd tegen het aantal aanvragen per loket, met de namen van Rotterdam en Amsterdam Centrum. Rotterdam blijft met 14 minuten net onder de norm van 15 minuten, Amsterdam Centrum zit er met 18 minuten boven.',
     spec: { ...deskScatter(), namedPoints: ['Rotterdam', 'Amsterdam Centrum'] },
+  },
+  {
+    id: 'scatter-negative', title: 'Verandering in wachttijd en drukte',
+    description: 'Verandering ten opzichte van vorig jaar per loket: aanvragen op de liggende as, wachttijd op de staande. Utrecht werd drukker en sneller, Den Haag rustiger en trager.',
+    spec: {
+      kind: 'scatter', axisTitle: 'wachttijd, verandering in minuten', unit: 'min',
+      xTitle: 'aanvragen, verandering in %', xUnit: '%',
+      namedPoints: ['Utrecht', 'Den Haag'],
+      series: [{
+        label: 'Loket', color: 'sky-blue',
+        points: [
+          { label: 'Amsterdam', x: 12, y: 4 }, { label: 'Rotterdam', x: 6, y: 1 }, { label: 'Utrecht', x: 18, y: -3 },
+          { label: 'Den Haag', x: -9, y: 2 }, { label: 'Groningen', x: -4, y: -2 }, { label: 'Maastricht', x: -14, y: -4 },
+          { label: 'Zwolle', x: 3, y: -1 }, { label: 'Arnhem', x: 8, y: 3 },
+        ],
+      }],
+    },
   },
   {
     id: 'radar', title: 'Kwaliteit van de dienstverlening',
@@ -1087,6 +1125,7 @@ const VARIANT_NAMES = {
   'stacked-bar-seven': 'Zeven delen',
   'stacked-bar-negative': 'Erbij en eraf',
   'stacked-area': 'Per kanaal met een ontbrekende week',
+  'stacked-area-negative': 'Onder nul',
   pie: 'Taart',
   donut: 'Donut met legendatabel',
   'pie-color': 'In de kleur van haar variabele',
@@ -1095,8 +1134,10 @@ const VARIANT_NAMES = {
   'pie-folded': 'Meer dan vijf delen',
   'donut-remainder': 'Donut met de rest van een geheel',
   'dual-axis': 'Aantallen en wachttijd met norm',
+  'dual-axis-negative': 'Onder nul',
   scatter: 'Wachttijd tegen drukte met norm',
   'scatter-norm': 'Naam bij de norm',
+  'scatter-negative': 'Onder nul',
   radar: 'Eén variabele met vergelijking en norm',
   'radar-layers': 'Drie lagen',
   heatmap: 'Met klassenlegenda',

@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ChartController, type ChartOptions } from './controller'
 import { forecastScale } from './forecast'
 import { renderChart } from './render-chart'
-import { axisScale, valueScale } from './scale'
+import { axisScale, pairedScales, valueScale } from './scale'
 import type { ChartSpec } from './types'
 
 function draw(spec: ChartSpec): HTMLElement {
@@ -56,6 +56,39 @@ describe('the scale', () => {
     expect(valueScale([41, 52])).toEqual(axisScale(52))
     expect(valueScale([])).toEqual(axisScale(1))
     expect(axisScale(0)).toEqual({ min: 0, max: 1, ticks: [0, 1] })
+  })
+
+  it('gives two axes one zero line, with as many steps each way', () => {
+    const below = ({ min, max }: { min: number; max: number }) => -min / (max - min)
+    for (const [a, b] of [
+      [
+        [120, -90],
+        [4, 8],
+      ],
+      [
+        [120, 30],
+        [-4, -8],
+      ],
+      [
+        [120, -90],
+        [-3, 8],
+      ],
+      [[-20], [-3]],
+    ]) {
+      const [left, right] = pairedScales(a, b)
+      expect(below(left)).toBeCloseTo(below(right))
+      expect(left.ticks).toHaveLength(right.ticks.length)
+      expect(left.ticks.length).toBeLessThanOrEqual(7)
+      expect(left.ticks).toContain(0)
+      for (const [scale, values] of [
+        [left, a],
+        [right, b],
+      ] as const) {
+        expect(scale.min).toBeLessThanOrEqual(Math.min(...values))
+        expect(scale.max).toBeGreaterThanOrEqual(Math.max(...values))
+      }
+    }
+    expect(pairedScales([120, 30], [4, 8])).toEqual([valueScale([120, 30]), valueScale([4, 8])])
   })
 
   it('does not open below zero for a margin alone', () => {
@@ -203,5 +236,119 @@ describe('a stack below zero', () => {
     expect(rects(host, '.lintje-chart__segment')).toHaveLength(3)
     expect(new Set(texts(host, '.lintje-chart__data-label'))).toEqual(new Set(['100%']))
     expect(warn).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('two axes below zero', () => {
+  it('hangs the bars and runs the line from one zero line, the norm with it', () => {
+    const host = draw({
+      kind: 'dual-axis',
+      labels: LABELS,
+      left: { label: 'Saldo', values: [120, -45, 60] },
+      right: { label: 'Groei', values: [4, -2, 0], unit: '%' },
+      threshold: -2,
+    })
+    const zero = zeroLine(host)
+    const [up, down] = rects(host, '.lintje-chart__bar')
+    expect(up.bottom).toBeCloseTo(zero)
+    expect(down.top).toBeCloseTo(zero)
+    const line = [...host.querySelectorAll('polyline.lintje-chart__line')].at(-1)!
+    const [above, below, on] = line
+      .getAttribute('points')!
+      .split(' ')
+      .map((point) => Number(point.split(',')[1]))
+    expect(above).toBeLessThan(zero)
+    expect(on).toBeCloseTo(zero)
+    expect(num(host.querySelector('.lintje-chart__threshold')!, 'y1')).toBeCloseTo(below)
+  })
+})
+
+describe('a scatter plot below zero', () => {
+  const points = (x: number, y: number) => ({
+    kind: 'scatter' as const,
+    axisTitle: 'wachttijd',
+    xTitle: 'aanvragen',
+    series: [
+      {
+        label: 'Loket',
+        points: [
+          { label: 'Utrecht', x: 18, y: 3 },
+          { label: 'Den Haag', x, y },
+        ],
+      },
+    ],
+  })
+  const zeros = (host: Element) =>
+    [...host.querySelectorAll('line[stroke="var(--color-chart-zero)"]')].map((line) => [
+      num(line, 'x1') === num(line, 'x2'),
+      num(line, 'y1') === num(line, 'y2'),
+    ])
+
+  it('draws a zero line on both axes, and keeps every point in the plot', () => {
+    const host = draw(points(-9, -2))
+    expect(zeros(host)).toEqual([
+      [false, true],
+      [true, false],
+    ])
+    const vertical = num(host.querySelectorAll('line[stroke="var(--color-chart-zero)"]')[1], 'x1')
+    const marks = [...host.querySelectorAll('.lintje-chart__point')].map((mark) =>
+      mark
+        .getAttribute('d')!
+        .match(/-?[\d.]+/g)!
+        .slice(0, 2)
+        .map(Number),
+    )
+    expect(marks[0][0]).toBeLessThan(vertical)
+    expect(marks[0][1]).toBeGreaterThan(zeroLine(host))
+    expect(marks[0][1]).toBeLessThan(drawingHeight(host))
+  })
+
+  it('keeps x from zero without a value left of it', () => {
+    expect(zeros(draw(points(9, -2)))).toEqual([[false, true]])
+  })
+})
+
+describe('a stacked area below zero', () => {
+  const series = [
+    { label: 'Vergunningen', values: [60, 60, 60] },
+    { label: 'Subsidies', values: [40, -40, -40] },
+    { label: 'Inspecties', values: [-20, -20, -20] },
+  ]
+  const shapes = (host: Element) =>
+    [...host.querySelectorAll('.lintje-chart__reveal polygon')].map((shape) =>
+      shape
+        .getAttribute('points')!
+        .split(' ')
+        .map((point) => point.split(',').map(Number)),
+    )
+
+  it('stacks each way from zero, and turns a part round where it passes zero', () => {
+    const host = draw({ kind: 'stacked-area', labels: LABELS, series })
+    const zero = zeroLine(host)
+    const [up, , above, below, , last] = shapes(host)
+    expect(up.at(-1)![1]).toBeCloseTo(zero)
+    // The second part passes zero halfway between the first two points.
+    const crossing = (up[0][0] + up[2][0]) / 2
+    expect(above[1][0]).toBeCloseTo(crossing)
+    expect(above[1][1]).toBeCloseTo(up[1][1])
+    expect(below[1]).toEqual([expect.closeTo(crossing), expect.closeTo(zero)])
+    expect(below[2][1]).toBeGreaterThan(zero)
+    // The third hangs from the zero line first, then from the second.
+    expect(last.at(-1)![1]).toBeCloseTo(zero)
+    expect(last.at(-3)![1]).toBeCloseTo(below[2][1])
+  })
+
+  it('hatches both ways where a part is missing', () => {
+    const host = draw({
+      kind: 'stacked-area',
+      labels: LABELS,
+      series: [series[0], { label: 'Subsidies', values: [40, null, -40] }, series[2]],
+    })
+    expect(host.querySelectorAll('polygon[fill^="url(#hatch-"]')).toHaveLength(4)
+  })
+
+  it('draws one shape a part without a value below zero', () => {
+    const host = draw({ kind: 'stacked-area', labels: LABELS, series: series.slice(0, 1) })
+    expect(shapes(host)).toHaveLength(1)
   })
 })

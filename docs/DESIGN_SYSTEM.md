@@ -1436,6 +1436,9 @@ vragen en zegt ook wanneer een andere beter past; die keuze staat bij de soorten
   over de tekening heen. Een waarde onder nul houdt de kleur van haar variabele: of het slecht is,
   zegt de grafiek niet. Gaat een stapel beide kanten op, dan staat er geen totaal bij, want die lengte
   ziet niemand. Een marge van een raming alleen opent de as niet onder nul: zij stopt op de nullijn.
+  Twee assen delen één nullijn, zodat een staaf en een lijn aan dezelfde kant hetzelfde betekenen.
+  Een spreidingsdiagram krijgt ook een staande nullijn zodra er links van nul een punt staat. Wisselt
+  een deel van een gestapeld vlak van kant, dan draait het precies op de plek waar het door nul gaat.
 - **Waar een grafiek arceert, staat "Geen gegevens" als sleutel achteraan in de legenda**, in elke
   soort en op de kaart; een staaf zonder waarde zegt het ook bij haar plek als het past.
 - **Datalabels zijn alles of niets**: als er één niet past, toont de grafiek er geen, en de
