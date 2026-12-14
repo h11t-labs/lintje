@@ -1,9 +1,8 @@
 /** Every floating panel at an anchor: where it stands, and how it lets the focus go. */
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
-import { deepActiveElement } from '../../core/focus'
+import { deepActiveElement, focusTarget, tabbables } from '../../core/focus'
 import { SHIFT_TAB, TAB } from '../../core/test-keys'
-import { focusTarget, tabbables } from '../../components/shared/focus-trap'
 import '../../components/overlays/popover/popover'
 import '../../components/overlays/tooltip/tooltip'
 import '../../components/actions/icon-button/icon-button'

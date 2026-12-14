@@ -260,7 +260,7 @@ export class LintjeTimeInput extends LintjeInputElement {
         (time) => html`<button
           type="button"
           role="option"
-          class=${classMap({ 'lintje-time-input__option': true, 'is-selected': time === this.value })}
+          class=${classMap({ 'lintje-time-input__option': true, 'focus-inset': true, 'is-selected': time === this.value })}
           tabindex=${time === this.focusTime ? '0' : '-1'}
           aria-selected=${time === this.value ? 'true' : 'false'}
           @click=${() => this.pick(time)}

@@ -1,7 +1,7 @@
 /** `DialogHold`: where it puts the focus, what it locks, and which of two held windows hears Escape. */
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { DialogHold } from './dialog'
-import { deepActiveElement } from './focus-trap'
+import { deepActiveElement } from '../../core/focus'
 
 /** A box with buttons, as a window holds them. */
 function box(...ids: string[]): HTMLElement {

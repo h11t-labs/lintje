@@ -13,13 +13,12 @@ import {
   type TemplateResult,
 } from 'lit'
 import { define, type FrameSettings } from '../../../core/element'
-import { deepActiveElement, holdsFocus } from '../../../core/focus'
+import { deepActiveElement, holdsFocus, tabbables } from '../../../core/focus'
 import { shadowCss } from '../../../core/styles'
 import { iconStyles } from '../../../icons/render'
 import { LintjeGridItemElement, spanStyles } from '../../shared/grid-item-element'
 import { announcementBlockStyles, renderAnnouncementBlock } from '../../shared/announcement-block'
 import '../../layout/tile/tile'
-import { tabbables } from '../../shared/focus-trap'
 import tileHostCss from '../../shared/view-tile.css?inline'
 import type { AnnouncementKind, AnnouncementViewData } from '../../../types'
 

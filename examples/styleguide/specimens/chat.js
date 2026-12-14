@@ -146,6 +146,27 @@ export default {
           },
         },
         {
+          label: 'Naar nieuwste',
+          note: 'Scrolt de lezer omhoog, dan staat boven het tikveld een knop terug naar het laatste antwoord.',
+          // A page of its own: the button shows once that page has scrolled away from the end.
+          frame: 'page',
+          frameWidth: 800,
+          html: '<div style="padding: var(--space-6) var(--space-6) 0"><lintje-chat></lintje-chat></div>',
+          setup(stage) {
+            const state = { period: 'week', desks: 'all', compare: false }
+            const page = stage.ownerDocument.defaultView
+            // The chat first goes to its end; the reader's scroll up follows it.
+            page.addEventListener('scroll', () => page.scrollTo(0, 0), { once: true })
+            stage.querySelector('lintje-chat').data = {
+              sources: chatSources(),
+              turns: [
+                { id: 'n1', message: { text: 'Hoe lang duurde een besluit gemiddeld?', time: '08:20' }, answer: { lead: 'Een besluit duurde gemiddeld 41 dagen.' } },
+                { id: 'n2', message: { text: weekQuestion, time: '08:25' }, answer: weekAnswer(state) },
+              ],
+            }
+          },
+        },
+        {
           label: 'Beginscherm',
           note: 'Het gesprek is nog leeg.',
           html: '<div class="guide__chat guide__chat--start"><lintje-chat></lintje-chat></div>',
@@ -553,6 +574,21 @@ export default {
               sources: chatSources(),
               vocabulary,
               text: 'Hoeveel aanvragen kwamen er binnen in de af',
+            })
+          },
+        },
+        {
+          label: 'Opties bij versturen',
+          note: 'De pijl naast Versturen opent de vorm van het antwoord en de toets die verstuurt.',
+          // A page of its own: the open panel stands over it, above the button.
+          frame: 'page',
+          frameWidth: 800,
+          html: '<div style="display: flex; align-items: end; box-sizing: border-box; min-height: 100vh; padding: var(--space-6)"><lintje-chat-composer style="flex: 1 1 auto"></lintje-chat-composer></div>',
+          setup(stage) {
+            const composer = stage.querySelector('lintje-chat-composer')
+            Object.assign(composer, { sources: chatSources(), vocabulary, text: weekQuestion })
+            void composer.updateComplete.then(() => {
+              composer.renderRoot.querySelector('lintje-menu-button.lintje-chat-composer__send').open = true
             })
           },
         },

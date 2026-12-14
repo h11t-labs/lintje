@@ -8,7 +8,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import './modal'
 import type { LintjeModal } from './modal'
-import { deepActiveElement, tabbables } from '../../shared/focus-trap'
+import { deepActiveElement, tabbables } from '../../../core/focus'
 
 let opener: HTMLButtonElement
 let modal: LintjeModal

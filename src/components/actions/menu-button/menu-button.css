@@ -20,6 +20,11 @@
 .lintje-menu-button__trigger.lintje-button { padding-right: var(--space-3); }
 .lintje-menu-button__trigger--square.lintje-button,
 .lintje-menu-button__main--square.lintje-button { width: var(--lintje-button-height); padding: 0; justify-content: center; }
+/* Without a word it is an icon button: in a bar it draws its glyph as large as the tools beside it. */
+.lintje-menu-button__trigger--square .lintje-button__icon {
+  width: var(--lintje-icon-button-glyph, var(--space-4));
+  height: var(--lintje-icon-button-glyph, var(--space-4));
+}
 /* Split: two halves of one button, a line in the arrow's ink between them, whatever the surface
    behind it. The halves share one border there, the arrow's. */
 .lintje-menu-button__split { display: inline-flex; min-width: 0; }
