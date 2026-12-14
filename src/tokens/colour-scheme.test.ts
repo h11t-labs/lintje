@@ -1874,13 +1874,9 @@ describe('data and status colour', () => {
       // thing on a dark page to read.
       const light = tokensFor('light', theme)
       expect([light['--data-comparison'], light['--data-other']]).toEqual(['#475569', '#94A3B8'])
-      for (const mode of ['light', 'dark'] as const) {
-        const values = tokensFor(mode, theme)
-        expect(values['--data-comparison']).toBe(values['--neutral-5'])
-      }
+      expect(light['--data-comparison']).toBe(light['--neutral-5'])
       expect(light['--data-other']).toBe(light['--neutral-4'])
       const dark = tokensFor('dark', theme)
-      expect(contrast(dark['--data-comparison'], DARK_PAGE)).toBeGreaterThanOrEqual(4.5)
       // A stacked bar writes ink on "Overig": in dark the gray takes the smallest whole share of
       // neutral-5 that carries it at 4.5:1.
       const other = (n: number) => mix(dark['--neutral-5'], n / 100, dark['--neutral-4'])
@@ -1896,6 +1892,42 @@ describe('data and status colour', () => {
         ).toBeGreaterThanOrEqual(4.5)
       }
     })
+
+    for (const style of STYLES) {
+      it(`keeps the comparison quieter than the data in dark, for ${theme} in the ${style} style`, () => {
+        const dark = tokensFor('dark', theme, style)
+        const grounds = [
+          '--color-bg-surface',
+          '--color-bg-page',
+          '--color-map-land',
+          '--color-chart-forecast-ground',
+        ].map((token) => dark[token])
+        // A colour under 3:1 itself, such as red or violet, cannot lie above a grey that reaches it.
+        const leading = DATA.map((name) => dark[`--data-${name}`]).filter((colour) =>
+          grounds.every((ground) => contrast(colour, ground) >= 3),
+        )
+        expect(leading).toContain(dark['--color-chart-default'])
+        const quiet = (grey: string) =>
+          leading.every((colour) =>
+            grounds.every((ground) => contrast(grey, ground) < contrast(colour, ground)),
+          )
+
+        const comparison = dark['--color-chart-secondary']
+        expect(comparison).toBe(dark['--data-comparison'])
+        expect(quiet(comparison)).toBe(true)
+        for (const ground of grounds) {
+          expect(contrast(comparison, ground), ground).toBeGreaterThanOrEqual(3)
+        }
+        // The largest whole share of neutral-4 over neutral-3 that stays under them.
+        const grey = (n: number) => mix(dark['--neutral-4'], n / 100, dark['--neutral-3'])
+        const share = [...Array(101).keys()].filter((n) => quiet(grey(n))).at(-1)
+        expect(comparison).toBe(grey(share!))
+        // Still its own grey beside "Overig", the hatch and the grid.
+        for (const token of ['--color-chart-other', '--color-chart-hatch', '--color-chart-grid']) {
+          expect(contrast(comparison, dark[token]), token).toBeGreaterThanOrEqual(1.15)
+        }
+      })
+    }
   }
 
   for (const [mode, surface] of [
