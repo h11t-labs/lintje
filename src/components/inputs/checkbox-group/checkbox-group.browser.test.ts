@@ -1,0 +1,104 @@
+/**
+ * A folded list opens and folds with motion: the rows grow and shrink at their own place, from and
+ * to the height the list has at rest, and turning around halfway leaves nothing behind.
+ */
+import { afterEach, describe, expect, it } from 'vitest'
+import { deepActiveElement } from '../../../core/focus'
+import { frames } from '../../../core/test-frames'
+import './checkbox-group'
+import type { LintjeCheckboxGroup } from './checkbox-group'
+
+afterEach(() => document.body.replaceChildren())
+
+async function mount(duration: string): Promise<LintjeCheckboxGroup> {
+  const element = document.createElement('lintje-checkbox-group')
+  Object.assign(element, {
+    label: 'Eigenaar',
+    fold: 'rows',
+    options: Array.from({ length: 12 }, (_, index) => ({
+      value: `t${index}`,
+      label: `Team ${index}`,
+    })),
+    value: ['t7', 't10'],
+  })
+  document.body.append(element)
+  await element.updateComplete
+  await frames(2)
+  // The tests run under reduced motion, which every element sets on its own host.
+  rows(element)[0]!.style.setProperty('--dur-collapse', duration)
+  return element
+}
+
+const more = (element: LintjeCheckboxGroup) =>
+  element.renderRoot.querySelector<HTMLElement>('.lintje-checkbox-group__more')!
+const rows = (element: LintjeCheckboxGroup) => [
+  ...element.renderRoot.querySelectorAll<HTMLElement>('lintje-checkbox'),
+]
+const height = (element: LintjeCheckboxGroup) => element.getBoundingClientRect().height
+const motions = (element: LintjeCheckboxGroup) =>
+  rows(element).flatMap((row) => row.getAnimations())
+/** Every running motion, held at its start or end. */
+function hold(element: LintjeCheckboxGroup, at: 'start' | 'end'): void {
+  for (const motion of motions(element)) {
+    motion.pause()
+    motion.currentTime = at === 'start' ? 0 : 9999
+  }
+}
+const finish = async (element: LintjeCheckboxGroup) => {
+  for (const motion of motions(element)) motion.finish()
+  await frames(2)
+  await element.updateComplete
+}
+
+describe('lintje-checkbox-group: a folded list moves', () => {
+  it('grows from the folded height and shrinks back to it, without a jump', async () => {
+    const element = await mount('10s')
+    const folded = height(element)
+    more(element).click()
+    await frames(1)
+    expect(motions(element)).toHaveLength(5)
+    hold(element, 'start')
+    expect(height(element)).toBeCloseTo(folded, 0)
+    expect((deepActiveElement() as HTMLInputElement).type).toBe('checkbox')
+    await finish(element)
+    const whole = height(element)
+    expect(whole).toBeGreaterThan(folded)
+    more(element).click()
+    await frames(1)
+    // The words turn at once; the rows stand until they are gone.
+    expect(more(element).getAttribute('aria-expanded')).toBe('false')
+    expect(rows(element)).toHaveLength(12)
+    hold(element, 'start')
+    expect(height(element)).toBeCloseTo(whole, 0)
+    await finish(element)
+    expect(rows(element)).toHaveLength(7)
+    expect(height(element)).toBeCloseTo(folded, 0)
+  })
+
+  it('ends open when it is opened again while it folds', async () => {
+    const element = await mount('10s')
+    more(element).click()
+    await frames(1)
+    await finish(element)
+    const whole = height(element)
+    more(element).click()
+    await frames(1)
+    expect(motions(element)).toHaveLength(5)
+    more(element).click()
+    await frames(1)
+    await finish(element)
+    expect(rows(element)).toHaveLength(12)
+    expect(motions(element)).toHaveLength(0)
+    expect(height(element)).toBeCloseTo(whole, 0)
+  })
+
+  it('stands at once without motion', async () => {
+    const element = await mount('0ms')
+    more(element).click()
+    await frames(1)
+    expect(motions(element)).toHaveLength(0)
+    more(element).click()
+    await frames(1)
+    expect(rows(element)).toHaveLength(7)
+  })
+})

@@ -1811,6 +1811,9 @@ pagina meldt. Een rij die niet meer past, staat hooguit één frame te breed.
 - **Een vak dat openklapt, knipt zijn inhoud af zolang het groeit en niet langer**: daarna hangt
   een popover of focusring eruit. Het wacht alleen op een hoogte die echt beweegt; staat die
   meteen, dan laat het meteen los.
+- **Een lange lijst die opengaat, groeit op de plek waar rijen ontbreken**: elke rij die erbij komt,
+  groeit en verschijnt op haar eigen plaats, en de keuzes ertussen schuiven mee. Dicht gaat het
+  terug.
 - **Een teller van ongelezen springt erin als hij verschijnt**, voorbij zijn maat en terug. Een
   nieuw getal in een teller die al getoond wordt, schuift omhoog naar binnen, zoals een KPI-tegel
   doet.

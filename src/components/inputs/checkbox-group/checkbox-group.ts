@@ -22,6 +22,7 @@ import {
 } from 'lit'
 import { classMap } from 'lit/directives/class-map.js'
 import { live } from 'lit/directives/live.js'
+import { repeat } from 'lit/directives/repeat.js'
 import { define } from '../../../core/element'
 import { shadowCss } from '../../../core/styles'
 import { iconStyles, renderIcon } from '../../../icons/render'
@@ -32,6 +33,7 @@ import { LintjeChoiceGroupElement } from '../shared/input'
 import '../text-input/text-input'
 import '../checkbox/checkbox'
 import { isEmptyCount, renderChoiceCount } from '../shared/count'
+import { moveRows } from '../shared/fold-motion'
 import { FOLD_FROM, FOLD_ROWS, foldedList, gapsBefore } from '../shared/fold'
 import inputCss from '../shared/input.css?inline'
 import checkboxGroupCss from './checkbox-group.css?inline'
@@ -85,6 +87,8 @@ export class LintjeCheckboxGroup extends LintjeChoiceGroupElement {
    * there stays until the list folds again, so nothing moves under the pointer.
    */
   readonly #kept = new Map<string, Set<string>>()
+  /** The lists that fold: their rows still stand, until they are gone. */
+  readonly #leaving = new Set<string>()
   /** The values the reader left: others come from the host. */
   #own: string[] = []
 
@@ -158,24 +162,46 @@ export class LintjeCheckboxGroup extends LintjeChoiceGroupElement {
   }
 
   /**
-   * Opens or folds one list. Opened, the focus goes to the first row that came; folded, its button
-   * moves up with it and stays in view.
+   * Opens or folds one list. Opened, the focus goes to the first row that came; folded, the rows
+   * leave the DOM once they are gone, and the button moves up with the list and stays in view.
    */
-  async #toggleFold(key: string, first: string | undefined, button: HTMLElement): Promise<void> {
+  async #toggleFold(key: string, moving: string[], button: HTMLElement): Promise<void> {
+    const opening = button.getAttribute('aria-expanded') === 'false'
+    const list = button.parentElement!.parentElement!
     const whole = new Set(this.whole)
-    if (first === undefined) whole.delete(key)
-    else whole.add(key)
+    if (opening) whole.add(key)
+    else whole.delete(key)
     this.#kept.delete(key)
+    if (opening) this.#leaving.delete(key)
+    else this.#leaving.add(key)
     this.whole = whole
     this.requestUpdate()
     await this.updateComplete
-    if (first === undefined) {
-      button.scrollIntoView({ block: 'nearest' })
+    const rows = Array.from(list.children).filter((row): row is HTMLElement =>
+      row.matches('lintje-checkbox[data-value], .lintje-checkbox-group__children'),
+    )
+    const going = new Set<HTMLElement>()
+    // A parent's children go with it.
+    rows.forEach((row, index) => {
+      const own = row.dataset.value
+      if (own === undefined ? going.has(rows[index - 1]!) : moving.includes(own)) going.add(row)
+    })
+    const moved = moveRows(rows, going, !opening)
+    if (opening) {
+      rows.find((row) => going.has(row))?.focus()
       return
     }
-    this.renderRoot
-      .querySelector<HTMLElement>(`lintje-checkbox[data-value="${CSS.escape(first)}"]`)
-      ?.focus()
+    const release = await moved
+    // Opened again meanwhile: the rows stay.
+    if (this.whole.has(key)) {
+      release()
+      return
+    }
+    this.#leaving.delete(key)
+    this.requestUpdate()
+    await this.updateComplete
+    release()
+    button.scrollIntoView({ block: 'nearest' })
   }
 
   /** The rows of one list, in part while it is folded, and the line with its button. */
@@ -195,13 +221,20 @@ export class LintjeCheckboxGroup extends LintjeChoiceGroupElement {
       for (const option of later) if (isChosen(option)) kept.add(option.value)
       this.#kept.set(key, kept)
     }
-    const shown = whole ? options : foldedList(options, kept)
+    const part = whole ? options : foldedList(options, kept)
+    const hidden = options.length - part.length
+    const shown = this.#leaving.has(key) ? options : part
     const gaps = gapsBefore(options, shown)
-    const hidden = options.length - shown.length
-    const first = options.find((option) => !shown.includes(option))?.value
+    const moving = (
+      hidden
+        ? options.filter((option) => !part.includes(option))
+        : later.filter((option) => !isChosen(option))
+    ).map((option) => option.value)
     const words = hidden ? `Nog ${hidden} tonen` : 'Minder tonen'
     // The line keeps its room when folding would hide nothing: checking the last row moves nothing.
-    return html`${shown.map(
+    return html`${repeat(
+      shown,
+      (option) => option.value,
       (option) =>
         html`${
           gaps.includes(option.value)
@@ -219,7 +252,7 @@ export class LintjeCheckboxGroup extends LintjeChoiceGroupElement {
                 aria-expanded=${hidden ? 'false' : 'true'}
                 aria-label=${`${words}, ${label}`}
                 @click=${(event: Event) =>
-                  void this.#toggleFold(key, first, event.currentTarget as HTMLElement)}
+                  void this.#toggleFold(key, moving, event.currentTarget as HTMLElement)}
               >
                 ${words}
                 ${renderIcon('functioneel-delta-omlaag', { size: 16, className: 'lintje-checkbox-group__chevron' })}
