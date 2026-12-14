@@ -3,10 +3,11 @@
 }
 :host([hidden]) { display: none; }
 /* With tabs the head sticks under the top bar, risen by what stands above the tabs: only their
-   row, the page's parts, stays in view while the page scrolls. */
+   row, the page's parts, stays in view while the page scrolls. The bar alone, not the shell's
+   line, which counts these tabs; without a shell, what the host says stands there. */
 :host([has-tabs]) {
   position: sticky;
-  top: calc(var(--h-topbar) - var(--lintje-page-header-lift, 0px));
+  top: calc(var(--lintje-shell-bar, var(--lintje-shell-top, 0px)) - var(--lintje-page-header-lift, 0px));
   z-index: 19;
 }
 
