@@ -20,7 +20,7 @@ import { define } from '../../../core/element'
 import { shadowCss } from '../../../core/styles'
 import { iconStyles } from '../../../icons/render'
 import { OTHER_VALUE } from '../../shared/controls'
-import { leafOptions } from '../../shared/leaf-options'
+import { leafOptions, withoutOff } from '../../shared/leaf-options'
 import { renderOtherField } from '../../shared/other'
 import { LintjeChoiceGroupElement } from '../shared/input'
 import '../text-input/text-input'
@@ -51,8 +51,10 @@ export class LintjeCheckboxGroup extends LintjeChoiceGroupElement {
   declare options?: FilterOption[]
   /**
    * The checked values, in the order of `options`, `other` after them; a value the options do not
-   * hold is kept at the end, a parent's value is dropped. A property, not an attribute: a
-   * server-rendered page sets it as data.
+   * hold is kept at the end, a parent's value is dropped. A value that names a `disabled` option
+   * counts as no value: its row is not checked, a form (native or `lintje-form`) leaves it out,
+   * and so does the next `lintje-change`. A property, not an attribute: a server-rendered page
+   * sets it as data.
    */
   value: string[] = []
   /**
@@ -87,7 +89,7 @@ export class LintjeCheckboxGroup extends LintjeChoiceGroupElement {
   }
 
   private toggle(values: string[], checked: boolean): void {
-    const chosen = new Set(this.value)
+    const chosen = new Set(withoutOff(this.value, this.options))
     for (const value of values) {
       if (checked) chosen.add(value)
       else chosen.delete(value)
@@ -200,7 +202,7 @@ export class LintjeCheckboxGroup extends LintjeChoiceGroupElement {
   }
 
   protected override render(): TemplateResult {
-    const selected = this.value ?? []
+    const selected = withoutOff(this.value, this.options)
     const tags = this.variant === 'tags'
     return html`<div
       class="lintje-field"
