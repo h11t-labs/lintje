@@ -2,9 +2,17 @@
 import { html, svg, nothing, type TemplateResult } from 'lit'
 import { ref } from 'lit/directives/ref.js'
 import { styleProps } from '../../../../core/style-props'
-import { axisColumn, axisScale, band, yPosition } from '../shared/scale'
+import {
+  DEFAULT_PLOT_AREA,
+  LABEL_ROOM_BELOW,
+  axisColumn,
+  band,
+  barSpan,
+  valueScale,
+  yPosition,
+} from '../shared/scale'
 import { formatNumber, formatDataLabel, dataLabelFits } from '../../../../core/format'
-import { staggerStyle } from '../shared/stagger'
+import { staggerStyle, zeroStyle } from '../shared/stagger'
 import { DEFAULT_SERIES_COLOR, chartColor } from '../shared/colors'
 import {
   NO_DATA_KEY,
@@ -51,11 +59,20 @@ export function renderGroupedBarChart(spec: GroupedBarSpec, options: ChartOption
     visible.flatMap((row) => row.links ?? []),
   )
   // Every series sets the scale, so switching one off moves nothing up or down.
-  const { max, ticks } = axisScale(Math.max(...series.flatMap((row) => known(row.values)), 1))
+  const { min, max, ticks } = valueScale(series.flatMap((row) => known(row.values)))
   const axis = axisColumn(ticks, controller.width, { font: controller.font })
-  const area = chartArea(options, { left: axis.width })
+  const slotWidth =
+    band(0, labels.length, chartArea(options, { left: axis.width })).width /
+    Math.max(1, visible.length)
+  // Kept while a switch makes the labels fit or not, so it moves nothing up or down.
+  const labelRoom = min < 0 ? LABEL_ROOM_BELOW : 0
+  const area = chartArea(options, {
+    left: axis.width,
+    bottom: DEFAULT_PLOT_AREA.bottom + labelRoom,
+  })
   const baseline = area.height - area.bottom
-  const slotWidth = band(0, labels.length, area).width / Math.max(1, visible.length)
+  const yAt = (value: number) => yPosition(value, max, area, min)
+  const zero = yAt(0)
   // A bar switched off narrows out and its neighbours close up; its nodes stay, so switched back
   // on it widens in place rather than drawing in again.
   const weights = layerWeights(
@@ -97,7 +114,7 @@ export function renderGroupedBarChart(spec: GroupedBarSpec, options: ChartOption
   })
   const keys = plotKeys(controller, labels.length, (i) => ({
     x: band(i, labels.length, area).center,
-    y: yPosition(Math.max(0, ...known(visible.map((row) => row.values[i]))), max, area),
+    y: yAt(Math.max(0, ...known(visible.map((row) => row.values[i])))),
     content: contentAt(i),
   }))
 
@@ -105,8 +122,8 @@ export function renderGroupedBarChart(spec: GroupedBarSpec, options: ChartOption
   const marks: SvgSlot = labels.map((label, i) => {
     const group = band(i, labels.length, area)
     return svg`
-      <g class="lintje-chart__bar-group ${controller.hoverIndex === i ? 'is-hovered' : ''}"
-         ${styleProps(staggerStyle(i, labels.length))}
+      <g class="lintje-chart__bar-group ${min < 0 ? 'lintje-chart__bar-group--across' : ''} ${controller.hoverIndex === i ? 'is-hovered' : ''}"
+         ${styleProps({ ...staggerStyle(i, labels.length), ...(min < 0 ? zeroStyle(zero) : {}) })}
          @mousemove=${(event: MouseEvent) => keys.point(event, i)}
          @mouseleave=${keys.leave}>
         ${series.map((row, j) => {
@@ -118,7 +135,7 @@ export function renderGroupedBarChart(spec: GroupedBarSpec, options: ChartOption
             return svg`<rect class="lintje-chart__missing" x=${x} y=${area.top} width=${width}
                              height=${Math.max(0, baseline - area.top)} fill="url(#hatch-${id})" />`
           }
-          const y = yPosition(value, max, area)
+          const { top: y, height } = barSpan(value, yAt(value), zero)
           // A bar switched off is no mark: not to the pointer, the keyboard or the reader.
           const mark = row.hidden
             ? undefined
@@ -127,12 +144,12 @@ export function renderGroupedBarChart(spec: GroupedBarSpec, options: ChartOption
                 `${label} · ${row.label}`,
                 `${label}, ${row.label}: ${formatNumber(value)}`,
               )
-          boxes.push({ x, y, width, height: Math.max(0, baseline - y), mark })
+          boxes.push({ x, y, width, height, mark })
           return svg`
             <g>
               <rect class="lintje-chart__bar lintje-chart__mark ${mark?.state ?? ''}"
                     x=${x} y=${y} width=${width}
-                    height=${Math.max(0, baseline - y)} fill=${row.color}
+                    height=${height} fill=${row.color}
                     data-mark-id=${mark?.markId ?? nothing} role=${mark?.role ?? nothing}
                     tabindex=${mark?.tabIndex ?? nothing} aria-pressed=${mark?.pressed ?? nothing}
                     aria-label=${mark?.label ?? nothing} aria-hidden=${mark ? nothing : 'true'}
@@ -140,7 +157,7 @@ export function renderGroupedBarChart(spec: GroupedBarSpec, options: ChartOption
               <!-- Every label keeps its node and fades, so one that fits after a switch does not
                    draw in again. -->
               <g class="lintje-chart__series ${!row.hidden && showLabels ? '' : 'is-off'}">
-                <text x=${x + width / 2} y=${y - 4} text-anchor="middle"
+                <text x=${x + width / 2} y=${value < 0 ? y + height + 15 : y - 4} text-anchor="middle"
                       class="lintje-chart__data-label">${formatDataLabel(value, slotWidth)}</text>
               </g>
             </g>
@@ -160,7 +177,9 @@ export function renderGroupedBarChart(spec: GroupedBarSpec, options: ChartOption
           font: controller.font,
           id,
           ticks,
+          min,
           max,
+          labelRoom,
           area,
           axisTitle,
           description,

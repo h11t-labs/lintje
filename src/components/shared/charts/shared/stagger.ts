@@ -18,3 +18,8 @@ export function gridStaggerStyle(
   const r = rows > 1 ? row / (rows - 1) : 0
   return { '--lintje-stagger': String(0.7 * k + 0.3 * r) }
 }
+
+/** Where a group that reaches below zero grows from: the zero line, not its own foot. */
+export function zeroStyle(zero: number): StyleInfo {
+  return { '--lintje-zero': `${zero}px` }
+}

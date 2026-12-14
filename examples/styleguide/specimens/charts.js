@@ -508,6 +508,15 @@ const CHARTS = [
     },
   },
   {
+    id: 'line-negative', title: 'Verschil met de planning',
+    description: 'Lijn, verschil met de planning per week, in dagen. Van 40 dagen voor in week 1 naar 55 achter in week 5, en weer 50 voor in week 8.',
+    spec: {
+      kind: 'line', axisTitle: 'dagen',
+      labels: ['wk 1', 'wk 2', 'wk 3', 'wk 4', 'wk 5', 'wk 6', 'wk 7', 'wk 8'],
+      series: [{ label: 'Verschil', values: [40, 65, 20, -30, -55, -10, 35, 50], area: true }],
+    },
+  },
+  {
     id: 'bar', title: 'Staven met datalabels en trendlijn',
     description: 'Afgehandelde aanvragen per dag deze week, met de vorige week als trendlijn.',
     spec: {
@@ -564,12 +573,34 @@ const CHARTS = [
     })(),
   },
   {
+    id: 'bar-negative', title: 'Saldo ten opzichte van de begroting',
+    description: 'Staven, saldo ten opzichte van de begroting per maand, × € 1.000. Januari 120, februari 80, maart 45 onder nul, april 60, mei 90 onder nul en juni 30.',
+    spec: {
+      kind: 'bar', labels: ['jan', 'feb', 'mrt', 'apr', 'mei', 'jun'], values: [120, 80, -45, 60, -90, 30],
+      axisTitle: 'Saldo × € 1.000',
+    },
+  },
+  {
     id: 'horizontal-bar', title: 'Horizontale staven met norm',
     description: 'Wachttijd in het laatste uur per loket, tegen de norm van 15 minuten.',
     spec: {
       kind: 'horizontal-bar',
       rows: breakdown('wait_time_last_hour').map((row) => ({ label: row.label, value: row.value })),
       threshold: meta.thresholds.wait_time_threshold, unit: 'min',
+    },
+  },
+  {
+    id: 'horizontal-bar-negative', title: 'Verandering ten opzichte van vorig jaar',
+    description: 'Horizontale staven, verandering in procenten. Vergunningen 12, subsidies 4 onder nul, bezwaren 8, inspecties 9 onder nul en meldingen 3.',
+    spec: {
+      kind: 'horizontal-bar', unit: '%', color: 'sky-blue',
+      rows: [
+        { label: 'Vergunningen', value: 12 },
+        { label: 'Subsidies', value: -4 },
+        { label: 'Bezwaren', value: 8 },
+        { label: 'Inspecties', value: -9 },
+        { label: 'Meldingen', value: 3 },
+      ],
     },
   },
   {
@@ -598,6 +629,17 @@ const CHARTS = [
       series: [
         { label: 'Deze week', values: daily.map((row) => row.requests), color: 'sky-blue' },
         { label: 'Vorige week', values: daily.map((row) => row.requests_last_week), comparison: true },
+      ],
+    },
+  },
+  {
+    id: 'grouped-bar-negative', title: 'Saldo, dit jaar en vorig jaar',
+    description: 'Gegroepeerde staven, saldo per maand × € 1.000, dit jaar naast vorig jaar. Dit jaar zijn maart en mei onder nul, vorig jaar februari en maart.',
+    spec: {
+      kind: 'grouped-bar', labels: ['jan', 'feb', 'mrt', 'apr', 'mei', 'jun'], axisTitle: 'Saldo × € 1.000',
+      series: [
+        { label: 'Dit jaar', values: [120, 80, -45, 60, -90, 30], color: 'sky-blue' },
+        { label: 'Vorig jaar', values: [70, -20, -60, 40, 25, 55], comparison: true },
       ],
     },
   },
@@ -644,6 +686,18 @@ const CHARTS = [
         { label: 'E-mail', values: [60, 64, 70, 72] },
         { label: 'Chat', values: [20, 26, 31, 38] },
         { label: 'Brief', values: [12, 10, 9, 8] },
+      ],
+    },
+  },
+  {
+    id: 'stacked-bar-negative', title: 'Dossiers erbij en eraf',
+    description: 'Gestapelde staven, dossiers per maand: erbij boven de nullijn, afgerond en vervallen eronder. In maart gaat er het meeste af.',
+    spec: {
+      kind: 'stacked-bar', labels: ['jan', 'feb', 'mrt', 'apr', 'mei', 'jun'], axisTitle: 'Dossiers',
+      series: [
+        { label: 'Nieuw', values: [70, 90, 60, 80, 50, 75], color: 'sky-blue' },
+        { label: 'Afgerond', values: [-40, -55, -80, -45, -70, -60], color: 'dark-yellow' },
+        { label: 'Vervallen', values: [-8, -12, -15, -6, -10, -9], color: 'other' },
       ],
     },
   },
@@ -999,19 +1053,24 @@ const VARIANT_NAMES = {
   'line-forecast-gap': 'Raming met een ontbrekend jaar',
   'line-forecast-comparison': 'Raming met een vergelijking',
   'line-forecast-last': 'Raming van alleen het laatste jaar',
+  'line-negative': 'Onder nul',
   bar: 'Met trendlijn',
+  'bar-negative': 'Onder nul',
   'bar-forecast': 'Met raming en marge',
   'bar-forecast-chosen': 'Geraamde staaf met link en keuze',
   'bar-forecast-gap': 'Een ontbrekende geraamde staaf',
   'bar-trend-gap': 'Trendlijn met ontbrekende dagen',
   'horizontal-bar': 'Met norm',
+  'horizontal-bar-negative': 'Onder nul',
   'target-progress': 'Tegen een doel van 100 %',
   'target-progress-yellow': 'In een lichte kleur',
   'grouped-bar': 'Twee reeksen per groep',
+  'grouped-bar-negative': 'Onder nul',
   'stacked-bar': 'In aantallen',
   'stacked-bar-normalized': 'Op 100 %',
   'stacked-bar-other': 'Met overig en de rest',
   'stacked-bar-seven': 'Zeven delen',
+  'stacked-bar-negative': 'Erbij en eraf',
   'stacked-area': 'Per kanaal met een ontbrekende week',
   pie: 'Taart',
   donut: 'Donut met legendatabel',

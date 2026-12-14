@@ -19,7 +19,7 @@ export interface ChartLink {
 
 export interface LineSeriesData {
   label: string
-  /** null = no data, never 0 (rule 15). */
+  /** null = no data, never 0 (rule 15). With a value below 0 the axis runs on below zero. */
   values: (number | null)[]
   color?: ChartColor
   comparison?: boolean
@@ -54,7 +54,10 @@ export interface ChartEvent {
 
 export interface BarSeriesData {
   label: string
-  /** null = no data, never 0 (rule 15): its slot is hatched, a stack breaks there. */
+  /**
+   * null = no data, never 0 (rule 15): its slot is hatched, a stack breaks there. A value below 0
+   * hangs from the zero line; in a stack such values stack down, and `normalized` leaves them out.
+   */
   values: (number | null)[]
   color?: ChartColor
   /** One entry per value: the drilldown of that bar or segment, or null. */
@@ -113,6 +116,7 @@ export type ChartSpec =
   | {
       kind: 'bar'
       labels: string[]
+      /** null = no data, never 0 (rule 15). A value below 0 hangs from the zero line. */
       values: (number | null)[]
       color?: ChartColor
       axisTitle?: string
@@ -137,7 +141,10 @@ export type ChartSpec =
     }
   | {
       kind: 'horizontal-bar'
-      /** A `value` of null = no data, never 0 (rule 15): its row is hatched. */
+      /**
+       * A `value` of null = no data, never 0 (rule 15): its row is hatched. One below 0 goes left
+       * from the zero line.
+       */
       rows: { label: string; value: number | null; id?: string; href?: string }[]
       threshold?: number
       thresholdLabel?: string
@@ -166,6 +173,7 @@ export type ChartSpec =
       series: BarSeriesData[]
       axisTitle?: string
       normalized?: boolean
+      /** The total at the end of each stack; none when a stack goes both up and down. */
       totalOnTop?: boolean
       small?: boolean
     }
