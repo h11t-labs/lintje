@@ -13,7 +13,7 @@ import {
   drawingRole,
   NO_DATA_KEY,
   renderLegend,
-  thinLabels,
+  thinNames,
   THRESHOLD_KEY,
   type LegendItem,
 } from '../shared/axes'
@@ -94,9 +94,9 @@ export function renderDualAxisChart(spec: DualAxisSpec, options: ChartOptions): 
   ]
 
   // Measured, as every framed kind thins them: a label never runs into the next.
-  const xLabels = thinLabels(
+  const xLabels = thinNames(
     labels.map((label, i) => ({ label, x: band(i, labels.length, area).center })),
-    controller.font,
+    controller,
   )
   const hoverIndex = controller.hoverIndex
   const thresholdY = threshold == null ? null : yPosition(threshold, r.max, area)

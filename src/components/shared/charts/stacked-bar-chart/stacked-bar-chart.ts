@@ -20,6 +20,7 @@ import {
   NO_DATA_KEY,
   renderChartFrame,
   renderLegend,
+  thinNames,
   type LegendItem,
   type SvgSlot,
 } from '../shared/axes'
@@ -277,7 +278,10 @@ export function renderStackedBarChart(spec: StackedBarSpec, options: ChartOption
           axisTitle,
           description,
           formatTick: axis.format,
-          xLabels: labels.map((label, i) => ({ label, x: band(i, labels.length, area).center })),
+          xLabels: thinNames(
+            labels.map((label, i) => ({ label, x: band(i, labels.length, area).center })),
+            controller,
+          ),
           interactive: selection.interactive,
           keys,
         },

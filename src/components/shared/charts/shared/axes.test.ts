@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { render, svg } from 'lit'
-import { renderAsOfMarker, renderLegend, thinLabels, type LegendItem } from './axes'
+import { renderAsOfMarker, renderLegend, thinLabels, thinNames, type LegendItem } from './axes'
+import { ChartController } from './controller'
 import { DEFAULT_PLOT_AREA } from './scale'
 
 // Without a canvas a character measures 6.5 px, so "wo 2 sep" is 52 px.
@@ -46,6 +47,16 @@ describe('thinLabels', () => {
     ]
     expect(thinLabels(ticks())).toHaveLength(2)
     expect(thinLabels(ticks('end'))).toHaveLength(1)
+  })
+})
+
+describe('thinNames', () => {
+  it('keeps what it leaves out, and forgets it once every name fits', () => {
+    const controller = new ChartController(() => {})
+    expect(thinNames(at(38), controller)).toEqual(thinLabels(at(38)))
+    expect(controller.thinnedLabels).toEqual(['do 3 sep', 'za 5 sep', 'ma 7 sep'])
+    thinNames(at(80), controller)
+    expect(controller.thinnedLabels).toEqual([])
   })
 })
 

@@ -932,3 +932,67 @@ describe('a chart in a scaled container', () => {
     expect(picked).toEqual(['noord'])
   })
 })
+
+// Measured text in a measured width: the names under the axis are whole, or the element says so.
+describe('bars without their name', () => {
+  const names = [
+    'Utrecht Centraal Station',
+    'Amersfoort',
+    'Zwolle',
+    'Deventer',
+    'Apeldoorn',
+    'Arnhem',
+    'Nijmegen',
+    'Ede',
+  ]
+
+  /** The names not drawn, and what the element says of them. */
+  const state = (tile: LintjeChart) => {
+    const drawn = new Set(
+      [...tile.shadowRoot!.querySelectorAll('.lintje-chart__axis-label')].map((label) =>
+        label.textContent!.trim(),
+      ),
+    )
+    return {
+      missing: names.filter((name) => !drawn.has(name)).length,
+      said: tile.thinnedLabels.length,
+      attribute: tile.hasAttribute('data-labels-thinned'),
+    }
+  }
+
+  it('follow the width, in the attribute and in the names', async () => {
+    const tile = document.createElement('lintje-chart')
+    tile.style.display = 'block'
+    tile.style.width = '620px'
+    tile.data = {
+      title: 'Aanvragen per loket',
+      description: 'Aanvragen per loket.',
+      chart: { kind: 'bar', labels: names, values: [41, 26, 19, 17, 22, 24, 23, 14] },
+    }
+    document.body.append(tile)
+    const dropped = { missing: 4, said: 4, attribute: true }
+    const whole = { missing: 0, said: 0, attribute: false }
+    await expect.poll(() => state(tile)).toEqual(dropped)
+    tile.style.width = '1200px'
+    await expect.poll(() => state(tile)).toEqual(whole)
+    tile.style.width = '620px'
+    await expect.poll(() => state(tile)).toEqual(dropped)
+  })
+
+  it('are told at the real width once a hidden chart shows', async () => {
+    const tile = document.createElement('lintje-chart')
+    tile.style.width = '1200px'
+    tile.style.display = 'none'
+    tile.data = {
+      title: 'Aanvragen per loket',
+      description: 'Aanvragen per loket.',
+      chart: { kind: 'bar', labels: names, values: [41, 26, 19, 17, 22, 24, 23, 14] },
+    }
+    document.body.append(tile)
+    await tile.updateComplete
+    tile.style.display = 'block'
+    await frames(2)
+    await tile.updateComplete
+    expect(state(tile)).toEqual({ missing: 0, said: 0, attribute: false })
+  })
+})

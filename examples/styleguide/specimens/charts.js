@@ -527,6 +527,15 @@ const CHARTS = [
     },
   },
   {
+    id: 'bar-names', title: 'Aanvragen per loket',
+    description: 'Aanvragen per loket: Utrecht Centraal Station 412, Amersfoort 260, Zwolle 198, Deventer 174, Apeldoorn 221, Arnhem 243, Nijmegen 236 en Ede 142.',
+    spec: {
+      kind: 'bar', axisTitle: 'Aanvragen',
+      labels: ['Utrecht Centraal Station', 'Amersfoort', 'Zwolle', 'Deventer', 'Apeldoorn', 'Arnhem', 'Nijmegen', 'Ede'],
+      values: [412, 260, 198, 174, 221, 243, 236, 142],
+    },
+  },
+  {
     id: 'bar-forecast', title: 'Aanvragen per jaar',
     subtitle: '× 1.000, gemeten tot en met 2025, daarna raming',
     description: `Staven, aanvragen per jaar, × 1.000. ${forecastSentence('requests', 'Aanvragen')} De marge is een interval van 80 %.`,
@@ -1009,6 +1018,7 @@ const VARIANT_NAMES = {
   'bar-forecast-chosen': 'Geraamde staaf met link en keuze',
   'bar-forecast-gap': 'Een ontbrekende geraamde staaf',
   'bar-trend-gap': 'Trendlijn met ontbrekende dagen',
+  'bar-names': 'Namen die niet allemaal passen',
   'horizontal-bar': 'Met norm',
   'target-progress': 'Tegen een doel van 100 %',
   'target-progress-yellow': 'In een lichte kleur',
@@ -1088,6 +1098,7 @@ const VARIANT_NOTES = {
   'line-forecast-two': 'Wijs een reeks aan in de legenda: haar marge kleurt en de andere reeks stapt terug.',
   'line-forecast-plain': 'Een raming zonder marge: alleen de stippels en de sleutel "Raming".',
   'line-forecast-gap': 'Voor 2028 is er geen raming: de stippels en de marge breken af.',
+  'bar-names': 'Raken twee namen onder de as elkaar, dan krijgt om de zoveel staven er een zijn naam; de andere namen staan in de tooltip. Het element draagt dan `data-labels-thinned` en noemt ze in `thinnedLabels`. Moet elke naam er staan, kies dan horizontale staven.',
   'bar-forecast': 'Een geraamde staaf is open, met haar marge als lijn met kapjes.',
   'stacked-area': 'Van de post in week 29 zijn geen gegevens, dus die week ontbreekt het totaal.',
   'pie-folded': 'De taart houdt de vier grootste delen en vouwt de rest in “Overig”.',

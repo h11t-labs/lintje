@@ -452,6 +452,23 @@ export class LintjeChart extends LintjeContentTileElement {
     return this.#heldHeight ?? stateHeight(this.data!.chart, this.#mobile.matches)
   }
 
+  protected override updated(changed: PropertyValues<this>): void {
+    super.updated(changed)
+    this.toggleAttribute('data-labels-thinned', this.thinnedLabels.length > 0)
+  }
+
+  /**
+   * The categories whose bar stands without its name, for want of room under the axis,
+   * in the order of `labels`; empty when every bar has its name. While there are any the element
+   * carries the attribute `data-labels-thinned`. Both follow a resize and new `data`, and speak of
+   * the tile, not of the enlarged chart. A bar chart over time names its months or hours here too;
+   * the points of a line or an area and the numbers on a value axis never count. A chart that is
+   * not displayed is drawn at the smallest width: read it a frame after it shows, once it updated.
+   */
+  get thinnedLabels(): readonly string[] {
+    return this.data && this.ready ? this.#chart.thinnedLabels : []
+  }
+
   /** A variable without a colour gets one by its place, which a filter shifts. */
   #warnUncoloured(): void {
     const labels = uncolouredSeries(this.data!.chart)
