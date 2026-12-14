@@ -41,9 +41,9 @@
     background: var(--color-bg-page);
   }
   /* The page scrolls: the shell's pinned bar stands over the top of the viewport, and the row of
-     tabs of a page head under it (the shell's line). */
+     tabs of a page head under it (the shell's line). Without a shell nothing stands there. */
   .lintje-chat--page .lintje-chat__message:not([editing]) {
-    top: var(--lintje-shell-top, var(--h-topbar));
+    top: var(--lintje-shell-top, 0px);
   }
 }
 

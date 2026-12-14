@@ -250,7 +250,8 @@ export function renderSpecimen(
       'iframe',
       page ? 'guide__frame guide__frame--page' : phone ? 'guide__frame guide__frame--phone' : 'guide__frame',
     )
-    iframe.title = label ?? item?.tag ?? 'Voorbeeld'
+    // Not `title`: its tooltip would hang over the example.
+    iframe.ariaLabel = label ?? item?.tag ?? 'Voorbeeld'
     iframe.inert = true
     iframe.srcdoc = frameDocument(html, page)
     // Until the frame stands, the code is read from the markup alone.
