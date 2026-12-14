@@ -89,6 +89,7 @@
   transition: transform var(--dur-hover) var(--ease-in-motion), filter var(--dur-hover) var(--ease-in-motion);
 }
 .lintje-chart__bar--horizontal { transform-origin: 0 50%; }
+.lintje-chart__bar--left { transform-origin: 100% 50%; }
 /* Where the bars of a row chart start: the zero line, 1 px as the row lists draw it. */
 .lintje-chart__row-base { stroke: var(--color-chart-zero); stroke-width: 1; }
 
@@ -217,6 +218,11 @@
     transform-box: fill-box;
     transform-origin: 50% 100%;
     animation-name: lintje-grow;
+  }
+  /* With values below zero the group grows from the zero line, up and down. */
+  .lintje-chart__bar-group--across {
+    transform-box: view-box;
+    transform-origin: 50% var(--lintje-zero, 100%);
   }
   .lintje-chart__bar--horizontal { animation-name: lintje-grow-x; }
   .lintje-chart__bar--lifted { animation: lintje-lift var(--dur-hover) var(--ease-in-motion) backwards; }

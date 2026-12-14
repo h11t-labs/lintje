@@ -96,7 +96,7 @@ export function dumbbellAxis(spec: Pick<DumbbellSpec, 'rows' | 'min' | 'max' | '
     .flatMap((row) => [row.from, row.to])
     .filter((value): value is number => value != null)
   const fallback = axisScale(Math.max(0, ...values, spec.threshold ?? 0))
-  if (spec.min == null && spec.max == null) return { min: 0, ...fallback }
+  if (spec.min == null && spec.max == null) return fallback
   const min = spec.min ?? 0
   const max = spec.max != null && spec.max > min ? spec.max : Math.max(fallback.max, min + 1)
   const scale = axisScale(max - min, 5)

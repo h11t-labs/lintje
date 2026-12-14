@@ -190,6 +190,10 @@ export interface ChartFrameOptions {
   area?: PlotArea
   ticks: number[]
   max: number
+  /** Where the axis starts: 0, or below it with negative values. */
+  min?: number
+  /** Extra room between the plot and the x labels, part of `area.bottom`. */
+  labelRoom?: number
   /** Unit above the axis, e.g. "Afgehandelde aanvragen". */
   axisTitle?: string
   /** `anchor` defaults to the middle; the last label of a value axis ends at the plot's edge. */
@@ -252,7 +256,7 @@ export function focusRingStyle(id: string): Record<string, string> {
 }
 
 const X_LABEL_GAP = 8
-/** From the zero line to the baseline of the x labels, and again to that of the x title. */
+/** From the plot to the baseline of the x labels, and again to that of the x title. */
 const X_LABEL_DROP = 20
 
 /**
@@ -306,6 +310,8 @@ export function renderChartFrame(
     area = DEFAULT_PLOT_AREA,
     ticks,
     max,
+    min = 0,
+    labelRoom = 0,
     axisTitle,
     xLabels,
     xTitle,
@@ -352,7 +358,7 @@ export function renderChartFrame(
 
         <!-- Grid + axis labels -->
         ${ticks.map((tick) => {
-          const y = yPosition(tick, max, area)
+          const y = yPosition(tick, max, area, min)
           const isZero = tick === 0
           return svg`
             <g>
@@ -372,7 +378,7 @@ export function renderChartFrame(
         <!-- x-axis labels -->
         ${thinLabels(xLabels ?? [], font).map(
           (label) => svg`
-          <text x=${label.x} y=${area.height - area.bottom + X_LABEL_DROP} text-anchor=${label.anchor ?? 'middle'} class="lintje-chart__axis-label">
+          <text x=${label.x} y=${area.height - area.bottom + labelRoom + X_LABEL_DROP} text-anchor=${label.anchor ?? 'middle'} class="lintje-chart__axis-label">
             ${label.label}
           </text>
         `,
