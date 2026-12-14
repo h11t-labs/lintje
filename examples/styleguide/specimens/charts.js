@@ -739,6 +739,11 @@ const CHARTS = [
     spec: deskScatter(),
   },
   {
+    id: 'scatter-norm', title: 'Wachttijd tegen drukte',
+    description: 'Gemiddelde wachttijd tegen het aantal aanvragen per loket, met de namen van Rotterdam en Amsterdam Centrum. Rotterdam blijft met 14 minuten net onder de norm van 15 minuten, Amsterdam Centrum zit er met 18 minuten boven.',
+    spec: { ...deskScatter(), namedPoints: ['Rotterdam', 'Amsterdam Centrum'] },
+  },
+  {
     id: 'radar', title: 'Kwaliteit van de dienstverlening',
     subtitle: 'Gemiddelde score per aspect, schaal 0–10',
     description: 'Gemiddelde score per aspect in Q3 2026 tegen Q3 2025, op een schaal van 0 tot 10. Bejegening scoort het hoogst (8,9), Tijdigheid het laagst (6,1) en als enige onder de norm van 7,0.',
@@ -1022,6 +1027,7 @@ const VARIANT_NAMES = {
   'donut-remainder': 'Donut met de rest van een geheel',
   'dual-axis': 'Aantallen en wachttijd met norm',
   scatter: 'Wachttijd tegen drukte met norm',
+  'scatter-norm': 'Naam bij de norm',
   radar: 'Eén variabele met vergelijking en norm',
   'radar-layers': 'Drie lagen',
   heatmap: 'Met klassenlegenda',
@@ -1087,6 +1093,7 @@ const VARIANT_NOTES = {
   'pie-folded': 'De taart houdt de vier grootste delen en vouwt de rest in “Overig”.',
   'stacked-bar-seven': 'Een stapel houdt de vier grootste delen in hun volgorde en vouwt de rest in “Overig”, bovenop: geen twee delen krijgen dezelfde tint. De tooltip noemt de gevouwen delen, de CSV elk deel.',
   'pie-legend': 'De legenda staat boven de taart; aantal en aandeel staan in de tooltip.',
+  'scatter-norm': 'Rotterdam zit net onder de norm. De naam staat onder het punt, zodat de lijn er niet doorheen loopt.',
   'radar-layers': 'Wijs een regio aan in de legenda: haar vlak kleurt en de andere lagen stappen terug.',
   'dumbbell-unchanged': 'Zonder verandering valt de stip binnen de ring; bij een klein verschil ligt ze erover.',
   'dumbbell-short': 'Een halter draagt een positie, geen lengte: de host mag de as inkorten.',
