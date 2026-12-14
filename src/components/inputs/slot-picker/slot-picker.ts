@@ -10,7 +10,13 @@
  * Events: `lintje-change` `{ value: string }` (the chosen time's `value`), `lintje-values-change`
  * `{ [name]: value }` (with a `name`), `lintje-reset` (the reset link was pressed).
  */
-import { html, nothing, type PropertyDeclarations, type TemplateResult } from 'lit'
+import {
+  html,
+  nothing,
+  type PropertyDeclarations,
+  type PropertyValues,
+  type TemplateResult,
+} from 'lit'
 import { classMap } from 'lit/directives/class-map.js'
 import { define } from '../../../core/element'
 import { shadowCss } from '../../../core/styles'
@@ -66,6 +72,12 @@ export class LintjeSlotPicker extends LintjeInputElement {
     const free = (day: SlotDay): boolean => day.slots.some((slot) => !slot.full)
     const chosen = days.find((day) => day.slots.some((slot) => slot.value === this.value))
     return days.find((day) => day.date === this.shownDay) ?? chosen ?? days.find(free) ?? days[0]
+  }
+
+  /** A chosen time wins from the day picked before it, also when the host chose it. */
+  protected override willUpdate(changed: PropertyValues<this>): void {
+    super.willUpdate(changed)
+    if (changed.has('value') && this.value) this.shownDay = ''
   }
 
   private choose(value: string): void {

@@ -1,7 +1,7 @@
 /**
  * Rijksloket — the page's half of a public website: a citizen makes an appointment at a counter.
  * It sets `data` on the tags and answers their events. The views are chosen by the URL: the start
- * page (also in English), the appointment in three steps, the confirmation and the page that does
+ * page (also in English), the appointment in four steps, the confirmation and the page that does
  * not exist. The counters, times and answers are fictional; nothing is sent anywhere.
  */
 import { focusOn } from '../_shared/page.js'
@@ -327,8 +327,7 @@ function firstOpen(values) {
 }
 
 /** The days of the week shown, at the chosen counter; the buttons stop at the first and last. */
-function renderWeek() {
-  const values = form.collect()
+function renderWeek(values = form.collect()) {
   $('when').hidden = blank(values.loket)
   picker.days = daysOf(week, values.loket)
   $('closed-notice').hidden = addDays(week, 4) < CLOSED || week > CLOSED
@@ -355,15 +354,15 @@ $('week-on').addEventListener('click', () => {
 
 // The picker's choice is the form's; the counter changes which times are free.
 picker.addEventListener('lintje-change', (event) => (picker.value = event.detail.value))
-form.querySelector('[name=loket]').addEventListener('lintje-change', () => {
+form.querySelector('[name=loket]').addEventListener('lintje-change', (event) => {
   form.forget('tijd')
   picker.value = ''
-  renderWeek()
+  // The form hears the choice after this listener: until then it still holds the counter before.
+  renderWeek({ ...form.collect(), loket: event.detail.value })
 })
 
 $('back').addEventListener('click', () => {
-  const previous = step() - 1
-  go(`pagina=afspraak${previous > 1 ? `&stap=${previous}` : ''}`)
+  go(stepQuery(step() - 1))
 })
 
 form.addEventListener('lintje-submit', ({ detail }) => {
@@ -375,7 +374,7 @@ form.addEventListener('lintje-submit', ({ detail }) => {
   }
   form.errors = undefined
   if (current < STEPS.length) {
-    go(`pagina=afspraak&stap=${current + 1}`)
+    go(stepQuery(current + 1))
     return
   }
   form.busy = true
@@ -390,12 +389,16 @@ form.addEventListener('lintje-submit', ({ detail }) => {
   }, 900)
 })
 
+/** The address without a step starts a new appointment; moving one names its first step too. */
+const stepQuery = (number) => `pagina=afspraak${number > 1 || booked?.moving ? `&stap=${number}` : ''}`
+
 function renderBooking() {
+  if (booked?.moving && !params.has('stap')) stopMoving()
   const values = form.collect()
   // A step ahead of what is filled in (a reload, a shared link) goes back to the first open one.
   const open = firstOpen(values)
   if (step() > open) {
-    go(`pagina=afspraak${open > 1 ? `&stap=${open}` : ''}`, { replace: true })
+    go(stepQuery(open), { replace: true })
     return
   }
   const current = step()
@@ -444,7 +447,17 @@ const STORE = 'rijksloket-afspraak'
  * The appointment made in this tab, with its `state` (made, moved, cancelled) and `moving` while
  * a new time is chosen. Nothing is sent anywhere: it lives in the tab, so a reload keeps it.
  */
-let booked = JSON.parse(sessionStorage.getItem(STORE) ?? 'null')
+let booked = stored()
+
+/** What the tab kept; nothing when that is not an appointment. */
+function stored() {
+  try {
+    const kept = JSON.parse(sessionStorage.getItem(STORE))
+    return typeof kept?.tijd === 'string' && Array.isArray(kept.onderwerp) ? kept : null
+  } catch {
+    return null
+  }
+}
 
 function keep(appointment) {
   booked = appointment
@@ -453,13 +466,21 @@ function keep(appointment) {
 
 const empty = () => ({ onderwerp: [], loket: '', tijd: '', naam: '', email: '', telefoon: '' })
 
+/** The same subject, counter and details in the form; only the time is chosen again. */
+function fillToMove() {
+  const { onderwerp, loket, naam, email, telefoon } = booked
+  form.values = { onderwerp, loket, tijd: '', naam, email, telefoon }
+}
+
+/** Left without choosing a new time: the appointment stays as it was. */
+function stopMoving() {
+  keep({ ...booked, moving: false })
+  form.values = empty()
+  form.discardDraft()
+}
+
 function renderDone() {
-  if (booked.moving) {
-    // Back from choosing a new time without choosing one: the appointment stays as it was.
-    keep({ ...booked, moving: false })
-    form.values = empty()
-    form.discardDraft()
-  }
+  if (booked.moving) stopMoving()
   const [date, time] = booked.tijd.split('T')
   const moved = booked.state === 'moved'
   $('page-header').data = { title: moved ? 'Je afspraak is verzet' : 'Je afspraak is gemaakt' }
@@ -493,9 +514,7 @@ function renderDone() {
 }
 
 $('done-move').addEventListener('click', () => {
-  // The same subject, counter and details; only the time is chosen again.
-  const { onderwerp, loket, naam, email, telefoon } = booked
-  form.values = { onderwerp, loket, tijd: '', naam, email, telefoon }
+  fillToMove()
   keep({ ...booked, moving: true })
   go('pagina=afspraak&stap=2')
 })
@@ -577,6 +596,9 @@ function renderMissing() {
 
 /* The view the URL asks for --------------------------------------------------------------------- */
 
+/** The view and step on screen: their errors go with them. */
+let shown = ''
+
 function render() {
   const lost = missing()
   // Without an appointment made in this tab, the confirmation is the form again.
@@ -589,6 +611,8 @@ function render() {
     return
   }
   const view = lost ? 'missing' : page()
+  if (shown !== `${view} ${step()}`) form.errors = undefined
+  shown = `${view} ${step()}`
   root.lang = !lost && language() === 'en' ? 'en' : 'nl'
   renderShell()
   renderFooter()
@@ -609,4 +633,13 @@ function render() {
   else renderMissing()
 }
 
+// A reload while moving the appointment starts from the appointment again.
+if (booked?.moving) fillToMove()
 render()
+
+// The browser looked for the place an address names before the elements above it had their height.
+const place = location.hash && page() === 'start' && $(location.hash.slice(1))
+if (place) {
+  await Promise.all([...document.querySelectorAll(':not(:defined)')].map((element) => customElements.whenDefined(element.localName)))
+  requestAnimationFrame(() => place.scrollIntoView())
+}

@@ -43,7 +43,7 @@ export const APPS = [
     icon: 'functioneel-kalender',
     label: 'Afspraak maken',
     action: 'Maak een afspraak',
-    text: 'Een publieke website: een startpagina met veelgestelde vragen, een afspraak in drie stappen met een tijd kiezen, de fouten boven het formulier en een pagina die niet bestaat.',
+    text: 'Een publieke website: een startpagina met veelgestelde vragen, een afspraak in vier stappen met een tijd kiezen, de fouten boven het formulier en een pagina die niet bestaat.',
     tags: 'lintje-hero · lintje-language-nav · lintje-accordion · lintje-stepper · lintje-slot-picker · lintje-form · lintje-timeline · lintje-qr-code · lintje-dialog · lintje-error-page',
   },
 ]

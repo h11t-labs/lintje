@@ -156,5 +156,16 @@ describe('lintje-slot-picker', () => {
       expect(radios(element).map((radio) => radio.value)).toEqual(['2026-10-12T09:00'])
       expect(element.value).toBe('2026-10-14T09:00')
     })
+
+    it('goes to the day of a time the host chooses, also after the reader picked a day', async () => {
+      viewport(390)
+      const element = await mount({ days: WEEK, value: '' })
+      const row = element.renderRoot.querySelector('lintje-segmented')!
+      row.dispatchEvent(new CustomEvent('lintje-change', { detail: { value: '2026-10-12' } }))
+      await element.updateComplete
+      element.value = '2026-10-14T09:00'
+      await element.updateComplete
+      expect(radios(element).map((radio) => radio.value)).toEqual(['2026-10-14T09:00'])
+    })
   })
 })
