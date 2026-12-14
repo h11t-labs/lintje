@@ -433,7 +433,7 @@ describe('a point’s label beside the norm', () => {
   })
 
   it('measures the norm’s own line and word in the chart, and not once it is switched off', () => {
-    const { host } = draw({ ...SPEC, threshold: 13, dataLabels: ['Utrecht'] })
+    const { host } = draw({ ...SPEC, threshold: 13, namedPoints: ['Utrecht'] })
     const utrecht = centre(points(host).at(-1)!)[1]
     const label = () => Number(host.querySelector('.lintje-chart__data-label')!.getAttribute('y'))
     expect(label()).toBe(utrecht + 18)

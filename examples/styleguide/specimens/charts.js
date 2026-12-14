@@ -741,7 +741,7 @@ const CHARTS = [
   {
     id: 'scatter-norm', title: 'Wachttijd tegen drukte',
     description: 'Gemiddelde wachttijd tegen het aantal aanvragen per loket, met de namen van Rotterdam en Amsterdam Centrum. Rotterdam blijft met 14 minuten net onder de norm van 15 minuten, Amsterdam Centrum zit er met 18 minuten boven.',
-    spec: { ...deskScatter(), dataLabels: ['Rotterdam', 'Amsterdam Centrum'] },
+    spec: { ...deskScatter(), namedPoints: ['Rotterdam', 'Amsterdam Centrum'] },
   },
   {
     id: 'radar', title: 'Kwaliteit van de dienstverlening',
