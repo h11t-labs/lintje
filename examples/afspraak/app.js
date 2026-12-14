@@ -118,7 +118,7 @@ const WORDS = {
     book: 'Afspraak maken',
     hero: {
       heading: 'Maak een afspraak aan het loket',
-      description:
+      intro:
         'Kom je iets ophalen, heb je een vraag over een aanvraag of wil je hulp bij een formulier? Maak een afspraak, dan sta je niet in de rij.',
       action: 'Afspraak maken',
     },
@@ -130,7 +130,7 @@ const WORDS = {
     book: 'Make an appointment',
     hero: {
       heading: 'Make an appointment at the counter',
-      description:
+      intro:
         'Collecting a document, a question about an application or help with a form? Make an appointment and skip the queue. The appointment form is in Dutch.',
       action: 'Make an appointment (in Dutch)',
     },
@@ -254,7 +254,7 @@ function renderStart() {
   const en = language() === 'en'
   const hero = $('hero')
   hero.heading = words().hero.heading
-  hero.description = words().hero.description
+  hero.intro = words().hero.intro
   hero.action = words().hero.action
   hero.href = here('pagina=afspraak')
 
