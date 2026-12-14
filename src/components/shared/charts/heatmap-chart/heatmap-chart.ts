@@ -31,6 +31,24 @@ function transpose<T>(
   )
 }
 
+/** A label word up to this long (`10:00`) never breaks, and so widens every column. */
+const WHOLE_WORD = 5
+
+/**
+ * The least width of a value column, the same for each: the longest figure and the longest label
+ * word that stays whole. In `ch`, the width of a digit; a separator takes half of one.
+ */
+function columnWidths(labels: readonly string[], values: HeatmapGrid['values']) {
+  const width = (text: string) => text.length - (text.match(/[.,:]/g)?.length ?? 0) / 2
+  const longest = (texts: string[]) => Math.max(0, ...texts.map(width))
+  const figures = values.flat().map((value) => (value == null ? '' : formatNumber(value)))
+  const words = labels.flatMap((label) => label.split(/\s+/))
+  return {
+    '--lintje-heatmap-figure': `${longest(figures)}ch`,
+    '--lintje-heatmap-label': `${Math.min(longest(words), WHOLE_WORD)}ch`,
+  }
+}
+
 /**
  * The phone's grid when the host sent none: a grid wider than it is tall turns on its side, so
  * the long axis runs down the page (rule 9). It is compact, as the host's own would be.
@@ -164,7 +182,7 @@ export function renderHeatmap(spec: HeatmapSpec, options: ChartOptions): Templat
 
   return html`
     <div class="lintje-heatmap" ${ref(controller.attach)} ?data-in-view=${controller.inView}
-         data-tooltip-anchor
+         data-tooltip-anchor ${styleProps(columnWidths(columnLabels, values))}
          @keydown=${(event: KeyboardEvent) => controller.dismiss(event) || selection.escape(event)}>
       ${renderLegend({
         items: classes.map((klass) => ({
@@ -183,7 +201,7 @@ export function renderHeatmap(spec: HeatmapSpec, options: ChartOptions): Templat
         <thead>
           <tr>
             <td></td>
-            ${columnLabels.map((label) => html`<th scope="col" class="lintje-heatmap__column-label">${label}</th>`)}
+            ${columnLabels.map((label) => html`<th scope="col" class="lintje-heatmap__column-label"><span class="lintje-heatmap__column-label-text">${label}</span></th>`)}
           </tr>
         </thead>
         <tbody>
