@@ -1,7 +1,43 @@
 /* The group's stack; each row is a `lintje-checkbox`, which draws the box and its hint. */
 
 .lintje-checkbox-group { display: flex; flex-direction: column; }
-/* A parent's children, indented to its label's line: always open, so nothing unfolds. */
+/* Three quiet dots in the middle of the list: options are left out here. Decoration, as the button
+   below says how many. */
+.lintje-checkbox-group__gap {
+  width: 15px; height: 0;
+  margin: var(--space-2) auto;
+  border-block-start: 3px dotted var(--color-border-heavy);
+}
+/* One more row under a folded list, on the labels' line. */
+.lintje-checkbox-group__rest {
+  display: flex; align-items: center;
+  min-height: var(--lintje-choice-height, var(--h-target));
+  padding-inline-start: calc(var(--lintje-choice-control) + var(--lintje-choice-gap));
+}
+.lintje-checkbox-group__more {
+  position: relative;
+  display: inline-flex; align-items: center; gap: var(--space-1);
+  min-height: var(--h-target-text);
+  margin: 0; padding: 0;
+  border: 0;
+  background: none;
+  font: var(--text-small); font-weight: 700;
+  color: var(--color-link);
+  white-space: nowrap;
+  cursor: pointer;
+  /* Folding a list higher than the window brings the button back below the page's sticky head. */
+  scroll-margin-block: calc(var(--lintje-shell-top, 0px) + var(--space-6));
+}
+/* A transparent hit area fills the row. */
+.lintje-checkbox-group__more::after {
+  content: '';
+  position: absolute;
+  inset: calc((100% - var(--lintje-choice-height, var(--h-target))) / 2) 0;
+}
+.lintje-checkbox-group__more:hover { color: var(--color-link-hover); text-decoration: underline; }
+.lintje-checkbox-group__chevron { flex: none; transition: transform var(--dur-collapse) var(--ease-in-motion); }
+.lintje-checkbox-group__more[aria-expanded='true'] .lintje-checkbox-group__chevron { transform: rotate(180deg); }
+/* A parent's children, indented to its label's line. */
 .lintje-checkbox-group__children {
   display: flex; flex-direction: column;
   padding-inline-start: calc(var(--lintje-choice-control) + var(--lintje-choice-gap));
