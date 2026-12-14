@@ -42,6 +42,17 @@ describe('lintje-form-actions', () => {
     expect(status(await mount(''))).toBe('')
   })
 
+  it('with hide-status says nothing about saving, while its buttons still follow the state', async () => {
+    const element = await mount('dirty')
+    element.hideStatus = true
+    await element.updateComplete
+    expect(status(element)).toBe('')
+    element.state = 'busy'
+    await element.updateComplete
+    expect(status(element)).toBe('')
+    expect(element.querySelector<LintjeButton>('lintje-button[variant="primary"]')!.busy).toBe(true)
+  })
+
   it('while busy marks the primary busy and the others disabled, and hands it all back', async () => {
     const element = await mount('busy')
     const [cancel, draft, send] = Array.from(
