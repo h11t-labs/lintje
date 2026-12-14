@@ -18,9 +18,8 @@ import { LintjeElement, define } from '../../../core/element'
 import { shadowCss } from '../../../core/styles'
 import { styleProps } from '../../../core/style-props'
 import { LiveMessage } from '../../shared/live-message'
-import '../card/card'
+import { isRowLayout, type CardData, type CardLayout } from '../card/card'
 import '../../feedback/empty-state/empty-state'
-import type { CardData, CardLayout } from '../card/card'
 import cardListCss from './card-list.css?inline'
 
 export class LintjeCardList extends LintjeElement {
@@ -30,6 +29,7 @@ export class LintjeCardList extends LintjeElement {
     items: { attribute: false },
     label: { type: String },
     layout: { type: String, reflect: true },
+    level: { type: Number },
     headingLevel: { type: Number, attribute: 'heading-level' },
     compact: { type: Boolean, reflect: true },
     loading: { type: Boolean, reflect: true },
@@ -45,12 +45,14 @@ export class LintjeCardList extends LintjeElement {
   /** Names the list for a screen reader when no heading right above it does. */
   declare label?: string
   /**
-   * `horizontal`: every card with its picture in a column on the left, for a long list; two side
+   * `row`: every card with its picture in a column on the left, for a long list; two side
    * by side at most, where they fit.
    */
-  layout: CardLayout = 'vertical'
+  layout: CardLayout = 'column'
   /** The level of every card's title, 2 to 4. */
-  headingLevel: 2 | 3 | 4 = 3
+  level: 2 | 3 | 4 = 3
+  /** @deprecated The old name of `level` (`heading-level`); it sets that until 1.0.0. */
+  declare headingLevel?: 2 | 3 | 4
   /** Draws the cards in their compact form. */
   compact: boolean = false
   /** Shows placeholder cards while the list loads. */
@@ -72,6 +74,7 @@ export class LintjeCardList extends LintjeElement {
 
   protected override willUpdate(changed: PropertyValues<this>): void {
     super.willUpdate(changed)
+    if (changed.has('headingLevel') && this.headingLevel != null) this.level = this.headingLevel
     if (!changed.has('loading')) return
     const was = changed.get('loading')
     // Only what follows a load is said: a list that arrives whole is no news.
@@ -101,7 +104,7 @@ export class LintjeCardList extends LintjeElement {
         framed
         heading=${this.emptyHeading}
         icon=${this.emptyIcon ?? nothing}
-        level=${this.headingLevel}
+        level=${this.level}
         text=${this.emptyText}
         ><slot name="empty"></slot
       ></lintje-empty-state>`
@@ -118,7 +121,7 @@ export class LintjeCardList extends LintjeElement {
             <lintje-card
               .data=${item}
               layout=${this.layout}
-              heading-level=${this.headingLevel}
+              level=${this.level}
               ?compact=${this.compact}
             ></lintje-card>
           </li>`,
@@ -126,7 +129,7 @@ export class LintjeCardList extends LintjeElement {
     // Across, a third card leaves too little room beside its picture.
     const columns = Math.max(
       1,
-      Math.min(this.maxColumns, this.layout === 'horizontal' ? 2 : this.maxColumns),
+      Math.min(this.maxColumns, isRowLayout(this.layout) ? 2 : this.maxColumns),
     )
     return html`<ul
       class="lintje-card-list"

@@ -5,11 +5,19 @@
 import { html, svg, nothing, type TemplateResult } from 'lit'
 import { ref } from 'lit/directives/ref.js'
 import { styleProps } from '../../../../core/style-props'
-import { AXIS_GAP, axisColumn, axisScale, band, yPosition } from '../shared/scale'
+import { AXIS_GAP, axisColumn, axisScale, band, fractionDigits, yPosition } from '../shared/scale'
 import { formatNumber } from '../../../../core/format'
 import { staggerStyle } from '../shared/stagger'
 import { DEFAULT_SERIES_COLOR, chartColor, lineCasing } from '../shared/colors'
-import { drawingRole, renderLegend, THRESHOLD_KEY, type LegendItem } from '../shared/axes'
+import {
+  drawingRole,
+  NO_DATA_KEY,
+  renderLegend,
+  thinNames,
+  THRESHOLD_KEY,
+  type LegendItem,
+} from '../shared/axes'
+import { LONE_POINT_RADIUS, knownRuns } from '../shared/runs'
 import { renderTooltip } from '../shared/tooltip'
 import { chartArea, type ChartOptions, type TooltipContent } from '../shared/controller'
 import { plotKeys, renderPlotStatus } from '../shared/plot-keys'
@@ -49,6 +57,13 @@ export function renderDualAxisChart(spec: DualAxisSpec, options: ChartOptions): 
   const rightHidden = controller.hiddenSeries.includes('right')
   const thresholdOff = controller.hiddenSeries.includes(THRESHOLD_KEY)
   const off = (hidden: boolean) => `lintje-chart__series ${hidden ? 'is-off' : ''}`
+  const withUnit = (value: number | null, unit?: string) =>
+    value == null ? 'geen gegevens' : `${formatNumber(value)}${unit ? ` ${unit}` : ''}`
+  // The norm with its own decimals, in Dutch, with the unit of the axis it stands on.
+  const normText =
+    threshold == null
+      ? ''
+      : `${formatNumber(threshold, fractionDigits(threshold))}${right.unit ? ` ${right.unit}` : ''}`
   const legend: LegendItem[] = [
     {
       key: 'left',
@@ -68,32 +83,29 @@ export function renderDualAxisChart(spec: DualAxisSpec, options: ChartOptions): 
       ? [
           {
             key: THRESHOLD_KEY,
-            label: thresholdLabel ?? `Norm ${threshold}`,
+            label: thresholdLabel ?? `Norm ${normText}`,
             color: 'var(--color-chart-emphasis)',
             shape: 'dashed' as const,
             hidden: thresholdOff,
           },
         ]
       : []),
+    ...(pendingHours > 0 || left.values.some((value) => value == null) ? [NO_DATA_KEY] : []),
   ]
 
-  const step = Math.max(1, Math.ceil(labels.length / 8))
+  // Measured, as every framed kind thins them: a label never runs into the next.
+  const xLabels = thinNames(
+    labels.map((label, i) => ({ label, x: band(i, labels.length, area).center })),
+    controller,
+  )
   const hoverIndex = controller.hoverIndex
+  const thresholdY = threshold == null ? null : yPosition(threshold, r.max, area)
   const rightCasing = lineCasing(rightColor)
   // A missing value breaks the line (rule 15): one polyline per run of known values.
-  const rightRuns: string[][] = [[]]
-  right.values.forEach((value, i) => {
-    if (value == null) {
-      if (rightRuns[rightRuns.length - 1].length) rightRuns.push([])
-      return
-    }
-    rightRuns[rightRuns.length - 1].push(
-      `${band(i, labels.length, area).center},${yPosition(value, r.max, area)}`,
-    )
-  })
-
-  const withUnit = (value: number | null, unit?: string) =>
-    value == null ? 'geen gegevens' : `${formatNumber(value)}${unit ? ` ${unit}` : ''}`
+  const rightRuns = knownRuns(right.values, (value, i) => ({
+    x: band(i, labels.length, area).center,
+    y: yPosition(value, r.max, area),
+  }))
   const contentAt = (i: number): TooltipContent => ({
     title: labels[i],
     rows: [
@@ -103,7 +115,13 @@ export function renderDualAxisChart(spec: DualAxisSpec, options: ChartOptions): 
       ...(rightHidden
         ? []
         : [
-            { label: right.label, value: withUnit(right.values[i], right.unit), color: rightColor },
+            {
+              label: right.label,
+              value: withUnit(right.values[i], right.unit),
+              color: rightColor,
+              // The swatch has the legend's form: the right series is a line.
+              marker: 'line' as const,
+            },
           ]),
     ],
   })
@@ -117,7 +135,7 @@ export function renderDualAxisChart(spec: DualAxisSpec, options: ChartOptions): 
   }))
 
   return html`
-    <div class="lintje-chart-wrap ${small ? 'lintje-chart--small' : ''}"
+    <div class="lintje-chart-wrap"
          ${ref(controller.attach)} ?data-in-view=${controller.inView} data-tooltip-anchor
          @keydown=${(event: KeyboardEvent) => controller.dismiss(event)}>
       ${renderLegend({ items: legend, onToggle: (key) => controller.toggleSeries(key) })}
@@ -151,7 +169,7 @@ export function renderDualAxisChart(spec: DualAxisSpec, options: ChartOptions): 
                 <line x1=${area.left} x2=${area.width - area.right} y1=${y} y2=${y}
                       stroke=${isZero ? 'var(--color-chart-zero)' : 'var(--color-chart-grid)'}
                       stroke-width=${isZero ? 1.5 : 1} />
-                <text x=${area.left - AXIS_GAP} y=${y + 4} text-anchor="end" class="lintje-chart__axis-label" fill=${leftColor}>
+                <text x=${area.left - AXIS_GAP} y=${y + 4} text-anchor="end" class="lintje-chart__axis-label">
                   ${leftAxis.format(tick)}
                 </text>
               </g>
@@ -191,21 +209,21 @@ export function renderDualAxisChart(spec: DualAxisSpec, options: ChartOptions): 
           </g>
 
           ${
-            threshold != null
-              ? svg`<line class=${off(thresholdOff)} x1=${area.left} x2=${area.width - area.right}
-                        y1=${yPosition(threshold, r.max, area)} y2=${yPosition(threshold, r.max, area)}
-                        stroke="var(--color-chart-emphasis)" stroke-width="1" stroke-dasharray="4 3" />`
+            thresholdY != null
+              ? svg`<g class=${off(thresholdOff)}>
+                  <g class="lintje-chart__reference">
+                    <line class="lintje-chart__threshold" x1=${area.left} x2=${area.width - area.right}
+                          y1=${thresholdY} y2=${thresholdY} />
+                  </g>
+                </g>`
               : nothing
           }
 
           <g class=${off(rightHidden)}>
           <g class="lintje-chart__reveal">
-            ${rightRuns
-              .filter((run) => run.length > 0)
-              .map((run) => {
-                const points = run.join(' ')
-                const [cx, cy] = run[0].split(',')
-                return svg`
+            ${rightRuns.map((run) => {
+              const points = run.map(({ x, y }) => `${x},${y}`).join(' ')
+              return svg`
                   ${
                     rightCasing && run.length > 1
                       ? svg`<polyline class="lintje-chart__line lintje-chart__line--casing"
@@ -214,22 +232,33 @@ export function renderDualAxisChart(spec: DualAxisSpec, options: ChartOptions): 
                   }
                   ${
                     run.length === 1
-                      ? svg`<circle cx=${cx} cy=${cy} r="2.5" fill=${rightColor} />`
+                      ? svg`<circle cx=${run[0].x} cy=${run[0].y} r=${LONE_POINT_RADIUS} fill=${rightColor} />`
                       : svg`<polyline class="lintje-chart__line" stroke=${rightColor} points=${points} />`
                   }
                 `
-              })}
+            })}
           </g>
           </g>
 
-          ${labels
-            .filter((_, i) => i % step === 0)
-            .map(
-              (label, j) => svg`
-            <text x=${band(j * step, labels.length, area).center} y=${area.height - 8}
-                  text-anchor="middle" class="lintje-chart__axis-label">${label}</text>
+          <!-- The norm's words over the right series, so their halo cuts the line. -->
+          ${
+            thresholdY != null
+              ? svg`<g class=${off(thresholdOff)}>
+                  <g class="lintje-chart__reference">
+                    <text x=${area.left + 6} y=${thresholdY - 6}
+                          class="lintje-chart__axis-label lintje-chart__axis-label--halo">
+                      ${thresholdLabel ?? `norm ${normText}`}
+                    </text>
+                  </g>
+                </g>`
+              : nothing
+          }
+
+          ${xLabels.map(
+            ({ label, x }) => svg`
+            <text x=${x} y=${area.height - 8} text-anchor="middle" class="lintje-chart__axis-label">${label}</text>
           `,
-            )}
+          )}
 
           <!-- Hover point on the right-axis line; no point for a missing value. -->
           ${

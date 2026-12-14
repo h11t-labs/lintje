@@ -98,9 +98,24 @@ function plotHeight(v: PlotArea): number {
   return v.height - v.top - v.bottom
 }
 
-export function axisScale(max: number, steps = 4): { max: number; ticks: number[] } {
-  if (max <= 0) return { max: 1, ticks: [0, 1] }
-  const raw = max / steps
+/** The decimals a value is written with, so a norm of 7.5 does not read 8. */
+export function fractionDigits(value: number): number {
+  return Number.isInteger(value) ? 0 : (String(value).split('.')[1]?.length ?? 0)
+}
+
+export interface AxisScale {
+  /** 0, or below it when a value is. */
+  min: number
+  max: number
+  ticks: number[]
+}
+
+/** Round ticks from 0 to past `max`; with a `min` below 0 they run on to past that one too. */
+export function axisScale(max: number, steps = 4, min = 0): AxisScale {
+  const low = Math.min(0, min)
+  const high = Math.max(0, max)
+  if (high === low) return { min: 0, max: 1, ticks: [0, 1] }
+  const raw = (high - low) / steps
   const magnitude = Math.pow(10, Math.floor(Math.log10(raw)))
   const normalized = raw / magnitude
   const step =
@@ -113,14 +128,29 @@ export function axisScale(max: number, steps = 4): { max: number; ticks: number[
           : normalized <= 5
             ? 5
             : 10) * magnitude
-  const top = Math.ceil(max / step) * step
+  // Whole steps from 0, so one tick is exactly 0: the zero line.
+  const last = Math.ceil(high / step)
   const ticks: number[] = []
-  for (let t = 0; t <= top + 1e-9; t += step) ticks.push(Number(t.toFixed(6)))
-  return { max: top, ticks }
+  for (let n = Math.floor(low / step); n <= last; n++) ticks.push(Number((n * step).toFixed(6)))
+  return { min: low < 0 ? ticks[0] : 0, max: last * step, ticks }
 }
 
-export function yPosition(value: number, max: number, v: PlotArea): number {
-  return v.top + plotHeight(v) * (1 - value / max)
+/** The scale of the values as drawn: from 0 up, and below 0 only when a value is. */
+export function valueScale(values: number[]): AxisScale {
+  const low = Math.min(0, ...values)
+  return low < 0 ? axisScale(Math.max(0, ...values), 4, low) : axisScale(Math.max(...values, 1))
+}
+
+export function yPosition(value: number, max: number, v: PlotArea, min = 0): number {
+  return v.top + plotHeight(v) * (1 - (value - min) / (max - min))
+}
+
+/** Room under the plot for the figures of bars that reach below zero, above the x labels. */
+export const LABEL_ROOM_BELOW = 16
+
+/** Where a bar from zero starts and how tall it is, up or down. */
+export function barSpan(value: number, y: number, zero: number): { top: number; height: number } {
+  return { top: value < 0 ? zero : y, height: Math.max(0, value < 0 ? y - zero : zero - y) }
 }
 
 export function xPosition(index: number, count: number, v: PlotArea): number {

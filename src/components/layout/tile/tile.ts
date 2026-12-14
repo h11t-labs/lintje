@@ -36,6 +36,7 @@ import { emptyStateBlockStyles, renderEmptyStateBlock } from '../../shared/empty
 import { renderHeading, type HeadingLevel } from '../../shared/heading'
 import type { ContentStateKind } from '../../shared/tone'
 import surfaceCss from './tile.css?inline'
+import contentStateCss from '../../shared/content-state.css?inline'
 
 /** The same four as `ContentState` in the contract. */
 export type ContentState = ContentStateKind
@@ -51,6 +52,7 @@ export class LintjeTile extends LintjeGridItemElement {
     spanStyles,
     iconStyles,
     shadowCss(surfaceCss),
+    shadowCss(contentStateCss),
     announcementBlockStyles,
     emptyStateBlockStyles,
   ]
@@ -109,7 +111,10 @@ export class LintjeTile extends LintjeGridItemElement {
   asideSlotted: boolean = false
   /** A notice or legend stands above the content: a flush tile then keeps its top padding. */
   aboveSlotted: boolean = false
-  /** Places the `legend` slot below the content; it appears above by default. */
+  /**
+   * Places the `legend` slot below the content.
+   * @deprecated A legend stands above the plot; this works until 1.0.0.
+   */
   legendBelow: boolean = false
   /** Shows the expand action when the tile is `ready`. */
   expandable: boolean = false
@@ -259,7 +264,7 @@ export class LintjeTile extends LintjeGridItemElement {
             <div
               class=${classMap({
                 'lintje-tile__heading': true,
-                'lintje-tile__heading--icon': iconDraws(this.icon),
+                'has-icon': iconDraws(this.icon),
                 'lintje-tile__heading--mark': Boolean(this.iconColor) && iconDraws(this.icon),
               })}
             >

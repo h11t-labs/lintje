@@ -61,12 +61,15 @@ describe('lintje-attachment', () => {
     expect(part(element, 'name')!.title).toBe('beleidsregel-2026.pdf')
     expect(part(element, 'name')!.textContent).toBe('beleidsregel-2026.pdf')
     expect(part(element, 'detail')!.textContent).toBe('1,2 MB')
+    // A size never breaks between its value and its unit.
+    expect(part(element, 'detail')!.classList).toContain('lintje-attachment__detail--figure')
     expect(said(element)).toBe('beleidsregel-2026.pdf, 1,2 MB')
   })
 
   it('puts `detail` in place of the size, and stands alone without either', async () => {
     const element = await mount({ data: { ...PDF, detail: 'blz. 4' } })
     expect(part(element, 'detail')!.textContent).toBe('blz. 4')
+    expect(part(element, 'detail')!.classList).not.toContain('lintje-attachment__detail--figure')
     element.data = { id: 'n', name: 'notitie.txt', state: 'done' }
     await element.updateComplete
     expect(part(element, 'detail')).toBeNull()
@@ -155,7 +158,7 @@ describe('lintje-attachment', () => {
     expect(part(element, 'main')!.localName).toBe('span')
   })
 
-  it('an error: the triangle and the reason, "mislukt" from the host and "geweigerd" when refused', async () => {
+  it('an error: the error sign and the reason, "mislukt" from the host and "geweigerd" when refused', async () => {
     const failed: UploadFile = {
       id: 'v',
       name: 'verklaring.pdf',
@@ -165,6 +168,7 @@ describe('lintje-attachment', () => {
     const element = await mount({ data: failed })
     expect(element.shadowRoot!.querySelector('.lintje-attachment__icon.is-error')).not.toBeNull()
     expect(part(element, 'detail')!.textContent).toBe('Uploaden mislukt')
+    expect(part(element, 'detail')!.classList).not.toContain('lintje-attachment__detail--figure')
     expect(said(element)).toBe('verklaring.pdf, mislukt: Uploaden mislukt')
     element.refused = true
     await element.updateComplete

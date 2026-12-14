@@ -19,7 +19,9 @@ describe('lintje-description-list', () => {
       .shadowRoot!
     const expected = document.createElement('div')
     render(renderIcon('functioneel-cirkel-vinkje'), expected)
-    const glyph = root.querySelector('.is-success .lintje-description-list__main svg')
+    const glyph = root.querySelector(
+      '.lintje-description-list__row--success .lintje-description-list__main svg',
+    )
     expect(glyph).not.toBeNull()
     expect(glyph!.innerHTML).toBe(expected.querySelector('svg')!.innerHTML)
   })
@@ -99,10 +101,11 @@ describe('lintje-description-list', () => {
     ])
     const root = element.shadowRoot!
     const [speakers, mic, lists] = [...root.querySelectorAll('.lintje-description-list__row')]
-    expect(speakers!.classList.contains('is-changed')).toBe(true)
+    expect(speakers!.classList.contains('lintje-description-list__row--changed')).toBe(true)
     expect(speakers!.textContent).toContain('Aangepast')
-    expect(mic!.classList.contains('is-warning')).toBe(true)
+    expect(mic!.classList.contains('lintje-description-list__row--warning')).toBe(true)
     expect(mic!.querySelector('.lintje-icon')).not.toBeNull()
+    expect(lists!.querySelectorAll('.lintje-tags__tag')).toHaveLength(2)
     expect([...lists!.querySelectorAll('li')].map((tag) => tag.textContent)).toEqual([
       'Afkortingen Rijksoverheid',
       'Namen team Planning',
@@ -141,5 +144,20 @@ describe('lintje-description-list', () => {
     expect(mic!.querySelector('svg')!.closest('[aria-hidden="true"]')).not.toBeNull()
     expect(speakers!.querySelector('.visually-hidden')).toBeNull()
     expect(language!.querySelector('.visually-hidden')).toBeNull()
+  })
+
+  it('draws the status dot for a tone without a glyph, with its word', async () => {
+    const root = (
+      await mount([
+        { label: 'Verwerking', value: 'Loopt', tone: 'busy' },
+        { label: 'Bron', value: 'Onbekend', tone: 'neutral' },
+      ])
+    ).shadowRoot!
+    const [busy, neutral] = [...root.querySelectorAll('.lintje-description-list__main')]
+    expect(busy!.querySelector('.lintje-status__dot--busy')).not.toBeNull()
+    expect(busy!.querySelector('.visually-hidden')!.textContent!.trim()).toBe('bezig')
+    expect(busy!.querySelector('.lintje-icon')).toBeNull()
+    expect(neutral!.querySelector('.lintje-status__dot--neutral')).not.toBeNull()
+    expect(neutral!.querySelector('.visually-hidden')!.textContent!.trim()).toBe('onbekend')
   })
 })

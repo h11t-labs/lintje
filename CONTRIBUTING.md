@@ -101,6 +101,16 @@ voorbeelden; lees er een naast deze lijst.
 Eén `.css`-bestand naast het element (`components/layout/tile/tile.css` voor `LintjeTile`), gewone
 BEM-CSS met de `:host`-regels boven de `/* --- */`-scheiding (regel 24).
 
+- **Een toestandsklasse heet naar de ARIA-toestand die ze spiegelt**: `is-current` bij
+  `aria-current`, `is-selected` voor een gekozen optie (`aria-selected`, of een aangevinkte
+  optie), `is-pressed` bij `aria-pressed`, `is-disabled` bij `aria-disabled` en `is-open` bij
+  `aria-expanded`. `is-active` is alleen de optie onder het toetsenbord
+  (`aria-activedescendant`). Een toestand zonder ARIA-tegenhanger krijgt een eigen woord
+  (`is-sorted`, `is-hovered`, `is-pointer`).
+- **`has-*` zegt wat een blok bevat** (`has-icon`, `has-tabs`, `has-backdrop`), vastgemaakt aan
+  een BEM-klasse zoals `is-*`. Het is een aanwezigheid die uit de inhoud volgt: geen variant die
+  de host kiest (`--modifier`) en geen toestand die tijdens het gebruik wisselt (`is-*`).
+
 `shadowCss()` (`core/styles.ts`) herschrijft de selectors die een shadow root niet kan
 matchen, zodat de regels onder de scheiding blijven zoals het ontwerp ze schrijft:
 
@@ -169,11 +179,15 @@ declare global {
   `state` als attributen, `reflect: true` als CSS erop sleutelt. Een server-gerenderde pagina
   geeft een rijke property als JSON-script-kind (`readDataSources()` in `core/element.ts`); een
   component doet er niets voor.
-- **Een Boolean met standaardwaarde `true` is niet met een attribuut te sturen.**
-  `?dividers=${false}` *verwijdert* alleen een attribuut, en een attribuut dat nooit gezet is
-  vuurt geen `attributeChangedCallback`, dus de standaardwaarde blijft staan en de `false` gaat
-  verloren. Bind zo'n property als `.dividers=${…}`. `?disabled` en `?hidden` zijn
-  in orde: hun standaardwaarde is `false`.
+- **Een woord voor een vorm betekent overal hetzelfde.** `plain` is zonder eigen kader: geen
+  tegel, geen lijnen, geen vlak, wel de toestanden. `flush` is inhoud tot de rand van haar
+  kader. `bare` op de datatabel is de tabel alleen, ook zonder haar toestanden.
+- **Een Boolean staat standaard uit; een uitzetter heet negatief** (`no-legend`, `no-dividers`,
+  `no-stepper`, `hide-label`, en `show-label` waar het label standaard verborgen is). Een Boolean
+  met standaardwaarde `true` is niet met een attribuut te sturen: `?dividers=${false}`
+  *verwijdert* alleen een attribuut, en een attribuut dat nooit gezet is, vuurt geen
+  `attributeChangedCallback`, dus de `false` gaat verloren. `?disabled` en `?hidden` zijn in
+  orde: hun standaardwaarde is `false`.
 - **Een maat waartegen een percentage moet resolven, staat op de host.**
   `lintje-skeleton` schrijft `width`/`height` op zichzelf en de glans erin
   vult die; op de binnenste span zou een `height: 100%` resolven tegen een host met
@@ -379,6 +393,10 @@ zelf terug in `afterAll`; een test die de registry van een pagina zonder iets an
 een module mockt met `vi.mock`, hoort in het project `unit-window` (`vitest.config.ts`). De run die een lek vindt is
 `npx vitest run --project 'unit*' --no-file-parallelism`: één worker, elk bestand erft alles.
 
+Een browsertest die op het tekenen wacht, neemt `frames(n)` uit `src/core/test-frames.ts`: `n`
+frames en daarna een macrotaak. Tab gaat via `TAB` en `SHIFT_TAB` uit `src/core/test-keys.ts`. Geen
+eigen kopie per bestand.
+
 **Een browsertest hoort bij een mechanisme, niet bij een component.** Gedrag dat componenten
 delen, heeft één contract in `src/bundle/contracts/`, met een tabel van elk element dat het
 mechanisme gebruikt; `bundle/` mag elke laag importeren, dus ook de schil staat in de tabel.
@@ -393,6 +411,9 @@ mechanisme gebruikt; `bundle/` mag elke laag importeren, dus ook de schil staat 
   klik erin niet.
 - `focus-handoff.browser.test.ts` — wanneer het bedieningselement met de focus verdwijnt, landt
   de focus op een benoemde buur, nooit op `body`.
+- `follow.browser.test.ts` — elk element dat zijn nieuwste inhoud volgt: wie omhoog scrolt,
+  blijft staan terwijl het groeit, ook als de groei komt voordat de browser het event van die
+  scroll stuurt, en ook als de scroll valt in het frame van de eigen sprong naar het einde.
 - `breakpoint.browser.test.ts` — wat onder 768 px van weergave wisselt (regel 9): per element de
   markering van de andere weergave, niet alleen een andere hoogte; en dat op 320 × 640 en
   320 × 256 de specimens van een element de pagina niet breder maken dan het scherm (1.4.10).
@@ -434,6 +455,9 @@ mechanisme gebruikt; `bundle/` mag elke laag importeren, dus ook de schil staat 
 - `inline-font.browser.test.ts` — een element dat woorden uit de zin draagt, neemt de letter
   van die tekst over, zoals `<mark>`: familie, grootte en stijl volgen de zin, en een markering
   die een knop is, ligt waar een gewone ligt.
+- `in-view.browser.test.ts` — een grafiek of kaart tekent in zodra hij met een maat in beeld
+  staat, ook als zijn box die maat pas krijgt terwijl hij al in beeld staat, zoals in een tab die
+  later tekent.
 
 Een nieuw element dat een mechanisme gebruikt, krijgt een rij in diens tabel, geen eigen bestand.
 Een component krijgt alleen een eigen `*.browser.test.ts` voor een mechanisme dat het zelf heeft:
@@ -474,7 +498,7 @@ welke tag wat stuurt, staat in de referentie van de styleguide, gelezen uit de `
 - **Verzin nooit een event waarvoor een datavorm geen veld heeft**: `KpiData` heeft geen klik, dus
   `lintje-kpi` stuurt niets.
 - **Een onderdeel praat met zijn eigenaar via een niet-composed event** (`lintje-change`,
-  `lintje-filters-reset`, `lintje-sheet-close`, …). Zo komt één gebruikersactie niet twee keer
+  `lintje-filters-reset`, `lintje-filters-apply`, …). Zo komt één gebruikersactie niet twee keer
   bij de host aan.
 - **Een element dat een onderdeel opwerpt, stopt de composed events van dat onderdeel**: de grafiektegel, de
   kaarttegel en de datatabel roepen `stopPropagation()` aan op de events van hun tegel en hun modal,
@@ -490,6 +514,11 @@ welke tag wat stuurt, staat in de referentie van de styleguide, gelezen uit de `
   composed `lintje-values-change` `{ [name]: value }`. Daarom kan een component een
   bedieningselement in zijn eigen root tekenen zonder dat er een verdwaalde wijziging bij de host komt. `lintje-form` stopt
   elke `lintje-values-change` van binnenuit: de velden van een formulier zijn geen filters.
+- **Een invoer houdt zijn waarde in `value`**, in de vorm die zijn `lintje-change` `{ value }`
+  stuurt, zodat een host overal `el.value = event.detail.value` schrijft: ook een lijst gekozen
+  waarden (`string[]`) en een periode (`{ from, to }`). Een vinkje en een schakelaar houden
+  `checked`, de schuif met twee handvatten `from` en `to`. `selected` (meerkeuze, vinkjesgroep)
+  en `range` (periodekiezer) zijn de oude namen en werken tot 1.0.0.
 - **Een link is een echte `<a href>`** die de browser volgt. Roep bij een normale klik (`isPlainClick`,
   `core/links.ts`) `this.followLink(href, event)` aan: dat stuurt `lintje-navigate` `{ href }`
   en annuleert de klik alleen als de host het event annuleerde. Zonder klik om te volgen (een

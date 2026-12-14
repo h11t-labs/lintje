@@ -159,7 +159,7 @@ export class LintjeAttachment extends LintjeElement {
 
   private renderMark(file: UploadFile): TemplateResult | typeof nothing {
     if (file.state === 'error') {
-      return renderIcon(TONE_ICON.warning, { className: 'lintje-attachment__icon is-error' })
+      return renderIcon(TONE_ICON.error, { className: 'lintje-attachment__icon is-error' })
     }
     if (file.thumbnail) {
       return html`<img class="lintje-attachment__thumb" src=${file.thumbnail} alt="" />`
@@ -169,6 +169,7 @@ export class LintjeAttachment extends LintjeElement {
 
   private renderContent(file: UploadFile): TemplateResult {
     const detail = this.detail
+    const figure = file.state === 'busy' || (file.state !== 'error' && !file.detail)
     const sign = this.opens && file.href && file.download
     return html`${this.renderMark(file)}
       <span class="lintje-attachment__name lintje-middle-cut" title=${file.name} aria-hidden="true"
@@ -176,7 +177,14 @@ export class LintjeAttachment extends LintjeElement {
       >
       ${
         detail
-          ? html`<span class="lintje-attachment__detail" aria-hidden="true">${detail}</span>`
+          ? html`<span
+              class=${classMap({
+                'lintje-attachment__detail': true,
+                'lintje-attachment__detail--figure': figure,
+              })}
+              aria-hidden="true"
+              >${detail}</span
+            >`
           : nothing
       }
       ${

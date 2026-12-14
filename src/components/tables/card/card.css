@@ -26,7 +26,7 @@
   outline-offset: var(--focus-offset);
   box-shadow: 0 0 0 var(--focus-offset) var(--lintje-focus-inner, var(--color-focus-inner));
 }
-.lintje-card.is-link .lintje-card__link:focus-visible { outline: none; }
+.lintje-card.is-link .lintje-card__link:focus-visible { outline: none; box-shadow: none; }
 
 /* A screenshot from its top left corner, where an application's title and menu stand. */
 .lintje-card__image {

@@ -31,7 +31,7 @@ import '../../tables/data-table/data-table'
 import '../../charts/kpi-row/kpi-row'
 import '../../content/prose/prose'
 import '../../content/attachment/attachment'
-import { ANNOUNCE_GAP, COPIED_FOR } from '../../shared/copied'
+import { ANNOUNCE_GAP, COPIED_FOR, copyText } from '../../shared/copied'
 import { focusTarget } from '../../shared/focus-trap'
 import { sentenceEnd } from '../../shared/sentence-end'
 import chatAnswerCss from './chat-answer.css?inline'
@@ -161,7 +161,7 @@ export class LintjeChatAnswer extends LintjeElement {
 
   private async copy(): Promise<void> {
     try {
-      await navigator.clipboard.writeText(this.plainText)
+      await copyText(this.plainText)
       this.say('Gekopieerd', COPIED_FOR)
     } catch {
       this.say('Kopiëren is niet gelukt')
@@ -265,7 +265,7 @@ export class LintjeChatAnswer extends LintjeElement {
 
   private renderError(): TemplateResult {
     const notice: AnnouncementData = {
-      kind: 'warning',
+      kind: 'error',
       // The answer failed just now: the announcement is a live region, so it is spoken.
       live: true,
       title: this.error?.title ?? 'Het antwoord is niet geladen',
@@ -281,6 +281,7 @@ export class LintjeChatAnswer extends LintjeElement {
               class="lintje-chat-answer__retry"
               slot="action"
               variant="secondary"
+              size="compact"
               icon="functioneel-refresh"
               @click=${() => this.retry()}
               >Opnieuw proberen</lintje-button

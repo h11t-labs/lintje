@@ -80,6 +80,9 @@ function arc(view: GaugeView, figure: TemplateResult): TemplateResult {
   const end = fill == null ? null : point(RADIUS, fill)
   const hasTarget = !view.loading && gauge.target != null
   const at = hasTarget ? scale.share(gauge.target!) : 0
+  // A target on an end names that end already; its limit would lie under the tick.
+  const onStart = hasTarget && at <= 0
+  const onEnd = hasTarget && at >= 1
   const [x1, y1] = point(TICK_INNER, at)
   const [x2, y2] = point(TICK_OUTER, at)
   const [lx, ly] = point(LABEL, at)
@@ -111,10 +114,18 @@ function arc(view: GaugeView, figure: TemplateResult): TemplateResult {
           : nothing
       }
     </svg>
-    <span class="lintje-gauge__label lintje-gauge__label--limit" aria-hidden="true"
-          ${styleProps({ left: left(-RADIUS), top: '100%' })}>${formatNumber(scale.min)}</span>
-    <span class="lintje-gauge__label lintje-gauge__label--limit" aria-hidden="true"
-          ${styleProps({ left: left(RADIUS), top: '100%' })}>${formatNumber(scale.max)}</span>
+    ${
+      onStart
+        ? nothing
+        : html`<span class="lintje-gauge__label lintje-gauge__label--limit" aria-hidden="true"
+          ${styleProps({ left: left(-RADIUS), top: '100%' })}>${formatNumber(scale.min)}</span>`
+    }
+    ${
+      onEnd
+        ? nothing
+        : html`<span class="lintje-gauge__label lintje-gauge__label--limit" aria-hidden="true"
+          ${styleProps({ left: left(RADIUS), top: '100%' })}>${formatNumber(scale.max)}</span>`
+    }
     ${
       hasTarget
         ? html`<span class="lintje-gauge__label lintje-gauge__label--target lintje-gauge__label--${anchor}"

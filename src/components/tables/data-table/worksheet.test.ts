@@ -132,6 +132,36 @@ describe('a row’s detail', () => {
     expect(phone?.getAttribute('aria-expanded')).toBe('true')
   })
 
+  it('points its chevron before the name › shut and ⌄ open, and at the phone row’s end ⌄ and ⌃', async () => {
+    const element = await mount({ hiddenColumns: ['region'] })
+    const rotation = (selector: string): string | undefined => {
+      const icon = shadow(element).querySelector(`${selector} .lintje-icon`)
+      return [...(icon?.classList ?? [])].find((name) => name.startsWith('lintje-icon--rotate-'))
+    }
+    const desktop = '.lintje-data-table__full .lintje-data-table__detail-toggle'
+    const phone = '.lintje-data-table__mobile .lintje-data-table__mobile-toggle'
+    expect(rotation(desktop)).toBe('lintje-icon--rotate-270')
+    expect(rotation(phone)).toBeUndefined()
+    shadow(element).querySelector<HTMLButtonElement>(desktop)?.click()
+    await element.updateComplete
+    expect(rotation(desktop)).toBeUndefined()
+    expect(rotation(phone)).toBe('lintje-icon--rotate-180')
+  })
+
+  it('names its detail by one id, also when the row’s key holds a space', async () => {
+    const element = await mount({
+      hiddenColumns: ['region'],
+      rows: data.rows.map((row) => ({ ...row, id: `Loket ${row.name}` })),
+    })
+    for (const toggle of shadow(element).querySelectorAll(
+      '.lintje-data-table__detail-toggle, .lintje-data-table__mobile-toggle',
+    )) {
+      const controls = toggle.getAttribute('aria-controls') ?? ''
+      expect(controls).not.toMatch(/\s/)
+      expect(shadow(element).getElementById(controls)).not.toBeNull()
+    }
+  })
+
   it('has no toggle when nothing is hidden and there are no detail fields', async () => {
     const element = await mount()
     expect(shadow(element).querySelector('.lintje-data-table__detail-toggle')).toBeNull()
@@ -187,6 +217,32 @@ describe('groups', () => {
     await element.updateComplete
     expect(names(element)).toEqual([])
     expect(all()?.textContent?.trim()).toBe('Alles uitklappen')
+  })
+
+  it('prints every group open and folds the reader’s groups back after', async () => {
+    const element = await mount({ groupBy: 'region', groupTotals: totals })
+    shadow(element)
+      .querySelectorAll<HTMLButtonElement>(
+        '.lintje-data-table__full .lintje-data-table__group-toggle',
+      )[1]
+      ?.click()
+    await element.updateComplete
+    expect(names(element)).toEqual(['Utrecht'])
+    const settings = (
+      window as unknown as { happyDOM: { settings: { device: { mediaType: string } } } }
+    ).happyDOM.settings.device
+    const media = (type: string): void => {
+      settings.mediaType = type
+      window.dispatchEvent(new Event('resize'))
+    }
+    try {
+      media('print')
+      // Drawn at once, before any queued update.
+      expect(names(element)).toEqual(['Utrecht', 'Den Haag', 'Rotterdam'])
+    } finally {
+      media('screen')
+    }
+    expect(names(element)).toEqual(['Utrecht'])
   })
 
   it('gives a heading and a total a cell per control column, with that column’s class', async () => {

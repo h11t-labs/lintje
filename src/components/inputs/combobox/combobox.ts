@@ -74,8 +74,8 @@ export class LintjeCombobox extends LintjeInputElement {
   remote: boolean = false
   /** Message announced while options load; defaults to `Opties ophalen`. */
   loadingLabel: string = 'Opties ophalen'
-  /** Message prefix before the unmatched query; defaults to `Niets gevonden voor`. */
-  emptyLabel: string = 'Niets gevonden voor'
+  /** Message prefix before the unmatched query; defaults to `Geen resultaten voor`. */
+  emptyLabel: string = 'Geen resultaten voor'
   /** Gives the field full width and touch height, as in a filter sheet. */
   stacked: boolean = false
   /** Whether the list is open; set it to open it, and the element sets it as the reader toggles. */
@@ -206,7 +206,7 @@ export class LintjeCombobox extends LintjeInputElement {
       id=${optionId(index)}
       class=${classMap({
         'lintje-combobox__option': true,
-        'lintje-combobox__option--icon': Boolean(option.icon),
+        'has-icon': Boolean(option.icon),
         'is-active': index === this.active,
         'is-selected': chosen,
       })}
@@ -277,7 +277,12 @@ export class LintjeCombobox extends LintjeInputElement {
             if (!this.isDisabled) this.open = true
           }}
         />
-        ${renderIcon('functioneel-delta-omlaag', { size: 16, className: 'lintje-combobox__chevron' })}
+        <span class="lintje-combobox__box" aria-hidden="true"
+          >${renderIcon('functioneel-delta-omlaag', {
+            size: 16,
+            rotate: open ? 180 : undefined,
+          })}</span
+        >
       </div>
       <!-- A press in the list, on an option or beside one, keeps the focus in the field. -->
       <lintje-popover

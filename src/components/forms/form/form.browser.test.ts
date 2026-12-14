@@ -4,9 +4,7 @@ import { deepActiveElement } from '../../../core/focus'
 import './form'
 import '../../inputs/text-input/text-input'
 import type { LintjeForm } from './form'
-
-const settle = (): Promise<void> =>
-  new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve)))
+import { frames } from '../../../core/test-frames'
 
 describe('lintje-form while busy', () => {
   it('gives the focus back to the field that submitted, once the save is done', async () => {
@@ -21,11 +19,11 @@ describe('lintje-form while busy', () => {
     expect(deepActiveElement()).toBe(input)
 
     form.busy = true
-    await settle()
+    await frames()
     expect(input.disabled).toBe(true)
     form.busy = false
-    await settle()
-    await settle()
+    await frames()
+    await frames()
     expect(input.disabled).toBe(false)
     expect(deepActiveElement()).toBe(input)
     form.remove()

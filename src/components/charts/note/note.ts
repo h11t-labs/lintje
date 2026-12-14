@@ -3,6 +3,7 @@ import { html, nothing, type PropertyDeclarations, type TemplateResult } from 'l
 import { define, type FrameSettings } from '../../../core/element'
 import { shadowCss } from '../../../core/styles'
 import { LintjeGridItemElement, spanStyles } from '../../shared/grid-item-element'
+import { renderHeading, type HeadingLevel } from '../../shared/heading'
 import noteCss from './note.css?inline'
 import type { NoteData } from '../../../types'
 
@@ -11,10 +12,13 @@ export class LintjeNote extends LintjeGridItemElement {
 
   static override properties: PropertyDeclarations = {
     data: { attribute: false },
+    level: { type: Number },
   }
 
   /** The analyst's note: title, date, text and author (`NoteData`). */
   declare data?: NoteData | null
+  /** The title's heading level, 2 to 6; `h3` when unset. It changes the element, not the look. */
+  declare level?: HeadingLevel
 
   protected override get dataSettings(): FrameSettings | undefined {
     return this.data ?? undefined
@@ -25,7 +29,7 @@ export class LintjeNote extends LintjeGridItemElement {
     if (!data) return nothing
     return html`<section class="lintje-note">
       <header class="lintje-note__header">
-        <h3 class="lintje-note__title">${data.title ?? 'Toelichting analist'}</h3>
+        ${renderHeading(this.level, 'lintje-note__title', data.title ?? 'Toelichting analist')}
         <span class="lintje-note__date">${data.date}</span>
       </header>
       <p class="lintje-note__text">${data.text}</p>

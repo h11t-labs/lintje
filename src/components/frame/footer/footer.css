@@ -57,6 +57,8 @@
   padding-top: var(--space-4);
   border-top: 1px solid var(--color-footer-line);
 }
+/* With nothing above them there is nothing to set them apart from. */
+.lintje-footer__bottom:first-child { padding-top: 0; border-top: 0; }
 .lintje-footer__meta { display: flex; flex-wrap: wrap; gap: 0 var(--space-6); }
 .lintje-footer__meta-link { font: var(--text-small); }
 /* The full text colour: a muted one would fall under 4.5:1 on the theme's fill. */

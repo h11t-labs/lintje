@@ -42,6 +42,7 @@ export class LintjeAccordion extends LintjeElement {
   declare level?: HeadingLevel
   protected allOpen: boolean = false
 
+  // Still the deprecated `flat` until 1.0.0: hosts and tests read `row.flat`.
   readonly #flat = new PropertyHold('flat')
   readonly #leading = new PropertyHold('leading')
   readonly #level = new PropertyHold('level')

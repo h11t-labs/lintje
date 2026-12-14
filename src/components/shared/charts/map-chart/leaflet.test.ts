@@ -7,6 +7,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import * as L from 'leaflet'
 import { LeafletSurface, type LeafletSyncOptions } from './leaflet'
 import { ChartController } from '../shared/controller'
+import { GEOS } from './geo'
+import { REVEAL_MARGIN } from './reveal'
 
 const BASEMAP = { kind: 'wms' as const, url: 'https://x/wms', layers: 'l', attribution: 'x' }
 
@@ -35,18 +37,24 @@ interface Surface {
   options: LeafletSyncOptions
 }
 
-function surface(options: Partial<LeafletSyncOptions> = {}, data: unknown = DATA): Surface {
+function surface(
+  options: Partial<LeafletSyncOptions> = {},
+  data: unknown = DATA,
+  buttons = true,
+  width = 600,
+): Surface {
   const instance = new LeafletSurface(new ChartController(() => {}))
   const container = document.createElement('div')
-  Object.defineProperty(container, 'clientWidth', { value: 600 })
+  Object.defineProperty(container, 'clientWidth', { value: width })
   Object.defineProperty(container, 'clientHeight', { value: 400 })
   // The map area: the container and, top right, the zoom buttons over it.
   const area = document.createElement('div')
   const zoom = document.createElement('div')
   zoom.className = 'lintje-map-chart__zoom'
   zoom.getBoundingClientRect = () =>
-    ({ left: 552, right: 600, top: 8, bottom: 152, width: 48, height: 144 }) as DOMRect
-  area.append(container, zoom)
+    ({ left: width - 48, right: width, top: 8, bottom: 152, width: 48, height: 144 }) as DOMRect
+  area.append(container)
+  if (buttons) area.append(zoom)
   document.body.append(area)
   const full: LeafletSyncOptions = {
     unit: 'min',
@@ -437,6 +445,42 @@ describe('a map that opens on its data', () => {
     const east = map.latLngToContainerPoint([52.088, 5.13])
     // The buttons start at 552.
     expect(east.x).toBeLessThan(544)
+  })
+
+  it('opens the whole area beside the column of buttons', () => {
+    const world = { ...DATA, geo: 'world' as const }
+    const map = surface({}, world).instance.map!
+    const [west, , east] = GEOS.world.bbox!
+    const edge = map.latLngToContainerPoint([0, east])
+    // The buttons start at 552, with the margin beside them.
+    expect(edge.x).toBeLessThanOrEqual(552 - REVEAL_MARGIN + 0.5)
+    expect(map.latLngToContainerPoint([0, west]).x).toBeGreaterThanOrEqual(8 - 0.5)
+    expect(map.getMinZoom()).toBeLessThanOrEqual(map.getZoom())
+    // Without the buttons the area opens close to the edge, as before.
+    const bare = surface({}, world, false).instance.map!
+    expect(bare.latLngToContainerPoint([0, east]).x).toBeGreaterThan(edge.x)
+  })
+
+  it('opens the whole area under the column on a map too narrow to give it up', () => {
+    const world = { ...DATA, geo: 'world' as const }
+    // At 300 px the column takes a fifth of the width: the area keeps its zoom, for its base map.
+    const map = surface({}, world, true, 300).instance.map!
+    const bare = surface({}, world, false, 300).instance.map!
+    expect(map.getZoom()).toBeCloseTo(bare.getZoom(), 5)
+    expect(map.getMinZoom()).toBeCloseTo(bare.getMinZoom(), 5)
+  })
+
+  it('centres a whole area that the height already keeps clear of the buttons', () => {
+    const [west, , east] = GEOS.netherlands.bbox!
+    const map = surface().instance.map!
+    const bare = surface({}, DATA, false).instance.map!
+    // The Netherlands is tall: it opens where it opened without the column, not shifted left.
+    expect(map.getZoom()).toBeCloseTo(bare.getZoom(), 5)
+    expect(map.latLngToContainerPoint([52, west]).x).toBeCloseTo(
+      bare.latLngToContainerPoint([52, west]).x,
+      1,
+    )
+    expect(map.latLngToContainerPoint([52, east]).x).toBeLessThanOrEqual(552 - REVEAL_MARGIN + 0.5)
   })
 
   it('opens on one point no deeper than street level', () => {

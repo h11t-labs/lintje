@@ -64,9 +64,9 @@ const applyButton = (): HTMLElement => {
 }
 
 describe('lintje-filter-sheet focus', () => {
-  it('moves the focus in when it opens', async () => {
+  it('moves the focus to the close button when it opens', async () => {
     await open()
-    expect(deepActiveElement()).toBe(sheet.shadowRoot!.querySelector('.lintje-filter-sheet'))
+    expect(deepActiveElement()).toBe(closeButton())
   })
 
   it('wraps Tab from "Toepassen" to the close button', async () => {
@@ -128,13 +128,13 @@ describe('lintje-filter-sheet words', () => {
   const text = (selector: string): string | undefined =>
     sheet.shadowRoot!.querySelector(selector)?.textContent?.trim()
 
-  it('says what it applies to, the sentence and "Herstel standaard" by default', async () => {
+  it('says what it applies to, the sentence and "Standaard herstellen" by default', async () => {
     await open()
     sheet.sentence = [{ text: 'Je ziet: alles.', emphasis: false }]
     await sheet.updateComplete
     expect(text('.lintje-filter-sheet__hint')).toBe('gelden voor alle cijfers')
     expect(text('.lintje-filter-sheet__summary')).toBe('Je ziet: alles.')
-    expect(text('.lintje-filter-sheet__action')).toBe('Herstel standaard')
+    expect(text('.lintje-filter-sheet__action')).toBe('Standaard herstellen')
   })
 
   it('leaves out the hint and the summary without them, and takes other reset words', async () => {
@@ -146,4 +146,44 @@ describe('lintje-filter-sheet words', () => {
     expect(text('.lintje-filter-sheet__summary')).toBeUndefined()
     expect(text('.lintje-filter-sheet__action')).toBe('Wissen')
   })
+})
+
+describe('lintje-filter-sheet close', () => {
+  function record(): { name: string; reason: unknown; composed: boolean; bubbles: boolean }[] {
+    const seen: { name: string; reason: unknown; composed: boolean; bubbles: boolean }[] = []
+    for (const name of ['lintje-close', 'lintje-sheet-close'])
+      sheet.addEventListener(name, (event) =>
+        seen.push({
+          name,
+          reason: (event as CustomEvent<{ reason: string }>).detail?.reason,
+          composed: event.composed,
+          bubbles: event.bubbles,
+        }),
+      )
+    return seen
+  }
+
+  const closes: [string, () => void][] = [
+    [
+      'escape',
+      () => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })),
+    ],
+    [
+      'scrim',
+      () => sheet.shadowRoot!.querySelector<HTMLElement>('.lintje-filter-sheet__scrim')!.click(),
+    ],
+    ['button', () => closeButton().click()],
+  ]
+
+  for (const [reason, act] of closes) {
+    it(`sends lintje-close with reason ${reason}, then the old lintje-sheet-close, both local`, async () => {
+      await open()
+      const seen = record()
+      act()
+      expect(seen).toEqual([
+        { name: 'lintje-close', reason, composed: false, bubbles: true },
+        { name: 'lintje-sheet-close', reason, composed: false, bubbles: true },
+      ])
+    })
+  }
 })

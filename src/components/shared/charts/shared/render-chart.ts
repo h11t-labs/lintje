@@ -24,6 +24,7 @@ import { renderSankeyChart } from '../sankey-chart/sankey-chart'
 
 export function renderChart(spec: ChartSpec, options: ChartOptions): TemplateResult {
   options.controller.follow(spec)
+  options.controller.thinnedLabels = []
   switch (spec.kind) {
     case 'line':
       return renderLineChart(spec, options)

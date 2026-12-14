@@ -5,18 +5,26 @@
  *
  * `disabled` keeps it focusable but swallows the press: no listener on the host sees it.
  */
-import { html, nothing, type TemplateResult } from 'lit'
+import { LitElement, html, nothing, type TemplateResult } from 'lit'
 import { classMap } from 'lit/directives/class-map.js'
 import { LintjeElement, define } from '../../../core/element'
 import { shadowCss } from '../../../core/styles'
 import { iconStyles, renderIcon } from '../../../icons/render'
 import iconButtonCss from './icon-button.css?inline'
 import screenOnlyCss from '../../shared/screen-only.css?inline'
+import { nameTip } from '../../shared/name-tip'
 
 export type IconButtonVariant = 'flat' | 'outlined' | 'tile'
 
+const REASON_ID = 'lintje-icon-button-reason'
+const DESCRIPTION_ID = 'lintje-icon-button-description'
+
 export class LintjeIconButton extends LintjeElement {
   static override styles = [iconStyles, shadowCss(iconButtonCss), shadowCss(screenOnlyCss)]
+  static override shadowRootOptions: ShadowRootInit = {
+    ...LitElement.shadowRootOptions,
+    delegatesFocus: true,
+  }
 
   static override properties = {
     icon: { type: String },
@@ -27,6 +35,7 @@ export class LintjeIconButton extends LintjeElement {
     pressed: { type: Boolean },
     expanded: { type: Boolean },
     description: { type: String },
+    reason: { type: String },
     live: { type: Boolean, reflect: true },
     href: { type: String },
     target: { type: String },
@@ -35,7 +44,10 @@ export class LintjeIconButton extends LintjeElement {
 
   /** Icon file name. If the file is missing, the button shows its Dutch label. */
   declare icon?: string
-  /** The accessible name and the tooltip. Required: the button has no text. */
+  /**
+   * The accessible name, shown in Lintje's tooltip on hover and keyboard focus (not inside a
+   * `lintje-tooltip`, which shows its own). Required: the button has no text.
+   */
   label: string = ''
   /** Visual weight of the button; defaults to `outlined`. */
   variant: IconButtonVariant = 'outlined'
@@ -49,6 +61,8 @@ export class LintjeIconButton extends LintjeElement {
   declare expanded?: boolean
   /** Extra description read after the name; a wrapping `lintje-tooltip` sets its text here. */
   declare description?: string
+  /** Why it is disabled, read with the button. Say it on the page as well: a mouse does not hear it. */
+  declare reason?: string
   /**
    * It listens or speaks now (dictating, reading aloud): the primary fill, with moving bars beside
    * the icon. The host still sets `pressed` and the label that stops it.
@@ -89,35 +103,46 @@ export class LintjeIconButton extends LintjeElement {
       'lintje-icon-button': true,
       [`lintje-icon-button--${this.variant}`]: true,
       'lintje-icon-button--text': asText,
-      'is-active': this.active,
+      'is-pressed': this.active,
       'is-live': live,
       'is-disabled': this.disabled,
     })
     const content = html`${asText ? html`<span class="lintje-icon-button__label">${this.label}</span>` : glyph}`
+    // A Lintje tooltip around the button already shows the label; as text the label is visible.
+    const wrapped = this.parentElement?.localName === 'lintje-tooltip'
+    const tip = (control: TemplateResult): TemplateResult =>
+      wrapped ? control : nameTip(asText ? '' : this.label, control)
+    // A browser reads one description: `aria-describedby` beats `aria-description`, so with a
+    // reason the description comes through `aria-describedby` too, before it.
+    const reasoned = this.disabled && !!this.reason
+    const why = reasoned
+      ? [this.description ? DESCRIPTION_ID : '', REASON_ID].filter(Boolean).join(' ')
+      : nothing
+    const description = reasoned ? nothing : this.description || nothing
     if (isLink) {
       const rel = this.rel ?? (this.target === '_blank' ? 'noopener noreferrer' : undefined)
-      return html`<a
+      return html`${tip(html`<a
         class=${classes}
         href=${this.disabled ? nothing : this.href}
         role=${this.disabled ? 'link' : nothing}
         tabindex=${this.disabled ? '0' : nothing}
         target=${this.target ?? nothing}
         rel=${rel ?? nothing}
-        title=${this.label}
         aria-label=${this.label}
-        aria-description=${this.description || nothing}
+        aria-describedby=${why}
+        aria-description=${description}
         aria-disabled=${this.disabled ? 'true' : nothing}
         >${content}</a
-      >`
+      >`)}${this.renderReason(reasoned)}`
     }
-    return html`<button
+    return html`${tip(html`<button
       class=${classes}
       type="button"
-      title=${this.label}
       aria-label=${this.label}
       aria-pressed=${this.pressed === undefined ? nothing : String(this.pressed)}
       aria-expanded=${this.expanded === undefined ? nothing : String(this.expanded)}
-      aria-description=${this.description || nothing}
+      aria-describedby=${why}
+      aria-description=${description}
       aria-disabled=${this.disabled ? 'true' : nothing}
     >
       ${content}
@@ -128,7 +153,16 @@ export class LintjeIconButton extends LintjeElement {
             >`
           : nothing
       }
-    </button>`
+    </button>`)}${this.renderReason(reasoned)}`
+  }
+
+  private renderReason(reasoned: boolean): TemplateResult | typeof nothing {
+    if (!reasoned) return nothing
+    return html`${
+      this.description
+        ? html`<span id=${DESCRIPTION_ID} class="visually-hidden">${this.description}</span>`
+        : nothing
+    }<span id=${REASON_ID} class="visually-hidden">${this.reason}</span>`
   }
 }
 

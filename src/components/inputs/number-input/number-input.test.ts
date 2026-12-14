@@ -66,6 +66,21 @@ describe('lintje-number-input', () => {
     expect(control(element).getAttribute('aria-describedby')).toBe(`${prefix.id} ${unit.id}`)
   })
 
+  it('draws no buttons with the no-stepper attribute, and the prefix and unit', async () => {
+    const element = Object.assign(document.createElement('lintje-number-input'), {
+      label: 'Tarief',
+      prefix: '€',
+      unit: 'per uur',
+    })
+    element.setAttribute('no-stepper', '')
+    document.body.append(element)
+    await element.updateComplete
+    expect(steps(element)).toEqual([])
+    const root = element.shadowRoot!
+    expect(root.querySelector('.lintje-field__addon--prefix')!.textContent).toBe('€')
+    expect(root.querySelector('.lintje-field__addon--suffix')!.textContent).toBe('per uur')
+  })
+
   it('draws no prefix or unit with the stepper', async () => {
     const element = await mount({ prefix: '€', unit: 'min', value: 5 })
     expect(element.shadowRoot!.querySelector('.lintje-field__addon')).toBeNull()
@@ -89,7 +104,7 @@ describe('lintje-number-input', () => {
     const [down, up] = steps(element)
     expect(down.disabled).toBe(false)
     expect(down.getAttribute('aria-disabled')).toBe('true')
-    expect(down.classList.contains('is-limit')).toBe(true)
+    expect(down.classList.contains('is-disabled')).toBe(true)
     expect(up.hasAttribute('aria-disabled')).toBe(false)
     down.focus()
     down.click()

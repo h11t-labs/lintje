@@ -30,6 +30,12 @@ describe('lintje-error-summary', () => {
     )
   })
 
+  it('draws its glyph at 16 px, as every status block', async () => {
+    const element = await mount({ items: [{ field: 'titel', message: 'Titel is verplicht' }] })
+    const glyph = box(element)!.querySelector('.lintje-error-summary__icon svg')
+    expect(glyph?.getAttribute('width')).toBe('16')
+  })
+
   it('draws nothing without errors', async () => {
     const element = await mount({})
     expect(box(element)).toBeNull()

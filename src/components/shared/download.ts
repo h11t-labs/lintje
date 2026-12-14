@@ -10,9 +10,15 @@
 
 export type CsvCell = string | number | null | undefined
 
+/** A cell a spreadsheet could read as a formula; a figure written as text ("-12,5", "-3%") is none. */
+const FORMULA = /^[=+\-@\t\r]/
+const FIGURE = /^[+-]?\d[\d.,]*%?$/
+
 function csvCell(value: CsvCell): string {
   if (value == null) return ''
-  const text = typeof value === 'number' ? String(value).replace('.', ',') : value
+  let text = typeof value === 'number' ? String(value).replace('.', ',') : value
+  // The apostrophe makes the spreadsheet read the cell as text (OWASP, CSV injection).
+  if (typeof value === 'string' && FORMULA.test(text) && !FIGURE.test(text)) text = `'${text}`
   return /[";\n\r]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text
 }
 

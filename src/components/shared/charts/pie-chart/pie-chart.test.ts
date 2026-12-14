@@ -329,4 +329,17 @@ describe('a pie without a legend table', () => {
     expect(element.renderRoot.querySelector('.lintje-pie-chart__table')).not.toBeNull()
     expect(drawing(element).getAttribute('tabindex')).toBe('0')
   })
+
+  it('draws the small form at 180 px, and its own size before that', async () => {
+    const segments = [
+      { label: 'A', value: 8 },
+      { label: 'B', value: 3 },
+    ]
+    const size = (element: ChartElement) => {
+      const svg = element.renderRoot.querySelector('svg.lintje-pie-chart__svg')!
+      return [svg.getAttribute('width'), svg.getAttribute('height')]
+    }
+    expect(size(await pie({ segments, small: true }))).toEqual(['180', '180'])
+    expect(size(await pie({ segments, small: true, size: 240 }))).toEqual(['240', '240'])
+  })
 })

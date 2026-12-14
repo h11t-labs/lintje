@@ -87,7 +87,7 @@ form.addEventListener('lintje-submit', async (event) => {
 
 - In een `<lintje-form>` wordt de waarde van een veld gemeld in `lintje-submit`, niet gepost.
 - Is een veld met `required` leeg, of staat er in een getal-, datum- of tijdveld tekst die het weigerde,
-  dan komt er geen `lintje-submit`: het formulier zet de melding onder het veld, de focus op het eerste
+  dan komt er geen `lintje-submit`: het formulier zet de melding bij het veld, de focus op het eerste
   zulke veld en noemt het in de foutsamenvatting, naast jouw `errors`. Op leeg hoef je dus niet zelf te
   controleren; een eigen tekst zet je met `required-message` op het veld, en een regel van jou in
   `errors.fields` voor dat veld gaat voor.
@@ -121,7 +121,7 @@ Een *toestand* is iets wat je bewaart en terugzet op het element (en in de URL m
 | `lintje-area-select` | `lintje-map` (met `controls.lasso`, `controls.circle` of `controls.rect`) | toestand |
 | `lintje-node-select`, `lintje-node-toggle`, `lintje-node-expand`, `lintje-edge-select`, `lintje-edge-open` | `lintje-graph` | toestand, toestand, actie, toestand, actie |
 | `lintje-filters-open-change` | `lintje-filter-bar` | toestand |
-| `lintje-retry` | `lintje-error-summary`, `lintje-streaming-text`, `lintje-audio-player`, `lintje-video-player` | actie |
+| `lintje-retry` | `lintje-error-summary`, `lintje-streaming-text`, `lintje-audio-player`, `lintje-video-player`, `lintje-log-viewer` | actie |
 | `lintje-files-add`, `lintje-file-remove`, `lintje-file-cancel` | `lintje-file-upload` (`lintje-file-remove` en `lintje-file-cancel` ook `lintje-attachment`) | actie |
 | `lintje-file-open`, `lintje-file-retry` | `lintje-attachment` | actie |
 | `lintje-search` | `lintje-combobox` (`remote`), `lintje-app-search` | actie |
@@ -131,6 +131,7 @@ Een *toestand* is iets wat je bewaart en terugzet op het element (en in de URL m
 | `lintje-tab-change` | `lintje-tabs` | toestand |
 | `lintje-page-change` | `lintje-pagination`, `lintje-document-viewer`, `lintje-data-table` (met `paging: 'host'`) | toestand |
 | `lintje-page-size-change` | `lintje-pagination` | toestand |
+| `lintje-tile-download` | `lintje-data-table` (met `paging: 'host'` en `download`): jij maakt het bestand | actie |
 | `lintje-date-change` | `lintje-date-stepper` | toestand |
 | `lintje-zoom-change`, `lintje-download` | `lintje-document-viewer` | toestand, actie |
 | `lintje-gallery-change` | `lintje-gallery` | toestand |
@@ -138,15 +139,15 @@ Een *toestand* is iets wat je bewaart en terugzet op het element (en in de URL m
 | `lintje-time-change`, `lintje-play`, `lintje-pause` | `lintje-audio-player`, `lintje-video-player` | toestand |
 | `lintje-seek` | `lintje-audio-player`, `lintje-video-player`, `lintje-transcript` | actie |
 | `lintje-node-toggle` | `lintje-tree-view` | actie |
-| `lintje-toggle` | `lintje-expander`, `lintje-toggletip`, `lintje-user-menu`, `lintje-person-group` | actie (niets te beantwoorden) |
+| `lintje-toggle` | `lintje-expander`, `lintje-toggletip`, `lintje-user-menu`, `lintje-person-group`, `lintje-tile` (met `collapsed-mobile`), `lintje-chat-steps`, `lintje-chat-strip` | actie (niets te beantwoorden) |
 | `lintje-copy`, `lintje-copy-error` | `lintje-copy-button`, `lintje-qr-code` | actie (niets te beantwoorden) |
 | `lintje-job-cancel`, `lintje-job-resume`, `lintje-job-retry`, `lintje-job-remove` | `lintje-job-list` | actie |
 | `lintje-jobs-empty` | `lintje-job-list`: de laatste taak ging met de focus erin; annuleer het en zet de focus zelf op een zichtbaar doel | actie |
 | `lintje-stop` | `lintje-streaming-text` | actie |
-| `lintje-log-filter-change`, `lintje-log-select`, `lintje-log-action`, `lintje-log-retry` | `lintje-log-viewer` | toestand, toestand, actie, actie |
+| `lintje-log-filter-change`, `lintje-log-select`, `lintje-log-action`, `lintje-log-retry` | `lintje-log-viewer` (`lintje-log-action` en `lintje-log-retry` zijn verouderd en vervallen in 1.0.0: luister naar `lintje-action` en `lintje-retry`) | toestand, toestand, actie, actie |
 | `lintje-text-change`, `lintje-languages-swap` | `lintje-translator` | toestand, actie |
 | `lintje-segment-edit`, `lintje-segment-save`, `lintje-segment-cancel`, `lintje-segment-speaker`, `lintje-speaker-new`, `lintje-speaker-rename` | `lintje-transcript` | actie |
-| `lintje-action` | `lintje-menu-button`, `lintje-user-menu`, `lintje-app-search`, `lintje-sub-nav` | actie |
+| `lintje-action` | `lintje-menu-button`, `lintje-user-menu`, `lintje-app-search`, `lintje-sub-nav`, `lintje-shell`, `lintje-text-input`, `lintje-log-viewer`, `lintje-toast` (zonder inhoud) | actie |
 | `lintje-language-change` | `lintje-language-nav` | toestand |
 | `lintje-search-open`, `lintje-logout`, `lintje-notification-open`, `lintje-notifications-read` | de shell: `lintje-shell`, `lintje-user-menu`, `lintje-notifications` | actie |
 | `lintje-conflict-keep-mine`, `lintje-conflict-take-theirs`, `lintje-conflict-compare` | `lintje-conflict-alert` | actie |
@@ -156,7 +157,9 @@ Een *toestand* is iets wat je bewaart en terugzet op het element (en in de URL m
 **Eén vorm voor een rij.** De lijst en de tabel sturen hetzelfde: `lintje-row-action` draagt
 `{ id, label, action }` (`RowActionDetail`), de sleutel van de rij, haar naam en de `value` van de
 gekozen actie; `lintje-row-click` en `lintje-row-open` dragen `{ id, label, href? }`
-(`RowClickDetail`). Beide typen komen uit het pakket.
+(`RowClickDetail`). Beide typen komen uit het pakket. Een kaart is geen rij: `lintje-card-action`
+draagt `{ id, value }` (en `pressed` bij een actie die aan of uit staat), de sleutel van de kaart
+en de gekozen actie als `value`, zoals `lintje-action` die meestuurt.
 
 **Het verzoek en zijn antwoord.** Een opslag, een zoekactie, een bestand, een taak om te annuleren, een cel om op te slaan: het
 element stuurt het verzoek en wacht op de eigenschap die het beantwoordt (`.options`, `.jobs`,
@@ -182,7 +185,8 @@ transcript.addEventListener('lintje-seek', (event) => {
 **Events die niet van jou zijn.** Een event met `composed` dat niet in de tabel staat, hoort bij wie het
 onderdeel heeft geopend: `lintje-close` van een venster, een dialoog of een paneel opzij, en `lintje-invalid` van het formulier (een echo van je eigen `.errors`). Een view
 vangt de events van zijn eigen onderdelen af — het uitvouwen en downloaden van de tegel, het sluiten van het venster — zodat één
-actie voor jou één event is. Een pagina die zo'n onderdeel zelf opent, is die eigenaar, en hoort ze.
+actie voor jou één event is. Alleen de download van `lintje-data-table` met `paging: 'host'` laat hij door,
+omdat alleen jij alle rijen hebt. Een pagina die zo'n onderdeel zelf opent, is die eigenaar, en hoort ze.
 
 ### Een event uit de inhoud
 

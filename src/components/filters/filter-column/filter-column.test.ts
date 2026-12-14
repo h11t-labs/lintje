@@ -5,7 +5,7 @@
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import './filter-column'
-import type { LintjeFilterColumn } from './filter-column'
+import { chipsBehind, type LintjeFilterColumn } from './filter-column'
 import type { LintjeCheckboxGroup } from '../../inputs/checkbox-group/checkbox-group'
 import type { FilterColumnData, FilterDefinition, FilterValue } from '../../../types'
 
@@ -427,10 +427,17 @@ describe('lintje-filter-column: the long list', () => {
   const rows = (element: LintjeFilterColumn) =>
     group(element, 'eigenaar').querySelector('lintje-checkbox-group')
   const labels = (element: LintjeFilterColumn) =>
-    (rows(element)?.options ?? []).map((option) => option.label)
+    Array.from(
+      rows(element)?.renderRoot.querySelectorAll('lintje-checkbox') ?? [],
+      (row) => row.label,
+    )
+  const drawn = async (element: LintjeFilterColumn) => {
+    await element.updateComplete
+    await rows(element)?.updateComplete
+  }
   const search = async (element: LintjeFilterColumn, text: string) => {
     change(group(element, 'eigenaar').querySelector('lintje-text-input')!, text)
-    await element.updateComplete
+    await drawn(element)
   }
 
   it('shows five rows behind a search field, the largest first', async () => {
@@ -452,9 +459,8 @@ describe('lintje-filter-column: the long list', () => {
     ])
   })
 
-  it('puts the checked first and searches all options', async () => {
-    const { element } = await mount([{ ...OWNER, value: ['o0'] }])
-    expect(labels(element)[0]).toBe('Dienst Vergunningen')
+  it('searches all options', async () => {
+    const { element } = await mount([OWNER])
     await search(element, 'dire')
     expect(labels(element)).toEqual(['Directie Toezicht'])
   })
@@ -465,7 +471,113 @@ describe('lintje-filter-column: the long list', () => {
     expect(rows(element)).toBeNull()
     expect(
       group(element, 'eigenaar').querySelector('.lintje-filter-column__rows')?.textContent,
-    ).toContain('Geen resultaten')
+    ).toContain('Geen resultaten voor “xyz”')
+  })
+
+  const more = (element: LintjeFilterColumn) =>
+    rows(element)!.renderRoot.querySelector<HTMLElement>('.lintje-checkbox-group__more')
+  const press = async (element: LintjeFilterColumn) => {
+    more(element)!.click()
+    await drawn(element)
+  }
+
+  it('folds on typing and counts the matches only', async () => {
+    const { element } = await mount([OWNER])
+    const teams = OWNERS.filter((label) => label.toLowerCase().includes('team')).length
+    await press(element)
+    expect(labels(element)).toHaveLength(OWNERS.length)
+    await search(element, 'team')
+    expect(labels(element)).toHaveLength(5)
+    expect(more(element)!.textContent).toContain(`Nog ${teams - 5} tonen`)
+    await search(element, 'dire')
+    expect(more(element)).toBeNull()
+    await search(element, '')
+    expect(labels(element)).toHaveLength(5)
+  })
+
+  it('shows as many rows as `max-items` says, in every list of checkboxes', async () => {
+    const children = Array.from({ length: 4 }, (_, index) => ({
+      value: `k${index}`,
+      label: `Kind ${index}`,
+    }))
+    const tree: FilterDefinition = {
+      key: 'indeling',
+      label: 'Indeling',
+      kind: 'tree',
+      value: [],
+      default: [],
+      options: [{ value: 'p', label: 'Directie', children }],
+    }
+    const { element } = await mount([OWNER, tree])
+    const inTree = () =>
+      group(element, 'indeling')
+        .querySelector('lintje-checkbox-group')!
+        .renderRoot.querySelectorAll('lintje-checkbox').length
+    expect(inTree()).toBe(5)
+    element.setAttribute('max-items', '3')
+    await drawn(element)
+    expect(labels(element)).toHaveLength(3)
+    expect(more(element)!.textContent).toContain(`Nog ${OWNERS.length - 3} tonen`)
+    expect(inTree()).toBe(4)
+    await search(element, 'team')
+    expect(labels(element)).toHaveLength(3)
+  })
+
+  it('stays open when the host answers with other counts or options', async () => {
+    const { element } = await mount([OWNER])
+    await press(element)
+    element.data = { filters: [{ ...OWNER, value: ['o0'], options: OWNER.options!.slice(0, 7) }] }
+    await drawn(element)
+    expect(labels(element)).toHaveLength(7)
+  })
+
+  it('opens the sheet with every list folded, and folds them when it is wiped', async () => {
+    const { element } = await mount([OWNER])
+    await phone(element)
+    const open = async () => {
+      root(element).querySelector<HTMLElement>('.lintje-filter-column__open')!.click()
+      await drawn(element)
+    }
+    const sheet = root(element).querySelector('lintje-filter-sheet')!
+    const inSheet = () => sheet.querySelector('lintje-checkbox-group')!
+    const count = async () => {
+      await inSheet().updateComplete
+      return inSheet().renderRoot.querySelectorAll('lintje-checkbox').length
+    }
+    const unfold = () =>
+      inSheet().renderRoot.querySelector<HTMLElement>('.lintje-checkbox-group__more')!.click()
+    await open()
+    unfold()
+    expect(await count()).toBe(OWNERS.length)
+    sheet.dispatchEvent(new CustomEvent('lintje-filters-reset'))
+    await drawn(element)
+    expect(await count()).toBe(5)
+    unfold()
+    expect(await count()).toBe(OWNERS.length)
+    element.sheetOpen = false
+    await drawn(element)
+    await open()
+    expect(await count()).toBe(5)
+  })
+
+  it('opens the sheet with a short list folded too', async () => {
+    const short: FilterDefinition = {
+      ...OWNER,
+      options: OWNER.options!.slice(0, 5),
+    }
+    const { element } = await mount([short])
+    element.maxItems = 2
+    await phone(element)
+    const sheet = root(element).querySelector('lintje-filter-sheet')!
+    const inSheet = () => sheet.querySelector('lintje-checkbox-group')!.renderRoot
+    root(element).querySelector<HTMLElement>('.lintje-filter-column__open')!.click()
+    await drawn(element)
+    inSheet().querySelector<HTMLElement>('.lintje-checkbox-group__more')!.click()
+    await drawn(element)
+    expect(inSheet().querySelectorAll('lintje-checkbox')).toHaveLength(5)
+    sheet.dispatchEvent(new CustomEvent('lintje-filters-reset'))
+    await drawn(element)
+    expect(inSheet().querySelectorAll('lintje-checkbox')).toHaveLength(2)
   })
 
   it('keeps a checked option the search hides', async () => {
@@ -482,6 +594,29 @@ describe('lintje-filter-column: the long list', () => {
       await element.updateComplete
     }
     expect(sent.at(-1)!.eigenaar).toEqual(['o0', 'o1', 'o2', 'o3', 'zz'])
+  })
+})
+
+describe('lintje-filter-column: chips behind "+n"', () => {
+  const chip = (width: number) => ({ width, fixed: false })
+  const fixed = (width: number) => ({ width, fixed: true })
+  // "Filters wissen" and the count stay; "+n" is 33.1 px; the gap is 8 px.
+  const line = (...widths: number[]) => [...widths.map(chip), fixed(118), fixed(111.1)]
+
+  it('hides only the chip that does not fit', () => {
+    expect(chipsBehind(line(174.2, 170.3), 33.1, 8, 510)).toBe(1)
+  })
+
+  it('hides none when all fit', () => {
+    expect(chipsBehind(line(100, 100), 33.1, 8, 510)).toBe(0)
+  })
+
+  it('hides two when one less is not enough', () => {
+    expect(chipsBehind(line(174.2, 170.3, 60), 33.1, 8, 400)).toBe(2)
+  })
+
+  it('puts one chip wider than the line behind "+1"', () => {
+    expect(chipsBehind(line(600), 33.1, 8, 510)).toBe(1)
   })
 })
 
@@ -614,8 +749,9 @@ describe('lintje-filter-column: below 768 px', () => {
     expect(root(element).querySelector('.lintje-filter-column__filters')).toBeNull()
     expect(chips(element)).toEqual([])
     const open = root(element).querySelector('.lintje-filter-column__open')!
-    expect(open.textContent?.trim()).toBe('Filters (1)')
-    expect(open.getAttribute('accessible-name')).toBe('Filters (1), 1 keuze')
+    expect(open.textContent?.replace(/\s+/g, '')).toBe('Filters1')
+    expect(open.querySelector('.lintje-badge--count')?.textContent?.trim()).toBe('1')
+    expect(open.getAttribute('accessible-name')).toBe('Filters, 1 keuze')
     expect(root(element).querySelector('.lintje-filter-column__count')?.textContent).toBe(
       '12 producten',
     )
@@ -668,7 +804,7 @@ describe('lintje-filter-column: below 768 px', () => {
     sheet.dispatchEvent(new CustomEvent('lintje-filters-reset'))
     await element.updateComplete
     expect(element.draft).toEqual({ soort: [], toegang: '' })
-    sheet.dispatchEvent(new CustomEvent('lintje-sheet-close'))
+    sheet.dispatchEvent(new CustomEvent('lintje-close'))
     await element.updateComplete
     expect(sheet.open).toBe(false)
     expect(sent).toHaveLength(0)
@@ -816,5 +952,26 @@ describe('lintje-filter-column: what a host relies on', () => {
     await element.updateComplete
     expect(times()).toBe(2)
     observe.mockRestore()
+  })
+})
+
+describe('lintje-filter-column: the sheet closes', () => {
+  it('on lintje-close from its sheet, not on one that bubbles from a control in it', async () => {
+    const { element } = await mount([KIND, ACCESS])
+    await phone(element)
+    root(element).querySelector<HTMLElement>('.lintje-filter-column__open')!.click()
+    await element.updateComplete
+    const sheet = root(element).querySelector('lintje-filter-sheet')!
+    expect(sheet.open).toBe(true)
+    sheet.firstElementChild!.dispatchEvent(
+      new CustomEvent('lintje-close', { detail: { reason: 'escape' }, bubbles: true }),
+    )
+    await element.updateComplete
+    expect(sheet.open).toBe(true)
+    sheet.dispatchEvent(
+      new CustomEvent('lintje-close', { detail: { reason: 'button' }, bubbles: true }),
+    )
+    await element.updateComplete
+    expect(sheet.open).toBe(false)
   })
 })

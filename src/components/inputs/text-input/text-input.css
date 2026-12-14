@@ -3,7 +3,13 @@
 /* --- Text field ----------------------------------------------------------- */
 /* The box draws the frame round the addons and the input; a button at the end stands beside it,
    where the box stops its right border. */
-.lintje-text-input { display: flex; align-items: center; }
+.lintje-text-input { display: flex; align-items: center; border-radius: var(--radius-control); }
+/* The ring goes round the box and its button together, not round the input inside them. */
+.lintje-text-input:has(.lintje-text-input__control:focus-visible) {
+  outline: var(--focus-width) solid var(--lintje-focus, var(--color-focus));
+  outline-offset: var(--focus-offset);
+  box-shadow: 0 0 0 var(--focus-offset) var(--lintje-focus-inner, var(--color-focus-inner));
+}
 .lintje-text-input__box {
   flex: 1; min-width: 0;
   display: flex; align-items: stretch;
@@ -18,6 +24,7 @@
   border: 0;
   background: none;
 }
+.lintje-text-input__control:focus-visible { outline: none; box-shadow: none; }
 .lintje-text-input__control[readonly] { cursor: default; }
 .lintje-text-input--clearable .lintje-text-input__control {
   padding-right: calc(var(--h-icon-button) + var(--space-1));
@@ -45,6 +52,7 @@
   color: var(--color-text-muted);
   pointer-events: none;
 }
+.lintje-text-input__box.is-disabled .lintje-text-input__search { color: var(--color-text-disabled); }
 .lintje-text-input__control::-webkit-search-cancel-button,
 .lintje-text-input__control::-webkit-search-decoration { appearance: none; }
 
@@ -65,3 +73,6 @@
   --lintje-button-secondary-border: var(--color-error-line);
   --field-button-border: var(--field-error-border);
 }
+
+/* On paper the text stays, its clear button goes. */
+@media print { .lintje-text-input__clear { display: none; } }

@@ -68,8 +68,8 @@ describe('the filter toggle', () => {
   })
 
   it('turns the chevron rather than swapping the glyph', async () => {
-    expect(toggle(await mount(true))?.classList.contains('is-expanded')).toBe(true)
-    expect(toggle(await mount(false))?.classList.contains('is-expanded')).toBe(false)
+    expect(toggle(await mount(true))?.classList.contains('is-open')).toBe(true)
+    expect(toggle(await mount(false))?.classList.contains('is-open')).toBe(false)
   })
 
   it('asks the owner for the other state, from either side', async () => {
@@ -239,7 +239,7 @@ describe('below 768 px, the sentence', () => {
     // The figure is seen, the sentence heard.
     const badge = end.querySelector('.lintje-badge--attention')!
     expect(badge.querySelector('[aria-hidden="true"]')?.textContent).toBe('3')
-    expect(badge.querySelector('.visually-hidden')?.textContent).toBe('3 aangepast')
+    expect(badge.querySelector('.visually-hidden')?.textContent).toBe('3 afwijkend')
     expect(end.lastElementChild?.tagName.toLowerCase()).toBe('svg')
   })
 })

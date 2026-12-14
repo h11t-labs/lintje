@@ -114,7 +114,8 @@ bedieningselement onder zijn `name` post:
 | tekst, tekstvak, keuzelijst, combobox, keuzerondjes, segmentknop, tijd, teksteditor | `name=value` |
 | getal | `name=3`, of `name=` als het leeg is |
 | datum | `name=2026-10-04` (ISO) |
-| selectievakje, schakelaar | `name=on` als aangevinkt, niets als niet |
+| selectievakje | `name=on` als aangevinkt, niets als niet |
+| schakelaar | niets: hij werkt meteen en hoort niet in een formulier; neem daar een selectievakje |
 | meerkeuzelijst, trefwoordveld | `name=a&name=c`, één keer per gekozen waarde |
 | datumbereik | `name-from=2026-10-01&name-to=2026-10-04` (ISO) |
 | bereik met twee grepen | `name=5&name=20`, de twee stapindexen; met één greep `name=15`, de stap |
@@ -185,8 +186,12 @@ wat het terug verwacht.
   `import type { ShellData } from './dist-elements/lintje.js'` in TypeScript. Kopieer een vorm en
   hernoem nooit een veld.
 
-Een *view* is een tag die één `data`-object neemt (`lintje-shell`, `lintje-data-table`,
-`lintje-chart`, …); elke andere tag is een *onderdeel* met eigen attributen en eigenschappen.
+Een *view* is een tag die zijn hele staat, de instellingen van het frame inbegrepen, als één
+`data`-object neemt en die een host direct op de pagina zet (`lintje-shell`, `lintje-data-table`,
+`lintje-chart`, …; de lijst is `LINTJE_VIEWS`). Elke andere tag is een *onderdeel* met eigen
+attributen en eigenschappen. Ook een onderdeel kan een `data`-object nemen (`lintje-footer`,
+`lintje-card`, `lintje-attachment`, `lintje-chat-questions`); dat komt dan meestal binnen via een
+view: de shell, de kaartlijst, de bestandsupload of het gesprek.
 
 ## De indeling van een pagina
 
@@ -212,8 +217,9 @@ kolommen op een desktop; zonder `span` neemt een item er één.
 | telefoon, onder 768 px, nieuwe huisstijl | 4 | alle vier, of zoveel als `span-mobile` zegt (1 tot 4) |
 
 `columns` op het grid kiest een ander aantal kolommen op een desktop. Een rij kerncijfers is
-geen grid maar `lintje-kpi-row`: die zet ze op een tablet drie en op een telefoon twee naast
-elkaar, en laat ze omlopen als de lezer de tekst groter zet. De breedte van de
+geen grid maar `lintje-kpi-row`: die kijkt naar zijn eigen breedte en zet er onder 832 px
+hooguit drie en onder 624 px hooguit twee naast elkaar, ook in een smalle kolom op een breed
+scherm. Hij laat ze omlopen als de lezer de tekst groter zet. De breedte van de
 inhoud en de marges eromheen komen uit de huisstijl ([thema's](theming.md#de-huisstijl-oud-en-nieuw));
 een andere breedte zet je met `--lintje-content-width` op de pagina.
 

@@ -12,6 +12,7 @@ import { formatNumber, formatPercent, textWidth, type TextFont } from '../../../
 import { staggerStyle } from '../shared/stagger'
 import { DEFAULT_SERIES_COLOR, chartColor, lineCasing } from '../shared/colors'
 import {
+  NO_DATA_KEY,
   renderChartFrame,
   renderLegend,
   thinLabels,
@@ -327,7 +328,7 @@ export function renderHistogramChart(spec: HistogramSpec, options: ChartOptions)
     ...(onScale(threshold)
       ? [
           {
-            label: capitalised(spec.thresholdLabel ?? 'Norm'),
+            label: capitalised(spec.thresholdLabel ?? withUnit(`Norm ${bound(threshold)}`)),
             color: 'var(--color-chart-emphasis)',
             shape: 'dashed' as const,
             key: THRESHOLD_KEY,
@@ -335,6 +336,7 @@ export function renderHistogramChart(spec: HistogramSpec, options: ChartOptions)
           },
         ]
       : []),
+    ...(bins.some((bin) => bin.count == null) ? [NO_DATA_KEY] : []),
   ]
 
   // A class of a set: its fill, translucent or solid; solid classes are parted by the line in
@@ -470,9 +472,12 @@ export function renderHistogramChart(spec: HistogramSpec, options: ChartOptions)
       return svg`
         <g class="lintje-chart__series ${off(line.key) ? 'is-off' : ''}">
           <g class="lintje-chart__reference">
-            <line x1=${line.x} x2=${line.x} y1=${area.top} y2=${baseline}
-                  stroke="var(--color-chart-emphasis)" stroke-width=${line.dashed ? 1 : 1.5}
-                  stroke-dasharray=${line.dashed ? '3 3' : nothing} />
+            ${
+              line.dashed
+                ? svg`<line class="lintje-chart__threshold" x1=${line.x} x2=${line.x} y1=${area.top} y2=${baseline} />`
+                : svg`<line x1=${line.x} x2=${line.x} y1=${area.top} y2=${baseline}
+                            stroke="var(--color-chart-emphasis)" stroke-width="1.5" />`
+            }
             <text x=${place.x} y=${place.y} text-anchor=${place.anchor}
                   class=${
                     line.bold
@@ -495,7 +500,7 @@ export function renderHistogramChart(spec: HistogramSpec, options: ChartOptions)
   ]
 
   return html`
-    <div class="lintje-chart-wrap ${small ? 'lintje-chart--small' : ''}"
+    <div class="lintje-chart-wrap"
          ${ref(controller.attach)} ?data-in-view=${controller.inView} data-tooltip-anchor
          @keydown=${(event: KeyboardEvent) => controller.dismiss(event)}>
       ${renderLegend({ items: legend, onToggle: (key) => controller.toggleSeries(key) })}

@@ -87,6 +87,12 @@ describe('lintje-card', () => {
     expect(root.querySelector('h3')).toBeNull()
   })
 
+  it('takes its title level from level', async () => {
+    const root = (await mount(PRODUCT, { level: '2' })).shadowRoot!
+    expect(root.querySelector('h2.lintje-card__title')).not.toBeNull()
+    expect(root.querySelector('h3')).toBeNull()
+  })
+
   it('without actions the whole card follows its link, as lintje-navigate', async () => {
     const element = await mount(PRODUCT)
     const card = element.shadowRoot!.querySelector<HTMLElement>('.lintje-card')!
@@ -247,6 +253,14 @@ describe('lintje-card', () => {
     expect(root.querySelector('.lintje-card.is-horizontal')).not.toBeNull()
     expect(root.querySelector('.lintje-card__media .lintje-card__logo')).not.toBeNull()
     expect(root.querySelector('.lintje-card__head .lintje-card__logo')).toBeNull()
+  })
+
+  it('takes row and column, the names the KPI and the description list use', async () => {
+    const column = await mount(PRODUCT)
+    expect(column.layout).toBe('column')
+    expect(column.shadowRoot!.querySelector('.lintje-card.is-horizontal')).toBeNull()
+    const row = (await mount(PRODUCT, { layout: 'row' })).shadowRoot!
+    expect(row.querySelector('.lintje-card.is-horizontal')).not.toBeNull()
   })
 
   it('compact keeps the muted line, title, status and the first action only', async () => {

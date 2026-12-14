@@ -11,6 +11,7 @@ import '../../components/inputs/toggle/toggle'
 import '../../components/inputs/combobox/combobox'
 import type { LintjeInputElement } from '../../components/inputs/shared/input'
 import { putIcons } from '../../icons/loader'
+import { frames } from '../../core/test-frames'
 
 putIcons([
   ['test-persoon', { viewBox: '0 0 24 24', attributes: {}, body: '<path d="M0 0h24v24H0z"/>' }],
@@ -100,7 +101,7 @@ async function settled(element: Input): Promise<void> {
     (node) => (node as Partial<Input>).updateComplete,
   )
   await Promise.all(parts)
-  await new Promise(requestAnimationFrame)
+  await frames()
 }
 
 async function draw(
@@ -235,7 +236,8 @@ describe('the icon before a label', () => {
     const root = box.renderRoot
     const label = root.querySelector('.lintje-choice__label')!
     const line = firstLine(label)
-    const icon = root.querySelector(ICON)!.getBoundingClientRect()
+    // Inside its own span: the box's tick is an icon too.
+    const icon = root.querySelector(`.lintje-choice__icon ${ICON}`)!.getBoundingClientRect()
     const hint = root.querySelector('.lintje-field__hint')!.getBoundingClientRect()
     expect(Math.round(label.getBoundingClientRect().height / line.height)).toBeGreaterThanOrEqual(2)
     expect(Math.abs(middle(icon) - middle(line))).toBeLessThan(2)

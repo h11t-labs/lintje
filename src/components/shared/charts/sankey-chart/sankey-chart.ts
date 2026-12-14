@@ -15,6 +15,7 @@ import { LADDER_PARTS } from '../shared/fold'
 import {
   drawingRole,
   focusRingStyle,
+  NO_DATA_KEY,
   renderFocusRing,
   renderLegend,
   type LegendItem,
@@ -650,7 +651,7 @@ function renderDrawing(
       const active = related?.flows.has(flow) ?? false
       return svg`<g @mousemove=${(event: MouseEvent) => i != null && point(event, i)}>
         <path d=${bandPath(band)} fill=${color}
-              class="lintje-chart__mark lintje-sankey__band ${own(mark)} ${active ? 'is-active' : ''} ${dimmed(active)} ${current(i)}"
+              class="lintje-chart__mark lintje-sankey__band ${own(mark)} ${active ? 'is-hovered' : ''} ${dimmed(active)} ${current(i)}"
               data-mark-id=${mark.markId} role=${mark.role} tabindex=${mark.tabIndex}
               aria-pressed=${mark.pressed} aria-label=${mark.label}
               @click=${mark.click} @keydown=${mark.keydown}
@@ -765,7 +766,7 @@ function renderDrawing(
   const legend: LegendItem[] = [
     { label: name, color, shape: 'square', fixed: true },
     { label: 'Stroom: de breedte is het aantal', color, shape: 'flow', fixed: true },
-    ...(missing ? [{ label: 'Geen gegevens', shape: 'hatch' as const, fixed: true }] : []),
+    ...(missing ? [NO_DATA_KEY] : []),
   ]
 
   // In a group the buttons say every step and count already; the step names would say them again.
@@ -777,7 +778,7 @@ function renderDrawing(
   ]
 
   return html`
-    <div class="lintje-chart-wrap ${text.small ? 'lintje-chart--small' : ''}"
+    <div class="lintje-chart-wrap"
          ${ref(controller.attach)} ?data-in-view=${controller.inView} data-tooltip-anchor
          @keydown=${(event: KeyboardEvent) => controller.dismiss(event) || selection.escape(event)}>
       ${renderLegend({ items: legend })}
@@ -897,8 +898,15 @@ function renderRows(
               ? `${flow.to.label}: geen gegevens`
               : `${flow.to.label}: ${formatNumber(flow.value)}, ${pct(flow.value, node.size)} van ${node.label}`
           const mark = markOf(selection, link, flow.to.label, sentence)
+          // A chosen node: the row into it stands for it, the rows out of it run through it.
+          const state =
+            flow.to.id === selection.active
+              ? mark.state.replace('is-muted', 'is-selected')
+              : flow.from.id === selection.active
+                ? mark.state.replace('is-muted', '')
+                : mark.state
           return html`<li class="lintje-sankey__row ${part ? 'lintje-sankey__row--part' : ''}">
-            <span class="lintje-sankey__row-mark ${mark.state}" data-mark-id=${mark.markId}
+            <span class="lintje-sankey__row-mark ${state}" data-mark-id=${mark.markId}
                   role=${mark.role} tabindex=${mark.tabIndex} aria-pressed=${mark.pressed}
                   aria-label=${mark.label} @click=${mark.click} @keydown=${mark.keydown}>
               ${

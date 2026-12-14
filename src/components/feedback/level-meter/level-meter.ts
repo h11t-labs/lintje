@@ -35,7 +35,8 @@ export class LintjeLevelMeter extends LintjeElement {
 
   static override properties: PropertyDeclarations = {
     level: { type: Number },
-    words: { type: Boolean, reflect: true },
+    words: { type: Boolean },
+    noWords: { type: Boolean, attribute: 'no-words' },
     steps: { type: Number },
     tone: { type: String, reflect: true },
     name: { type: String },
@@ -44,11 +45,13 @@ export class LintjeLevelMeter extends LintjeElement {
 
   /** The sound coming in, 0 to 1; `null` before it is measured: flat bars, a dash, never "Stil". */
   declare level?: number | null
-  /** Draw the word beside the bars; without, the host says it (it is still the bars' name). */
+  /** @deprecated Use `no-words`; until 1.0.0, `.words=${false}` still hides the word. */
   words: boolean = true
+  /** Without the word beside the meter: the host says it (it is still the bars' name). */
+  noWords: boolean = false
   /** Rising steps instead of the voice shape, as many as given; the level lights its share. */
   declare steps?: number
-  /** The colour of what is lit, in steps: `success`, `warning` or `error`; the accent without. */
+  /** The colour of what is lit, in steps: the line colour of the tone; the accent for `busy` or without. */
   declare tone?: Tone
   /** What the meter measures, for the screen reader ("Verbinding: zwak"). */
   name: string = 'Geluid'
@@ -92,14 +95,14 @@ export class LintjeLevelMeter extends LintjeElement {
       class=${classMap({
         'lintje-level-meter': true,
         'is-quiet': quiet,
-        [`is-${this.tone}`]: Boolean(this.tone),
+        [`lintje-level-meter--${this.tone}`]: Boolean(this.tone),
       })}
       role="img"
       aria-label=${`${this.name}: ${spoken}`}
     >
       ${this.renderBars(level, quiet)}
       ${
-        this.words && (word || level === null)
+        this.words && !this.noWords && (word || level === null)
           ? html`<span class="lintje-level-meter__word" aria-hidden="true"
             >${level === null ? '—' : word}</span
           >`

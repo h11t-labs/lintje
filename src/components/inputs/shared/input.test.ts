@@ -332,7 +332,7 @@ describe('a name built as a string', () => {
     ])
 
     const period = await mount('lintje-date-range', () => {}, marked)
-    const field = period.renderRoot.querySelector('.lintje-date-range-picker__field')
+    const field = period.renderRoot.querySelector('.lintje-date-range__field')
     expect(field?.getAttribute('aria-label')).toBe(
       'Wachttijd (niet verplicht) afwijkend van standaard, geen periode gekozen',
     )
@@ -345,7 +345,7 @@ describe('a name built as a string', () => {
 
   it('stays the bare name on a required field', async () => {
     const period = await mount('lintje-date-range', () => {}, { optional: true, required: true })
-    const field = period.renderRoot.querySelector('.lintje-date-range-picker__field')
+    const field = period.renderRoot.querySelector('.lintje-date-range__field')
     expect(field?.getAttribute('aria-label')).toBe('Wachttijd, geen periode gekozen')
   })
 })

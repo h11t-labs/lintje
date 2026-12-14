@@ -4,7 +4,8 @@
  *
  * It never fetches: the host sets `jobs` again when a job moves. A job that changes state is read
  * out once, as a sentence, from a status region of its own; the list itself is not live. A row
- * with an `href` opens a done job's result, or what runs where it can be followed.
+ * with an `href` opens a done job's result, or what runs where it can be followed. An empty queue
+ * is the compact empty state, with the host's text in `empty-text`.
  *
  * Events: `lintje-job-cancel`, `lintje-job-retry`, `lintje-job-resume`, `lintje-job-remove`, each
  * `{ id: string }` (the job's id), `lintje-navigate` `{ href }` (a row with an `href`; cancel it to route),
@@ -22,8 +23,10 @@ import { LintjeElement, define } from '../../../core/element'
 import { holdsFocus } from '../../../core/focus'
 import { shadowCss } from '../../../core/styles'
 import '../../tables/list/list'
+import '../empty-state/empty-state'
 import type { ListItem } from '../../tables/list/list'
 import type { RowActionDetail, RowClickDetail } from '../../../types'
+import type { HeadingLevel } from '../../shared/heading'
 import { WORK_STATE_LABEL, WORK_STATE_TONE, type WorkState } from '../../shared/tone'
 import type { BadgeTone } from '../badge/badge'
 import jobListCss from './job-list.css?inline'
@@ -114,7 +117,9 @@ export class LintjeJobList extends LintjeElement {
 
   static override properties: PropertyDeclarations = {
     jobs: { attribute: false },
+    level: { type: Number },
     headingLevel: { type: Number, attribute: 'heading-level' },
+    emptyText: { type: String, attribute: 'empty-text' },
     spoken: { state: true },
   }
 
@@ -124,7 +129,11 @@ export class LintjeJobList extends LintjeElement {
    */
   jobs: Job[] | undefined = undefined
   /** The level of a group's heading ("Vandaag"), as on `lintje-list`. */
-  headingLevel: 2 | 3 | 4 | 5 | 6 = 3
+  level: HeadingLevel = 3
+  /** @deprecated The old name of `level` (`heading-level`); it sets that until 1.0.0. */
+  declare headingLevel?: HeadingLevel
+  /** What an empty queue says, in one line: the compact empty state. */
+  emptyText: string = 'Er staan geen taken in de lijst.'
   spoken: string = ''
 
   private known = new Map<string, JobState>()
@@ -133,6 +142,7 @@ export class LintjeJobList extends LintjeElement {
 
   protected override willUpdate(changed: PropertyValues<this>): void {
     super.willUpdate(changed)
+    if (changed.has('headingLevel') && this.headingLevel != null) this.level = this.headingLevel
     if (!changed.has('jobs')) return
     const list = this.renderRoot.querySelector('lintje-list')
     this.emptiedWithFocus = !this.jobs?.length && Boolean(list && holdsFocus(list))
@@ -178,13 +188,13 @@ export class LintjeJobList extends LintjeElement {
   }
 
   protected override render(): TemplateResult {
-    // An empty queue draws nothing: the host decides what an empty page says.
+    // Unset draws nothing until the host loads; an empty queue is one line, as every element with rows.
     const jobs = this.jobs ?? []
     return html`${
       jobs.length
         ? html`<lintje-list
             class="lintje-job-list"
-            heading-level=${this.headingLevel}
+            level=${this.level}
             .items=${jobs.map((job) =>
               jobRow(
                 job,
@@ -195,7 +205,9 @@ export class LintjeJobList extends LintjeElement {
             @lintje-row-action=${this.onAction}
             @lintje-row-click=${this.onRowClick}
           ></lintje-list>`
-        : nothing
+        : this.jobs
+          ? html`<lintje-empty-state compact text=${this.emptyText}></lintje-empty-state>`
+          : nothing
     }
       <p class="visually-hidden" role="status">${this.spoken}</p>`
   }

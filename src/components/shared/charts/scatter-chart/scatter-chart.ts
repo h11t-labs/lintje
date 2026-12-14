@@ -32,6 +32,8 @@ const HOVER_RADIUS = 5.5
 // The x title takes one more row of axis text under the labels.
 const BOTTOM = 44
 const LABEL_GAP = 8
+// Half the halo's stroke: a label nearer to a line than this still cuts it.
+const HALO = 2
 
 interface DataLabel {
   label: string
@@ -50,52 +52,86 @@ interface Box {
 const overlaps = (a: Box, b: Box) =>
   a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom
 
+/** The norm as a label meets it: the line at `y` and the box of its own word. */
+interface NormLine {
+  y: number
+  word: Box
+}
+
+/** The box of a line of chart text on `baseline`. */
+const textBox = (left: number, width: number, baseline: number): Box => ({
+  left,
+  right: left + width,
+  top: baseline - 12,
+  bottom: baseline + 3,
+})
+
 /**
  * The named points' labels, above-left of their point or above-right where the left has no
- * room. A label must stay in the drawing, clear of the other labels and of every other point;
- * when one cannot, none shows (all or nothing).
+ * room, and below it where the norm runs through both. A label must stay in the drawing, clear
+ * of the other labels, of every other point and of the norm's word; when one cannot, none shows
+ * (all or nothing). The line itself hides no label: without room beside it, one stands on it in
+ * its halo.
  */
 export function placeDataLabels(
   points: { label: string; x: number; y: number }[],
   names: string[],
   area: PlotArea,
   font: TextFont | string,
+  norm?: NormLine,
 ): DataLabel[] {
   const reach = RADIUS + 1
-  const placed: (DataLabel & Box)[] = []
-  for (const [i, point] of points.entries()) {
-    if (!names.includes(point.label)) continue
-    const width = textWidth(point.label, font, 700)
-    const baseline = point.y - 9
-    const top = baseline - 12
-    const bottom = baseline + 3
-    const sides = [
-      { anchor: 'end' as const, x: point.x - LABEL_GAP, left: point.x - LABEL_GAP - width },
-      { anchor: 'start' as const, x: point.x + LABEL_GAP, left: point.x + LABEL_GAP },
-    ]
-    const fit = sides
-      .map((side) => ({ ...side, right: side.left + width, top, bottom }))
-      .find(
-        (box) =>
-          box.left >= area.left &&
-          box.right <= area.width - area.right &&
-          box.top >= 0 &&
-          placed.every((other) => !overlaps(box, other)) &&
-          points.every(
-            (other, j) =>
-              j === i ||
-              !overlaps(box, {
-                left: other.x - reach,
-                right: other.x + reach,
-                top: other.y - reach,
-                bottom: other.y + reach,
-              }),
-          ),
-      )
-    if (!fit) return []
-    placed.push({ ...fit, label: point.label, y: baseline })
+  const onLine = (box: Box) => norm != null && box.top < norm.y + HALO && norm.y - HALO < box.bottom
+  const offWord = (box: Box) => norm == null || !overlaps(box, norm.word)
+  const clear = (box: Box) => offWord(box) && !onLine(box)
+
+  const place = (avoidLine: boolean): DataLabel[] => {
+    const placed: (DataLabel & Box)[] = []
+    for (const [i, point] of points.entries()) {
+      if (!names.includes(point.label)) continue
+      const { label } = point
+      const width = textWidth(label, font, 700)
+      const free = (box: Box) =>
+        box.left >= area.left &&
+        box.right <= area.width - area.right &&
+        box.top >= 0 &&
+        box.bottom <= area.height - area.bottom &&
+        placed.every((other) => !overlaps(box, other)) &&
+        points.every(
+          (other, j) =>
+            j === i ||
+            !overlaps(box, {
+              left: other.x - reach,
+              right: other.x + reach,
+              top: other.y - reach,
+              bottom: other.y + reach,
+            }),
+        )
+      const sides = (y: number) => {
+        const left = point.x - LABEL_GAP
+        const right = point.x + LABEL_GAP
+        return [
+          { label, x: left, y, anchor: 'end' as const, ...textBox(left - width, width, y) },
+          { label, x: right, y, anchor: 'start' as const, ...textBox(right, width, y) },
+        ].filter(free)
+      }
+      const above = sides(point.y - 9)
+      // Below is for the norm only: a point with no room above it shows no label.
+      if (!above.length) return []
+      const below = sides(point.y + 18)
+      const fit =
+        (avoidLine ? (above.find(clear) ?? below.find(clear)) : undefined) ??
+        above.find(offWord) ??
+        below.find(offWord)
+      if (!fit) return []
+      placed.push(fit)
+    }
+    return placed.map(({ label, x, y, anchor }) => ({ label, x, y, anchor }))
   }
-  return placed.map(({ label, x, y, anchor }) => ({ label, x, y, anchor }))
+
+  // A label that moves off the line can take the room of a later one; on the line all may fit.
+  const beside = place(true)
+  return beside.length || !norm ? beside : place(false)
 }
 
 const capitalise = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
@@ -175,7 +211,7 @@ export function renderScatterChart(spec: ScatterSpec, options: ChartOptions): Te
       ? [
           {
             key: THRESHOLD_KEY,
-            label: thresholdLabel ?? 'Norm',
+            label: thresholdLabel ?? `Norm ${withUnit(threshold, unit)}`,
             color: 'var(--color-chart-emphasis)',
             shape: 'dashed' as const,
             hidden: thresholdOff,
@@ -212,14 +248,22 @@ export function renderScatterChart(spec: ScatterSpec, options: ChartOptions): Te
     selection.of(links[i], point.label, tooltipSentence(contentAt(i))),
   )
 
+  const thresholdY = threshold != null ? yPosition(threshold, y.max, area) : 0
+  const thresholdText = thresholdLabel ?? `norm ${withUnit(threshold ?? 0, unit)}`
   const dataLabels = placeDataLabels(
     points.map((entry, i) => ({ label: entry.point.label, ...at(i) })),
-    spec.dataLabels ?? [],
+    spec.namedPoints ?? spec.dataLabels ?? [],
     area,
     controller.font,
+    // Switched off it is in nobody's way, as a hidden series' point is.
+    threshold != null && !thresholdOff
+      ? {
+          y: thresholdY,
+          word: textBox(area.left + 6, textWidth(thresholdText, controller.font), thresholdY - 6),
+        }
+      : undefined,
   )
 
-  const thresholdY = threshold != null ? yPosition(threshold, y.max, area) : 0
   const hovered = controller.hoverIndex != null ? points[controller.hoverIndex] : undefined
 
   /*
@@ -266,11 +310,11 @@ export function renderScatterChart(spec: ScatterSpec, options: ChartOptions): Te
       ? svg`
         <g class="lintje-chart__series ${thresholdOff ? 'is-off' : ''}">
           <g class="lintje-chart__reference">
-            <line x1=${area.left} x2=${area.width - area.right} y1=${thresholdY} y2=${thresholdY}
-                  stroke="var(--color-chart-emphasis)" stroke-width="1" stroke-dasharray="3 3" />
+            <line class="lintje-chart__threshold" x1=${area.left} x2=${area.width - area.right}
+                  y1=${thresholdY} y2=${thresholdY} />
             <text x=${area.left + 6} y=${thresholdY - 6}
                   class="lintje-chart__axis-label lintje-chart__axis-label--halo">
-              ${thresholdLabel ?? `norm ${withUnit(threshold, unit)}`}
+              ${thresholdText}
             </text>
           </g>
         </g>
@@ -331,7 +375,7 @@ export function renderScatterChart(spec: ScatterSpec, options: ChartOptions): Te
   ]
 
   return html`
-    <div class="lintje-chart-wrap ${small ? 'lintje-chart--small' : ''}"
+    <div class="lintje-chart-wrap"
          ${ref(controller.attach)} ?data-in-view=${controller.inView} data-tooltip-anchor
          @keydown=${(event: KeyboardEvent) => controller.dismiss(event) || selection.escape(event)}>
       ${renderLegend({ items: legend, onToggle: (key) => controller.toggleSeries(key) })}

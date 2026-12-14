@@ -87,7 +87,7 @@
               inset 0 0 0 2px var(--color-action-primary-text);
 }
 /* Outside what may be chosen: arrow keys still pass over it. */
-.lintje-month-grid__day.is-blocked {
+.lintje-month-grid__day.is-disabled {
   background: transparent;
   color: var(--color-text-disabled);
   cursor: not-allowed;
@@ -102,5 +102,5 @@
     outline: 1px solid CanvasText;
     outline-offset: -2px;
   }
-  .lintje-month-grid__day.is-blocked { color: GrayText; }
+  .lintje-month-grid__day.is-disabled { color: GrayText; }
 }

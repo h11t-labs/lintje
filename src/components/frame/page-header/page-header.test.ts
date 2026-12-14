@@ -270,6 +270,22 @@ describe('lintje-page-header in a shell with a light menu', () => {
     await header.updateComplete
     expect(block().classList.contains('lintje-page-header--band')).toBe(false)
   })
+
+  it('stays off the band deeper in the content, as in a specimen', async () => {
+    const shell = document.createElement('lintje-shell')
+    shell.setAttribute('nav-tone', 'light')
+    const stage = document.createElement('div')
+    const header = document.createElement('lintje-page-header') as LintjePageHeader
+    header.data = { title: 'Overzicht' }
+    stage.append(header)
+    shell.append(stage)
+    document.body.append(shell)
+    mounted.push(shell)
+    await new Promise((resolve) => setTimeout(resolve))
+    await header.updateComplete
+    const block = header.shadowRoot!.querySelector('.lintje-page-header')!
+    expect(block.classList.contains('lintje-page-header--band')).toBe(false)
+  })
 })
 
 describe('the kind before the title', () => {
@@ -296,5 +312,12 @@ describe('the kind before the title', () => {
     const root = await header({ title: 'Vergunning', icon: 'functioneel-info' })
     expect(root.querySelector('.lintje-page-header__icon')).not.toBeNull()
     expect(root.querySelector('.lintje-icon-surface')).toBeNull()
+  })
+
+  it('draws the chevron of the more link as the icon file, not as a character', async () => {
+    const root = await header({ title: 'Vergunning', more: { href: '#meer' } })
+    const more = root.querySelector('.lintje-page-header__more')!
+    expect(more.textContent!.trim()).toBe('Meer over deze cijfers')
+    expect(more.querySelector('svg')).not.toBeNull()
   })
 })

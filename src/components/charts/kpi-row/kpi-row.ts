@@ -1,6 +1,6 @@
 /**
  * `<lintje-kpi-row>` — the KPI row: one grid, the KPIs staggered in from left to right. One live
- * region speaks for the row: five KPIs that load say "Laden" once.
+ * region speaks for the row: five KPIs that load say "Gegevens laden…" once.
  */
 import {
   html,
@@ -16,6 +16,7 @@ import { LintjeGridItemElement, spanStyles } from '../../shared/grid-item-elemen
 import '../kpi/kpi'
 import type { HeadingLevel } from '../../shared/heading'
 import { kpiStateWords } from '../kpi/kpi'
+import { LOADING_TEXT } from '../../layout/tile/tile'
 import { LiveMessage } from '../../shared/live-message'
 import kpiRowCss from './kpi-row.css?inline'
 import type { KpiRowData } from '../../../types'
@@ -53,7 +54,7 @@ export class LintjeKpiRow extends LintjeGridItemElement {
     const lines = changedKpis
       .filter((kpi) => kpi.state === 'empty' || kpi.state === 'error')
       .map((kpi) => `${kpi.label}: ${kpiStateWords(kpi.state!, kpi.message)}`)
-    const words = [...(loading ? ['Laden'] : []), ...lines].join('. ')
+    const words = [...(loading ? [LOADING_TEXT] : []), ...lines].join('. ')
     if (words) this.#live.say(words)
   }
 
@@ -61,7 +62,7 @@ export class LintjeKpiRow extends LintjeGridItemElement {
     const kpis = this.data?.kpis ?? []
     const columns = this.data?.columns ?? 5
     return html`<div
-      class="lintje-grid lintje-grid--kpi-row"
+      class="lintje-kpi-row"
       ${styleProps({ '--kpi-row-columns': columns })}
     >
       ${kpis.map(
@@ -80,7 +81,7 @@ export class LintjeKpiRow extends LintjeGridItemElement {
           .detail=${kpi.detail}
           layout=${kpi.layout ?? 'row'}
           emphasis=${kpi.emphasis ?? 'equal'}
-          .dividers=${kpi.dividers ?? true}
+          ?no-dividers=${kpi.dividers === false}
           variable=${kpi.variable ?? 'sky-blue'}
           state=${kpi.state ?? 'ready'}
           .message=${kpi.message}

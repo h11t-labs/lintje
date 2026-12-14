@@ -43,6 +43,11 @@ const LEAFLET_PREFIX =
 
 /** The whole area, 8 px off the edge. */
 const HOME_PADDING: L.PointTuple = [8, 8]
+/**
+ * The share of the width the column of buttons may take for the whole area to open beside it: an
+ * eighth holds from a tablet up, and on a phone the column takes a quarter.
+ */
+const AREA_COVER_SHARE = 1 / 8
 /** How far in a map goes from its home: three doublings, eight times. */
 const MAX_DOUBLINGS = 3
 /** Opening on the marks: room for a point's size at the edge. */
@@ -438,7 +443,8 @@ export class LeafletSurface {
     const frame = overview?.querySelector<HTMLElement>('.lintje-overview__frame')
     const world = frame ? this.overview() : null
     if (!frame || !world) return
-    const style = frameStyle(overviewMap(world.box, overviewSize(world.box)), world.seen)
+    const size = overviewSize(world.box)
+    const style = frameStyle(overviewMap(world.box, size), world.seen, size)
     for (const [name, value] of Object.entries(style)) frame.style.setProperty(name, value)
   }
 
@@ -475,9 +481,15 @@ export class LeafletSurface {
     if (this.#map && this.#home) this.#map.fitBounds(this.#home, this.#homeFit())
   }
 
-  /** How the home is fitted: the whole area close to the edge, marks with room and not too deep. */
+  /**
+   * How the home is fitted: the whole area close to the edge beside the column of buttons, marks
+   * with room and not too deep.
+   */
   #homeFit(): L.FitBoundsOptions {
-    if (this.#home === this.#area) return { padding: HOME_PADDING }
+    if (this.#home === this.#area) {
+      const [left, top, right, bottom] = this.#areaPadding()
+      return { paddingTopLeft: [left, top], paddingBottomRight: [right, bottom] }
+    }
     const [left, top, right, bottom] = this.#dataPadding()
     return {
       paddingTopLeft: [left, top],
@@ -492,13 +504,37 @@ export class LeafletSurface {
    */
   #dataPadding(): [number, number, number, number] {
     const [x, y] = DATA_PADDING
+    return [x, y, Math.max(x, this.#buttonsCover()), y]
+  }
+
+  /**
+   * The whole area close to the edge, beside the column of buttons on the right. On a narrow map
+   * the column is too large a share to give up: the area keeps its zoom there, as the base map
+   * and the shapes need it. Room the fit leaves over centres the area, as without the column, so
+   * it moves no further toward the panel bottom left than the column asks.
+   */
+  #areaPadding(): [number, number, number, number] {
+    const [x, y] = HOME_PADDING
+    const map = this.#map
+    const area = this.#area
+    const cover = this.#buttonsCover()
+    if (!map || !area || cover <= x || cover > map.getSize().x * AREA_COVER_SHARE) {
+      return [x, y, x, y]
+    }
+    const zoom = map.getBoundsZoom(area, false, L.point(x + cover, 2 * y))
+    const span = map.project(area.getNorthEast(), zoom).x - map.project(area.getSouthWest(), zoom).x
+    const room = map.getSize().x - span
+    return room / 2 >= cover ? [room / 2, y, room / 2, y] : [room - cover, y, cover, y]
+  }
+
+  /** How far the column of buttons reaches in from the map's right edge, with a margin. */
+  #buttonsCover(): number {
     const container = this.#container
     const buttons = container?.parentElement?.querySelector('.lintje-map-chart__zoom')
-    if (!container || !this.#map || !buttons) return [x, y, x, y]
+    if (!container || !this.#map || !buttons) return 0
     const box = localBox(container)(buttons.getBoundingClientRect())
     const width = this.#map.getSize().x
-    const covered = box.right > box.left ? width - box.left + REVEAL_MARGIN : 0
-    return [x, y, Math.max(x, covered), y]
+    return box.right > box.left ? width - box.left + REVEAL_MARGIN : 0
   }
 
   destroy(): void {
@@ -734,9 +770,13 @@ export class LeafletSurface {
     // against the ceiling of the last.
     map.setMaxZoom(MAX_FIT_ZOOM + MAX_DOUBLINGS)
     map.setMinZoom(PRINT_FLOOR)
-    const min = map.getBoundsZoom(this.#area, false, L.point(HOME_PADDING))
+    const whole = map.getBoundsZoom(this.#area, false, L.point(HOME_PADDING))
+    const [left, top, right, bottom] = this.#areaPadding()
+    const areaHome = map.getBoundsZoom(this.#area, false, L.point(left + right, top + bottom))
+    // One floor for both fits: a map that opens on its marks zooms out as far as one on its area.
+    const min = Math.min(whole, areaHome)
     const home =
-      this.#home === this.#area ? min : Math.min(MAX_FIT_ZOOM, this.#fitZoom(map, this.#home))
+      this.#home === this.#area ? areaHome : Math.min(MAX_FIT_ZOOM, this.#fitZoom(map, this.#home))
     const max = Math.max(min, home) + MAX_DOUBLINGS
     // A limit that cuts the zoom sets it with a glide, a frame later: past the new view.
     const zoom = map.getZoom()
@@ -854,9 +894,9 @@ export class LeafletSurface {
     )
     // An area chose: what it did not choose steps back, as while it was drawn. Something is
     // chosen, a mark or an area: the flows not chosen step back.
-    group.classList.toggle('has-area', this.#options.area != null)
+    group.classList.toggle('is-area', this.#options.area != null)
     group.classList.toggle(
-      'has-selection',
+      'is-selection',
       this.#options.area != null || this.#options.active != null,
     )
     this.#lift()
@@ -891,7 +931,7 @@ export class LeafletSurface {
       ...group.querySelectorAll('.lintje-map-chart__polygon.is-selected:not(.is-off)'),
     ].filter((area) => area !== focused)
     // Beside a chosen area the rest steps back, and the pointer lifts nothing out of it.
-    const hovered = group.classList.contains('has-area') ? null : this.#hovered
+    const hovered = group.classList.contains('is-area') ? null : this.#hovered
     const pointed =
       hovered && group.contains(hovered) && hovered !== focused && !chosen.includes(hovered)
         ? [hovered]

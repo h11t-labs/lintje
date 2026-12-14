@@ -579,7 +579,9 @@ export class LintjeForm extends LintjeElement {
     if (!this.#started) {
       this.#started = true
       this.#loadDraft()
-      this.#settle(Object.keys(this.#draft).length ? 'dirty' : '')
+      // A `saved()` before the first render already set the phase; a restored draft still wins.
+      const restored = Object.keys(this.#draft).length > 0
+      if (restored || !this.phase) this.#settle(restored ? 'dirty' : '')
     }
     if (changed.has('savedAt') && this.hasUpdated && this.savedAt && this.phase !== 'saved') {
       this.#commitSave()

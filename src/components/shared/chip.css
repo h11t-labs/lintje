@@ -1,6 +1,7 @@
 /*
- * The chip of a chosen filter, with the cross that clears it: the data table's toolbar and the
- * filter column's line. Each keeps its own class beside it (a BEM mix) for what is its own.
+ * The chip of a chosen filter or word, with the cross that clears it: the data table's toolbar,
+ * the filter column's line and the tag input's field. Each keeps its own class beside it (a BEM
+ * mix) for what is its own.
  */
 /* ------------------------------------------------------------------------ */
 
@@ -29,8 +30,9 @@
   position: relative;
   padding: 0 var(--space-2);
   font: inherit; font-weight: 700;
+  transition: border-color var(--dur-hover) var(--ease-in-motion);
 }
-.lintje-chip--button:hover { border-color: var(--color-border-strong); }
+.lintje-chip--button:hover { border-color: var(--color-border-heavy); }
 
 /* A transparent hit area reaches the target height up and down; sideways stands other content. */
 .lintje-chip__clear::after,

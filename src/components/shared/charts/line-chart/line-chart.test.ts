@@ -34,6 +34,23 @@ afterEach(() => {
 })
 
 describe('the line chart', () => {
+  it('gives a tooltip row the swatch its legend draws, also without a forecast', () => {
+    const { host, controller } = draw({
+      kind: 'line',
+      labels: ['1', '2'],
+      series: [
+        { label: 'A', values: [1, 2] },
+        { label: 'Vorig jaar', values: [2, 1], comparison: true },
+      ],
+    })
+    const svg = host.querySelector('svg.lintje-chart__svg') as SVGElement
+    svg.dispatchEvent(new FocusEvent('focus'))
+    svg.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home' }))
+    expect(controller.tooltip?.content.rows.map((row) => row.marker)).toEqual(['line', 'dashed'])
+    // The swatch takes no symbol, which would stand in for the dotted swatch of a forecast.
+    expect(controller.tooltip?.content.rows.every((row) => row.symbol == null)).toBe(true)
+  })
+
   it('breaks the line at a missing value instead of bridging it', () => {
     const { host } = draw({
       kind: 'line',
@@ -123,6 +140,32 @@ describe('the line chart', () => {
     const hatch = host.querySelector('rect[fill^="url(#hatch-"]')
     expect(hatch).not.toBeNull()
     expect(hatch?.hasAttribute('opacity')).toBe(false)
+  })
+
+  it('ends the legend with "Geen gegevens" where the pending hours are hatched', () => {
+    const { host } = draw({
+      kind: 'line',
+      labels: ['1', '2', '3'],
+      series: [{ label: 'A', values: [1, 2, null] }],
+      asOfIndex: 1,
+      pendingHours: 2,
+    })
+    const legend = [...host.querySelectorAll('.lintje-legend__label')].map((label) =>
+      label.textContent?.trim(),
+    )
+    expect(legend).toEqual(['A', 'Geen gegevens'])
+  })
+
+  it('gives a null that only breaks the line no key', () => {
+    const { host } = draw({
+      kind: 'line',
+      labels: ['1', '2', '3'],
+      series: [{ label: 'A', values: [1, null, 3] }],
+    })
+    const legend = [...host.querySelectorAll('.lintje-legend__label')].map((label) =>
+      label.textContent?.trim(),
+    )
+    expect(legend).toEqual(['A'])
   })
 
   it('strikes a switched-off series through and fades only its marker', () => {

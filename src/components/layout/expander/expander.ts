@@ -28,7 +28,8 @@ export class LintjeExpander extends LintjeGridItemElement {
     subtitle: { type: String },
     icon: { type: String },
     open: { type: Boolean, reflect: true },
-    flat: { type: Boolean, reflect: true },
+    plain: { type: Boolean, reflect: true },
+    flat: { type: Boolean },
     card: { type: Boolean, reflect: true },
     leading: { type: Boolean, reflect: true },
     columns: { type: Boolean, reflect: true },
@@ -44,6 +45,8 @@ export class LintjeExpander extends LintjeGridItemElement {
   /** Whether the content is expanded; the element toggles it and sends `lintje-toggle`. */
   open: boolean = false
   /** No lines and no surface of its own: an expander inside a tile is not a second card. */
+  plain: boolean = false
+  /** @deprecated The old name of `plain`; it does the same until 1.0.0. */
   flat: boolean = false
   /** In the new style: an outlined card on the surface instead of the two lines, for one expander on its own. */
   card: boolean = false
@@ -74,12 +77,13 @@ export class LintjeExpander extends LintjeGridItemElement {
   }
 
   protected override render(): TemplateResult {
+    const plain = this.plain || this.flat
     return html`<section
       class=${classMap({
         'lintje-disclosure': true,
         'lintje-expander': true,
-        'lintje-expander--flat': this.flat,
-        'lintje-expander--card': this.card && !this.flat,
+        'lintje-expander--plain': plain,
+        'lintje-expander--card': this.card && !plain,
         'lintje-disclosure--leading': this.leadingNow,
         'lintje-expander--columns': this.columns,
         'is-open': this.open,

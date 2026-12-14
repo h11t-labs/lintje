@@ -15,6 +15,9 @@
 @media print {
   :host { break-inside: avoid; }
 }
+
+/* --- */
+
 /* `min-height: inherit`: a held host has a min-height and no height, so `100%` resolves to auto. */
 lintje-tile {
   height: 100%;

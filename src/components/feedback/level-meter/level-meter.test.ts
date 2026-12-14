@@ -39,6 +39,18 @@ describe('lintje-level-meter', () => {
     expect(root.querySelector('.lintje-level-meter__word')).toBeNull()
   })
 
+  it('hides the word with the no-words attribute, and never sets a words attribute itself', async () => {
+    const element = document.createElement('lintje-level-meter')
+    element.setAttribute('no-words', '')
+    element.level = 0.5
+    document.body.append(element)
+    await element.updateComplete
+    expect(element.shadowRoot!.querySelector('.lintje-level-meter__word')).toBeNull()
+    const shown = await mount({ level: 0.5 })
+    expect(shown.hasAttribute('words')).toBe(false)
+    expect(element.hasAttribute('words')).toBe(false)
+  })
+
   it('reads the level in words', () => {
     expect(levelWord(0.01)).toBe('Stil')
     expect(levelWord(0.1)).toBe('Zacht')
@@ -51,7 +63,7 @@ describe('lintje-level-meter', () => {
     ).shadowRoot!
     expect(root.querySelectorAll('.lintje-level-meter__step')).toHaveLength(4)
     expect(root.querySelectorAll('.lintje-level-meter__step.is-lit')).toHaveLength(2)
-    expect(root.querySelector('.lintje-level-meter.is-warning')).not.toBeNull()
+    expect(root.querySelector('.lintje-level-meter--warning')).not.toBeNull()
     expect(root.querySelector('[role="img"]')!.getAttribute('aria-label')).toBe(
       'Verbinding: zwak, 2 van 4',
     )

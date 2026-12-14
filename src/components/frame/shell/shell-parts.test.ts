@@ -294,14 +294,16 @@ describe('the mobile menu panel', () => {
     expect(
       panel(shell)!.querySelector('.lintje-mobile-menu__about .lintje-mobile-menu__version')
         ?.textContent,
-    ).toBe('v1.2.3')
+    ).toBe('Versie 1.2.3')
   })
 
   it('shows the version alone without a user or a contact', async () => {
     const shell = await mount({ ...META, user: undefined, feedback: undefined })
     await open(shell)
     expect(panel(shell)!.querySelector('.lintje-mobile-menu__feedback')).toBeNull()
-    expect(panel(shell)!.querySelector('.lintje-mobile-menu__version')?.textContent).toBe('v1.2.3')
+    expect(panel(shell)!.querySelector('.lintje-mobile-menu__version')?.textContent).toBe(
+      'Versie 1.2.3',
+    )
   })
 
   it('draws no foot with a user and without a contact', async () => {
@@ -325,7 +327,7 @@ describe('the mobile menu panel', () => {
  */
 describe('the menu below its pages', () => {
   it('gives the version a row of its own when there is no contact', async () => {
-    const shell = await mount({ version: '1.2.3' })
+    const shell = await mount({ version: '1.2.3', user: undefined })
     expect(root(shell).querySelector('.lintje-nav__feedback')).toBeNull()
     const row = root(shell).querySelector('.lintje-nav__version-row')
     expect(row).not.toBeNull()
@@ -339,6 +341,21 @@ describe('the menu below its pages', () => {
     })
     expect(root(shell).querySelector('.lintje-nav__version-row')).toBeNull()
     expect(root(shell).querySelector('.lintje-nav__feedback')).not.toBeNull()
+  })
+
+  it('leaves the version to the user menu when there is a user', async () => {
+    const bare = await mount({ version: '1.2.3' })
+    expect(root(bare).querySelector('.lintje-nav__version-row')).toBeNull()
+
+    const shell = await mount({
+      feedback: { href: 'mailto:contact@voorbeeld.local' },
+      version: '1.2.3',
+    })
+    root(shell).querySelector('.lintje-nav')!.dispatchEvent(new MouseEvent('mouseenter'))
+    await shell.updateComplete
+    expect(shell.railExpanded).toBe(true)
+    expect(root(shell).querySelector('.lintje-nav__feedback .lintje-nav__label')).not.toBeNull()
+    expect(root(shell).querySelector('.lintje-nav__feedback .lintje-nav__version')).toBeNull()
   })
 })
 
@@ -357,7 +374,8 @@ describe('the pin of the side menu', () => {
     // One name in both states; aria-pressed says which.
     expect(pin(shell)!.getAttribute('aria-pressed')).toBe('true')
     expect(pin(shell)!.getAttribute('aria-label')).toBe('Menu vastzetten')
-    expect(pin(shell)!.title).toBe('Menu vastzetten')
+    expect(pin(shell)!.hasAttribute('title')).toBe(false)
+    expect(pin(shell)!.closest('lintje-tooltip')!.getAttribute('text')).toBe('Menu vastzetten')
     expect(await changesAfter(shell, () => pin(shell)!.click())).toEqual([{ menu: 'unpinned' }])
     expect(root(shell).querySelector('.lintje-nav--rail')).toBeNull()
 
@@ -383,6 +401,49 @@ describe('the pin of the side menu', () => {
     await shell.updateComplete
     expect(shell.railExpanded).toBe(true)
     expect(pin(shell)).toBeNull()
+  })
+})
+
+describe('the icons of the side menu', () => {
+  const iconWarnings = (warn: { mock: { calls: unknown[][] } }): string[] =>
+    warn.mock.calls.map((call) => String(call[0])).filter((text) => text.includes('no icon'))
+
+  it('warns once, naming the entry, when a side-layout entry has no icon', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    try {
+      const shell = await mount({
+        navigation: [
+          { label: 'Opnames', href: '/opnames' },
+          { label: 'Beheer', links: [{ label: 'Wachtrij', icon: 'functioneel-klok', href: '/w' }] },
+        ],
+      })
+      shell.requestUpdate()
+      await shell.updateComplete
+      const warnings = iconWarnings(warn)
+      expect(warnings).toHaveLength(1)
+      expect(warnings[0]).toContain('"Opnames"')
+    } finally {
+      warn.mockRestore()
+    }
+  })
+
+  it('does not warn in the top layout, nor when every entry has an icon', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    try {
+      await mount({ layout: 'top', navigation: [{ label: 'Opnames', href: '/opnames' }] })
+      await mount({
+        navigation: [
+          { label: 'Opnames', icon: 'beeld-en-geluid-microfoon', href: '/opnames' },
+          {
+            label: 'Beheer',
+            links: [{ label: 'Wachtrij', iconSrc: 'data:image/svg+xml,', href: '/w' }],
+          },
+        ],
+      })
+      expect(iconWarnings(warn)).toEqual([])
+    } finally {
+      warn.mockRestore()
+    }
   })
 })
 
@@ -626,8 +687,9 @@ describe('the top layout', () => {
     // Both panels are disclosures.
     expect(viewTool.hasAttribute('aria-haspopup')).toBe(false)
     expect(share.hasAttribute('aria-haspopup')).toBe(false)
-    expect(viewTool.title).toBe('Weergave')
-    expect(share.title).toBe('Delen')
+    expect(viewTool.hasAttribute('title')).toBe(false)
+    expect(viewTool.closest('lintje-tooltip')!.getAttribute('text')).toBe('Weergave')
+    expect(share.closest('lintje-tooltip')!.getAttribute('text')).toBe('Delen')
 
     viewTool.click()
     await shell.updateComplete
@@ -1265,7 +1327,7 @@ describe('the top layout when the entries do not fit', () => {
   })
 
   it("never marks Menu, even with the reader's page in it", async () => {
-    expect(menu(await fitted(700, 600, '/users'))!.classList).not.toContain('is-active')
+    expect(menu(await fitted(700, 600, '/users'))!.classList).not.toContain('is-current')
   })
 
   it('closes what was open when the bar collapses or widens again', async () => {
@@ -1544,12 +1606,31 @@ describe('the mobile menu’s groups', () => {
     const group = panel(shell)!.querySelector('[role="group"]')!
     const heading = root(shell).getElementById(group.getAttribute('aria-labelledby')!)!
     expect(heading.textContent!.trim()).toBe('Aanvragen')
-    const muted = group.querySelector('.lintje-mobile-menu__item.is-muted')!
+    const muted = group.querySelector('.lintje-mobile-menu__item.is-no-page')!
     // Seen under the label, heard once.
     expect(
       muted.querySelector('.lintje-mobile-menu__label .lintje-mobile-menu__note')!.textContent,
     ).toBe(', niet beschikbaar')
     expect(muted.textContent!.match(/niet beschikbaar/g)).toHaveLength(1)
+  })
+
+  it('strikes a row without access through, with the lock, and draws the badge as the rail', async () => {
+    const shell = await mount({
+      navigation: [
+        { label: 'Wachtrij', href: '/wachtrij', badge: { value: 12, tone: 'count' } },
+        { label: 'Archief', href: '/archief', noAccess: true },
+      ],
+    })
+    await open(shell)
+    const rows = [...panel(shell)!.querySelectorAll<HTMLElement>('.lintje-mobile-menu__item')]
+    const queue = rows.find((row) => row.textContent!.includes('Wachtrij'))!
+    const badge = queue.querySelector('.lintje-mobile-menu__badge')!
+    expect(badge.classList.contains('lintje-badge--nav')).toBe(true)
+    expect(badge.textContent!.trim()).toBe('12')
+    const archive = rows.find((row) => row.textContent!.includes('Archief'))!
+    expect(archive.classList.contains('is-no-access')).toBe(true)
+    expect(archive.classList.contains('is-no-page')).toBe(false)
+    expect(archive.querySelector('[aria-label="Geen toegang"]')).not.toBeNull()
   })
 })
 
@@ -1788,6 +1869,7 @@ describe('the shell is named after what you see', () => {
     for (const button of all) {
       expect(button.hasAttribute('aria-label')).toBe(false)
       expect(button.hasAttribute('title')).toBe(false)
+      expect(button.closest('lintje-tooltip')!.getAttribute('text')).toBe('')
     }
     // The groups give the context, so "Zijbalk" does not stand alone.
     const groups = [...root(shell).querySelectorAll('.lintje-view__popover [role="group"]')]
@@ -1812,6 +1894,7 @@ describe('the shell is named after what you see', () => {
       const feedback = link(await mount(FEEDBACK))
       expect(feedback.querySelector('svg.lintje-icon:not(.lintje-icon--pending)')).not.toBeNull()
       expect(feedback.getAttribute('aria-label')).toBe('Vragen of feedback')
+      expect(feedback.closest('lintje-tooltip')!.getAttribute('text')).toBe('Vragen of feedback')
       expect(feedback.classList.contains('lintje-shell__tool--text')).toBe(false)
     })
 

@@ -17,6 +17,7 @@ import {
 } from 'lit'
 import { classMap } from 'lit/directives/class-map.js'
 import { LintjeElement, define } from '../../../core/element'
+import { deepActiveElement, passFocus, standsIn } from '../../../core/focus'
 import { styleProps } from '../../../core/style-props'
 import { shadowCss } from '../../../core/styles'
 import { iconStyles, renderIcon } from '../../../icons/render'
@@ -25,14 +26,28 @@ import '../../feedback/empty-state/empty-state'
 import '../../feedback/spinner/spinner'
 import treeViewCss from './tree-view.css?inline'
 import { titleWhenCut } from '../../shared/cut-text'
+import { onPrintMedia } from '../../../core/print'
+import { LIGHT_DATA_COLORS, chartToken, isDataColor } from '../../../tokens/colors'
+import type { IconColor } from '../../../types'
+
+/** A light colour takes its edge, as a mark does, to reach 3:1. */
+function treeIconColor(color: string | undefined): string | null {
+  if (!color || color === 'neutral') return null
+  if (color.startsWith('var(')) return color
+  if (!isDataColor(color)) return null
+  return LIGHT_DATA_COLORS.includes(color) ? `var(--color-chart-${color}-edge)` : chartToken(color)
+}
 
 export interface TreeNode {
   id: string
   label: string
   /** An icon file name (`dist-icons/`), drawn between the arrow and the label. Decorative. */
   icon?: string
-  /** The icon's colour, as a token (`var(--color-chart-violet)`); without it muted. */
-  iconColor?: string
+  /**
+   * A data colour (`violet`) or `neutral`: the glyph takes that colour, without a surface; without
+   * it muted. A CSS value starting with `var(` is deprecated and passed on as it is until 1.0.0.
+   */
+  iconColor?: IconColor | string
   /** A status at the end of the row, its words for a reader and in its tooltip. */
   status?: TreeNodeStatus
   /** The children, when the host has them. Present (even empty) makes the node a branch. */
@@ -120,13 +135,81 @@ export class LintjeTreeView extends LintjeElement {
   protected open: Set<string> = new Set()
   protected focusId: string | null = null
 
+  /** Set when the item with the focus is gone from the rows: `updated()` focuses the stop. */
+  #refocus = false
+
   protected override willUpdate(changed: PropertyValues<this>): void {
     super.willUpdate(changed)
     if (changed.has('expanded')) this.open = new Set(this.expanded)
+    if (changed.has('nodes') || changed.has('expanded')) this.keepFocus()
+  }
+
+  protected override updated(changed: PropertyValues<this>): void {
+    super.updated(changed)
+    if (!this.#refocus) return
+    this.#refocus = false
+    this.renderRoot.querySelector<HTMLElement>('[role="treeitem"][tabindex="0"]')?.focus()
+  }
+
+  /**
+   * The host folds, takes away or moves the item with the focus: the focus goes to the item where
+   * it now stands, else to the nearest branch still shown that holds it, else to the tree's stop,
+   * never to `body`. Read from the old DOM, as the ids are what count: Lit reuses an `<li>` by
+   * place, for another node.
+   */
+  private keepFocus(): void {
+    const active = deepActiveElement()
+    if (!active || !standsIn(active, this)) return
+    const item = active.closest<HTMLElement>('[role="treeitem"]')
+    const rows = this.rows
+    const shown = (id: string | undefined): boolean => rows.some((row) => row.node.id === id)
+    if (!item) return
+    // Still shown, but maybe in another `<li>` now: focus it again where it lands.
+    if (shown(item.dataset.id)) {
+      this.focusId = item.dataset.id!
+      this.#refocus = true
+      return
+    }
+    // An empty tree keeps no item to land on.
+    if (!rows.length) {
+      passFocus(this)
+      return
+    }
+    const branches: string[] = []
+    for (let at = item.parentElement?.closest<HTMLElement>('[role="treeitem"]'); at;) {
+      if (at.dataset.id) branches.push(at.dataset.id)
+      at = at.parentElement?.closest<HTMLElement>('[role="treeitem"]')
+    }
+    this.focusId = branches.find(shown) ?? this.tabStop(rows)
+    this.#refocus = true
   }
 
   private get rows(): VisibleRow[] {
     return visibleRows(this.nodes, this.open)
+  }
+
+  /** On paper every branch whose children are known stands open; the host's state stays. */
+  #printing = false
+  #offPrint: (() => void) | null = null
+
+  override connectedCallback(): void {
+    super.connectedCallback()
+    // Drawn at once: the paper is laid out before a queued update would land.
+    this.#offPrint = onPrintMedia((printing) => {
+      this.#printing = printing
+      this.requestUpdate()
+      this.performUpdate()
+    })
+  }
+
+  override disconnectedCallback(): void {
+    this.#offPrint?.()
+    this.#offPrint = null
+    super.disconnectedCallback()
+  }
+
+  private isOpen(node: TreeNode): boolean {
+    return this.open.has(node.id) || (this.#printing && node.children !== undefined)
   }
 
   private tabStop(rows: VisibleRow[]): string | null {
@@ -217,7 +300,7 @@ export class LintjeTreeView extends LintjeElement {
         ><lintje-spinner></lintje-spinner
       ></span>`
     }
-    const open = this.open.has(node.id)
+    const open = this.isOpen(node)
     return html`<span
       class="lintje-tree__arrow lintje-tree__arrow--toggle"
       aria-hidden="true"
@@ -245,7 +328,7 @@ export class LintjeTreeView extends LintjeElement {
 
   private item(node: TreeNode, level: number, tabStop: string | null): TemplateResult {
     const branch = isBranch(node)
-    const open = branch && this.open.has(node.id)
+    const open = branch && this.isOpen(node)
     const selected = node.id === this.selectedId
     const count = node.count ?? node.children?.length
     return html`<li
@@ -275,7 +358,7 @@ export class LintjeTreeView extends LintjeElement {
             ? html`<span
                 class="lintje-tree__icon"
                 aria-hidden="true"
-                ${styleProps({ '--lintje-tree-icon-color': node.iconColor || null })}
+                ${styleProps({ '--lintje-tree-icon-color': treeIconColor(node.iconColor) })}
                 >${renderIcon(node.icon, { size: 20 })}</span
               >`
             : nothing

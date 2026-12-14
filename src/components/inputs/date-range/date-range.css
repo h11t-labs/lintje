@@ -1,7 +1,8 @@
-/* The date range picker: a field and its popover, fixed to the viewport at the field. */
+/* The date range picker: a field, and a `lintje-popover` with the shared month panel, the presets
+   and the footer. */
 
-.lintje-date-range-picker { display: flex; flex-direction: column; gap: var(--space-2); }
-.lintje-date-range-picker__field {
+.lintje-date-range { display: flex; flex-direction: column; gap: var(--space-2); }
+.lintje-date-range__field {
   display: flex; align-items: center; justify-content: space-between; gap: var(--space-3);
   min-width: 210px; height: var(--h-control);
   padding: 0 var(--space-3) 0 var(--space-4);
@@ -11,63 +12,29 @@
   color: var(--color-text-placeholder);
   font-size: 1rem;
 }
-.lintje-date-range-picker__field.is-filled { color: var(--color-text-primary); }
-.lintje-date-range-picker__field.is-bold { font-weight: 700; }
-.lintje-date-range-picker__field.is-error { border: var(--field-error-border) solid var(--color-error-line); background: var(--color-bg-field-error); }
-.lintje-date-range-picker__field:disabled {
+.lintje-date-range__field.is-filled { color: var(--color-text-primary); }
+.lintje-date-range__field.is-error { border: var(--field-error-border) solid var(--color-error-line); background: var(--color-bg-field-error); }
+.lintje-date-range__field:disabled {
   border: 1px solid var(--color-border-strong);
   background: var(--color-bg-subtle);
   color: var(--color-text-disabled);
   cursor: not-allowed;
 }
-.lintje-date-range-picker__icon { color: var(--color-text-primary); }
+.lintje-date-range__icon { color: var(--color-text-primary); }
+.lintje-date-range__field:disabled .lintje-date-range__icon { color: var(--color-text-disabled); }
 
-/* Fixed, not absolute: a scrolling box around the element would cut it off. The element places
-   it and gives the room on its side as its height. */
-.lintje-date-range-picker__popover {
-  position: fixed; z-index: 50;
-  /* Seven cells, six 1 px gaps, the calendar's padding and the border. */
-  width: calc(7 * var(--h-option) + 6px + 2 * var(--space-2) + 2px);
-  max-height: var(--lintje-date-range-space, none);
-  overflow: auto;
-  background: var(--color-bg-surface);
-  border: 1px solid var(--color-border-popover);
-  box-shadow: var(--shadow-popover);
-  animation: lintje-popover-in var(--dur-popover) var(--ease-in-motion);
-}
-.lintje-date-range-picker__month {
-  display: flex; align-items: center; justify-content: space-between;
-  padding: var(--space-2) var(--space-3);
-  border-bottom: 1px solid var(--color-border-default);
-  font-size: 1rem; font-weight: 700;
-}
-/* A transparent hit area reaches the target height. */
-.lintje-date-range-picker__nav {
-  position: relative;
-  width: var(--h-icon-button); height: var(--h-icon-button);
-  display: flex; align-items: center; justify-content: center;
-  color: var(--color-text-primary);
-  border-radius: var(--radius-control);
-  transition: background var(--dur-hover) var(--ease-in-motion);
-}
-.lintje-date-range-picker__nav:hover { background: var(--color-bg-subtle); }
-.lintje-date-range-picker__nav::after {
-  content: '';
-  position: absolute;
-  inset: min(0px, calc((100% - var(--h-target)) / 2));
-}
+/* The month panel sets the popover's width: the presets and the footer wrap within it. */
+.lintje-date-range__presets,
+.lintje-date-range__footer { contain: inline-size; }
 
-/* Its days are the shared month grid. */
-.lintje-date-range-picker__calendar { padding: var(--space-2); }
-
-.lintje-date-range-picker__presets {
+.lintje-date-range__presets {
   /* A dense row of choices: each hit area reaches `--h-option`, and the row gap is what that adds,
      so the hit areas meet without overlapping. */
   display: flex; flex-wrap: wrap; gap: calc(var(--h-option) - var(--h-chip)) var(--space-2);
   padding: var(--space-2) var(--space-3);
   border-top: 1px solid var(--color-border-default);
 }
-.lintje-date-range-picker__preset {
+.lintje-date-range__preset {
   position: relative;
   height: var(--h-chip);
   padding: 0 var(--space-2);
@@ -78,24 +45,21 @@
   transition: border-color var(--dur-hover) var(--ease-in-motion);
 }
 /* A transparent hit area, above and below only, reaches the height of an option. */
-.lintje-date-range-picker__preset::after {
+.lintje-date-range__preset::after {
   content: '';
   position: absolute;
   inset: min(0px, calc((100% - var(--h-option)) / 2)) 0;
 }
 /* The accent line, not the fill colour: in dark the primary on #333333 is 1.2:1. */
-.lintje-date-range-picker__preset:hover { border-color: var(--color-accent-line); }
+.lintje-date-range__preset:hover { border-color: var(--color-accent-line); }
 
-.lintje-date-range-picker__footer {
+.lintje-date-range__footer {
   display: flex; flex-direction: column; gap: var(--space-2);
   padding: var(--space-3);
   border-top: 1px solid var(--color-border-default);
   font: var(--text-small); color: var(--color-text-muted);
 }
-.lintje-date-range-picker__actions { display: flex; gap: var(--space-2); justify-content: flex-end; }
+.lintje-date-range__actions { display: flex; gap: var(--space-2); justify-content: flex-end; }
 
-/* Below 768 px the 48 px cells would run off a narrow phone: the popover keeps the page's gutter
-   on either side and the cells share what is left. */
-@media screen and (max-width: 767px) {
-  .lintje-date-range-picker__popover { max-width: calc(100vw - 2 * var(--space-4)); }
-}
+/* On paper the field keeps the chosen range; the calendar icon goes. */
+@media print { .lintje-date-range__icon { display: none; } }

@@ -5,11 +5,13 @@
 import { html, nothing, type TemplateResult } from 'lit'
 import { classMap } from 'lit/directives/class-map.js'
 import { renderIcon } from '../../../icons/render'
-import { hasPage, isAction, noAccessMark, unavailableNote, type NavGroup } from './header'
+import { hasPage, isAction, type NavGroup } from './header'
+import { noAccessMark, unavailableNote } from '../shared/unavailable'
 import type { ShellLink } from '../../../types'
 import { renderSheetHead } from '../../shared/sheet'
 import type { LintjeShell } from './shell'
-import { feedbackLabel, versionText } from './navigation'
+import { feedbackLabel, navBadge } from './navigation'
+import { versionText } from '../shared/version'
 import { renderShare, renderView } from './top-bar'
 import { renderTabBar, type TabPlan } from './tab-bar'
 import { isPlainClick } from '../../../core/links'
@@ -259,16 +261,15 @@ export function renderMobileHeader(
 }
 
 export function renderMobileItem(shell: LintjeShell, item: ShellLink): TemplateResult {
+  const muted = !hasPage(item) && !isAction(item)
   const content = html`
     ${renderIcon(item.icon, { size: 20, src: item.iconSrc })}
     <span class="lintje-mobile-menu__label"
-      >${item.label}${
-        hasPage(item) || isAction(item) || item.noAccess
-          ? nothing
-          : unavailableNote('lintje-mobile-menu__note')
-      }</span
+      >${item.label}${muted && !item.noAccess ? unavailableNote('lintje-mobile-menu__note') : nothing}</span
     >
+    ${item.metric ? html`<span class="lintje-mobile-menu__metric">${item.metric.value}</span>` : nothing}
     ${item.noAccess ? noAccessMark('lintje-mobile-menu__meta') : nothing}
+    ${navBadge(item, muted, 'lintje-mobile-menu') ?? nothing}
   `
   if (isAction(item)) {
     return html`<button
@@ -276,7 +277,7 @@ export function renderMobileItem(shell: LintjeShell, item: ShellLink): TemplateR
       class=${classMap({
         'lintje-mobile-menu__item': true,
         'lintje-mobile-menu__item--action': true,
-        'is-active': Boolean(item.active),
+        'is-current': Boolean(item.active),
       })}
       aria-current=${item.active ? 'page' : nothing}
       @click=${() => {
@@ -288,14 +289,20 @@ export function renderMobileItem(shell: LintjeShell, item: ShellLink): TemplateR
     </button>`
   }
   if (!hasPage(item)) {
-    return html`<span class="lintje-mobile-menu__item is-muted" aria-disabled="true"
+    return html`<span
+      class=${classMap({
+        'lintje-mobile-menu__item': true,
+        'is-no-page': !item.noAccess,
+        'is-no-access': Boolean(item.noAccess),
+      })}
+      aria-disabled="true"
       >${content}</span
     >`
   }
   // Selecting closes the menu.
   return html`<a
     href=${item.href as string}
-    class=${classMap({ 'lintje-mobile-menu__item': true, 'is-active': Boolean(item.active) })}
+    class=${classMap({ 'lintje-mobile-menu__item': true, 'is-current': Boolean(item.active) })}
     aria-current=${item.active ? 'page' : nothing}
     @click=${(event: MouseEvent) => {
       if (!isPlainClick(event)) return

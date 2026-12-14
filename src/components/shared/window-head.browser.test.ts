@@ -5,10 +5,9 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import '../overlays/dialog/dialog'
 import '../overlays/modal/modal'
+import { frames } from '../../core/test-frames'
 
 type Window = HTMLElement & { open: boolean; updateComplete: Promise<unknown> }
-
-const frame = (): Promise<void> => new Promise((resolve) => requestAnimationFrame(() => resolve()))
 
 async function mount(tag: string, props: Partial<Window> = {}): Promise<Window> {
   const element = Object.assign(document.createElement(tag) as Window, {
@@ -18,7 +17,7 @@ async function mount(tag: string, props: Partial<Window> = {}): Promise<Window> 
   document.body.append(element)
   element.open = true
   await element.updateComplete
-  await frame()
+  await frames()
   return element
 }
 

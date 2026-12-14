@@ -14,14 +14,15 @@ import { LintjeElement, define } from '../../../core/element'
 import { shadowCss } from '../../../core/styles'
 import '../button/button'
 import '../../feedback/toast/toast'
-import { ANNOUNCE_GAP, COPIED_FOR } from '../../shared/copied'
+import { ANNOUNCE_GAP, COPIED_FOR, copyImage } from '../../shared/copied'
 import qrCodeCss from './qr-code.css?inline'
 import { QrCode } from './qrcodegen'
 
-const LABEL = 'Kopieer als afbeelding'
+const LABEL = 'Kopiëren als afbeelding'
 const COPIED = 'Afbeelding gekopieerd'
 const FAILED = 'Kopiëren is niet gelukt. Maak een schermafbeelding van de QR-code.'
 const TOO_LONG = 'Deze link is te lang voor een QR-code.'
+const NO_CODE = 'Er is nog geen QR-code.'
 
 /** Side of the copied image, sharp when pasted into a document or a chat. */
 const IMAGE_SIDE = 480
@@ -131,10 +132,7 @@ export class LintjeQrCode extends LintjeElement {
   private async copy(): Promise<void> {
     if (!this.drawn) return
     try {
-      if (!navigator.clipboard?.write || typeof ClipboardItem === 'undefined')
-        throw new Error('no clipboard')
-      // Safari keeps the gesture only while the item is made at once, with the image to follow.
-      await navigator.clipboard.write([new ClipboardItem({ 'image/png': this.image() })])
+      await copyImage(() => this.image())
     } catch {
       this.failed = true
       this.emit('lintje-copy-error', { text: this.value })
@@ -182,6 +180,7 @@ export class LintjeQrCode extends LintjeElement {
         variant="secondary"
         icon=${this.copied ? 'functioneel-vinkje' : 'functioneel-kopieren'}
         ?disabled=${!this.drawn}
+        reason=${this.tooLong ? TOO_LONG : NO_CODE}
         @click=${this.copy}
         ><span class="lintje-qr-code__labels"
           ><span class=${classMap({ 'lintje-qr-code__label': true, 'is-hidden': this.copied })}

@@ -18,6 +18,8 @@ import '../../components/forms/form/form'
 import '../../components/inputs/checkbox-group/checkbox-group'
 import '../../components/inputs/date-input/date-input'
 import '../../components/actions/date-stepper/date-stepper'
+import '../../components/actions/icon-button/icon-button'
+import '../../components/actions/copy-button/copy-button'
 import '../../components/inputs/radio-group/radio-group'
 import '../../components/inputs/time-input/time-input'
 import '../../components/inputs/date-range/date-range'
@@ -53,6 +55,9 @@ import '../../components/inputs/number-input/number-input'
 import '../../components/inputs/text-editor/text-editor'
 import '../../components/overlays/dialog/dialog'
 import '../../components/tables/person-group/person-group'
+import '../../components/actions/menu-button/menu-button'
+import '../../components/inputs/multiselect/multiselect'
+import '../../components/tables/tree-view/tree-view'
 import { holdsFocus, standsIn, tabbables } from '../../core/focus'
 import { setFrameState } from '../../core/frame-state'
 import { SHIFT_TAB, TAB } from '../../core/test-keys'
@@ -64,6 +69,7 @@ import type {
   TranscriptSegment,
 } from '../../components/content/transcript/transcript'
 import type { DataTableData, FilterColumnData, FilterDefinition, GraphData } from '../../types'
+import { frames } from '../../core/test-frames'
 
 /** One element's case: it builds, puts the focus on a control and makes it go; then says where the focus belongs. */
 interface Row {
@@ -121,8 +127,7 @@ async function phone(): Promise<void> {
   await page.viewport(390, 844)
   // WebKit resizes the frame after `viewport()` resolves; a media query's `change` comes a frame later.
   await expect.poll(() => window.innerWidth).toBe(390)
-  await new Promise(requestAnimationFrame)
-  await new Promise(requestAnimationFrame)
+  await frames(2)
 }
 
 /* --- lintje-filter-column -------------------------------------------------- */
@@ -190,6 +195,51 @@ const FILTER_COLUMN_ROWS: Row[] = [
           'lintje-checkbox',
           'input',
         )
+    },
+  },
+  {
+    name: 'lintje-filter-column :: "Nog n tonen" hands its focus to the first row that came',
+    run: async () => {
+      const column = await filterColumn({})
+      const { filters } = (column as HTMLElement & { data: FilterColumnData }).data
+      const options = Array.from({ length: 9 }, (_, index) => ({
+        value: `l${index}`,
+        label: `Loket ${index + 1}`,
+      }))
+      ;(column as HTMLElement & { data: FilterColumnData }).data = {
+        filters: [{ ...filters[1]!, options }],
+      }
+      const more = (): HTMLElement | null =>
+        column
+          .shadowRoot!.querySelector('lintje-checkbox-group')
+          ?.shadowRoot!.querySelector<HTMLElement>('.lintje-checkbox-group__more') ?? null
+      await drawn(more)
+      more()!.focus()
+      more()!.click()
+      return () =>
+        inside(column, 'lintje-checkbox-group', 'lintje-checkbox:nth-of-type(6)', 'input')
+    },
+  },
+  {
+    name: 'lintje-checkbox-group :: a row unchecked past the first ones hands its focus to the button',
+    run: async () => {
+      const group = document.createElement('lintje-checkbox-group')
+      Object.assign(group, {
+        label: 'Loket',
+        maxItems: 3,
+        options: Array.from({ length: 9 }, (_, index) => ({
+          value: `l${index}`,
+          label: `Loket ${index + 1}`,
+        })),
+        value: ['l6'],
+      })
+      document.body.append(group)
+      const row = (): HTMLElement | null =>
+        group.shadowRoot?.querySelector<HTMLElement>('[data-value="l6"]') ?? null
+      await drawn(row)
+      row()!.focus()
+      row()!.shadowRoot!.querySelector('input')!.click()
+      return () => inside(group, '.lintje-checkbox-group__more')
     },
   },
   {
@@ -1101,15 +1151,11 @@ const INPUT_ROWS: Row[] = [
         label: 'Periode',
         range: { from: '02-03-2026', to: '13-03-2026' },
       })
-      const field = range.shadowRoot!.querySelector<HTMLElement>(
-        '.lintje-date-range-picker__field',
-      )!
+      const field = range.shadowRoot!.querySelector<HTMLElement>('.lintje-date-range__field')!
       field.focus()
       await userEvent.keyboard('{Enter}')
       const apply = (): HTMLElement | null =>
-        button(
-          range.shadowRoot!.querySelectorAll('.lintje-date-range-picker__actions lintje-button')[1],
-        )
+        button(range.shadowRoot!.querySelectorAll('.lintje-date-range__actions lintje-button')[1])
       await expect.poll(apply).toBeTruthy()
       apply()!.focus()
       await userEvent.keyboard('{Enter}')
@@ -1602,7 +1648,7 @@ const QUESTIONS_ROWS: Row[] = [
       await expect
         .poll(() => box()?.shadowRoot?.querySelector('[role="status"]')?.textContent)
         .toBe('Assistent vraagt, vraag 1 van 2')
-      await new Promise(requestAnimationFrame)
+      await frames()
       return () => composerField(inside(chat, 'lintje-chat-composer'))
     },
   },
@@ -1613,8 +1659,7 @@ const QUESTIONS_ROWS: Row[] = [
       const chat = await askingChat(ASKED, 'En per regio')
       const box = (): Element | null => inside(chat, 'lintje-chat-questions')
       await expect.poll(() => firstChoice(box())).toBeTruthy()
-      await new Promise(requestAnimationFrame)
-      await new Promise(requestAnimationFrame)
+      await frames(2)
       expect(inside(chat, '.lintje-chat-composer__expand')).toBeNull()
       return () => composerField(inside(chat, 'lintje-chat-composer'))
     },
@@ -2295,7 +2340,7 @@ const VIEW_ROWS: Row[] = [
       await expect.poll(() => box.scrollTop).toBeGreaterThan(0)
       // A conversation that still grows keeps its reader at the end: scroll up once it stands.
       await document.fonts.ready
-      for (let frame = 0; frame < 3; frame++) await new Promise(requestAnimationFrame)
+      await frames(3)
       box.scrollTop = 0
       const latest = (): HTMLElement | null =>
         button(inside(chat, '.lintje-chat__latest lintje-button'))
@@ -2324,7 +2369,7 @@ const VIEW_ROWS: Row[] = [
     },
   },
   {
-    name: 'lintje-filter-zone :: "Herstel standaard", gone with its count, hands its focus to the toggle',
+    name: 'lintje-filter-zone :: "Standaard herstellen", gone with its count, hands its focus to the toggle',
     run: async () => {
       const element = await zone(true, 2)
       await pressInZone(element, '.lintje-filter-bar__reset')
@@ -2333,7 +2378,7 @@ const VIEW_ROWS: Row[] = [
     },
   },
   {
-    name: 'lintje-filter-zone :: "herstel" in the closed bar, gone with its count, hands its focus to the toggle',
+    name: 'lintje-filter-zone :: "Standaard herstellen" in the closed bar, gone with its count, hands its focus to the toggle',
     run: async () => {
       const element = await zone(false, 2)
       await pressInZone(element, '.lintje-summary-bar__reset')
@@ -2825,6 +2870,54 @@ async function barWithGroup(collapsed: boolean): Promise<HTMLElement> {
   return element
 }
 
+/* --- A focus on the tag itself ---------------------------------------------- */
+
+const HOST_FOCUS_ROWS: Row[] = [
+  {
+    name: 'lintje-icon-button :: a focus on the tag goes to its button',
+    run: async () => {
+      const element = await mount<HTMLElement>('lintje-icon-button', {
+        icon: 'functioneel-kruis',
+        label: 'Sluiten',
+      })
+      element.focus()
+      return () => button(element)
+    },
+  },
+  ...[false, true].map((split): Row => ({
+    name: `lintje-menu-button${split ? ' split' : ''} :: a focus on the tag goes to ${split ? 'its main half' : 'its trigger'}`,
+    run: async () => {
+      const element = await mount<HTMLElement>('lintje-menu-button', {
+        label: 'Verzenden',
+        split,
+        items: [{ value: 'later', label: 'Later verzenden' }],
+      })
+      element.focus()
+      return () =>
+        inside(element, split ? '.lintje-menu-button__main' : '.lintje-menu-button__trigger')
+    },
+  })),
+  ...[false, true].map((iconOnly): Row => ({
+    name: `lintje-copy-button${iconOnly ? ' icon-only' : ''} :: a focus on the tag goes to its button`,
+    run: async () => {
+      const element = await mount<HTMLElement>('lintje-copy-button', { text: 'AB-1234', iconOnly })
+      element.focus()
+      return () =>
+        iconOnly
+          ? inside(element, '.lintje-copy-button__square')
+          : button(inside(element, 'lintje-button'))
+    },
+  })),
+  {
+    name: 'lintje-date-stepper :: a focus on the tag goes to its date, not to the first arrow',
+    run: async () => {
+      const element = await mount<HTMLElement>('lintje-date-stepper', { value: '2026-10-04' })
+      element.focus()
+      return () => inside(element, '.lintje-date-stepper__date')
+    },
+  },
+]
+
 const SHELL_VIEW_ROWS: Row[] = [
   ...[1440, 390].map((width): Row => ({
     name: `lintje-shell :: "Weergave", choosing the other layout at ${width} px, stays open with the focus on the choice`,
@@ -3104,7 +3197,7 @@ const PANEL_ROWS: Row[] = [
       await expect.poll(() => box()!.scrollTop).toBeGreaterThan(0)
       box()!.scrollTop = 0
       await expect.poll(() => box()!.scrollTop).toBe(0)
-      await new Promise(requestAnimationFrame)
+      await frames()
       log.data = { ...log.data, entries: [...LINES, { ...LINES[0], id: 'l40', message: 'Nieuw' }] }
       const latest = (): HTMLElement | null =>
         button(inside(log, '.lintje-log-viewer__latest-button lintje-button'))
@@ -3374,9 +3467,253 @@ const PANEL_ROWS: Row[] = [
   })),
 ]
 
+/* --- What the host turns off or takes away: menu button, fields, tree ------- */
+
+type MenuButton = HTMLElement & { busyLabel: string; disabled: boolean }
+
+const menuTrigger = (menu: Element): HTMLElement | null =>
+  inside(menu, '.lintje-menu-button__trigger')
+
+/** A menu button open from the keyboard, the focus on its first row or its own content. */
+async function openMenu(panel: boolean): Promise<MenuButton> {
+  const menu = document.createElement('lintje-menu-button') as MenuButton
+  Object.assign(menu, {
+    label: 'Verzenden',
+    items: panel
+      ? []
+      : [
+          { value: 'later', label: 'Later verzenden' },
+          { value: 'concept', label: 'Als concept bewaren' },
+        ],
+  })
+  if (panel) {
+    const later = document.createElement('button')
+    later.textContent = 'Later verzenden'
+    menu.append(later)
+  }
+  document.body.append(menu)
+  await (menu as unknown as Updating).updateComplete
+  menuTrigger(menu)!.focus()
+  await userEvent.keyboard(panel ? '{Enter}' : '{ArrowDown}')
+  await expect
+    .poll(() => {
+      const at = active()
+      return at !== null && at !== menuTrigger(menu) && standsIn(at, menu)
+    })
+    .toBe(true)
+  return menu
+}
+
+type Field = HTMLElement & { disabled: boolean; readonly: boolean }
+
+/** A field with its panel open and the focus in it, a button after it on the page. */
+async function fieldOpen(
+  tag: string,
+  props: object,
+  opens: (field: Field) => Promise<void>,
+  set?: HTMLFieldSetElement,
+): Promise<{ field: Field; after: HTMLButtonElement }> {
+  const field = await mount<Field>(tag, { label: 'Datum', ...props })
+  if (set) {
+    // These go off with the field, each drawing its stop another way: none may get the focus.
+    const group = Object.assign(document.createElement('lintje-checkbox-group'), {
+      label: 'Bron',
+      options: SOURCES,
+    })
+    const others = ['lintje-text-editor', 'lintje-file-upload', 'lintje-text-input', 'button'].map(
+      (name) => document.createElement(name),
+    )
+    set.append(field, group, ...others)
+    for (const part of [field, group, ...others])
+      await (part as unknown as Partial<Updating>).updateComplete
+  }
+  const after = document.createElement('button')
+  after.textContent = 'Volgende'
+  document.body.append(after)
+  await opens(field)
+  const panel = (): Element | null =>
+    field.shadowRoot!.querySelector('lintje-popover, [class$="__popover"]')
+  await expect
+    .poll(() => {
+      const at = active()
+      const box = panel()
+      return at !== null && box !== null && standsIn(at, box)
+    })
+    .toBe(true)
+  return { field, after }
+}
+
+async function pressToggle(field: Field, selector: string): Promise<void> {
+  field.shadowRoot!.querySelector<HTMLElement>(selector)!.focus()
+  await userEvent.keyboard('{Enter}')
+}
+
+const POPOVER_FIELDS: [string, object, (field: Field) => Promise<void>][] = [
+  [
+    'lintje-date-input',
+    { value: '2026-03-12' },
+    (field) => pressToggle(field, '.lintje-date-input__toggle'),
+  ],
+  [
+    'lintje-time-input',
+    { value: '09:00' },
+    (field) => pressToggle(field, '.lintje-time-input__toggle'),
+  ],
+  [
+    'lintje-multiselect',
+    { options: SOURCES, selected: [] },
+    (field) => pressToggle(field, '.lintje-multiselect__field'),
+  ],
+  [
+    'lintje-date-range',
+    { range: { from: '02-03-2026', to: '13-03-2026' } },
+    // The calendar opens with the focus on its field: the reader steps into it.
+    async (field) => {
+      await pressToggle(field, '.lintje-date-range__field')
+      const back = (): HTMLElement | null => inside(field, '.lintje-month-head__nav')
+      await expect.poll(back).toBeTruthy()
+      back()!.focus()
+    },
+  ],
+]
+
+const TREE = [
+  {
+    id: 'a',
+    label: 'Afdeling A',
+    children: [
+      { id: 'a1', label: 'Team A1' },
+      { id: 'a2', label: 'Team A2' },
+    ],
+  },
+  { id: 'b', label: 'Afdeling B' },
+]
+
+type Tree = HTMLElement & { nodes: typeof TREE; expanded: string[] }
+
+const treeItem = (tree: Element, id: string): HTMLElement | null =>
+  inside(tree, `[role="treeitem"][data-id="${id}"]`)
+
+/** A tree with branch A open and the focus on `id`, reached with the arrows. */
+async function treeOn(id: string): Promise<Tree> {
+  const tree = await mount<Tree>('lintje-tree-view', {
+    label: 'Organisatie',
+    nodes: TREE,
+    expanded: ['a'],
+  })
+  treeItem(tree, 'a')!.focus()
+  while (active()?.getAttribute('data-id') !== id) await userEvent.keyboard('{ArrowDown}')
+  return tree
+}
+
+const TURNED_OFF_ROWS: Row[] = [
+  ...([false, true] as const).flatMap((panel): Row[] =>
+    (['busyLabel', 'disabled'] as const).map((what) => ({
+      name: `lintje-menu-button :: ${what === 'busyLabel' ? 'busy' : 'disabled'} while its ${panel ? 'panel' : 'menu'} has the focus hands the focus to the trigger`,
+      run: async () => {
+        const menu = await openMenu(panel)
+        if (what === 'busyLabel') menu.busyLabel = 'Bezig met verzenden'
+        else menu.disabled = true
+        return () => menuTrigger(menu)
+      },
+    })),
+  ),
+  {
+    name: 'lintje-menu-button :: busy while its submenu has the focus hands the focus to the trigger',
+    run: async () => {
+      const menu = await mount<MenuButton>('lintje-menu-button', {
+        label: 'Verzenden',
+        items: [
+          {
+            value: 'later',
+            label: 'Later verzenden',
+            items: [
+              { value: 'morgen', label: 'Morgen' },
+              { value: 'maandag', label: 'Maandag' },
+            ],
+          },
+        ],
+      })
+      menuTrigger(menu)!.focus()
+      await userEvent.keyboard('{ArrowDown}')
+      await expect.poll(() => active()?.textContent?.trim()).toContain('Later verzenden')
+      await userEvent.keyboard('{ArrowRight}')
+      await expect.poll(() => active()?.textContent?.trim()).toBe('Morgen')
+      menu.busyLabel = 'Bezig met verzenden'
+      return () => menuTrigger(menu)
+    },
+  },
+  ...POPOVER_FIELDS.map(([tag, props, opens]): Row => ({
+    name: `${tag} :: disabled while its panel has the focus hands the focus to the next stop`,
+    run: async () => {
+      const { field, after } = await fieldOpen(tag, props, opens)
+      field.disabled = true
+      return () => after
+    },
+  })),
+  ...POPOVER_FIELDS.map(([tag, props, opens]): Row => ({
+    name: `${tag} :: a fieldset turned off around its open panel hands the focus past the fieldset`,
+    run: async () => {
+      const set = document.createElement('fieldset')
+      document.body.append(set)
+      const { after } = await fieldOpen(tag, props, opens, set)
+      set.disabled = true
+      return () => after
+    },
+  })),
+  ...POPOVER_FIELDS.slice(0, 2).map(([tag, props, opens]): Row => ({
+    name: `${tag} :: readonly while its panel has the focus hands the focus to the field`,
+    run: async () => {
+      const { field } = await fieldOpen(tag, props, opens)
+      field.readonly = true
+      return () => inside(field, `.${tag}__control`)
+    },
+  })),
+  {
+    name: 'lintje-tree-view :: a branch the host folds hands the focus of its child to the branch',
+    run: async () => {
+      const tree = await treeOn('a2')
+      tree.expanded = []
+      return () => treeItem(tree, 'a')
+    },
+  },
+  {
+    name: 'lintje-tree-view :: a node the host takes away hands its focus to the tree’s stop',
+    run: async () => {
+      const tree = await treeOn('b')
+      tree.nodes = [TREE[0]!]
+      return () => treeItem(tree, 'a')
+    },
+  },
+  {
+    name: 'lintje-tree-view :: a node before the focus the host takes away leaves the focus on its node',
+    run: async () => {
+      const tree = await treeOn('b')
+      tree.nodes = [TREE[1]!]
+      // The focused node keeps the roving stop, so the arrows go on from it.
+      return () => {
+        const item = treeItem(tree, 'b')
+        return item?.tabIndex === 0 ? item : null
+      }
+    },
+  },
+  {
+    name: 'lintje-tree-view :: the last nodes the host takes away hand their focus to the next stop',
+    run: async () => {
+      const tree = await treeOn('b')
+      const after = document.createElement('button')
+      after.textContent = 'Volgende'
+      document.body.append(after)
+      tree.nodes = []
+      return () => after
+    },
+  },
+]
+
 /* --- The contract ---------------------------------------------------------- */
 
 const ROWS: Row[] = [
+  ...TURNED_OFF_ROWS,
   ...LIST_ROWS,
   ...DATA_TABLE_ROWS,
   ...FILTER_COLUMN_ROWS,
@@ -3399,6 +3736,7 @@ const ROWS: Row[] = [
   ...SHELL_VIEW_ROWS,
   ...PANEL_ROWS,
   ...GRAPH_ROWS,
+  ...HOST_FOCUS_ROWS,
 ]
 
 afterEach(async () => {
@@ -3558,7 +3896,7 @@ describe('the order of the focus trap and of what stands over a drawing', () => 
       await page.viewport(1024, 900)
       await expect.poll(() => filterSheet(bar)).toBeNull()
       await phone()
-      await new Promise(requestAnimationFrame)
+      await frames()
       expect(filterSheet(bar)).toBeNull()
     },
   )

@@ -224,6 +224,30 @@ const MAPS = [
 
 const MAP_TILE = '<lintje-map></lintje-map>'
 
+// The layers a host offers for the desks: the same points, another figure.
+const DESK_LAYERS = [
+  { value: 'requests', label: 'Aanvragen' },
+  { value: 'wait', label: 'Wachttijd' },
+]
+
+// One layer more than the tile's legend shows: the areas, the desks by kind and a route.
+const FOUR_PLOTS = [
+  { variant: 'polygons', label: 'Werkgebieden', unit: 'meldingen', values: ZONES },
+  ...Object.entries({ counter: 'Balies', service: 'Servicepunten' }).map(([kind, label]) => ({
+    variant: 'points', label, unit: 'aanvragen',
+    seriesLabels: { [KIND_SERIES[kind]]: label },
+    values: desks.filter((point) => point.kind === kind).map((point) => ({
+      id: point.id, label: point.map_label, value: point.requests,
+      detail: `${point.wait_time} min wachttijd`, lon: point.lon, lat: point.lat,
+      series: KIND_SERIES[kind],
+    })),
+  })),
+  {
+    variant: 'route', label: 'Route', values: ROUTE.values,
+    seriesLabels: ROUTE.seriesLabels, estimateLabel: ROUTE.estimateLabel,
+  },
+]
+
 function mapSetup(map, extra = {}) {
   return (stage) => {
     const tile = stage.querySelector('lintje-map')
@@ -291,6 +315,58 @@ export default {
             }
             linkLog(stage, tile, ['lintje-mark-select'])
           },
+        },
+        {
+          label: 'Met een keuze van kaartlagen',
+          note: 'Met `layers` staat linksboven de keuze van kaartlagen; `layer` is de getoonde. Een keuze toont meteen en stuurt `lintje-layer-change`, de host bevestigt hem in de volgende `data`.',
+          html: MAP_TILE,
+          setup(stage) {
+            const points = MAPS.find((map) => map.id === 'map-points')
+            const layerData = (layer) => ({
+              layers: DESK_LAYERS,
+              layer,
+              unit: layer === 'wait' ? 'min wachttijd' : 'aanvragen',
+              values: desks.map((point) => ({
+                id: point.id, label: point.map_label,
+                value: layer === 'wait' ? point.wait_time : point.requests,
+                lon: point.lon, lat: point.lat,
+              })),
+            })
+            mapSetup(points, { ...layerData('requests'), title: 'Kaart · met een keuze van kaartlagen' })(stage)
+            const tile = stage.querySelector('lintje-map')
+            // The host confirms the layer and sends the figures that go with it.
+            tile.addEventListener('lintje-layer-change', (event) => {
+              tile.data = { ...tile.data, ...layerData(event.detail.value) }
+            })
+          },
+        },
+        {
+          label: 'Meer dan drie lagen',
+          note: 'Van een kaart met meer dan drie lagen toont de legenda in de tegel er drie; de rest staat onder \'Nog 1 laag\'. In de modal staat de hele legenda.',
+          html: MAP_TILE,
+          setup: mapSetup(MAPS.find((map) => map.id === 'map-plots'), {
+            title: 'Kaart · vier lagen',
+            plots: FOUR_PLOTS,
+            description: 'Meldingen per werkgebied in vijf klassen, met daarover de balies, de servicepunten en een route door een stad.',
+          }),
+        },
+        {
+          label: 'Punt gekozen',
+          note: 'Met `selectedId` is een punt gekozen: het staat omlijnd en het selectiepaneel linksonder, op een telefoon onder de kaart, noemt het, met een knop om de selectie op te heffen.',
+          html: MAP_TILE,
+          setup(stage) {
+            const points = MAPS.find((map) => map.id === 'map-points')
+            mapSetup(points, { selectedId: points.data.values[0].id, title: 'Kaart · punt gekozen' })(stage)
+          },
+        },
+        {
+          label: 'Gebied gekozen',
+          note: 'Met `selectedArea` staat een getekend gebied op de kaart, hier een rechthoek als lasso van vier hoeken. Het selectiepaneel noemt hoeveel punten erin liggen.',
+          html: MAP_TILE,
+          setup: mapSetup(MAPS.find((map) => map.id === 'map-points'), {
+            selectedArea: { kind: 'lasso', ring: [[4.2, 51.8], [5.3, 51.8], [5.3, 52.5], [4.2, 52.5]] },
+            title: 'Kaart · gebied gekozen',
+          }),
         },
         ...MAPS.map((map) => ({
           label: `${map.label} op een ondergrond`,

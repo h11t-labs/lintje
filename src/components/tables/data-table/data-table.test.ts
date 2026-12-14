@@ -76,7 +76,7 @@ describe('the sortable header cell', () => {
     // A numeric column starts descending; the cell says so to a screen reader too.
     expect(events).toEqual([{ key: 'requests', direction: 'desc' }])
     expect(headerCells(element)[1]?.getAttribute('aria-sort')).toBe('descending')
-    expect(headerCells(element)[1]?.classList.contains('is-active')).toBe(true)
+    expect(headerCells(element)[1]?.classList.contains('is-sorted')).toBe(true)
     expect(headerCells(element)[0]?.getAttribute('aria-sort')).toBe('none')
 
     button.click()
@@ -202,10 +202,32 @@ describe('plain, on an application page', () => {
     element.data = { ...structuredClone(data), state: 'empty', message: 'Nog geen loketten.' }
     await element.updateComplete
     expect(root.querySelector('.lintje-data-table__full')).toBeNull()
-    // Without a tile the table composes the empty state itself, as a status region.
-    const empty = root.querySelector('lintje-empty-state')
-    expect(empty?.text).toBe('Nog geen loketten.')
-    expect(empty?.status).toBe(true)
+    // Without a tile the table draws the tile's empty state, as a status region filled a frame later.
+    await new Promise(requestAnimationFrame)
+    await element.updateComplete
+    const empty = root.querySelector('.lintje-chart-state--empty .lintje-empty-state')
+    expect(empty?.textContent?.trim()).toBe('Nog geen loketten.')
+    expect(empty?.getAttribute('role')).toBe('status')
+  })
+
+  it('says empty and error in its own words, with the last known value', async () => {
+    const element = document.createElement('lintje-data-table') as TableElement & { plain: boolean }
+    element.plain = true
+    element.data = { ...structuredClone(data), state: 'empty' }
+    document.body.append(element)
+    await element.updateComplete
+    await new Promise(requestAnimationFrame)
+    await element.updateComplete
+    const root = element.shadowRoot as ShadowRoot
+    expect(root.querySelector('.lintje-empty-state')?.textContent?.trim()).toBe('Geen gegevens.')
+
+    element.data = { ...structuredClone(data), state: 'error', lastKnown: '12 om 07:45' }
+    await element.updateComplete
+    const announcement = root.querySelector('lintje-announcement') as
+      | (HTMLElement & { data?: { text: string } })
+      | null
+    expect(announcement?.data?.text).toBe('Laden mislukt.')
+    expect(root.querySelector('.lintje-chart-state__last-known')?.textContent).toBe('12 om 07:45')
   })
 })
 
@@ -1060,5 +1082,141 @@ describe('a slot column', () => {
     const element = await mountSlots()
     expect(element.shadowRoot!.querySelectorAll('slot[name="count-Pennen"]')).toHaveLength(1)
     expect(element.shadowRoot!.querySelector('slot[name="name-Pennen"]')).toBeNull()
+  })
+})
+
+describe('lintje-data-table level', () => {
+  it('hands the heading level a host asks for to its tile', async () => {
+    const element = await mount()
+    const tile = (): Element | null => element.shadowRoot!.querySelector('lintje-tile')
+    expect(tile()?.hasAttribute('level')).toBe(false)
+    ;(element as TableElement & { level?: number }).level = 2
+    await element.updateComplete
+    expect(tile()?.getAttribute('level')).toBe('2')
+  })
+})
+
+describe('a change column where rising is bad', () => {
+  async function changes(
+    format: 'change' | 'change-compact',
+    inverted?: boolean,
+  ): Promise<Map<string, Element>> {
+    const element = document.createElement('lintje-data-table') as TableElement
+    element.data = {
+      caption: 'Wachttijd per loket',
+      columns: [
+        { key: 'name', header: 'Loket' },
+        { key: 'change', header: 'T.o.v. vorige week', format, inverted },
+      ],
+      rows: [
+        { name: 'Utrecht', change: 4 },
+        { name: 'Zwolle', change: -3 },
+      ],
+      rowKey: 'name',
+    }
+    document.body.append(element)
+    await element.updateComplete
+    const spans = new Map<string, Element>()
+    for (const row of element.shadowRoot!.querySelectorAll('.lintje-data-table__full tbody tr')) {
+      const name = row.querySelector('th')?.textContent?.trim()
+      const span = row.querySelector('.lintje-data-table__change')
+      if (name && span) spans.set(name, span)
+    }
+    return spans
+  }
+
+  for (const format of ['change', 'change-compact'] as const) {
+    it(`swaps the tone with \`inverted\` (${format}), the direction stays`, async () => {
+      const spans = await changes(format, true)
+      const up = spans.get('Utrecht')!.classList
+      expect(up.contains('lintje-data-table__change--up')).toBe(true)
+      expect(up.contains('lintje-data-table__change--inverted')).toBe(true)
+      const down = spans.get('Zwolle')!.classList
+      expect(down.contains('lintje-data-table__change--down')).toBe(true)
+      expect(down.contains('lintje-data-table__change--inverted')).toBe(true)
+    })
+
+    it(`is not inverted without \`inverted\` (${format})`, async () => {
+      const spans = await changes(format)
+      for (const span of spans.values()) {
+        expect(span.classList.contains('lintje-data-table__change--inverted')).toBe(false)
+      }
+      expect(spans.size).toBe(2)
+    })
+  }
+})
+
+describe('the order of text and the sign of a change', () => {
+  async function mountWith(table: DataTableData): Promise<TableElement> {
+    const element = document.createElement('lintje-data-table') as TableElement
+    element.data = table
+    document.body.append(element)
+    await element.updateComplete
+    return element
+  }
+
+  function rowTexts(element: TableElement): string[] {
+    const rows = element.shadowRoot!.querySelectorAll(
+      '.lintje-data-table__full tbody:not(.lintje-data-table__sizer) tr',
+    )
+    return [...rows].map((row) =>
+      [...row.querySelectorAll('th, td')].map((cell) => cell.textContent?.trim()).join(' | '),
+    )
+  }
+
+  afterEach(() => {
+    document.body.innerHTML = ''
+  })
+
+  it('sorts text with numbers in it in the order a reader counts', async () => {
+    const element = await mountWith({
+      caption: 'Loketten',
+      columns: [{ key: 'name', header: 'Loket' }],
+      rows: [{ name: 'Loket 2' }, { name: 'Loket 10' }, { name: 'Loket 1' }],
+      rowKey: 'name',
+      sort: { key: 'name', direction: 'asc' },
+    })
+    expect(rowTexts(element)).toEqual(['Loket 1', 'Loket 2', 'Loket 10'])
+  })
+
+  it('takes the glyph, sign and tone of a change from the value it shows', async () => {
+    const element = await mountWith({
+      caption: 'Wijziging',
+      columns: [
+        { key: 'name', header: 'Loket' },
+        { key: 'c', header: 'Wijziging', format: 'change', decimals: 1 },
+      ],
+      rows: [
+        { name: 'A', c: -0.04 },
+        { name: 'B', c: 0.04 },
+        { name: 'C', c: 0.06 },
+      ],
+      rowKey: 'name',
+      sort: { key: 'name', direction: 'asc' },
+    })
+    expect(rowTexts(element)).toEqual(['A | ● 0,0%', 'B | ● 0,0%', 'C | ▲ +0,1%'])
+    const changes = element.shadowRoot!.querySelectorAll(
+      '.lintje-data-table__full tbody:not(.lintje-data-table__sizer) .lintje-data-table__change',
+    )
+    expect([...changes].map((change) => /--(up|down|flat)\b/.exec(change.className)?.[1])).toEqual([
+      'flat',
+      'flat',
+      'up',
+    ])
+  })
+
+  it('draws no arrow in a compact change that shows as 0', async () => {
+    const element = await mountWith({
+      caption: 'Wijziging',
+      columns: [
+        { key: 'name', header: 'Loket' },
+        { key: 'c', header: 'Wijziging', format: 'change-compact', decimals: 1 },
+      ],
+      rows: [{ name: 'A', c: -0.04 }],
+      rowKey: 'name',
+    })
+    const glyph = element.shadowRoot!.querySelector('.lintje-data-table__change--compact')!
+    expect(glyph.textContent).toBe('●')
+    expect(glyph.getAttribute('title')).toBe('● 0,0%')
   })
 })

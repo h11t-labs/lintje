@@ -12,7 +12,7 @@ import { html, nothing, type PropertyDeclarations, type TemplateResult } from 'l
 import { classMap } from 'lit/directives/class-map.js'
 import { LintjeElement, define } from '../../../core/element'
 import { scrollRoot } from '../../../core/host-config'
-import { MediaController, MOBILE } from '../../../core/media'
+import { LOW, MediaController, MOBILE } from '../../../core/media'
 import { keepRoom, releaseRoom, scrollFocusClear } from '../../../core/scroll-room'
 import { styleProps } from '../../../core/style-props'
 import { shadowCss } from '../../../core/styles'
@@ -21,9 +21,6 @@ import { AttributeHold, PropertyHold } from '../../shared/controls'
 import '../../actions/button/button'
 import formActionsCss from './form-actions.css?inline'
 import screenOnlyCss from '../../shared/screen-only.css?inline'
-
-/** Below this height the bar does not stick (`form-actions.css`). */
-const LOW = '(height < 30rem)'
 
 const DIRTY = 'Wijzigingen nog niet opgeslagen'
 const BUSY = 'Bezig met opslaan'

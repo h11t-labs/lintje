@@ -438,7 +438,7 @@ describe('the sankey', () => {
     )
     controller.requestUpdate()
     expect(widths(host)).toEqual(before)
-    expect(host.querySelectorAll('.lintje-sankey__band.is-active')).toHaveLength(1)
+    expect(host.querySelectorAll('.lintje-sankey__band.is-hovered')).toHaveLength(1)
     expect(host.querySelectorAll('.lintje-sankey__band.is-dimmed')).toHaveLength(
       THREE.flows.length - 1,
     )
@@ -456,7 +456,7 @@ describe('the sankey', () => {
     controller.requestUpdate()
     expect(widths(host)).toEqual(before)
     // In from the first node, out to Afgewezen and Ingetrokken.
-    expect(host.querySelectorAll('.lintje-sankey__band.is-active')).toHaveLength(3)
+    expect(host.querySelectorAll('.lintje-sankey__band.is-hovered')).toHaveLength(3)
     expect(host.querySelectorAll('.lintje-sankey__node:not(.is-dimmed)')).toHaveLength(4)
     expect(host.querySelectorAll('.lintje-sankey__name')[0].closest('.is-dimmed')).toBeNull()
   })
@@ -706,6 +706,46 @@ describe('the sankey below 768 px', () => {
     ])
     expect(pieces[1].textContent!.trim()).toBe('')
   })
+
+  const linkedNodes: SankeySpec = {
+    ...THREE,
+    steps: THREE.steps.map((step) => ({
+      ...step,
+      nodes: step.nodes.map((node) => ({ ...node, href: `#${node.id}` })),
+    })),
+  }
+  const linkedAll: SankeySpec = {
+    ...linkedNodes,
+    flows: THREE.flows.map((flow) => ({ ...flow, href: `#${flow.from}-${flow.to}` })),
+  }
+  it.each([
+    ['nodes', linkedNodes],
+    ['nodes and flows', linkedAll],
+  ])(
+    'marks the row of a chosen node and keeps the rows through it, with links on %s',
+    (_, spec) => {
+      const { host } = draw(spec, { mobile: true, onSelect: () => {}, selectedId: 'compleet' })
+      const marks = [...host.querySelectorAll('.lintje-sankey__row-mark.is-clickable')]
+      const states = marks.map((mark) => [
+        mark.querySelector('.lintje-sankey__row-name')!.textContent,
+        mark.classList.contains('is-selected')
+          ? 'chosen'
+          : mark.classList.contains('is-muted')
+            ? 'muted'
+            : 'full',
+      ])
+      expect(states).toEqual([
+        ['Compleet', 'chosen'],
+        ['Onvolledig', 'muted'],
+        ['Toegekend', 'full'],
+        ['Afgewezen', 'full'],
+        ['Ingetrokken', 'full'],
+        ['Afgewezen', 'muted'],
+        ['Ingetrokken', 'muted'],
+      ])
+      expect(marks[0].querySelector('.lintje-sankey__swatch')).not.toBeNull()
+    },
+  )
 
   it('makes every transition a group named by its heading', () => {
     const { host } = draw(THREE, { mobile: true })

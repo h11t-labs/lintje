@@ -36,6 +36,7 @@ export class LintjePersonGroup extends LintjeElement {
     label: { type: String },
     max: { type: Number },
     size: { type: String, reflect: true },
+    emptyText: { type: String, attribute: 'empty-text' },
     empty: { type: String },
     open: { type: Boolean, reflect: true },
   }
@@ -49,7 +50,9 @@ export class LintjePersonGroup extends LintjeElement {
   /** 24 or 32 px. */
   size: 'small' | 'medium' = 'small'
   /** The word where nobody is. */
-  empty: string = 'Niemand'
+  emptyText: string = 'Niemand'
+  /** @deprecated The old name of `emptyText` (`empty-text`); it sets that until 1.0.0. */
+  declare empty?: string
   /** Whether the list stands open. */
   open: boolean = false
 
@@ -57,6 +60,11 @@ export class LintjePersonGroup extends LintjeElement {
 
   /** Where two circles overlap; the button keeps the room they take when they spread. */
   #overlaps = 0
+
+  protected override willUpdate(changed: PropertyValues<this>): void {
+    super.willUpdate(changed)
+    if (changed.has('empty') && this.empty != null) this.emptyText = this.empty
+  }
 
   protected override updated(changed: PropertyValues<this>): void {
     super.updated(changed)
@@ -85,7 +93,7 @@ export class LintjePersonGroup extends LintjeElement {
     if (people.length === 0) {
       return html`<span class="lintje-person-group"
         >${renderAvatar(null, { size })}<span class="lintje-person-group__empty"
-          >${this.empty}</span
+          >${this.emptyText}</span
         ></span
       >`
     }

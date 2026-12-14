@@ -6,8 +6,8 @@
  * `href` is followed as a link, so a page per language works without script. In `lintje-shell` it
  * goes in the `end` slot, at the end of the bar.
  *
- * Events: `lintje-language-change` `{ code }`, `lintje-navigate` `{ href }` (a language with an
- * `href`).
+ * Events: `lintje-language-change` `{ value }` (the chosen language's code; `code` carries the same
+ * until 1.0.0, deprecated), `lintje-navigate` `{ href }` (a language with an `href`).
  */
 import { html, nothing, type PropertyDeclarations, type TemplateResult } from 'lit'
 import { classMap } from 'lit/directives/class-map.js'
@@ -17,12 +17,13 @@ import { iconStyles, renderIcon } from '../../../icons/render'
 import { isPlainClick } from '../../../core/links'
 import { standsIn } from '../../../core/focus'
 import { uniqueId } from '../../../core/id'
+import { rowByLetter } from '../../actions/menu-button/menu-button'
 import '../../overlays/popover/popover'
 import menuCss from '../../shared/menu.css?inline'
 import languageNavCss from './language-nav.css?inline'
 
 export interface Language {
-  /** The BCP 47 tag, `nl` or `en`: what `lintje-language-change` carries and the row's `lang`. */
+  /** The BCP 47 tag, `nl` or `en`: the `value` of `lintje-language-change` and the row's `lang`. */
   code: string
   /** The language's name in that language: "Nederlands", "English". */
   label: string
@@ -111,16 +112,35 @@ export class LintjeLanguageNav extends LintjeElement {
         return to(0)
       case 'End':
         return to(count - 1)
+      case ' ': {
+        // A link does not answer Space; a button row does on its own.
+        const row = rows[current]
+        if (row instanceof HTMLAnchorElement) {
+          event.preventDefault()
+          row.click()
+        }
+        return
+      }
       case 'Tab':
         // Tab goes on from the button, past the list that stands after it.
         if (!event.shiftKey) this.trigger?.focus()
         this.hide(false)
+        return
+      default:
+        if (event.key.length === 1 && event.key !== ' ' && !event.ctrlKey && !event.metaKey) {
+          const labels = rows.map((row) => ({
+            value: '',
+            label: row.querySelector('.lintje-menu__label')?.textContent?.trim() ?? '',
+          }))
+          const index = rowByLetter(labels, current, event.key)
+          if (index >= 0) rows[index]?.focus()
+        }
     }
   }
 
   private choose(language: Language, event: MouseEvent): void {
     this.hide(true)
-    this.emit('lintje-language-change', { code: language.code })
+    this.emit('lintje-language-change', { value: language.code, code: language.code })
     if (language.href && isPlainClick(event)) this.followLink(language.href, event)
   }
 

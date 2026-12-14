@@ -26,6 +26,7 @@ import '../../feedback/progress-bar/progress-bar'
 import stepperCss from './stepper.css?inline'
 import { isPlainClick } from '../../../core/links'
 import { FrameResizeObserver } from '../../shared/frame-resize-observer'
+import { TONE_ICON } from '../../shared/tone'
 
 export type StepState = 'done' | 'current' | 'next'
 
@@ -33,7 +34,7 @@ export interface Step {
   label: string
   href?: string
   state: StepState
-  /** How many errors a done step still has; the check becomes a warning with "2 fouten". */
+  /** How many errors a done step still has; the check becomes the error glyph, with "2 fouten". */
   errors?: number
   /** A short line under the label, in Dutch as the host wrote it: "aug – sept 2023". */
   meta?: string
@@ -177,12 +178,12 @@ export class LintjeStepper extends LintjeElement {
     const failed = step.state === 'done' && Boolean(step.errors)
     const classes = classMap({
       'lintje-stepper__marker': true,
-      [`lintje-stepper__marker--${step.state}`]: true,
+      [`is-${step.state}`]: true,
       'is-error': failed,
     })
     let glyph: TemplateResult | typeof nothing | string = String(index + 1)
     if (step.state === 'done') {
-      glyph = renderIcon(failed ? 'functioneel-waarschuwing' : 'functioneel-vinkje', { size: 16 })
+      glyph = renderIcon(failed ? TONE_ICON.error : 'functioneel-vinkje', { size: 16 })
     }
     return html`<span class=${classes} aria-hidden="true">${glyph}</span>`
   }
@@ -226,6 +227,29 @@ export class LintjeStepper extends LintjeElement {
     </div>`
   }
 
+  /** The phone form shows no done steps, so their errors get a line of their own. */
+  private renderFailed(): TemplateResult | typeof nothing {
+    const failed = this.steps.filter((step) => step.state === 'done' && step.errors)
+    if (!failed.length) return nothing
+    const first = failed[0]
+    const text = failed.length === 1 ? '1 stap met fouten' : `${failed.length} stappen met fouten`
+    const content = html`${text}<span class="visually-hidden"
+        >: ${first.label}, ${errorText(first.errors!)}</span
+      >`
+    const href = first.href
+    const link = href
+      ? html`<a
+          class="lintje-stepper__failed-link"
+          href=${href}
+          @click=${(event: MouseEvent) => this.follow(event, href)}
+          >${content}</a
+        >`
+      : html`<span>${content}</span>`
+    return html`<p class="lintje-stepper__failed">
+      ${renderIcon(TONE_ICON.error, { size: 16, className: 'lintje-stepper__failed-icon' })}${link}
+    </p>`
+  }
+
   private renderPhone(): TemplateResult {
     const { place, total, percent, state } = position(this.steps)
     const current = this.steps[place - 1]
@@ -235,6 +259,7 @@ export class LintjeStepper extends LintjeElement {
         <strong class="lintje-stepper__current">${current?.label ?? ''}</strong>
         <span class="lintje-stepper__count">${text}</span>
       </div>
+      ${this.renderFailed()}
       <lintje-progress-bar
         hide-label
         label=${text}
@@ -245,7 +270,9 @@ export class LintjeStepper extends LintjeElement {
     </nav>`
   }
 
-  protected override render(): TemplateResult {
+  protected override render(): TemplateResult | typeof nothing {
+    // Without steps there is no rail: an empty landmark would read as a gap.
+    if (!this.steps.length) return nothing
     if (this.#mobile.matches && !this.vertical) return this.renderPhone()
     return html`<nav class="lintje-stepper" aria-label=${this.label}>
       <ol class="lintje-stepper__list lintje-stepper__list--${this.layout}" role="list">
@@ -253,7 +280,7 @@ export class LintjeStepper extends LintjeElement {
           (step, index) => html`<li
             class=${classMap({
               'lintje-stepper__step': true,
-              [`lintje-stepper__step--${step.state}`]: true,
+              [`is-${step.state}`]: true,
             })}
             aria-current=${step.state === 'current' ? 'step' : nothing}
           >

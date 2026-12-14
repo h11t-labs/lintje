@@ -17,6 +17,7 @@ import type { LintjeSortableList } from '../../components/tables/sortable-list/s
 import type { LintjeElement } from '../../core/element'
 import type { GraphData } from '../../types'
 import { heightSettleMs } from '../../components/shared/transition'
+import { frames } from '../../core/test-frames'
 
 afterEach(() => {
   document.body.replaceChildren()
@@ -186,7 +187,7 @@ it('stands a graph’s nodes in their new place at once', async () => {
   // The drawing fits itself once its box is measured, a frame or two after it is drawn.
   let before = place()
   for (let still = 0; still < 3;) {
-    await new Promise(requestAnimationFrame)
+    await frames()
     still = place() === before ? still + 1 : 0
     before = place()
   }
@@ -194,8 +195,7 @@ it('stands a graph’s nodes in their new place at once', async () => {
   await element.updateComplete
   const after = place()
   expect(after).not.toBe(before)
-  await new Promise(requestAnimationFrame)
-  await new Promise(requestAnimationFrame)
+  await frames(2)
   expect(place()).toBe(after)
 })
 

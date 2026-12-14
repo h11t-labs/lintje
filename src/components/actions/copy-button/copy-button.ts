@@ -17,19 +17,28 @@ import {
 import { classMap } from 'lit/directives/class-map.js'
 import { LintjeElement, define } from '../../../core/element'
 import { shadowCss } from '../../../core/styles'
+import { iconStyles, renderIcon } from '../../../icons/render'
 import '../button/button'
 import '../icon-button/icon-button'
 import '../../feedback/toast/toast'
-import { ANNOUNCE_GAP, COPIED_FOR } from '../../shared/copied'
+import { ANNOUNCE_GAP, COPIED_FOR, COPY_FAILED, copyText } from '../../shared/copied'
+import { BUTTON_ICON_SIZE } from '../shared/button-icon'
+import buttonCss from '../button/button.css?inline'
 import copyButtonCss from './copy-button.css?inline'
 import screenOnlyCss from '../../shared/screen-only.css?inline'
+import { nameTip } from '../../shared/name-tip'
 
 const LABEL = 'Kopiëren'
 const COPIED = 'Gekopieerd'
-const FAILED = 'Kopiëren is niet gelukt. Selecteer de tekst en kopieer hem zelf.'
+const REASON_ID = 'lintje-copy-button-reason'
 
 export class LintjeCopyButton extends LintjeElement {
-  static override styles = [shadowCss(copyButtonCss), shadowCss(screenOnlyCss)]
+  static override styles = [
+    iconStyles,
+    shadowCss(buttonCss),
+    shadowCss(copyButtonCss),
+    shadowCss(screenOnlyCss),
+  ]
 
   static override properties: PropertyDeclarations = {
     text: { type: String },
@@ -39,6 +48,7 @@ export class LintjeCopyButton extends LintjeElement {
     size: { type: String },
     description: { type: String },
     disabled: { type: Boolean, reflect: true },
+    reason: { type: String },
     copied: { state: true },
     failed: { state: true },
     status: { state: true },
@@ -48,12 +58,18 @@ export class LintjeCopyButton extends LintjeElement {
   declare text?: string
   /** The id of the element whose text is copied, in the same root (the `for` attribute). */
   declare target?: string
-  /** The outlined icon button instead of the labelled one. */
+  /** Only the icon: a square of the button's height, named "Kopiëren". */
   iconOnly: boolean = false
-  /** `primary` where copying is the page's goal; `flat` for the icon-only button beside other
-   * quiet tools. Without it the labelled button is secondary and the icon-only one outlined. */
-  declare variant?: 'primary' | 'flat'
-  /** `compact` stands level with 40 px icon buttons. */
+  /**
+   * How it looks, in both forms: `primary` filled, where copying is the page's goal; `secondary`
+   * outlined (default); `tertiary` without a line. `flat` is deprecated: it works as `tertiary`
+   * with `size="compact"` until 1.0.0.
+   */
+  declare variant?: 'primary' | 'secondary' | 'tertiary' | 'flat'
+  /**
+   * The button's size, also icon-only: `regular` is a button's height (48 px), `compact` 40 px,
+   * for a row of tools.
+   */
   size: 'regular' | 'compact' = 'regular'
   /**
    * What it copies, read after its name ("zaaknummer"): the name stays "Kopiëren", as the
@@ -62,6 +78,8 @@ export class LintjeCopyButton extends LintjeElement {
   declare description?: string
   /** Prevents copying even when there is text to copy. */
   disabled: boolean = false
+  /** Why it is disabled, read with the button. Say it on the page as well: a mouse does not hear it. */
+  declare reason?: string
   copied: boolean = false
   failed: boolean = false
   protected status: string = ''
@@ -109,6 +127,15 @@ export class LintjeCopyButton extends LintjeElement {
     return this.source?.textContent?.trim() ?? ''
   }
 
+  private get look(): 'primary' | 'secondary' | 'tertiary' {
+    if (this.variant === 'flat') return 'tertiary'
+    return this.variant === 'primary' || this.variant === 'tertiary' ? this.variant : 'secondary'
+  }
+
+  private get compact(): boolean {
+    return this.size === 'compact' || this.variant === 'flat'
+  }
+
   private get unavailable(): boolean {
     return this.disabled || (!this.text && !this.source)
   }
@@ -117,8 +144,8 @@ export class LintjeCopyButton extends LintjeElement {
     if (this.unavailable) return
     const text = this.resolveText()
     try {
-      if (!text || !navigator.clipboard) throw new Error('no clipboard')
-      await navigator.clipboard.writeText(text)
+      if (!text) throw new Error('nothing to copy')
+      await copyText(text)
     } catch {
       this.failed = true
       this.emit('lintje-copy-error', { text })
@@ -140,6 +167,13 @@ export class LintjeCopyButton extends LintjeElement {
     this.emit('lintje-copy', { text })
   }
 
+  // Not `delegatesFocus`: a press on the error toast would hand the focus back to the button.
+  override focus(options?: FocusOptions): void {
+    this.renderRoot
+      .querySelector<HTMLElement>('lintje-button, lintje-icon-button, .lintje-copy-button__square')
+      ?.focus(options)
+  }
+
   private onToastClose(event: Event): void {
     event.stopPropagation()
     this.failed = false
@@ -147,22 +181,56 @@ export class LintjeCopyButton extends LintjeElement {
 
   private renderButton(): TemplateResult {
     const icon = this.copied ? 'functioneel-vinkje' : 'functioneel-kopieren'
-    if (this.iconOnly) {
+    // The deprecated `flat` keeps its 40 px icon button until 1.0.0.
+    if (this.iconOnly && this.variant === 'flat') {
       return html`<lintje-icon-button
-        variant=${this.variant === 'flat' ? 'flat' : 'outlined'}
+        variant="flat"
         icon=${icon}
         label=${this.copied ? COPIED : LABEL}
         description=${this.description || nothing}
+        reason=${this.reason || nothing}
         ?disabled=${this.unavailable}
         @click=${this.copy}
       ></lintje-icon-button>`
     }
+    if (this.iconOnly) {
+      // lintje-button has no square form: a native button in its classes, as the menu button does.
+      const name = this.copied ? COPIED : LABEL
+      const reasoned = this.unavailable && Boolean(this.reason)
+      return html`${nameTip(
+        name,
+        html`<button
+          type="button"
+          class=${classMap({
+            'lintje-button': true,
+            [`lintje-button--${this.look}`]: true,
+            'lintje-button--compact': this.compact,
+            'lintje-copy-button__square': true,
+            'is-disabled': this.unavailable,
+          })}
+          aria-label=${name}
+          aria-disabled=${this.unavailable ? 'true' : nothing}
+          aria-describedby=${reasoned ? REASON_ID : nothing}
+          aria-description=${!reasoned && this.description ? this.description : nothing}
+          @click=${this.copy}
+        >
+          ${renderIcon(icon, { size: BUTTON_ICON_SIZE, className: 'lintje-button__icon' })}</button
+        >`,
+      )}${
+        reasoned
+          ? html`<span id=${REASON_ID} class="visually-hidden"
+                >${this.description ? `${this.description}. ` : ''}${this.reason}</span
+              >`
+          : nothing
+      }`
+    }
     // Both labels share one grid cell, so the width does not change on copy.
     return html`<lintje-button
-      variant=${this.variant === 'primary' ? 'primary' : 'secondary'}
-      size=${this.size === 'compact' ? 'compact' : 'regular'}
+      variant=${this.look}
+      size=${this.compact ? 'compact' : 'regular'}
       icon=${icon}
       description=${this.description || nothing}
+      reason=${this.reason || nothing}
       ?disabled=${this.unavailable}
       @click=${this.copy}
       ><span class="lintje-copy-button__labels"
@@ -182,7 +250,7 @@ export class LintjeCopyButton extends LintjeElement {
         >${this.status || nothing}</span
       >${
         this.failed
-          ? html`<lintje-toast kind="error" @lintje-close=${this.onToastClose}>${FAILED}</lintje-toast>`
+          ? html`<lintje-toast kind="error" @lintje-close=${this.onToastClose}>${COPY_FAILED}</lintje-toast>`
           : nothing
       }`
   }

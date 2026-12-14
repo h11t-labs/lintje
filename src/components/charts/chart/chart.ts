@@ -7,7 +7,8 @@
  * tab, without that event.
  *
  * Events: `lintje-mark-select` `{ id, label, href }` (a mark with an `href` was clicked;
- * deselected, `{ id: null, label: null, href: data.clearHref }`).
+ * deselected, `{ id: null, label: null, href: data.clearHref }`), `lintje-navigate`
+ * `{ href, newTab? }` (to that `href`; cancelable).
  */
 import {
   html,
@@ -20,6 +21,7 @@ import { define, type FrameSettings } from '../../../core/element'
 import { deepActiveElement } from '../../../core/focus'
 import { shadowCss } from '../../../core/styles'
 import { spanStyles } from '../../shared/grid-item-element'
+import type { HeadingLevel } from '../../shared/heading'
 import { LintjeContentTileElement } from '../../shared/content-tile'
 import { ChartController, type ChartOptions } from '../../shared/charts/shared/controller'
 import { renderChart } from '../../shared/charts/shared/render-chart'
@@ -30,6 +32,9 @@ import {
   dumbbellHeight,
 } from '../../shared/charts/dumbbell-chart/dumbbell-chart'
 import { binLabel } from '../../shared/charts/histogram-chart/histogram-chart'
+import { heatmapHeight } from '../../shared/charts/heatmap-chart/heatmap-chart'
+import { pieSize } from '../../shared/charts/pie-chart/pie-chart'
+import { radarRowsHeight } from '../../shared/charts/radar-chart/radar-chart'
 import { treemapRows } from '../../shared/charts/treemap-chart/treemap-parts'
 import { sankeyHeight, sankeyModel } from '../../shared/charts/sankey-chart/sankey-chart'
 import { FORECAST_LABEL, boundsAt, forecastStart } from '../../shared/charts/shared/forecast'
@@ -81,17 +86,33 @@ function skeletonKind(chart: ChartSpec): ChartSkeletonKind {
   }
 }
 
+/** The legend line above a drawing: its button height and the gap under it. */
+const LEGEND_ROW = 'var(--h-target-text) + var(--space-3)'
+
 function stateHeight(chart: ChartSpec, mobile: boolean): string | undefined {
   switch (chart.kind) {
     case 'horizontal-bar':
-    case 'target-progress':
-      // Without rows the stand-in is as tall as any chart.
-      return chart.rows.length ? `${rowsHeight(chart.rows.length)}px` : undefined
+    case 'target-progress': {
+      // Without rows the stand-in is as tall as any chart. The norm or goal is a legend line.
+      if (!chart.rows.length) return undefined
+      const hasLegend = chart.kind === 'target-progress' || chart.threshold != null
+      return hasLegend
+        ? `calc(${rowsHeight(chart.rows.length)}px + ${LEGEND_ROW})`
+        : `${rowsHeight(chart.rows.length)}px`
+    }
     case 'dumbbell':
       return chart.rows.length ? `${dumbbellHeight(chart.rows.length, mobile)}px` : undefined
     case 'pie':
+      return chart.legendTable === false
+        ? `calc(${pieSize(chart)}px + ${LEGEND_ROW})`
+        : `${pieSize(chart)}px`
     case 'heatmap':
-      return undefined
+      return heatmapHeight(chart, mobile)
+    case 'radar':
+      // On desktop the token is the floor: growth with the width is unknown before a measurement.
+      return mobile
+        ? `calc(${radarRowsHeight(chart)}px + ${LEGEND_ROW})`
+        : `calc(var(${chart.small ? '--chart-h-small' : '--chart-h-main'}) + ${LEGEND_ROW})`
     case 'sankey':
       // The busiest step makes the drawing taller than the token, never lower.
       return `max(${sankeyHeight(chart)}px, var(${chart.small ? '--chart-h-small' : '--chart-h-main'}))`
@@ -180,11 +201,18 @@ function csvRows(chart: ChartSpec): CsvCell[][] {
         ]),
       ]
     }
-    case 'horizontal-bar':
+    case 'horizontal-bar': {
+      // A norm is a column of its own, the same number on every row, as in radar and dumbbell.
+      const norm = chart.threshold != null ? [chart.threshold] : []
       return [
-        ['', chart.unit ? `Waarde (${chart.unit})` : 'Waarde'],
-        ...chart.rows.map((row) => [row.label, row.value]),
+        [
+          '',
+          chart.unit ? `Waarde (${chart.unit})` : 'Waarde',
+          ...(chart.threshold != null ? [chart.thresholdLabel ?? 'Norm'] : []),
+        ],
+        ...chart.rows.map((row) => [row.label, row.value, ...norm]),
       ]
+    }
     case 'target-progress':
       return [
         ['', 'Voortgang (%)', 'Doel (%)'],
@@ -219,9 +247,20 @@ function csvRows(chart: ChartSpec): CsvCell[][] {
     case 'dual-axis': {
       const header = (axis: { label: string; unit?: string }) =>
         axis.unit ? `${axis.label} (${axis.unit})` : axis.label
+      const norm = chart.threshold != null ? [chart.threshold] : []
       return [
-        ['', header(chart.left), header(chart.right)],
-        ...chart.labels.map((label, i) => [label, chart.left.values[i], chart.right.values[i]]),
+        [
+          '',
+          header(chart.left),
+          header(chart.right),
+          ...(chart.threshold != null ? [chart.thresholdLabel ?? 'Norm'] : []),
+        ],
+        ...chart.labels.map((label, i) => [
+          label,
+          chart.left.values[i],
+          chart.right.values[i],
+          ...norm,
+        ]),
       ]
     }
     case 'scatter': {
@@ -229,10 +268,17 @@ function csvRows(chart: ChartSpec): CsvCell[][] {
         const name = title.charAt(0).toUpperCase() + title.slice(1)
         return unit ? `${name} (${unit})` : name
       }
+      const norm = chart.threshold != null ? [chart.threshold] : []
       return [
-        ['Reeks', 'Naam', header(chart.xTitle, chart.xUnit), header(chart.axisTitle, chart.unit)],
+        [
+          'Reeks',
+          'Naam',
+          header(chart.xTitle, chart.xUnit),
+          header(chart.axisTitle, chart.unit),
+          ...(chart.threshold != null ? [chart.thresholdLabel ?? 'Norm'] : []),
+        ],
         ...chart.series.flatMap((series) =>
-          series.points.map((point) => [series.label, point.label, point.x, point.y]),
+          series.points.map((point) => [series.label, point.label, point.x, point.y, ...norm]),
         ),
       ]
     }
@@ -273,12 +319,18 @@ function csvRows(chart: ChartSpec): CsvCell[][] {
       // An open class has no upper bound: an empty cell, never a missing value (rule 15).
       // With a comparison each set is a column under its own label.
       const comparison = chart.comparison
+      const references = [
+        ...(chart.median != null ? [chart.median] : []),
+        ...(chart.threshold != null ? [chart.threshold] : []),
+      ]
       return [
         [
           'Klasse',
           bound('Van'),
           bound('Tot'),
           ...(comparison ? [chart.label ?? 'Aantal', comparison.label] : ['Aantal']),
+          ...(chart.median != null ? [chart.medianLabel ?? 'Mediaan'] : []),
+          ...(chart.threshold != null ? [chart.thresholdLabel ?? 'Norm'] : []),
         ],
         ...chart.bins.map((bin, i) => [
           binLabel(bin, chart.unit),
@@ -286,6 +338,7 @@ function csvRows(chart: ChartSpec): CsvCell[][] {
           bin.to ?? '',
           bin.count,
           ...(comparison ? [comparison.counts[i] ?? null] : []),
+          ...references,
         ]),
       ]
     }
@@ -357,10 +410,13 @@ export class LintjeChart extends LintjeContentTileElement {
 
   static override properties: PropertyDeclarations = {
     data: { attribute: false },
+    level: { type: Number },
   }
 
   /** The chart spec, accessible description, selection and tile options (`ChartData`). */
   declare data?: ChartData | null
+  /** The title's heading level, 2 to 6; `h3` when unset. It changes the element, not the look. */
+  declare level?: HeadingLevel
 
   readonly #chart = new ChartController(() => this.requestUpdate())
   // The modal draws the same chart with its own controller: the two never share hover or width.
@@ -368,6 +424,7 @@ export class LintjeChart extends LintjeContentTileElement {
   readonly #mobile = new MediaController(this)
   // Each warning once per element; another spec may name other series.
   readonly #warned = new Set<string>()
+  #heldHeight: string | undefined
 
   protected override get dataSettings(): FrameSettings | undefined {
     return this.data ?? undefined
@@ -376,6 +433,40 @@ export class LintjeChart extends LintjeContentTileElement {
   protected override willUpdate(changed: PropertyValues<this>): void {
     super.willUpdate(changed)
     if (import.meta.env?.DEV && changed.has('data') && this.data?.chart) this.#warnUncoloured()
+    // A tile that showed its chart keeps that height while the next fetch loads or fails.
+    if (changed.has('data')) {
+      const before = changed.get('data') as ChartData | null | undefined
+      const wasReady = before != null && (before.state ?? 'ready') === 'ready'
+      if (this.ready) this.#heldHeight = undefined
+      else if (wasReady) {
+        const content = this.renderRoot
+          .querySelector('lintje-tile')
+          ?.shadowRoot?.querySelector('.lintje-tile__content')
+        const height = content?.getBoundingClientRect().height ?? 0
+        this.#heldHeight = height > 0 ? `${Math.round(height)}px` : undefined
+      }
+    }
+  }
+
+  #contentHeight(): string | undefined {
+    return this.#heldHeight ?? stateHeight(this.data!.chart, this.#mobile.matches)
+  }
+
+  protected override updated(changed: PropertyValues<this>): void {
+    super.updated(changed)
+    this.toggleAttribute('data-labels-thinned', this.thinnedLabels.length > 0)
+  }
+
+  /**
+   * The categories whose bar stands without its name, for want of room under the axis,
+   * in the order of `labels`; empty when every bar has its name. While there are any the element
+   * carries the attribute `data-labels-thinned`. Both follow a resize and new `data`, and speak of
+   * the tile, not of the enlarged chart. A bar chart over time names its months or hours here too;
+   * the points of a line or an area and the numbers on a value axis never count. A chart that is
+   * not displayed is drawn at the smallest width: read it a frame after it shows, once it updated.
+   */
+  get thinnedLabels(): readonly string[] {
+    return this.data && this.ready ? this.#chart.thinnedLabels : []
   }
 
   /** A variable without a colour gets one by its place, which a filter shifts. */
@@ -453,6 +544,7 @@ export class LintjeChart extends LintjeContentTileElement {
         id=${titleId ?? nothing}
         span=${data.span ?? nothing}
         heading=${data.title ?? nothing}
+        level=${this.level ?? nothing}
       ?collapsed-mobile=${Boolean(data.collapsedMobile)}
         icon=${data.icon ?? nothing}
         subtitle=${subtitle ?? nothing}
@@ -464,7 +556,7 @@ export class LintjeChart extends LintjeContentTileElement {
         state=${data.state ?? 'ready'}
         message=${data.message ?? nothing}
         last-known=${data.lastKnown ?? nothing}
-        content-height=${stateHeight(data.chart, this.#mobile.matches) ?? nothing}
+        content-height=${this.#contentHeight() ?? nothing}
         @lintje-tile-expand=${(event: Event) => {
           event.stopPropagation()
           this.expand(true)
@@ -476,11 +568,7 @@ export class LintjeChart extends LintjeContentTileElement {
       >
         ${
           data.notice
-            ? html`<lintje-announcement
-              slot="notice"
-              compact
-              .data=${data.notice}
-            ></lintje-announcement>`
+            ? html`<lintje-announcement slot="notice" .data=${data.notice}></lintje-announcement>`
             : nothing
         }
         ${this.content()}
@@ -508,7 +596,7 @@ export class LintjeChart extends LintjeContentTileElement {
         return html`<div slot="loading">
           ${renderChartSkeleton({
             kind: skeletonKind(data.chart),
-            height: stateHeight(data.chart, this.#mobile.matches),
+            height: this.#contentHeight(),
             status: false,
           })}
         </div>`

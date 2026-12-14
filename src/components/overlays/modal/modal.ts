@@ -2,8 +2,9 @@
  * `<lintje-modal>` — the large window for content: a title, the content and a footer. A question
  * or a short form goes in the small `<lintje-dialog>`.
  *
- * The host holds `open`: Escape, the close button and the scrim only ask. It is `position: fixed`
- * above the app frame, so no ancestor may carry a `transform`, `filter` or `contain`.
+ * The host holds `open`: Escape, the close button and the scrim only ask. Focus goes to the
+ * slotted element with `autofocus`, else the window itself. It is `position: fixed` above the app
+ * frame, so no ancestor may carry a `transform`, `filter` or `contain`.
  *
  * Events: `lintje-close` `{ reason: 'escape' | 'scrim' | 'button' }`, `lintje-download-csv`,
  * `lintje-download-png`.
@@ -14,14 +15,24 @@ import { shadowCss } from '../../../core/styles'
 import { iconStyles, renderIcon } from '../../../icons/render'
 import '../../actions/button/button'
 import '../../actions/icon-button/icon-button'
+import { focusTarget } from '../../shared/focus-trap'
 import { DialogHold, ScrimClick } from '../../shared/dialog'
 import modalCss from './modal.css?inline'
+import bandResetCss from '../../shared/band-reset.css?inline'
 import dialogCloseCss from '../../shared/dialog-close.css?inline'
 
 export type ModalCloseReason = 'escape' | 'scrim' | 'button'
 
+/** The dialog's name when the host gave no heading. */
+const FALLBACK_NAME = 'Venster'
+
 export class LintjeModal extends LintjeElement {
-  static override styles = [iconStyles, shadowCss(dialogCloseCss), shadowCss(modalCss)]
+  static override styles = [
+    iconStyles,
+    shadowCss(dialogCloseCss),
+    shadowCss(bandResetCss),
+    shadowCss(modalCss),
+  ]
 
   static override properties: PropertyDeclarations = {
     open: { type: Boolean, reflect: true },
@@ -118,6 +129,15 @@ export class LintjeModal extends LintjeElement {
       foot: this.renderRoot.querySelector<HTMLElement>('.lintje-modal__footer'),
     })
     dialog.focus()
+    const chosen = this.querySelector<HTMLElement>('[autofocus]')
+    if (!chosen) return
+    // The chosen element takes the focus once the slotted elements have drawn their own roots.
+    const drawn = Array.from(this.querySelectorAll('*'), (element) =>
+      'updateComplete' in element ? (element.updateComplete as Promise<unknown>) : null,
+    ).filter((promise) => promise !== null)
+    void Promise.all(drawn).then(() => {
+      if (this.open && this.#hold.isTopmost()) focusTarget(chosen).focus()
+    })
   }
 
   #release(): void {
@@ -141,7 +161,7 @@ export class LintjeModal extends LintjeElement {
         class="lintje-modal"
         role="dialog"
         aria-modal="true"
-        aria-label=${this.heading.trim() || 'Venster'}
+        aria-label=${this.heading.trim() || FALLBACK_NAME}
         tabindex="-1"
       >
         <header class="lintje-modal__header">
@@ -158,7 +178,7 @@ export class LintjeModal extends LintjeElement {
           <button
             type="button"
             class="lintje-dialog-close lintje-modal__close"
-            aria-label="Sluiten"
+            aria-label=${`${this.heading.trim() || FALLBACK_NAME} sluiten`}
             @click=${() => this.close('button')}
           >
             ${renderIcon('functioneel-kruis', { size: 16 })}

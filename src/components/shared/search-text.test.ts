@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { resultsText, splitMatch } from './search-text'
+import { noResultsText, resultsText, splitMatch } from './search-text'
 
 describe('splitMatch', () => {
   it('cuts a label around the first occurrence of the term, without case', () => {
@@ -23,5 +23,13 @@ describe('resultsText', () => {
   it('counts the results in Dutch', () => {
     expect(resultsText(1)).toBe('1 resultaat')
     expect(resultsText(3)).toBe('3 resultaten')
+  })
+})
+
+describe('noResultsText', () => {
+  it('names the term a search did not find', () => {
+    expect(noResultsText('ab')).toBe('Geen resultaten voor “ab”')
+    expect(noResultsText(' ab ')).toBe('Geen resultaten voor “ab”')
+    expect(noResultsText('  ')).toBe('Geen resultaten')
   })
 })

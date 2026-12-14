@@ -4,14 +4,19 @@
  * The content is rendered a second time in `<lintje-modal>`, owned by the element that has the
  * data. The modal's events stop here, like the tile's own, so one action is one line in a log.
  */
-import { html, nothing, type PropertyDeclarations, type TemplateResult } from 'lit'
+import { html, nothing, type CSSResult, type PropertyDeclarations, type TemplateResult } from 'lit'
+import { shadowCss } from '../../core/styles'
 import { LintjeGridItemElement } from './grid-item-element'
 import { LiveMessage } from './live-message'
+import { emptyStateBlockStyles, renderEmptyStateBlock } from './empty-state-block'
 import { EMPTY_TEXT, ERROR_TEXT, LOADING_TEXT } from '../layout/tile/tile'
 import type { AnnouncementData, ContentState } from '../../types'
+import contentStateCss from './content-state.css?inline'
 import '../overlays/modal/modal'
 import '../feedback/announcement/announcement'
-import '../feedback/empty-state/empty-state'
+
+/** What `renderPlainState()` draws with: the tile's empty and error. */
+export const plainStateStyles: CSSResult[] = [shadowCss(contentStateCss), emptyStateBlockStyles]
 
 export interface ExpandModalOptions {
   heading?: string
@@ -39,6 +44,14 @@ export class LintjeContentTileElement extends LintjeGridItemElement {
   expanded: boolean = false
 
   readonly #plainLive = new LiveMessage(this)
+  #plainFilled = false
+  #plainFrame = 0
+
+  override disconnectedCallback(): void {
+    if (this.#plainFrame) cancelAnimationFrame(this.#plainFrame)
+    this.#plainFrame = 0
+    super.disconnectedCallback()
+  }
 
   /**
    * Without a tile the element says it loads itself. Called from `willUpdate` with the state
@@ -57,22 +70,50 @@ export class LintjeContentTileElement extends LintjeGridItemElement {
    * does: one that comes in with its words is not read out.
    */
   protected renderPlain(options: PlainOptions): TemplateResult {
-    const { state = 'ready', message, notice, skeleton, content } = options
-    const shown =
-      state === 'loading'
-        ? skeleton
-        : state === 'empty'
-          ? html`<lintje-empty-state compact status text=${message || EMPTY_TEXT}></lintje-empty-state>`
-          : state === 'error'
-            ? html`<lintje-announcement
-                compact
-                .data=${{ kind: 'error', text: message || ERROR_TEXT, live: true }}
-              ></lintje-announcement>`
-            : content()
+    const { state = 'ready', notice, skeleton, content } = options
+    const stated = this.renderPlainState(options)
+    const shown = state === 'loading' ? skeleton : stated === nothing ? content() : stated
     return html`<div class="lintje-plain">
-        ${notice ? html`<lintje-announcement compact .data=${notice}></lintje-announcement>` : nothing}
+        ${notice ? html`<lintje-announcement .data=${notice}></lintje-announcement>` : nothing}
       ${shown}
       <span class="visually-hidden" role="status">${this.#plainLive.text}</span>
+    </div>`
+  }
+
+  /**
+   * Empty or error without a tile, in the tile's form: its words when there is no message, and the
+   * last known value under the error; `nothing` in any other state. Call it on every render
+   * without a tile, so an empty state that comes back is announced again. Needs
+   * `plainStateStyles`.
+   */
+  protected renderPlainState(options: ContentState): TemplateResult | typeof nothing {
+    const { state, message, lastKnown } = options
+    if (state === 'empty') {
+      // A region that arrives with its words is not announced: drawn empty, filled a frame later.
+      if (!this.#plainFilled && !this.#plainFrame)
+        this.#plainFrame = requestAnimationFrame(() => {
+          this.#plainFrame = 0
+          this.#plainFilled = true
+          this.requestUpdate()
+        })
+      return html`<div class="lintje-chart-state lintje-chart-state--empty">
+        ${renderEmptyStateBlock({
+          text: message || EMPTY_TEXT,
+          compact: true,
+          status: true,
+          filled: this.#plainFilled,
+        })}
+      </div>`
+    }
+    this.#plainFilled = false
+    if (this.#plainFrame) cancelAnimationFrame(this.#plainFrame)
+    this.#plainFrame = 0
+    if (state !== 'error') return nothing
+    return html`<div class="lintje-chart-state lintje-chart-state--error">
+      <lintje-announcement
+        .data=${{ kind: 'error', text: message || ERROR_TEXT, live: true }}
+      ></lintje-announcement>
+      ${lastKnown ? html`<div class="lintje-chart-state__last-known">${lastKnown}</div>` : nothing}
     </div>`
   }
 

@@ -40,17 +40,18 @@
   gap: var(--space-1);
   text-decoration: none;
 }
-.lintje-pagination__step:not(:disabled):hover { text-decoration: underline; }
+.lintje-pagination__step:not(.is-disabled):hover { text-decoration: underline; }
 /* Without its word a step is a square chevron, as large as a number. */
 .lintje-pagination.is-compact .lintje-pagination__step { width: var(--h-target); padding: 0; }
 
-/* Flat: a box around every number weighs more than the one that matters. */
+/* Flat: a box around every number weighs more than the one that matters; the corner of a control. */
 .lintje-pagination__page {
   display: inline-flex; align-items: center; justify-content: center;
   min-width: var(--h-target); height: var(--h-target);
   padding: 0 var(--space-1);
   background: transparent;
   border: 1px solid transparent;
+  border-radius: var(--radius-control);
   color: var(--color-link);
   font: var(--text-ui);
   font-variant-numeric: tabular-nums;
@@ -60,6 +61,7 @@
               color var(--dur-hover) var(--ease-in-motion);
 }
 .lintje-pagination__page:hover { background: var(--color-bg-subtle); color: var(--color-link-hover); }
+.lintje-pagination__page:active:not(.is-current) { background: var(--color-action-tertiary-pressed); }
 
 /* The one square, filled or tinted (`--color-pagination-current-*`); in dark a filled square's
    edge is the primary button's tint. Choosing it does nothing, so it does not answer the pointer. */
@@ -90,7 +92,9 @@
   font-variant-numeric: tabular-nums;
 }
 
-.lintje-pagination__size { grid-area: size; justify-self: end; white-space: nowrap; }
+/* Never squeezed: its full width goes into fit()'s measure, so the row stacks instead of cutting
+   the chosen size short. */
+.lintje-pagination__size { grid-area: size; justify-self: end; min-width: max-content; white-space: nowrap; }
 
 @media screen and (max-width: 767px) {
   .lintje-pagination {

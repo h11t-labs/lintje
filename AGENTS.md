@@ -117,9 +117,9 @@ niet.
     en beschrijving) en issues zijn Nederlands: een squash-merge neemt de titel en de beschrijving
     van de pull request als commitbericht.
 24. **CSS volgt BEM.** `lintje-<block>`, `__<element>`, `--<modifier>`; toestanden zijn
-    `is-*`-klassen, vastgemaakt aan een BEM-klasse. Geen typeselectors in een blok. Wat het
-    *element* nodig heeft (`:host`), staat boven de `/* --- */`-scheiding; de eigen regels van
-    het blok eronder.
+    `is-*`-klassen en wat een blok bevat `has-*`-klassen, vastgemaakt aan een BEM-klasse. Geen
+    typeselectors in een blok. Wat het *element* nodig heeft (`:host`), staat boven de
+    `/* --- */`-scheiding; de eigen regels van het blok eronder.
 
 ## Praktisch
 

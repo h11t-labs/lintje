@@ -16,6 +16,7 @@ import { MediaController, MOBILE } from '../../../core/media'
 import { shadowCss } from '../../../core/styles'
 import { iconStyles, renderIcon } from '../../../icons/render'
 import { badgeStyles, renderBadge } from '../../feedback/badge/badge'
+import { noAccessMark, unavailableNote } from '../shared/unavailable'
 import subNavCss from './sub-nav.css?inline'
 import { uniqueId } from '../../../core/id'
 import { answerEscape, isFreshEscape } from '../../../core/escape'
@@ -143,13 +144,7 @@ export class LintjeSubNav extends LintjeElement {
     const label = html`<span class="lintje-sub-nav__label bold-room" data-text=${item.label}>${item.label}</span>`
     let entry: TemplateResult
     if (item.noAccess || !item.href) {
-      // Without access the lock says why (rule 13); without the file, the words do. A span's
-      // aria-disabled is not read, so an item without a page says so in words.
-      const lock = renderIcon('gebruiksvoorwerpen-hangslot-dicht', {
-        size: 16,
-        label: 'Geen toegang',
-        className: 'lintje-sub-nav__lock',
-      })
+      // Without access the lock says why (rule 13); without the file, the words under the label do.
       entry = html`<span
         class=${classMap({
           'lintje-sub-nav__link': true,
@@ -157,12 +152,12 @@ export class LintjeSubNav extends LintjeElement {
           'is-no-page': !item.noAccess,
         })}
         aria-disabled="true"
-        >${icon}${label}${
+        >${icon}${
           item.noAccess
-            ? lock === nothing
-              ? html`<span>geen toegang</span>`
-              : lock
-            : html`<span class="visually-hidden"> (niet beschikbaar)</span>`
+            ? html`${label}${noAccessMark('lintje-sub-nav__note', 'lintje-sub-nav__lock')}`
+            : html`<span class="lintje-sub-nav__label bold-room" data-text=${item.label}
+                >${item.label}${unavailableNote('lintje-sub-nav__note')}</span
+              >`
         }</span
       >`
     } else {
@@ -234,7 +229,7 @@ export class LintjeSubNav extends LintjeElement {
           ${entry?.group ? html`<span class="lintje-sub-nav__toggle-group">${entry.group}</span>` : nothing}
           <span class="lintje-sub-nav__toggle-current">${entry?.item.label ?? this.label}</span>
         </span>
-        ${renderIcon('functioneel-delta-omlaag', { size: 24, className: 'lintje-sub-nav__toggle-icon' })}
+        ${renderIcon('functioneel-delta-omlaag', { size: 16, className: 'lintje-sub-nav__toggle-icon' })}
       </button>
       <div id=${panel} class="lintje-sub-nav__panel" ?hidden=${!this.open}>${this.renderGroups()}</div>
     </nav>`

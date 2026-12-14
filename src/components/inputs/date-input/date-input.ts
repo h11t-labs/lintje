@@ -39,6 +39,8 @@ import {
 } from '../../shared/date-format'
 import { focusGridDay, renderMonthGrid, renderMonthHead } from '../../shared/month-grid'
 
+const POPUP_ID = 'lintje-date-input-calendar'
+
 export class LintjeDateInput extends LintjeInputElement {
   static override styles = [
     iconStyles,
@@ -113,6 +115,11 @@ export class LintjeDateInput extends LintjeInputElement {
 
   protected override willUpdate(changed: PropertyValues<this>): void {
     super.willUpdate(changed)
+    // Closed, not only hidden: switched on again, the field does not reopen it unasked.
+    if (this.open && (this.isDisabled || this.readonly)) {
+      this.leavePanel(this.renderRoot.querySelector('lintje-popover'))
+      this.open = false
+    }
     if (changed.has('value')) {
       this.text = formatDate(this.value)
       this.refuse('')
@@ -280,13 +287,15 @@ export class LintjeDateInput extends LintjeInputElement {
           aria-label="Kalender openen"
           aria-haspopup="dialog"
           aria-expanded=${this.open ? 'true' : 'false'}
+          aria-controls=${this.open ? POPUP_ID : nothing}
           ?disabled=${this.isDisabled || this.readonly}
           @click=${this.toggle}
         >
-          ${renderIcon('functioneel-kalender', { size: 18 })}
+          ${renderIcon('functioneel-kalender', { size: 16 })}
         </button>
       </div>
       <lintje-popover
+        id=${POPUP_ID}
         ?open=${this.open && !this.isDisabled && !this.readonly}
         panel-role="dialog"
         label="Kalender"

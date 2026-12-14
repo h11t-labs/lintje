@@ -16,8 +16,11 @@ beforeEach(() => {
   document.body.innerHTML = ''
 })
 
-/** Both calendars open on February 2027: it starts on a Monday and has 28 days. */
-async function calendars(): Promise<ShadowRoot[]> {
+/**
+ * Both calendars open on February 2027: it starts on a Monday and has 28 days. One at a time, as a
+ * reader opens them: a popover closes when the focus lands outside it.
+ */
+async function* calendars(): AsyncGenerator<ShadowRoot> {
   const input = Object.assign(document.createElement('lintje-date-input'), {
     label: 'Datum',
     today: '2027-02-10',
@@ -26,17 +29,21 @@ async function calendars(): Promise<ShadowRoot[]> {
     label: 'Periode',
     today: new Date(2027, 1, 10),
   })
-  document.body.append(input, range)
-  await Promise.all([input.updateComplete, range.updateComplete])
-  input.shadowRoot!.querySelector<HTMLButtonElement>('.lintje-date-input__toggle')!.click()
-  range.shadowRoot!.querySelector<HTMLButtonElement>('.lintje-date-range-picker__field')!.click()
-  await Promise.all([input.updateComplete, range.updateComplete])
-  return [input.shadowRoot!, range.shadowRoot!]
+  for (const [element, opener] of [
+    [input, '.lintje-date-input__toggle'],
+    [range, '.lintje-date-range__field'],
+  ] as const) {
+    document.body.replaceChildren(element)
+    await element.updateComplete
+    element.shadowRoot!.querySelector<HTMLButtonElement>(opener)!.click()
+    await element.updateComplete
+    yield element.shadowRoot!
+  }
 }
 
 describe('the month grid', () => {
   it('has as many rows as the month has weeks, in both calendars', async () => {
-    for (const root of await calendars()) {
+    for await (const root of calendars()) {
       const grid = root.querySelector('.lintje-month-grid')!
       expect(grid.getAttribute('aria-label')).toBe('februari 2027')
       // The weekdays, then four weeks.
@@ -46,7 +53,7 @@ describe('the month grid', () => {
   })
 
   it('marks today the same way in both calendars, with a ring in the accent line', async () => {
-    for (const root of await calendars()) {
+    for await (const root of calendars()) {
       const today = root.querySelector('.lintje-month-grid__day.is-today')!
       expect(today.textContent!.trim()).toBe('10')
       expect(today.getAttribute('aria-current')).toBe('date')

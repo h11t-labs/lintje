@@ -33,10 +33,14 @@
   background: var(--color-border-default);
 }
 .lintje-level-meter__step.is-lit { background: var(--color-accent-line); }
-.lintje-level-meter.is-success .lintje-level-meter__step.is-lit { background: var(--color-success-line); }
-.lintje-level-meter.is-warning .lintje-level-meter__step.is-lit,
-.lintje-level-meter.is-attention .lintje-level-meter__step.is-lit { background: var(--color-attention-line); }
-.lintje-level-meter.is-error .lintje-level-meter__step.is-lit { background: var(--color-error-line); }
+.lintje-level-meter--success .lintje-level-meter__step.is-lit { background: var(--color-success-line); }
+.lintje-level-meter--warning .lintje-level-meter__step.is-lit,
+.lintje-level-meter--attention .lintje-level-meter__step.is-lit { background: var(--color-attention-line); }
+.lintje-level-meter--error .lintje-level-meter__step.is-lit,
+.lintje-level-meter--live .lintje-level-meter__step.is-lit { background: var(--color-error-line); }
+.lintje-level-meter--info .lintje-level-meter__step.is-lit { background: var(--color-info-line); }
+.lintje-level-meter--neutral .lintje-level-meter__step.is-lit,
+.lintje-level-meter--subtle .lintje-level-meter__step.is-lit { background: var(--color-text-muted); }
 
 @media (prefers-reduced-motion: reduce) {
   .lintje-level-meter__bar { transition: none; }

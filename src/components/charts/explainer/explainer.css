@@ -16,6 +16,7 @@
 }
 .lintje-explainer__list {
   display: grid;
+  margin: 0;
   grid-template-columns: minmax(0, max-content) minmax(0, 72ch);
   column-gap: var(--space-5);
   row-gap: var(--space-3);

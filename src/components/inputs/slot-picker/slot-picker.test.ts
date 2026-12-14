@@ -55,7 +55,9 @@ describe('lintje-slot-picker', () => {
     expect(changes).toEqual(['2026-10-12T09:00'])
     expect(values).toEqual([{ afspraak: '2026-10-12T09:00' }])
     expect(element.value).toBe('2026-10-12T09:00')
-    expect(first!.closest('.lintje-slot-picker__slot')!.classList.contains('is-chosen')).toBe(true)
+    expect(first!.closest('.lintje-slot-picker__slot')!.classList.contains('is-selected')).toBe(
+      true,
+    )
   })
 
   it('draws a full time disabled, with the word beside it', async () => {
@@ -65,6 +67,14 @@ describe('lintje-slot-picker', () => {
     const chip = full!.closest<HTMLElement>('.lintje-slot-picker__slot')!
     expect(chip.classList.contains('is-disabled')).toBe(true)
     expect(chip.querySelector('.lintje-slot-picker__full')!.textContent).toBe('Vol')
+  })
+
+  it('draws a value that names a full time as no choice', async () => {
+    const element = await mount({ value: '2026-10-12T09:30' })
+    const [, full] = radios(element)
+    expect(full!.checked).toBe(false)
+    const chip = full!.closest<HTMLElement>('.lintje-slot-picker__slot')!
+    expect(chip.classList.contains('is-selected')).toBe(false)
   })
 
   it('names a time after its day, and says when a day has none', async () => {

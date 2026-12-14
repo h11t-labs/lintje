@@ -108,7 +108,10 @@ export class LintjeErrorSummary extends LintjeElement {
       aria-labelledby="lintje-error-summary-heading"
       tabindex="-1"
     >
-      ${renderIcon(statusIcon('error', this.isNewStyle), { size: 20, className: 'lintje-error-summary__icon' })}
+      <div class="lintje-error-summary__inner">
+      <span class="lintje-error-summary__icon"
+        >${renderIcon(statusIcon('error', this.isNewStyle), { size: 16 })}</span
+      >
       <div class="lintje-error-summary__body">
         <h3 id="lintje-error-summary-heading" class="lintje-error-summary__heading">${heading}</h3>
         ${
@@ -138,7 +141,10 @@ export class LintjeErrorSummary extends LintjeElement {
               ${this.message}
               ${
                 this.retry
-                  ? html`<lintje-button variant="link" @click=${() => this.emit('lintje-retry')}
+                  ? html`<lintje-button
+                    class="lintje-error-summary__retry"
+                    variant="link"
+                    @click=${() => this.emit('lintje-retry')}
                     >${this.retry}</lintje-button
                   >`
                   : nothing
@@ -146,6 +152,7 @@ export class LintjeErrorSummary extends LintjeElement {
             </p>`
             : nothing
         }
+      </div>
       </div>
     </div>`
   }

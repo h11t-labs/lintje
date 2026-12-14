@@ -5,7 +5,8 @@
  * The host holds `open` and puts its own buttons in `actions`: Escape, the close button and the
  * scrim only ask. Focus goes to the slotted element with `autofocus`, else the first field; an
  * alert without one takes it itself, so Enter never confirms. Below 768 px the buttons stack
- * with the last on top: put the safe one first.
+ * with the last on top: put the safe one first. Without a heading the dialog is named "Dialoog"
+ * and draws no heading.
  *
  * `header` holds a little of the head's own: a help button, a pill, a status. It stands after
  * the heading and before the close button, in the order written, also in an `alert`; the
@@ -29,6 +30,7 @@ import { AttributeHold, PropertyHold } from '../../shared/controls'
 import { DialogHold, ScrimClick } from '../../shared/dialog'
 import { focusTarget, tabbables } from '../../shared/focus-trap'
 import dialogCss from './dialog.css?inline'
+import bandResetCss from '../../shared/band-reset.css?inline'
 import dialogCloseCss from '../../shared/dialog-close.css?inline'
 
 export type DialogCloseReason = 'escape' | 'scrim' | 'button'
@@ -36,6 +38,8 @@ export type DialogCloseReason = 'escape' | 'scrim' | 'button'
 // A field to type in: a checkbox or a switch first would turn on a stray Space.
 const FIELD =
   'input:not([type="hidden"], [type="checkbox"], [type="radio"]), select, textarea, [contenteditable]'
+/** The dialog's name when the host gave no heading. */
+const FALLBACK_NAME = 'Dialoog'
 
 /** Whether a slot holds anything but white space and hidden elements. */
 function filled(slot: HTMLSlotElement): boolean {
@@ -49,7 +53,12 @@ function filled(slot: HTMLSlotElement): boolean {
 }
 
 export class LintjeDialog extends LintjeElement {
-  static override styles = [iconStyles, shadowCss(dialogCloseCss), shadowCss(dialogCss)]
+  static override styles = [
+    iconStyles,
+    shadowCss(dialogCloseCss),
+    shadowCss(bandResetCss),
+    shadowCss(dialogCss),
+  ]
 
   static override properties: PropertyDeclarations = {
     open: { type: Boolean, reflect: true },
@@ -59,12 +68,13 @@ export class LintjeDialog extends LintjeElement {
     wide: { type: Boolean, reflect: true },
     busy: { type: Boolean, reflect: true },
     footerSlotted: { state: true },
+    actionsSlotted: { state: true },
     headerSlotted: { state: true },
   }
 
   /** The owner's: the dialog asks to be closed and never closes itself. */
   open: boolean = false
-  /** The question or the task, and the dialog's accessible name. */
+  /** The question or the task, and the dialog's accessible name; without it the dialog is "Dialoog". */
   heading: string = ''
   /** A question that needs an answer: an `alertdialog`, without a close button. */
   alert: boolean = false
@@ -78,6 +88,7 @@ export class LintjeDialog extends LintjeElement {
    */
   busy: boolean = false
   protected footerSlotted: boolean = false
+  protected actionsSlotted: boolean = false
   protected headerSlotted: boolean = false
 
   readonly #mobile = new MediaController(this, MOBILE)
@@ -106,6 +117,7 @@ export class LintjeDialog extends LintjeElement {
     if (changed.has('open') && this.open) {
       this.footerSlotted =
         this.querySelector(':scope > [slot="footer"], :scope > [slot="actions"]') !== null
+      this.actionsSlotted = this.querySelector(':scope > [slot="actions"]') !== null
       this.headerSlotted = this.querySelector(':scope > [slot="header"]:not([hidden])') !== null
     }
   }
@@ -123,6 +135,9 @@ export class LintjeDialog extends LintjeElement {
   }
 
   #open(): void {
+    if (import.meta.env?.DEV && !this.heading.trim()) {
+      console.warn(`<lintje-dialog> has no heading; its dialog is named "${FALLBACK_NAME}".`)
+    }
     const frame = this.frame
     if (!frame) return
     this.#hold.hold(frame, {
@@ -180,6 +195,8 @@ export class LintjeDialog extends LintjeElement {
   private onSlotChange(): void {
     const slots = this.renderRoot.querySelectorAll<HTMLSlotElement>('.lintje-dialog__footer slot')
     this.footerSlotted = Array.from(slots).some(filled)
+    const actions = this.renderRoot.querySelector<HTMLSlotElement>('slot[name="actions"]')
+    this.actionsSlotted = actions ? filled(actions) : false
     this.#holdButtons()
   }
 
@@ -189,6 +206,7 @@ export class LintjeDialog extends LintjeElement {
 
   protected override render(): TemplateResult | typeof nothing {
     if (!this.open) return nothing
+    const named = this.heading.trim() !== ''
     return html`<div
       class="lintje-dialog__scrim"
       @pointerdown=${this.#scrim.onPointerDown}
@@ -201,13 +219,18 @@ export class LintjeDialog extends LintjeElement {
         class="lintje-dialog"
         role=${this.alert ? 'alertdialog' : 'dialog'}
         aria-modal="true"
-        aria-labelledby="lintje-dialog-heading"
+        aria-labelledby=${named ? 'lintje-dialog-heading' : nothing}
+        aria-label=${named ? nothing : FALLBACK_NAME}
         aria-describedby=${this.alert ? 'lintje-dialog-text' : nothing}
         aria-busy=${this.busy ? 'true' : nothing}
         tabindex="-1"
       >
         <header class="lintje-dialog__header ${this.headerSlotted ? 'is-extended' : ''}">
-          <h2 id="lintje-dialog-heading" class="lintje-dialog__heading">${this.heading}</h2>
+          ${
+            named
+              ? html`<h2 id="lintje-dialog-heading" class="lintje-dialog__heading">${this.heading}</h2>`
+              : nothing
+          }
           <div class="lintje-dialog__extra" ?hidden=${!this.headerSlotted}>
             <slot name="header" @slotchange=${this.onHeaderSlotChange}></slot>
           </div>
@@ -217,7 +240,7 @@ export class LintjeDialog extends LintjeElement {
               : html`<button
                 type="button"
                 class="lintje-dialog-close lintje-dialog__close"
-                aria-label="Sluiten"
+                aria-label=${`${this.heading.trim() || FALLBACK_NAME} sluiten`}
                 aria-disabled=${this.busy ? 'true' : nothing}
                 @click=${() => this.ask('button')}
               >
@@ -230,7 +253,7 @@ export class LintjeDialog extends LintjeElement {
           <div class="lintje-dialog__note">
             <slot name="footer" @slotchange=${this.onSlotChange}></slot>
           </div>
-          <div class="lintje-dialog__actions">
+          <div class="lintje-dialog__actions" ?hidden=${!this.actionsSlotted}>
             <slot name="actions" @slotchange=${this.onSlotChange}></slot>
           </div>
         </div>

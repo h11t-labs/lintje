@@ -21,6 +21,7 @@ import type {
   ShellData,
 } from '../../types'
 import type { TabItem } from '../../components/layout/tabs/tabs'
+import { frames } from '../../core/test-frames'
 
 interface Scene {
   /** The element that scrolls under it: the page's, or the box the host gave it. */
@@ -71,18 +72,11 @@ const ENGINES = ['chromium', 'firefox', 'webkit']
 
 /* Helpers ----------------------------------------------------------------- */
 
-const frame = (): Promise<void> => new Promise((resolve) => requestAnimationFrame(() => resolve()))
-
-async function settle(): Promise<void> {
-  await frame()
-  await frame()
-}
-
 async function viewport(width: number, height: number): Promise<void> {
   await page.viewport(width, height)
   // WebKit resizes the frame after `viewport()` resolves.
   await expect.poll(() => window.innerWidth).toBe(width)
-  await settle()
+  await frames(2)
 }
 
 /** Every match under a root, through each open shadow root. */
@@ -187,7 +181,7 @@ async function bury(scene: Scene): Promise<HTMLElement> {
       scene.scroller,
       centre(box) - (cover && inSight ? centre(cover) : (sight.top + sight.bottom) / 2),
     )
-    await settle()
+    await frames(2)
   }
   const cover = scene.cover()
   expect(cover && overlap(box, cover), 'the control stands under what sticks').toBe(true)
@@ -198,7 +192,7 @@ async function bury(scene: Scene): Promise<HTMLElement> {
 async function append<T extends HTMLElement>(element: T): Promise<T> {
   document.body.append(element)
   await (element as T & { updateComplete?: Promise<unknown> }).updateComplete
-  await settle()
+  await frames(2)
   return element
 }
 
@@ -496,7 +490,7 @@ async function chatInBox(
   box.append(chat)
   await append(box)
   await chat.updateComplete
-  await settle()
+  await frames(2)
   const answer = all(chat.shadowRoot!, 'lintje-chat-answer')[1]!
   const copy = all(answer.shadowRoot!, '[label="Antwoord kopiëren"]')[0]!
   return { box, chat, target: copy.shadowRoot!.querySelector('button')! }
@@ -672,7 +666,7 @@ function composerRow(width: number): Row {
       // Somewhere for Tab to go after the question box.
       document.body.append(requests(WALK + 3))
       await expect.poll(() => find(chat, 'lintje-chat-suggestions')).toBeTruthy()
-      await settle()
+      await frames(2)
       const suggestions = find(chat, 'lintje-chat-suggestions')!
       return {
         scroller: box,
@@ -845,13 +839,13 @@ async function chatUnderTabs(
   const { header, tabs } = await tabbedPage(style, [chat, spacer(900)])
   if (late) {
     tabs.remove()
-    await settle()
+    await frames(2)
   }
   await chat.updateComplete
-  await settle()
+  await frames(2)
   if (late) {
     header.append(tabs)
-    await settle()
+    await frames(2)
   }
   const answer = all(chat.shadowRoot!, 'lintje-chat-answer')[1]!
   const copy = all(answer.shadowRoot!, '[label="Antwoord kopiëren"]')[0]!
@@ -926,7 +920,7 @@ async function beside(scene: Scene, key: string): Promise<void> {
   expect(at, 'the control is a Tab stop').toBeGreaterThan(-1)
   const start = stops[key === SHIFT_TAB ? at + 1 : at - 1]!
   start.focus({ preventScroll: true })
-  await settle()
+  await frames(2)
   await bury(scene)
 }
 
@@ -946,7 +940,7 @@ async function walk(row: Row, key: string): Promise<void> {
   if (row.opens) {
     const stops = tabbables(await row.opens(scene))
     stops[key === SHIFT_TAB ? 0 : stops.length - 1]!.focus({ preventScroll: true })
-    await settle()
+    await frames(2)
   } else {
     await beside(scene, key)
   }
@@ -1099,7 +1093,7 @@ describe('the action bar casts its shadow only while the form scrolls behind it'
     const bar = create('lintje-form-actions')
     bar.innerHTML = '<lintje-button variant="primary">Versturen</lintje-button>'
     await append(bar)
-    await settle()
+    await frames(2)
     expect(shows(bar)).toEqual(AT_ITS_PLACE)
   })
 })
@@ -1174,7 +1168,7 @@ describe('the action bar scrolls nothing for the focus in itself', () => {
         preventScroll: true,
       })
       await expect.poll(() => holdsFocus(bar), { message: 'the focus is in the bar' }).toBe(true)
-      await settle()
+      await frames(2)
       expect(document.documentElement.scrollTop).toBe(before)
     })
   }
@@ -1183,7 +1177,7 @@ describe('the action bar scrolls nothing for the focus in itself', () => {
 describe('the action bar does not stick on a low screen', () => {
   /** Whether it sticks at the bottom over the form, and what it reserves. */
   async function state(bar: HTMLElement): Promise<{ sticks: boolean; reserves: boolean }> {
-    await settle()
+    await frames(2)
     const fields = document.querySelectorAll('input')
     const last = fields[fields.length - 1]!.getBoundingClientRect()
     const box = bar.getBoundingClientRect()
@@ -1261,7 +1255,7 @@ async function stayingToasts(count: number): Promise<HTMLElement[]> {
     document.body.append(toast)
     toasts.push(toast)
   }
-  await settle()
+  await frames(2)
   return toasts
 }
 
@@ -1389,9 +1383,9 @@ describe('toasts that stay stand on each other, the first at the bottom', () => 
     const toasts = await stayingToasts(8)
     for (const step of ['open', 'fold', 'open', 'fold']) {
       ;(step === 'open' ? moreRow() : foldButton())!.click()
-      await settle()
+      await frames(2)
       const before = lifts(toasts)
-      for (let index = 0; index < 10; index += 1) await frame()
+      await frames(10)
       expect(lifts(toasts), `at rest after ${step}`).toBe(before)
     }
   })
@@ -1404,15 +1398,15 @@ describe('toasts that stay stand on each other, the first at the bottom', () => 
     added.textContent = 'Er ging nog iets mis.'
     document.body.append(added)
     toasts.push(added)
-    await settle()
+    await frames(2)
     expect(deepActiveElement(), 'after one came').toBe(more)
     expect(openToasts(toasts)).toEqual(toasts.slice(3))
     toasts.pop()!.remove()
-    await settle()
+    await frames(2)
     expect(deepActiveElement(), 'after one went').toBe(more)
     expect(more.textContent).toContain('Nog 2 meldingen')
     const before = lifts(toasts)
-    for (let index = 0; index < 10; index += 1) await frame()
+    await frames(10)
     expect(lifts(toasts), 'at rest').toBe(before)
   })
 
@@ -1421,7 +1415,7 @@ describe('toasts that stay stand on each other, the first at the bottom', () => 
     const toasts = await stayingToasts(8)
     moreRow()!.click()
     await expect.poll(() => openToasts(toasts).length).toBe(8)
-    await settle()
+    await frames(2)
     const box = (index: number): HTMLElement => find(toasts[index]!, '.lintje-toast')!
     const foot = stackControl('.lintje-toast__foot')!
     // At first the oldest stands on the foot and the newest is past the window's top.
@@ -1440,7 +1434,7 @@ describe('toasts that stay stand on each other, the first at the bottom', () => 
     await expect.poll(() => box(7).getBoundingClientRect().top).toBeGreaterThanOrEqual(0)
     expect(box(0).style.clipPath, 'the oldest is cut off under the foot').toContain('inset')
     expect(lifts(toasts), 'scrolling moves no lift').toBe(before)
-    for (let index = 0; index < 10; index += 1) await frame()
+    await frames(10)
     expect(lifts(toasts), 'at rest').toBe(before)
 
     // The focus brings a toast back into the part that shows.
@@ -1458,7 +1452,7 @@ describe('toasts that stay stand on each other, the first at the bottom', () => 
     const added = create('lintje-toast', { kind: 'error' })
     added.textContent = 'Er ging nog iets mis.'
     document.body.append(added)
-    await settle()
+    await frames(2)
     await expect
       .poll(() => find(added, '.lintje-toast')!.getBoundingClientRect().top)
       .toBeGreaterThanOrEqual(0)
@@ -1471,7 +1465,7 @@ describe('toasts that stay stand on each other, the first at the bottom', () => 
     expect(catcher.hidden, 'folded, nothing lies over the page').toBe(true)
     moreRow()!.click()
     await expect.poll(() => openToasts(toasts).length).toBe(8)
-    await settle()
+    await frames(2)
     const box = (index: number): HTMLElement => find(toasts[index]!, '.lintje-toast')!
     // What lies under a point, through the shadow roots.
     const under = (x: number, y: number): Element | null => {
@@ -1497,7 +1491,7 @@ describe('toasts that stay stand on each other, the first at the bottom', () => 
 
     foldButton()!.click()
     await expect.poll(() => openToasts(toasts).length).toBe(3)
-    await settle()
+    await frames(2)
     expect(catcher.hidden, 'folded again').toBe(true)
   })
 
@@ -1587,7 +1581,7 @@ describe('toasts that stay stand on each other, the first at the bottom', () => 
           first.remove()
         })
         find(first, '.lintje-toast__close')!.click()
-        await frame()
+        await frames()
         const moving = (element: HTMLElement): string[] =>
           element
             .getAnimations()

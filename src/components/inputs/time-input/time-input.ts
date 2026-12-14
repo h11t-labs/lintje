@@ -100,6 +100,11 @@ export class LintjeTimeInput extends LintjeInputElement {
 
   protected override willUpdate(changed: PropertyValues<this>): void {
     super.willUpdate(changed)
+    // Closed, not only hidden: switched on again, the field does not reopen it unasked.
+    if (this.open && (this.isDisabled || this.readonly)) {
+      this.leavePanel(this.renderRoot.querySelector('lintje-popover'))
+      this.open = false
+    }
     if (changed.has('value')) {
       this.text = isTime(this.value) ? this.value : ''
       this.refuse('')
@@ -244,6 +249,7 @@ export class LintjeTimeInput extends LintjeInputElement {
   // scroller a tab stop of its own, and Shift+Tab from a time would land on it.
   private renderList(): TemplateResult {
     return html`<div class="lintje-time-input__panel"><div
+      id="lintje-time-input-list"
       class="lintje-time-input__list"
       role="listbox"
       tabindex="-1"
@@ -304,10 +310,11 @@ export class LintjeTimeInput extends LintjeInputElement {
           aria-label="Tijden openen"
           aria-haspopup="listbox"
           aria-expanded=${this.open ? 'true' : 'false'}
+          aria-controls=${this.open ? 'lintje-time-input-list' : nothing}
           ?disabled=${this.isDisabled || this.readonly}
           @click=${this.toggle}
         >
-          ${renderIcon('functioneel-klok', { size: 18 })}
+          ${renderIcon('functioneel-klok', { size: 16 })}
         </button>
       </div>
       <lintje-popover

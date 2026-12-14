@@ -7,7 +7,8 @@
  * items again.
  *
  * Events: `lintje-strip-change` `{ turnId, key, value }` (`value` is the chosen option's value, or
- * the suggestion's new `pressed`).
+ * the suggestion's new `pressed`), `lintje-toggle` `{ turnId, open }` after the reader opens or
+ * closes the details.
  */
 import { html, nothing, type PropertyDeclarations, type TemplateResult } from 'lit'
 import { classMap } from 'lit/directives/class-map.js'
@@ -122,6 +123,7 @@ export class LintjeChatStrip extends LintjeElement {
               aria-controls="details"
               @click=${() => {
                 this.open = !this.open
+                this.emit('lintje-toggle', { turnId: this.turnId ?? null, open: this.open })
               }}
             >
               <span>${this.detailsLabel}</span>

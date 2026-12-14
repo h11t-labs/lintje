@@ -158,7 +158,11 @@ describe('lintje-chat-questions, the short form', () => {
     element.data = { questions: [SHORT], state: 'sending' }
     await settle(element)
     const chips = [...root(element).querySelectorAll('.lintje-chat-questions__chip')]
-    expect(chips.map((chip) => chip.classList.contains('is-chosen'))).toEqual([true, false, false])
+    expect(chips.map((chip) => chip.classList.contains('is-selected'))).toEqual([
+      true,
+      false,
+      false,
+    ])
     expect(chips.every((chip) => chip.getAttribute('aria-disabled') === 'true')).toBe(true)
   })
 
@@ -170,7 +174,11 @@ describe('lintje-chat-questions, the short form', () => {
     element.data = { questions: [SHORT], state: 'sending' }
     await settle(element)
     const chips = [...root(element).querySelectorAll('.lintje-chat-questions__chip')]
-    expect(chips.map((chip) => chip.classList.contains('is-chosen'))).toEqual([true, false, false])
+    expect(chips.map((chip) => chip.classList.contains('is-selected'))).toEqual([
+      true,
+      false,
+      false,
+    ])
     expect(otherField(root(element))).toBeNull()
     expect(
       root(element)
@@ -266,6 +274,17 @@ describe('lintje-chat-questions, the steps', () => {
     expect(button(element, 'next').textContent?.trim()).toBe('Volgende')
     const one = await mount({ questions: [{ ...SHORT, kind: 'many' }] })
     expect(root(one).querySelector('lintje-checkbox-group')).not.toBeNull()
+  })
+
+  it('fills the bar to the place of the question, as the stepper, and keeps the last one busy', async () => {
+    const element = await mount({ questions: [PERIOD, PROVINCES, NOTE] })
+    const bar = (): HTMLElement & { value?: number | null; state?: string | null } =>
+      root(element).querySelector('lintje-progress-bar')!
+    expect(bar().value).toBeCloseTo(100 / 3)
+    element.step = 2
+    await element.updateComplete
+    expect(bar().value).toBe(100)
+    expect(bar().state).toBe('busy')
   })
 
   it('Volgende on a required question without an answer says so and puts the focus on it', async () => {

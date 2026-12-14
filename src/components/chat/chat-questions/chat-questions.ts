@@ -390,12 +390,12 @@ export class LintjeChatQuestions extends LintjeElement {
             type="button"
             class=${classMap({
               'lintje-chat-questions__chip': true,
-              'is-chosen': draft.values.includes(option.value),
+              'is-selected': draft.values.includes(option.value),
             })}
             aria-disabled=${this.sending ? 'true' : nothing}
             @click=${() => this.pick(option.value)}
           >
-            ${option.label}
+            <span class="bold-room" data-text=${option.label}>${option.label}</span>
           </button>`,
         )}
         <button
@@ -404,13 +404,13 @@ export class LintjeChatQuestions extends LintjeElement {
             'lintje-chat-questions__chip': true,
             'lintje-chat-questions__chip--other': true,
             // A tap on an option while the own field is open makes that option the answer.
-            'is-chosen': draft.values.includes(OTHER_VALUE),
+            'is-selected': draft.values.includes(OTHER_VALUE),
           })}
           aria-expanded=${String(this.otherOpen)}
           aria-disabled=${this.sending ? 'true' : nothing}
           @click=${() => this.toggleOther()}
         >
-          ${OTHER_LABEL}
+          <span class="bold-room" data-text=${OTHER_LABEL}>${OTHER_LABEL}</span>
         </button>
       </div>
       ${
@@ -459,7 +459,8 @@ export class LintjeChatQuestions extends LintjeElement {
           hide-label
           label="Vragen van de assistent"
           detail="${count}: ${question.label}"
-          .value=${(index / questions.length) * 100}
+          .value=${((index + 1) / questions.length) * 100}
+          state="busy"
         ></lintje-progress-bar>
       </div>
       <div class="lintje-chat-questions__body">
@@ -563,7 +564,7 @@ export class LintjeChatQuestions extends LintjeElement {
         other-placeholder=${question.otherPlaceholder ?? nothing}
         .options=${question.options ?? []}
         .description=${common.description}
-        .selected=${draft.values}
+        .value=${draft.values}
         .otherText=${draft.other}
         .otherError=${problem.otherError}
         ?required=${common.required}

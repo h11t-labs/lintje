@@ -5,7 +5,7 @@
  * wants prose slots a `<lintje-prose>` once the stream is `done`. A screen reader hears it per
  * sentence.
  *
- * Events: `lintje-stop` ("Stoppen" was pressed), `lintje-retry` ("Opnieuw" was pressed).
+ * Events: `lintje-stop` ("Stoppen" was pressed), `lintje-retry` ("Opnieuw proberen" was pressed).
  */
 import {
   html,
@@ -18,11 +18,13 @@ import { classMap } from 'lit/directives/class-map.js'
 import { LintjeElement, define } from '../../../core/element'
 import { holdsFocus } from '../../../core/focus'
 import { shadowCss } from '../../../core/styles'
+import { iconStyles, renderIcon } from '../../../icons/render'
 import '../../actions/button/button'
 import type { LintjeButton } from '../../actions/button/button'
 import '../spinner/spinner'
 import { LiveMessage } from '../../shared/live-message'
 import { sentenceEnd } from '../../shared/sentence-end'
+import { TONE_ICON } from '../../shared/tone'
 import streamingTextCss from './streaming-text.css?inline'
 
 export { sentenceEnd }
@@ -33,7 +35,7 @@ const STOPPED = 'Gestopt'
 const BROKEN = 'De verbinding viel weg. De tekst is niet af.'
 
 export class LintjeStreamingText extends LintjeElement {
-  static override styles = shadowCss(streamingTextCss)
+  static override styles = [iconStyles, shadowCss(streamingTextCss)]
 
   static override properties: PropertyDeclarations = {
     text: { type: String },
@@ -62,7 +64,7 @@ export class LintjeStreamingText extends LintjeElement {
   private said = 0
   /** The waiting word goes in the region: a box inserted together with its word is not heard. */
   readonly #waiting = new LiveMessage(this)
-  /** "Stoppen" had the focus: hand it to "Opnieuw" once that renders. */
+  /** "Stoppen" had the focus: hand it to "Opnieuw proberen" once that renders. */
   private focusRetry = false
 
   private get ended(): boolean {
@@ -164,14 +166,20 @@ export class LintjeStreamingText extends LintjeElement {
           'lintje-streaming-text__note': true,
           'lintje-streaming-text__note--error': error,
         })}
-        >${error ? this.message || BROKEN : STOPPED}</span
+        >${
+          error
+            ? html`${renderIcon(TONE_ICON.error, { className: 'lintje-streaming-text__mark' })}${
+                this.message || BROKEN
+              }`
+            : STOPPED
+        }</span
       >
       <lintje-button
         class="lintje-streaming-text__retry"
         variant="link"
         size="compact"
         @click=${() => this.emit('lintje-retry')}
-        >Opnieuw</lintje-button
+        >Opnieuw proberen</lintje-button
       >
     </div>`
   }

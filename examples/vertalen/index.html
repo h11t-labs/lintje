@@ -52,7 +52,7 @@
     <lintje-shell id="shell">
       <!-- The start: a text, documents or a conversation, under one band. -->
       <lintje-hero slot="full" id="hero" heading="Wat wil je vertalen?"
-        description="Typ of plak een tekst, upload een document of voer een gesprek dat live wordt vertaald."
+        intro="Typ of plak een tekst, upload een document of voer een gesprek dat live wordt vertaald."
         action="Eerder vertaald" href="?view=geschiedenis">
         <lintje-icon slot="aside" id="hero-icon" size="160"></lintje-icon>
         <!-- On a wide screen what was translated before stands beside the tabs, below that under them. -->
@@ -87,14 +87,14 @@
           <!-- What was translated before, texts and documents mixed; on the history page the texts. -->
           <lintje-tile id="history" flush heading="Eerder vertaald" footnote="Je geschiedenis blijft op dit apparaat." hidden>
             <lintje-button slot="actions" id="history-all" variant="link" size="compact" href="?view=geschiedenis">Alles bekijken</lintje-button>
-            <lintje-list id="history-list" heading-level="4" label="Eerder vertaalde teksten" empty-text="Nog niets vertaald."></lintje-list>
+            <lintje-list id="history-list" level="4" label="Eerder vertaalde teksten" empty-text="Nog niets vertaald."></lintje-list>
           </lintje-tile>
 
           <!-- The documents translated before, on the history page. -->
           <lintje-tile id="done-docs" flush heading="Eerder vertaalde documenten" hidden>
             <lintje-button slot="actions" id="docs-all" variant="link" size="compact" href="?view=geschiedenis">Alles bekijken</lintje-button>
             <div class="documents">
-              <lintje-job-list id="jobs" heading-level="4"></lintje-job-list>
+              <lintje-job-list id="jobs" level="4"></lintje-job-list>
               <lintje-pagination id="pager" page="1" page-size="5" page-sizes="5, 10, 20" unit="documenten" unit-one="document"></lintje-pagination>
             </div>
           </lintje-tile>

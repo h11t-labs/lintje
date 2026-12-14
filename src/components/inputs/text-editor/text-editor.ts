@@ -24,6 +24,7 @@ import '../../overlays/popover/popover'
 import '../../actions/button/button'
 import '../text-input/text-input'
 import inputCss from '../shared/input.css?inline'
+import { nameTip } from '../../shared/name-tip'
 import proseCss from '../../content/prose/prose.css?inline'
 import textEditorCss from './text-editor.css?inline'
 import { domToMarkdown, markdownToHtml, reduceHtml, safeHref } from './markdown'
@@ -315,21 +316,23 @@ export class LintjeTextEditor extends LintjeInputElement {
     const opens = tool.format === 'link' && !pressed
     const glyph = tool.icon ? renderIcon(tool.icon, { size: 16 }) : nothing
     const content = glyph === nothing ? tool.text : glyph
-    return html`<button
+    return nameTip(
+      tool.label,
+      html`<button
       type="button"
       class=${classMap({
         'lintje-text-editor__tool': true,
         [`lintje-text-editor__tool--${tool.format}`]: true,
         'lintje-text-editor__tool--word': content === tool.text && tool.text.length > 1,
         'is-pressed': pressed,
-        'is-idle': idle,
+        'is-disabled': idle,
       })}
       tabindex=${index === this.toolIndex ? '0' : '-1'}
-      title=${tool.label}
       aria-label=${tool.label}
       aria-pressed=${opens ? nothing : pressed ? 'true' : 'false'}
       aria-haspopup=${opens ? 'dialog' : nothing}
       aria-expanded=${opens ? String(this.linkOpen) : nothing}
+      aria-controls=${opens && this.linkOpen ? 'lintje-text-editor-link' : nothing}
       aria-disabled=${idle ? 'true' : nothing}
       ?disabled=${this.isDisabled}
       @mousedown=${(event: MouseEvent) => event.preventDefault()}
@@ -339,7 +342,8 @@ export class LintjeTextEditor extends LintjeInputElement {
       }}
     >
       ${content}
-    </button>`
+    </button>`,
+    )
   }
 
   protected override render(): TemplateResult {
@@ -362,6 +366,7 @@ export class LintjeTextEditor extends LintjeInputElement {
           ${TOOLS.map((tool, index) => this.renderTool(tool, index))}
         </div>
         <lintje-popover
+          id="lintje-text-editor-link"
           ?open=${this.linkOpen}
           placement="bottom-end"
           panel-role="dialog"

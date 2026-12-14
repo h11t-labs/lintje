@@ -4,12 +4,11 @@
  * changes the height of the page.
  */
 import { afterEach, describe, expect, it } from 'vitest'
+import { page } from 'vitest/browser'
 import { deepActiveElement } from '../../../core/focus'
 import './filter-zone'
 import type { LintjeFilterZone } from './filter-zone'
-
-const settle = (): Promise<void> =>
-  new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve)))
+import { frames } from '../../../core/test-frames'
 
 /** A zone whose owner answers every request, as the filter bar does. */
 async function mount(open: boolean, modified = 0): Promise<LintjeFilterZone> {
@@ -44,21 +43,21 @@ describe('the focus in the filter zone', () => {
     const element = await mount(false)
     toggle(element).focus()
     toggle(element).click()
-    await settle()
+    await frames()
     expect(deepActiveElement()).toBe(toggle(element))
     expect(toggle(element).getAttribute('aria-expanded')).toBe('true')
     toggle(element).click()
-    await settle()
+    await frames()
     expect(deepActiveElement()).toBe(toggle(element))
     expect(toggle(element).getAttribute('aria-expanded')).toBe('false')
   })
 
-  it('goes from "Herstel standaard" to the toggle when the reset leaves', async () => {
+  it('goes from "Standaard herstellen" to the toggle when the reset leaves', async () => {
     const element = await mount(true, 2)
     const reset = element.shadowRoot!.querySelector<HTMLButtonElement>('.lintje-filter-bar__reset')!
     reset.focus()
     reset.click()
-    await settle()
+    await frames()
     expect(element.shadowRoot!.querySelector('.lintje-filter-bar__reset')).toBeNull()
     expect(deepActiveElement()).toBe(toggle(element))
   })
@@ -72,12 +71,12 @@ describe('the focus in the filter zone', () => {
     )
     element.querySelector('input')!.focus()
     window.scrollTo(0, 200)
-    await settle()
+    await frames()
     expect(asked).toEqual([])
 
     toggle(element).focus()
     window.scrollTo(0, 400)
-    await settle()
+    await frames()
     expect(asked).toEqual([false])
   })
 })
@@ -98,13 +97,13 @@ describe('pinning the zone', () => {
     })
     const below = document.createElement('div')
     document.body.append(below)
-    await settle()
+    await frames()
     below.style.height = `${window.innerHeight + extra - below.getBoundingClientRect().top}px`
     element.querySelector('input')!.focus()
-    await settle()
+    await frames()
     reports.length = 0
     window.scrollTo(0, extra)
-    for (let i = 0; i < 6; i++) await settle()
+    for (let i = 0; i < 6; i++) await frames()
     return reports
   }
 
@@ -127,6 +126,35 @@ describe('pinning the zone', () => {
   })
 })
 
+describe('the closed bar on a narrow host', () => {
+  afterEach(async () => {
+    await page.viewport(1440, 900)
+  })
+
+  // The reset wraps under the sentence, so the bar is taller than `--h-contextbar`.
+  it('reports its two lines, and its placeholder keeps them when it pins', async () => {
+    await page.viewport(800, 900)
+    await expect.poll(() => window.innerWidth).toBe(800)
+    const element = await mount(false, 2)
+    const heights: number[] = []
+    element.addEventListener('lintje-zone-bar-height', (event) =>
+      heights.push((event as CustomEvent<{ height: number }>).detail.height),
+    )
+    element.stick = 'fixed'
+    element.scrolled = true
+    await element.updateComplete
+    await frames(2)
+    const bar = element.shadowRoot!.querySelector<HTMLElement>('.lintje-filter-bar')!
+    const placeholder = element.shadowRoot!.querySelector<HTMLElement>(
+      '.lintje-filter-bar__placeholder',
+    )!
+    const height = bar.getBoundingClientRect().height
+    expect(height).toBeGreaterThan(60)
+    expect(heights.at(-1)).toBeCloseTo(height, 0)
+    expect(placeholder.getBoundingClientRect().height).toBeCloseTo(height, 0)
+  })
+})
+
 describe('a zone moved in the page', () => {
   /** Moves the zone from one parent to another and back: each move disconnects and reconnects. */
   async function moveTwice(element: LintjeFilterZone): Promise<void> {
@@ -136,7 +164,7 @@ describe('a zone moved in the page', () => {
     second.append(element)
     first.append(element)
     await element.updateComplete
-    await settle()
+    await frames()
   }
 
   it('sticks again, reporting each crossing once', async () => {
@@ -179,7 +207,7 @@ describe('a zone moved in the page', () => {
     )
     window.scrollTo(0, 200)
     await expect.poll(() => asked).toEqual([false])
-    await settle()
+    await frames()
     expect(asked).toEqual([false])
   })
 })

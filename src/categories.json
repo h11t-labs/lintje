@@ -212,7 +212,7 @@
       "person",
       "person-group"
     ],
-    "composite": ["data-table", "list", "card-list", "timeline"]
+    "composite": ["data-table", "list", "card-list", "tree-view", "sortable-list", "timeline"]
   },
   {
     "name": "chat",

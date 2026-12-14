@@ -35,7 +35,6 @@
 /* Positioned, so an absolute visually hidden label is clipped with its cell. Only sideways: a
    hidden label below the last row would otherwise give the table a vertical scrollbar. */
 .lintje-data-table__scroller { position: relative; overflow-x: auto; overflow-y: hidden; }
-.lintje-data-table__scroller:focus-visible { outline-offset: var(--focus-inset); box-shadow: inset 0 0 0 var(--focus-offset) var(--lintje-focus-inner, var(--color-focus-inner)); }
 /* A styled scrollbar is a classic one: it doesn't hide between scrolls like an overlay one. */
 .lintje-data-table__scroller::-webkit-scrollbar { height: 8px; }
 .lintje-data-table__scroller::-webkit-scrollbar-track { background: var(--color-bg-subtle); }
@@ -60,7 +59,7 @@
   border-bottom: 2px solid var(--color-border-heavy);
 }
 /* The sorted column: its label is text (4.5:1), the rule under it a line (3:1). */
-.lintje-data-table__header-cell.is-active {
+.lintje-data-table__header-cell.is-sorted {
   color: var(--color-accent-text);
   border-bottom-color: var(--color-accent-line);
 }
@@ -81,8 +80,6 @@
    Giving that trailing step back keeps the gap at 6 px. */
 .lintje-data-table__sort-label { margin-inline-end: calc(var(--label-tracking) * -1); }
 .lintje-data-table__sort-button:hover { background: var(--color-bg-subtle); }
-/* The scroller clips the ring, so it sits inside the cell. */
-.lintje-data-table__sort-button:focus-visible { outline-offset: var(--focus-inset); box-shadow: inset 0 0 0 var(--focus-offset) var(--lintje-focus-inner, var(--color-focus-inner)); }
 /* The arrows are a glyph, outside the type scale, one above the other in a box that never changes
    width. A head says only what holds now: the sorted column shows its one arrow, and another
    column both under the pointer or the focus. A hidden arrow keeps its place. */
@@ -94,9 +91,9 @@
 }
 .lintje-data-table__sort-button:hover .lintje-data-table__sort-icon,
 .lintje-data-table__sort-button:focus-visible .lintje-data-table__sort-icon,
-.lintje-data-table__header-cell.is-active .lintje-data-table__sort-icon { visibility: visible; }
-.lintje-data-table__sort-icon > .is-off { visibility: hidden; }
-.lintje-data-table__sort-icon > .is-on { color: var(--color-accent-text); }
+.lintje-data-table__header-cell.is-sorted .lintje-data-table__sort-icon { visibility: visible; }
+.lintje-data-table__sort-icon > :where(.lintje-data-table__sort-up, .lintje-data-table__sort-down).is-off { visibility: hidden; }
+.lintje-data-table__sort-icon > :where(.lintje-data-table__sort-up, .lintje-data-table__sort-down).is-on { color: var(--color-accent-text); }
 
 .lintje-data-table__row { border-bottom: 1px solid var(--color-border-default); 
   transition: background var(--dur-hover) var(--ease-in-motion);
@@ -179,8 +176,6 @@
 .lintje-data-table__row.is-checked,
 .lintje-data-table__mobile-row.is-checked,
 .lintje-data-table__mobile-slot-line.is-checked { background: var(--color-bg-selected); }
-.lintje-data-table__row:focus-visible,
-.lintje-data-table__mobile-row:focus-visible { outline-offset: var(--focus-inset); box-shadow: inset 0 0 0 var(--focus-offset) var(--lintje-focus-inner, var(--color-focus-inner)); }
 
 .lintje-threshold-cell {
   display: inline-flex; align-items: center; justify-content: center;
@@ -203,6 +198,9 @@
 .lintje-data-table__change--flat { color: var(--color-text-muted); }
 .lintje-data-table__change--up   { color: var(--color-success-text); }
 .lintje-data-table__change--down { color: var(--color-error-text); }
+/* Where rising is bad (`inverted`) the colours swap; the arrow keeps the direction. */
+.lintje-data-table__change--up.lintje-data-table__change--inverted   { color: var(--color-error-text); }
+.lintje-data-table__change--down.lintje-data-table__change--inverted { color: var(--color-success-text); }
 /* A compact change: the glyph, its words in the `title`. Where no pointer shows that — under the
    keyboard's focus, without hover — the words stand in the glyph's place, as a truncated value
    wraps whole. */
@@ -253,11 +251,11 @@
 }
 .lintje-data-table__cell--align-right .lintje-data-table__editor { font-variant-numeric: tabular-nums; }
 .lintje-data-table__editor::placeholder { color: var(--color-text-placeholder); opacity: 1; }
-.lintje-data-table__editor.is-error { border: var(--field-error-border) solid var(--color-error-line); }
+.lintje-data-table__editor.is-error { border: var(--field-error-border) solid var(--color-error-line); background: var(--color-bg-field-error); }
 .lintje-data-table__edit-error {
   display: block;
   padding: var(--space-1) var(--space-2);
-  font-size: 0.875rem; font-weight: 700;
+  font-size: var(--label-size); font-weight: var(--label-weight);
   color: var(--color-error-text);
   text-align: left;
 }
@@ -360,6 +358,7 @@
 .lintje-data-table__chooser-button,
 .lintje-data-table__detail-toggle,
 .lintje-data-table__mobile-toggle {
+  position: relative;
   width: var(--h-icon-button); height: var(--h-icon-button);
   display: flex; align-items: center; justify-content: center;
   margin-left: auto;
@@ -368,12 +367,18 @@
   color: var(--color-text-muted);
   transition: background var(--dur-hover) var(--ease-in-motion), color var(--dur-hover) var(--ease-in-motion);
 }
+/* As the funnel's: up and down only, so the hit area stays inside the clipping scroller. */
+.lintje-data-table__chooser-button::after,
+.lintje-data-table__detail-toggle::after,
+.lintje-data-table__mobile-toggle::after {
+  content: '';
+  position: absolute;
+  inset: min(0px, calc((100% - var(--h-target)) / 2)) 0;
+}
 .lintje-data-table__chooser-button:hover,
 .lintje-data-table__chooser-button[aria-expanded='true'],
 .lintje-data-table__detail-toggle:hover,
 .lintje-data-table__mobile-toggle:hover { background: var(--color-bg-subtle); color: var(--color-text-primary); }
-/* The detail toggle touches the scroller's left edge, which clips: its ring sits inside. */
-.lintje-data-table__detail-toggle:focus-visible { outline-offset: var(--focus-inset); box-shadow: inset 0 0 0 var(--focus-offset) var(--lintje-focus-inner, var(--color-focus-inner)); }
 .lintje-data-table__funnel.is-filtered {
   background: var(--color-action-primary);
   border-color: var(--color-action-primary-border);
@@ -387,7 +392,9 @@
   font: var(--text-table);
   color: var(--color-text-primary);
 }
-.lintje-data-table__filter-name { font-size: 0.875rem; font-weight: 700; }
+.lintje-data-table__filter-name {
+  font: var(--field-label-font); font-size: var(--field-label-size); font-weight: var(--label-weight);
+}
 .lintje-data-table__filter-options { display: flex; flex-direction: column; }
 .lintje-data-table__filter-option { min-height: var(--h-option); }
 .lintje-data-table__filter-count { margin-left: auto; color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
@@ -395,6 +402,7 @@
   width: 100%; height: var(--h-control);
   padding: 0 var(--space-3);
   border: 1px solid var(--color-border-field);
+  border-radius: var(--radius-control);
   background: var(--color-bg-field);
   color: var(--color-text-primary);
   font-size: 1rem;
@@ -435,8 +443,7 @@
   transition: background var(--dur-hover) var(--ease-in-motion);
 }
 .lintje-data-table__group-toggle:hover { background: var(--color-bg-subtle); }
-.lintje-data-table__group-toggle:focus-visible { outline-offset: var(--focus-inset); box-shadow: inset 0 0 0 var(--focus-offset) var(--lintje-focus-inner, var(--color-focus-inner)); }
-.lintje-data-table__group-count { font-weight: 400; font-size: 0.875rem; color: var(--color-text-muted); }
+.lintje-data-table__group-count { font: var(--text-small); color: var(--color-text-muted); }
 .lintje-data-table__group-row .lintje-data-table__cell { font-weight: 700; }
 /* Rows in a group stand in from its heading, by the chevron's width and gap. */
 .lintje-data-table__row--in-group > .lintje-data-table__name { padding-left: calc(var(--space-3) + var(--space-4) + var(--space-2)); }
@@ -449,7 +456,7 @@
 .lintje-data-table__sum-label { text-align: left; }
 .lintje-data-table__subtotal > .lintje-data-table__sum-label { font-weight: 400; color: var(--color-text-muted); }
 .lintje-data-table__full .lintje-data-table__subtotal > .lintje-data-table__sum-label { padding-left: calc(var(--space-3) + var(--space-4) + var(--space-2)); }
-.lintje-data-table__how { font-weight: 400; font-size: 0.875rem; color: var(--color-text-muted); }
+.lintje-data-table__how { font: var(--text-small); color: var(--color-text-muted); }
 
 /* --- Below 768 px the representation switches ---------------------------- */
 /* Below 768 px, from the media controller's `is-phone`: WebKit does not re-apply a shadow root's
@@ -507,10 +514,10 @@
 :where(.lintje-data-table.is-phone) .lintje-data-table__header-cell--mobile.lintje-data-table__header-cell--hinted .lintje-data-table__sort-button { padding-inline-end: 0; }
 :where(.lintje-data-table.is-phone) .lintje-data-table__header-cell--mobile.lintje-data-table__header-cell--hinted.lintje-data-table__header-cell--sortable:last-child .lintje-data-table__header-inner,
 :where(.lintje-data-table.is-phone) .lintje-data-table__header-cell--mobile.lintje-data-table__header-cell--hinted:last-child:not(.lintje-data-table__header-cell--sortable) { padding-inline-end: calc(var(--tile-pad-x) - var(--space-2)); }
-:where(.lintje-data-table.is-phone) .lintje-data-table__mobile-name { display: block; font-size: 0.875rem; font-weight: 700; }
-:where(.lintje-data-table.is-phone) .lintje-data-table__mobile-sub { display: block; font-size: 0.875rem; color: var(--color-text-muted); margin-top: var(--space-1); }
-:where(.lintje-data-table.is-phone) .lintje-data-table__mobile-measure { display: block; font-size: 0.875rem; font-weight: 700; font-variant-numeric: tabular-nums; }
-:where(.lintje-data-table.is-phone) .lintje-data-table__mobile-status { display: block; font-size: 0.875rem; margin-top: var(--space-1); }
+:where(.lintje-data-table.is-phone) .lintje-data-table__mobile-name { display: block; font-size: var(--label-size); font-weight: var(--label-weight); }
+:where(.lintje-data-table.is-phone) .lintje-data-table__mobile-sub { display: block; font: var(--text-small); color: var(--color-text-muted); margin-top: var(--space-1); }
+:where(.lintje-data-table.is-phone) .lintje-data-table__mobile-measure { display: block; font-size: var(--label-size); font-weight: var(--label-weight); font-variant-numeric: tabular-nums; }
+:where(.lintje-data-table.is-phone) .lintje-data-table__mobile-status { display: block; font: var(--text-small); margin-top: var(--space-1); }
 :where(.lintje-data-table.is-phone) .lintje-data-table__mobile-status--within { color: var(--color-text-muted); }
 :where(.lintje-data-table.is-phone) .lintje-data-table__mobile-status--outside { color: var(--color-error-text); font-weight: 700; }
 :where(.lintje-data-table.is-phone) .lintje-data-table__pagination--full { display: none; }
@@ -526,6 +533,8 @@
 :where(.lintje-data-table.is-phone) .lintje-data-table__mobile-check > .lintje-data-table__group-toggle { flex: 1; min-width: 0; }
 :where(.lintje-data-table.is-phone) .lintje-data-table__group-row .lintje-data-table__mobile-cell--align-right { vertical-align: middle; }
 :where(.lintje-data-table.is-phone) .lintje-data-table__total { border-top: 2px solid var(--color-border-heavy); }
+/* A total stays bold on the phone, over the cells' regular weight. */
+:where(.lintje-data-table.is-phone) .lintje-data-table__total > .lintje-data-table__mobile-cell { font-weight: 700; }
 
 /* Paper: every column on the sheet, a row never split, and no control. Values wrap rather than
    run off the edge. What the columns are filtered on stays, as the chips. */
@@ -555,6 +564,8 @@
   .lintje-data-table__selection,
   .lintje-data-table__edit-icon { display: none; }
   .lintje-data-table__open { color: inherit; text-decoration: none; }
+  /* Every group prints open: its chevron is a control, but keeps its place for the indent. */
+  .lintje-data-table__group-toggle > .lintje-icon { visibility: hidden; }
 }
 
 /* Forced colours drop the selected row's fill and inset bar. A real 4 px border on the first
@@ -564,6 +575,6 @@
   .lintje-data-table__mobile-row > :first-child { border-left: 4px solid Canvas; }
   .lintje-data-table__row.is-selected > :first-child,
   .lintje-data-table__mobile-row.is-selected > :first-child { border-left-color: Highlight; }
-  .lintje-data-table__header-cell.is-active { border-bottom-color: Highlight; }
+  .lintje-data-table__header-cell.is-sorted { border-bottom-color: Highlight; }
   .lintje-data-table__funnel.is-filtered { border-color: Highlight; }
 }

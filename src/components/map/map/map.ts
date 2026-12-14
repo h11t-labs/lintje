@@ -12,7 +12,8 @@
  *
  * Events: `lintje-mark-select` `{ id, label, href? }` (deselected, `id: null` and
  * `href: data.clearHref`), `lintje-layer-change` `{ value: string }` (the chosen layer's value),
- * `lintje-area-select` `{ area, ids }` (undone, `{ area: null, ids: [] }`).
+ * `lintje-area-select` `{ area, ids }` (undone, `{ area: null, ids: [] }`), `lintje-navigate`
+ * `{ href, newTab? }` (to a mark's `href` or `data.clearHref`; cancelable).
  */
 import {
   html,
@@ -36,7 +37,7 @@ import {
 import { renderChartSkeleton } from '../../shared/charts/shared/chart-states'
 import { chartStyles } from '../../shared/charts/shared/chart-styles'
 import { mapStyles } from '../../shared/charts/map-chart/map-styles'
-import { LintjeContentTileElement } from '../../shared/content-tile'
+import { LintjeContentTileElement, plainStateStyles } from '../../shared/content-tile'
 import { downloadCsv, downloadPng, type CsvCell } from '../../shared/download'
 import { MediaController } from '../../../core/media'
 import { onPrintMedia } from '../../../core/print'
@@ -46,6 +47,7 @@ import '../../feedback/announcement/announcement'
 import '../../layout/tile/tile'
 import '../../overlays/tooltip/tooltip'
 import type { MapData } from '../../../types'
+import type { HeadingLevel } from '../../shared/heading'
 import type { MapValue } from '../../shared/charts/shared/types'
 
 export class LintjeMap extends LintjeContentTileElement {
@@ -53,6 +55,7 @@ export class LintjeMap extends LintjeContentTileElement {
   static override styles = [
     spanStyles,
     shadowCss(tileHostCss),
+    ...plainStateStyles,
     shadowCss(skeletonCss),
     ...chartStyles,
     ...mapStyles,
@@ -61,11 +64,14 @@ export class LintjeMap extends LintjeContentTileElement {
   static override properties: PropertyDeclarations = {
     data: { attribute: false },
     plain: { type: Boolean, reflect: true },
+    level: { type: Number },
     layer: { state: true },
   }
 
   /** The map's marks, layers, selection and display options (`MapData`). */
   declare data?: MapData | null
+  /** The title's heading level, 2 to 6; `h3` when unset. It changes the element, not the look. */
+  declare level?: HeadingLevel
 
   /**
    * On an application page: no tile, so no title or tile buttons, but with its states and notice;
@@ -199,6 +205,7 @@ export class LintjeMap extends LintjeContentTileElement {
 
     return html`<lintje-tile
       id=${this.id ? `${this.id}-tile` : nothing}
+      level=${this.level ?? nothing}
       span=${data.span ?? nothing}
       heading=${data.title ?? nothing}
       ?collapsed-mobile=${Boolean(data.collapsedMobile)}

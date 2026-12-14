@@ -4,21 +4,30 @@
 /* ------------------------------------------------------------------------ */
 
 /* The error tint with its glyph, like every status block; the block takes the focus after a
-   failed attempt. */
+   failed attempt. It is the container, so the inner row takes its margin from the block's own
+   width, as an announcement does. */
 .lintje-error-summary {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-3);
-  padding: var(--space-4) var(--space-5);
+  container-type: inline-size;
   background: var(--color-error-bg);
   color: var(--color-text-primary);
   border-radius: var(--radius);
 }
 /* The house style's bar at the left, in the status's line colour, as every status block. */
 .lintje-error-summary { border-left: var(--tone-bar-width) solid var(--color-error-line); }
-/* Without a margin the 20 px glyph is centred on the heading's first line. */
+.lintje-error-summary__inner {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-3);
+}
+@container (min-width: 35rem) {
+  .lintje-error-summary__inner { padding: var(--space-4); }
+}
+/* The 16 px glyph in a box as tall as the heading's line, as an announcement's. */
 .lintje-error-summary__icon {
+  width: var(--space-5); height: var(--space-5);
   flex: none;
+  display: flex; align-items: center; justify-content: center;
   color: var(--color-error-line);
 }
 .lintje-error-summary__body { min-width: 0; }
@@ -48,7 +57,6 @@
   margin: 0;
   font: var(--text-ui);
 }
-
-@media screen and (max-width: 767px) {
-  .lintje-error-summary { padding: var(--space-3) var(--space-4); }
-}
+/* The retry link in the field links' on-status colour; set on the button itself, because its
+   own tokens would override an inherited value. */
+.lintje-error-summary__retry { --color-link: var(--color-link-on-status); }

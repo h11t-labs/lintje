@@ -6,6 +6,8 @@
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import './drawer'
+import '../../actions/button/button'
+import type { LintjeButton } from '../../actions/button/button'
 import type { LintjeDrawer } from './drawer'
 import { deepActiveElement } from '../../shared/focus-trap'
 import '../../inputs/multiselect/multiselect'
@@ -91,6 +93,38 @@ describe('lintje-drawer', () => {
     )
   })
 
+  it('while busy: the answer turns busy, the rest disabled, and all comes back', async () => {
+    const element = await mount(
+      { open: true },
+      '<lintje-button slot="footer" variant="tertiary">Annuleren</lintje-button>' +
+        '<lintje-button slot="footer" variant="primary">Opslaan</lintje-button>',
+    )
+    const [cancel, save] = element.querySelectorAll<LintjeButton>('lintje-button')
+    element.busy = true
+    await element.updateComplete
+    expect(save!.busy).toBe(true)
+    expect(cancel!.disabled).toBe(true)
+    element.busy = false
+    await element.updateComplete
+    expect(save!.busy).toBe(false)
+    expect(cancel!.disabled).toBe(false)
+  })
+
+  it('leaves a button the host set busy or disabled itself to the host', async () => {
+    const element = await mount(
+      { open: true },
+      '<lintje-button slot="footer" variant="tertiary">Annuleren</lintje-button>' +
+        '<lintje-button slot="footer" variant="primary">Opslaan</lintje-button>',
+    )
+    const [cancel, save] = element.querySelectorAll<LintjeButton>('lintje-button')
+    element.busy = save!.busy = cancel!.disabled = true
+    await element.updateComplete
+    element.busy = save!.busy = cancel!.disabled = false
+    await element.updateComplete
+    expect(save!.busy).toBe(false)
+    expect(cancel!.disabled).toBe(false)
+  })
+
   it('shows the subtitle under the title only when there is one', async () => {
     const without = await mount({ open: true })
     expect(without.shadowRoot!.querySelector('.lintje-drawer__subtitle')).toBeNull()
@@ -111,6 +145,88 @@ describe('lintje-drawer', () => {
     expect(full.shadowRoot!.querySelector<HTMLElement>('.lintje-drawer__footer')!.hidden).toBe(
       false,
     )
+  })
+
+  it('puts buttons in `actions` in the button row, and holds them while busy', async () => {
+    const element = await mount(
+      { open: true },
+      '<lintje-button slot="actions" variant="tertiary">Annuleren</lintje-button>' +
+        '<lintje-button slot="actions" variant="primary">Opslaan</lintje-button>',
+    )
+    await new Promise((resolve) => setTimeout(resolve))
+    await element.updateComplete
+    const actions = element.shadowRoot!.querySelector<HTMLElement>(
+      '.lintje-drawer__actions:has(slot[name="actions"])',
+    )!
+    expect(actions.hidden).toBe(false)
+    expect(element.shadowRoot!.querySelector('slot[name="actions"]')!.parentElement).toBe(actions)
+    const [cancel, save] = element.querySelectorAll<LintjeButton>('lintje-button')
+    element.busy = true
+    await element.updateComplete
+    expect(save!.busy).toBe(true)
+    expect(cancel!.disabled).toBe(true)
+  })
+
+  it('shows a sentence in `footer` as the note, and hides an empty button row', async () => {
+    const element = await mount({ open: true }, '<span slot="footer">Bron: zaaksysteem</span>')
+    await new Promise((resolve) => setTimeout(resolve))
+    await element.updateComplete
+    const root = element.shadowRoot!
+    const note = root.querySelector('slot[name="footer"]')!.parentElement!
+    expect(note.classList.contains('lintje-drawer__note')).toBe(true)
+    expect(note.hidden).toBe(false)
+    expect(root.querySelector('slot[name="actions"]')!.parentElement!.hidden).toBe(true)
+    expect(root.querySelector<HTMLElement>('.lintje-drawer__footer')!.hidden).toBe(false)
+  })
+
+  it('keeps buttons in `footer` in the button row from the first paint, and warns once', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const element = await mount(
+      { open: true },
+      '<lintje-button slot="footer" variant="tertiary">Annuleren</lintje-button>' +
+        '<lintje-button slot="footer" variant="primary">Opslaan</lintje-button>',
+    )
+    const box = () => element.shadowRoot!.querySelector('slot[name="footer"]')!.parentElement!
+    expect(box().classList.contains('lintje-drawer__actions')).toBe(true)
+    expect(box().classList.contains('lintje-drawer__note')).toBe(false)
+    await new Promise((resolve) => setTimeout(resolve))
+    await element.updateComplete
+    element.innerHTML += '<lintje-button slot="footer" variant="secondary">Later</lintje-button>'
+    await new Promise((resolve) => setTimeout(resolve))
+    await element.updateComplete
+    expect(box().classList.contains('lintje-drawer__actions')).toBe(true)
+    const footerWarnings = warn.mock.calls.filter((call) => String(call[0]).includes('"footer"'))
+    expect(footerWarnings).toHaveLength(1)
+    warn.mockRestore()
+  })
+
+  it('shows a note and buttons side by side', async () => {
+    const element = await mount(
+      { open: true },
+      '<span slot="footer">Wordt bewaard in het zaaksysteem.</span>' +
+        '<lintje-button slot="actions" variant="primary">Opslaan</lintje-button>',
+    )
+    await new Promise((resolve) => setTimeout(resolve))
+    await element.updateComplete
+    const root = element.shadowRoot!
+    const note = root.querySelector('slot[name="footer"]')!.parentElement!
+    const actions = root.querySelector('slot[name="actions"]')!.parentElement!
+    expect(note.classList.contains('lintje-drawer__note')).toBe(true)
+    expect(note.hidden).toBe(false)
+    expect(actions.hidden).toBe(false)
+  })
+
+  it('names its close button after what it closes', async () => {
+    const named = await mount({ open: true })
+    expect(
+      named.shadowRoot!.querySelector('.lintje-drawer__close')!.getAttribute('aria-label'),
+    ).toBe('Betrokkene sluiten')
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const unnamed = await mount({ open: true, heading: '' })
+    warn.mockRestore()
+    expect(
+      unnamed.shadowRoot!.querySelector('.lintje-drawer__close')!.getAttribute('aria-label'),
+    ).toBe('Zijpaneel sluiten')
   })
 
   it('unlocks the page when it closes', async () => {
@@ -221,7 +337,7 @@ describe('Escape inside the drawer', () => {
     popup.open = true
     await popup.updateComplete
     const inside = popup.shadowRoot!.querySelector<HTMLElement>(
-      '.lintje-multiselect__search-input, .lintje-date-range-picker__nav',
+      '.lintje-multiselect__search-input, .lintje-month-head__nav',
     )!
     inside.focus()
     return { drawer, popup, reasons }

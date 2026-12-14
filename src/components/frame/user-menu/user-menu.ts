@@ -25,7 +25,9 @@ import { iconStyles, renderIcon } from '../../../icons/render'
 import { avatarStyles, renderAvatar } from '../../shared/avatar'
 import {
   nextRow,
+  rowByLetter,
   renderMenuEntries,
+  renderMenuKeys,
   renderMenuMark,
   type MenuEntry,
   type MenuItem,
@@ -35,9 +37,11 @@ import '../../overlays/tooltip/tooltip'
 import { MediaController, MOBILE } from '../../../core/media'
 import { lockScroll } from '../../../core/host-config'
 import tabCss from '../shared/tab.css?inline'
+import { versionText } from '../shared/version'
 import dialogCloseCss from '../../shared/dialog-close.css?inline'
 import menuCss from '../../shared/menu.css?inline'
 import menuButtonCss from '../../actions/menu-button/menu-button.css?inline'
+import keyCss from '../../shared/key.css?inline'
 import userMenuCss from './user-menu.css?inline'
 import sheetCss from '../../shared/sheet.css?inline'
 import { SheetLeave, renderSheetHead } from '../../shared/sheet'
@@ -58,6 +62,7 @@ export class LintjeUserMenu extends LintjeElement {
     shadowCss(tabCss),
     shadowCss(dialogCloseCss),
     shadowCss(sheetCss),
+    shadowCss(keyCss),
   ]
 
   static override properties: PropertyDeclarations = {
@@ -85,7 +90,10 @@ export class LintjeUserMenu extends LintjeElement {
   declare logoutAction?: string
   /** The session's CSRF token, posted with "Afmelden" in a hidden `csrf_token` field. */
   csrf: string = ''
-  /** The content without button and popover, on the navigation's colours: for the mobile sheet. */
+  /**
+   * @deprecated The content without button and popover, on the navigation's colours. The shell no
+   * longer uses it: on a phone the menu opens as a sheet from below. It works until 1.0.0.
+   */
   inline: boolean = false
   /**
    * `bar`: the avatar in the navigation bar, the menu below it. `side`: the foot of the side
@@ -99,6 +107,7 @@ export class LintjeUserMenu extends LintjeElement {
   open: boolean = false
 
   readonly #mobile = new MediaController(this, MOBILE)
+  #wasMobile: boolean | null = null
   readonly #menuId = uniqueId('lintje-user-menu')
   readonly #roleId = uniqueId('lintje-user-menu-role')
   #pendingFocus: 'first' | 'last' | null = null
@@ -121,11 +130,14 @@ export class LintjeUserMenu extends LintjeElement {
     return logout ? [...rows, logout] : rows
   }
 
-  /** The rows as `nextRow()` reads them: only whether each one is disabled counts. */
+  /** The rows as `nextRow()` and `rowByLetter()` read them: label and disabled state. */
   private rowStates(rows: HTMLElement[]): MenuItem[] {
     return rows.map((row) => ({
       value: '',
-      label: '',
+      label:
+        row.querySelector('.lintje-menu__label')?.textContent?.trim() ||
+        row.getAttribute('aria-label') ||
+        '',
       disabled: row.getAttribute('aria-disabled') === 'true',
     }))
   }
@@ -220,7 +232,13 @@ export class LintjeUserMenu extends LintjeElement {
           event.preventDefault()
           row.click()
         }
+        return
       }
+      default:
+        if (event.key.length === 1 && !event.ctrlKey && !event.metaKey) {
+          const index = rowByLetter(this.rowStates(rows), current, event.key)
+          if (index >= 0) rows[index]?.focus()
+        }
     }
   }
 
@@ -260,6 +278,15 @@ export class LintjeUserMenu extends LintjeElement {
     super.disconnectedCallback()
   }
 
+  protected override willUpdate(changed: PropertyValues<this>): void {
+    super.willUpdate(changed)
+    // A viewport of 768 px or wider closes the open sheet, as it closes the shell's menu and the
+    // notifications, and gives the focus to the trigger.
+    const sheetGone = this.#wasMobile === true && !this.#mobile.matches
+    if (sheetGone && this.open && this.variant !== 'side' && !this.inline) this.hide(true)
+    this.#wasMobile = this.#mobile.matches
+  }
+
   protected override updated(changed: PropertyValues<this>): void {
     super.updated(changed)
     const held = this.open && this.sheet
@@ -297,7 +324,7 @@ export class LintjeUserMenu extends LintjeElement {
     })
     const content = html`${renderMenuMark(item)}<span class="lintje-menu__label" @pointerenter=${titleWhenCut}>${item.label}</span>${
       item.hint ? html`<span class="lintje-menu__hint">${item.hint}</span>` : nothing
-    }`
+    }${renderMenuKeys(item)}`
     if (item.href && !item.disabled) {
       return html`<a
         class=${classes}
@@ -402,7 +429,7 @@ export class LintjeUserMenu extends LintjeElement {
             </div>`
         }
       </div>
-      ${this.version ? html`<p class="lintje-user-menu__version">Versie ${this.version}</p>` : nothing}
+      ${this.version ? html`<p class="lintje-user-menu__version">${versionText(this.version)}</p>` : nothing}
     </div>`
   }
 

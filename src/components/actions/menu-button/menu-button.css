@@ -13,7 +13,7 @@
 
 /* Open reads the hover's hooks first, so on a filled band (the page's head) it takes the band's
    reverse as the hover does. */
-.lintje-menu-button__trigger.lintje-button--secondary.is-open { background: var(--lintje-button-secondary-hover, var(--color-bg-selected)); }
+.lintje-menu-button__trigger.lintje-button--secondary.is-open { background: var(--lintje-button-secondary-hover, var(--color-action-secondary-hover)); }
 .lintje-menu-button__trigger.lintje-button--tertiary.is-open { background: var(--lintje-button-tertiary-hover, var(--color-action-tertiary-hover)); }
 
 
@@ -29,21 +29,11 @@
 .lintje-menu-button__split .lintje-menu-button__main.lintje-button { border-radius: var(--radius-control) 0 0 var(--radius-control); }
 .lintje-menu-button__split .lintje-menu-button__trigger--split.lintje-button { border-radius: 0 var(--radius-control) var(--radius-control) 0; }
 /* The half with the focus lies over its neighbour, so its ring is whole, as with the segments. */
-.lintje-menu-button__split > .lintje-button:focus-visible { position: relative; z-index: 1; }
-/* Busy, a split button's ring takes its icon's square: the label stays and nothing moves. */
-.lintje-menu-button__busy {
-  flex: none;
-  --lintje-menu-button-ring: 16px;
-  width: var(--lintje-menu-button-ring); height: var(--lintje-menu-button-ring);
-  border: 2px solid currentColor;
-  border-top-color: transparent;
-  border-radius: var(--radius-round);
-  animation: lintje-spin var(--dur-skeleton) linear infinite;
-}
-.lintje-menu-button__split .is-working { cursor: progress; }
-@media (prefers-reduced-motion: reduce) {
-  .lintje-menu-button__busy { animation: none; }
-}
+.lintje-menu-button__split .lintje-button:focus-visible { position: relative; z-index: 1; }
+/* Busy, a split button's ring (the button's own) takes its icon's square: the label stays and
+   nothing moves. */
+.lintje-menu-button__busy.lintje-button__busy { position: static; flex: none; margin: 0; }
+:where(.lintje-menu-button__main, .lintje-menu-button__trigger).is-working { cursor: progress; }
 .lintje-menu-button__trigger.lintje-button--primary.is-open { background: var(--lintje-button-primary-hover, var(--color-action-primary-hover)); }
 
 /* A submenu lifts by its menu's padding and line, so its first row stands level with the row it
@@ -66,6 +56,7 @@
   display: inline-flex; align-items: center; justify-content: center;
   min-width: var(--h-chip-field); height: var(--h-chip-field);
   padding: 0 var(--space-2);
+  border-radius: var(--radius-control);
   background: var(--color-bg-subtle);
   color: var(--color-accent-text);
   font: var(--text-small);

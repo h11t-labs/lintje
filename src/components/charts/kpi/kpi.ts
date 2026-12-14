@@ -22,8 +22,9 @@ import { onBeforePrint } from '../../../core/print'
 import { shadowCss } from '../../../core/styles'
 import { LintjeGridItemElement, spanStyles } from '../../shared/grid-item-element'
 import { LiveMessage } from '../../shared/live-message'
-import { iconStyles, renderIcon } from '../../../icons/render'
-import '../../feedback/status-dot/status-dot'
+import { iconStyles, renderIcon, renderLeadingIcon } from '../../../icons/render'
+import { TONE_ICON } from '../../shared/tone'
+import { EMPTY_TEXT, ERROR_TEXT, LOADING_TEXT } from '../../layout/tile/tile'
 import '../../feedback/skeleton/skeleton'
 import skeletonCss from '../../feedback/skeleton/skeleton.css?inline'
 import kpiCss from './kpi.css?inline'
@@ -140,6 +141,7 @@ export class LintjeKpi extends LintjeGridItemElement {
     layout: { type: String },
     emphasis: { type: String },
     dividers: { type: Boolean },
+    noDividers: { type: Boolean, attribute: 'no-dividers' },
     trend: { attribute: false },
     sparkline: { attribute: false },
     gauge: { attribute: false },
@@ -173,8 +175,10 @@ export class LintjeKpi extends LintjeGridItemElement {
   layout: 'row' | 'column' = 'row'
   /** `primary`: the first figure at full size, the others smaller below a line. */
   emphasis: 'equal' | 'primary' = 'equal'
-  /** Default `true`: bind as `.dividers=${false}`, an attribute cannot turn it off. */
+  /** @deprecated Use `no-dividers`; until 1.0.0, `.dividers=${false}` still turns the lines off. */
   dividers: boolean = true
+  /** No lines between the figures. */
+  noDividers: boolean = false
   /** The trend's direction and sentence, with optional inverted meaning. */
   declare trend?: KpiTrend
   /** The figure's recent values as a line with its area, under the figure. */
@@ -387,7 +391,7 @@ export class LintjeKpi extends LintjeGridItemElement {
       class=${classMap({
         'lintje-kpi': true,
         'lintje-kpi--primary': primary,
-        'lintje-kpi--icon': Boolean(this.icon),
+        'has-icon': Boolean(this.icon),
       })}
       ${styleProps({
         borderTopColor: ACCENT[this.variable],
@@ -395,11 +399,7 @@ export class LintjeKpi extends LintjeGridItemElement {
         '--kpi-index': this.index,
       })}
     >
-      ${
-        this.icon
-          ? html`<span class="lintje-kpi__icon">${renderIcon(this.icon, { size: 20 })}</span>`
-          : nothing
-      }
+      ${renderLeadingIcon(this.icon, 'lintje-kpi__icon')}
       ${renderHeading(this.level, 'lintje-kpi__label', this.label)}
       ${this.body(figures, primary)}
       ${
@@ -440,7 +440,7 @@ export class LintjeKpi extends LintjeGridItemElement {
             : this.lines(false)
         }
         ${
-          rest.length > 0 && this.dividers
+          rest.length > 0 && this.dividers && !this.noDividers
             ? html`<span class="lintje-kpi__divider" aria-hidden="true"></span>`
             : nothing
         }
@@ -455,7 +455,7 @@ export class LintjeKpi extends LintjeGridItemElement {
       `
     }
     return html`
-      ${this.itemList(figures, false, this.dividers && figures.length > 1, 0)}
+      ${this.itemList(figures, false, this.dividers && !this.noDividers && figures.length > 1, 0)}
       ${this.renderSparkline()}
       ${
         loading
@@ -562,12 +562,14 @@ export class LintjeKpi extends LintjeGridItemElement {
     return html`
       ${ready && this.trend ? this.trendLine(withDetail) : nothing}
       ${ready && !this.trend && this.note ? html`<p class="lintje-kpi__note">${this.note}</p>` : nothing}
-      ${this.state === 'empty' ? html`<p class="lintje-kpi__note">${this.message ?? 'Geen gegevens'}</p>` : nothing}
+      ${this.state === 'empty' ? html`<p class="lintje-kpi__note">${this.message ?? EMPTY_TEXT}</p>` : nothing}
       ${
         this.state === 'error'
           ? html`<p class="lintje-kpi__note lintje-kpi__note--error">
-            <span class="lintje-kpi__dot" aria-hidden="true"></span>${this.message ?? 'Niet geladen'}
-          </p>${this.lastKnown ? html`<p class="lintje-kpi__last-known">${this.lastKnown}</p>` : nothing}`
+              <span class="lintje-kpi__error-icon" aria-hidden="true"
+                >${renderIcon(TONE_ICON.error!, { size: 16 })}</span
+              ><span>${this.message ?? ERROR_TEXT}</span>
+            </p>${this.lastKnown ? html`<p class="lintje-kpi__last-known">${this.lastKnown}</p>` : nothing}`
           : nothing
       }
       ${
@@ -674,9 +676,9 @@ export class LintjeKpi extends LintjeGridItemElement {
 
 /** What a state says, as its line shows it: `null` for a ready KPI. */
 export function kpiStateWords(state: ContentStateKind, message?: string): string | null {
-  if (state === 'loading') return 'Laden'
-  if (state === 'empty') return message ?? 'Geen gegevens'
-  if (state === 'error') return message ?? 'Niet geladen'
+  if (state === 'loading') return LOADING_TEXT
+  if (state === 'empty') return message ?? EMPTY_TEXT
+  if (state === 'error') return message ?? ERROR_TEXT
   return null
 }
 

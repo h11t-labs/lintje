@@ -27,7 +27,8 @@ import { deepActiveElement, holdsFocus } from '../../../core/focus'
 import { shadowCss } from '../../../core/styles'
 import { iconDraws, iconStyles, renderKindIcon } from '../../../icons/render'
 import { avatarStyles, renderAvatar } from '../../shared/avatar'
-import type { SpeakerColour } from '../../content/shared/playback'
+import type { HeadingLevel } from '../../shared/heading'
+import type { SpeakerColour } from '../../shared/speaker-colour'
 import '../../feedback/empty-state/empty-state'
 import '../../actions/menu-button/menu-button'
 import '../../inputs/text-input/text-input'
@@ -158,6 +159,7 @@ export class LintjeList extends LintjeElement {
     selectedId: { type: String, attribute: 'selected-id' },
     emptyText: { type: String, attribute: 'empty-text' },
     label: { type: String },
+    level: { type: Number },
     headingLevel: { type: Number, attribute: 'heading-level' },
   }
 
@@ -170,12 +172,15 @@ export class LintjeList extends LintjeElement {
   /** Accessible name of the list or of the group that contains its sections. */
   declare label?: string
   /** The level of a run's heading ("Vandaag"): one below the heading the list stands under. */
-  headingLevel: 2 | 3 | 4 | 5 | 6 = 3
+  level: HeadingLevel = 3
+  /** @deprecated The old name of `level` (`heading-level`); it sets that until 1.0.0. */
+  declare headingLevel?: HeadingLevel
 
   private held: HeldFocus | null = null
 
   protected override willUpdate(changed: PropertyValues<this>): void {
     super.willUpdate(changed)
+    if (changed.has('headingLevel') && this.headingLevel != null) this.level = this.headingLevel
     this.held = changed.has('items') ? this.heldFocus(changed.get('items') ?? []) : null
   }
 
@@ -483,6 +488,7 @@ export class LintjeList extends LintjeElement {
                   ? html`<lintje-menu-button
                       class="lintje-list__action"
                       data-part="action"
+                      variant="tertiary"
                       icon-only
                       size="compact"
                       placement="bottom-end"
@@ -515,7 +521,7 @@ export class LintjeList extends LintjeElement {
         class="lintje-list__group"
         id="lintje-list-group-${index}"
         role="heading"
-        aria-level=${this.headingLevel}
+        aria-level=${this.level}
         >${run.label}</div
       >
       <ul class=${this.listClass} role="list" aria-labelledby="lintje-list-group-${index}">${rows}</ul>`

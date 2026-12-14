@@ -482,7 +482,7 @@ export class LintjeSortableList extends LintjeElement {
     const menu = (item.actions?.length ?? 0) > 0
     return html`<button
         type="button"
-        class="lintje-sortable-list__toggle"
+        class="lintje-sortable-list__toggle focus-inset"
         aria-expanded=${open ? 'true' : 'false'}
         aria-controls=${this.bodyId(item.id)}
         @click=${() => void this.toggle(item)}

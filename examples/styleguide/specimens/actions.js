@@ -2,6 +2,14 @@
 import * as lintje from '../../../dist-elements/lintje.js'
 import { log } from '../shared.js'
 
+// The line colour a status block draws each coloured status icon in.
+const STATUS_ICON_LINE = {
+  'functioneel-cirkel-vinkje-gekleurd': '--color-success-line',
+  'functioneel-waarschuwing-gekleurd': '--color-alert-warning-line',
+  'functioneel-foutmelding-gekleurd': '--color-error-line',
+  'functioneel-info-gekleurd': '--color-info-line',
+}
+
 const ACTIONS = [
   { value: 'dupliceren', label: 'Dupliceren', icon: 'functioneel-kopieren' },
   { value: 'exporteren', label: 'Exporteren', icon: 'functioneel-downloaden' },
@@ -132,7 +140,7 @@ export default {
           note:
             'Op de band van een hero als paginakop staan `inverse` (wit, het woord in de ' +
             'primaire kleur) en `inverse-secondary` (wit omlijnd); de band zet de witte ring.',
-          html: `<lintje-hero tone="primary" heading="Aanvraag ingediend" description="U krijgt binnen twee weken bericht.">
+          html: `<lintje-hero tone="primary" heading="Aanvraag ingediend" intro="U krijgt binnen twee weken bericht.">
             <div class="guide__row">
               <lintje-button variant="inverse">Naar mijn aanvragen</lintje-button>
               <lintje-button variant="inverse-secondary">Aanvraag downloaden</lintje-button>
@@ -163,6 +171,13 @@ export default {
           html: `<div class="guide__row">
             <lintje-button variant="secondary" icon="functioneel-filters">Filters</lintje-button>
             <lintje-button variant="tertiary" icon-right="functioneel-delta-omlaag">Meer</lintje-button>
+          </div>`,
+        },
+        {
+          label: 'Open',
+          note: 'Met `expanded` wijst de pijl aan het eind omhoog zolang wat de knop opent, open is.',
+          html: `<div class="guide__row">
+            <lintje-button variant="tertiary" icon-right="functioneel-delta-omlaag" expanded>Meer</lintje-button>
           </div>`,
         },
         {
@@ -287,6 +302,19 @@ export default {
             <lintje-menu-button variant="tertiary" label="Acties"></lintje-menu-button>
           </div>`,
           setup: (stage) => menu(stage, ACTIONS),
+        },
+        {
+          label: 'Met een sneltoets',
+          note: 'Een sneltoets staat als toets aan het eind van de rij (`keys`); de grijze hint is voor een formaat of een grootte.',
+          // In a frame of its own, which opens it: the open menu stays inside its row.
+          frame: true,
+          html: '<lintje-menu-button label="Bewerken"></lintje-menu-button>',
+          setup: (stage) =>
+            menu(stage, [
+              { value: 'opslaan', label: 'Opslaan', keys: ['Ctrl', 'S'] },
+              { value: 'zoeken', label: 'Zoeken', keys: ['/'] },
+              { value: 'pdf', label: 'Als PDF', hint: '.pdf' },
+            ]),
         },
         {
           label: 'Alleen een icoon',
@@ -458,7 +486,7 @@ export default {
         {
           label: 'Gesplitst en bezig',
           note: 'Alleen het icoon draait; er verspringt niets.',
-          html: '<lintje-menu-button split variant="primary" label="Downloaden" action="docx" leading-icon="functioneel-downloaden" busy-label="Het Word-document wordt gemaakt"></lintje-menu-button>',
+          html: '<lintje-menu-button split busy variant="primary" label="Downloaden" action="docx" leading-icon="functioneel-downloaden" busy-label="Het Word-document wordt gemaakt"></lintje-menu-button>',
           setup: (stage) => menu(stage, [{ value: 'pdf', label: 'PDF', hint: '.pdf' }]),
         },
         {
@@ -479,15 +507,35 @@ export default {
             menu(stage, FORMATS)
             const element = stage.querySelector('lintje-menu-button')
             element.addEventListener('lintje-action', (event) => {
+              element.busy = true
               element.busyLabel = BUSY[event.detail.value] ?? 'Het bestand wordt gemaakt'
-              setTimeout(() => (element.busyLabel = ''), 2500)
+              setTimeout(() => {
+                element.busy = false
+                element.busyLabel = ''
+              }, 2500)
             })
           },
         },
         {
           label: 'Bezig',
-          html: '<lintje-menu-button label="Exporteren" busy-label="Het Word-document wordt gemaakt"></lintje-menu-button>',
+          html: '<lintje-menu-button label="Exporteren" busy busy-label="Het Word-document wordt gemaakt"></lintje-menu-button>',
           setup: (stage) => menu(stage, FORMATS),
+        },
+        {
+          label: 'Bezig zonder zin',
+          note: 'Met alleen `busy` draait de ring naast de knop, zonder woorden.',
+          html: '<lintje-menu-button label="Exporteren" busy></lintje-menu-button>',
+          setup: (stage) => menu(stage, FORMATS),
+        },
+        {
+          label: 'Drie puntjes',
+          note: 'Met `variant="ellipsis"` het compacte “…” waarmee het kruimelpad de niveaus inkort.',
+          html: '<lintje-menu-button variant="ellipsis" label="Tussenliggende niveaus tonen"></lintje-menu-button>',
+          setup: (stage) =>
+            menu(stage, [
+              { value: 'dossiers', label: 'Dossiers', href: '#' },
+              { value: 'bezwaren', label: 'Bezwaren', href: '#' },
+            ]),
         },
       ],
     },
@@ -544,9 +592,9 @@ export default {
           html: '<lintje-copy-button variant="primary" size="compact" text="De aanvrager schrijft dat zij in maart is verhuisd."></lintje-copy-button>',
         },
         {
-          label: 'Vlak icoon naast gereedschap',
-          note: 'Met `icon-only` en `variant="flat"` staat hij stil naast ander gereedschap.',
-          html: '<lintje-copy-button icon-only variant="flat" text="Uw aanvraag is ontvangen."></lintje-copy-button>',
+          label: 'Tertiair icoon naast gereedschap',
+          note: 'Met `icon-only`, tertiair en compact, staat hij stil naast ander gereedschap.',
+          html: '<lintje-copy-button icon-only variant="tertiary" size="compact" text="Uw aanvraag is ontvangen."></lintje-copy-button>',
         },
         {
           label: 'Uitgeschakeld',
@@ -609,8 +657,8 @@ export default {
       title: 'Een icoon uit de huisset, op naam',
       specimens: [
         {
-          label: 'Vier maten',
-          html: '<div class="guide__row"><lintje-icon name="functioneel-info" size="14"></lintje-icon><lintje-icon name="functioneel-info"></lintje-icon><lintje-icon name="functioneel-info" size="18"></lintje-icon><lintje-icon name="functioneel-info" size="20"></lintje-icon></div>',
+          label: 'Drie maten',
+          html: '<div class="guide__row"><lintje-icon name="functioneel-info" size="14"></lintje-icon><lintje-icon name="functioneel-info"></lintje-icon><lintje-icon name="functioneel-info" size="20"></lintje-icon></div>',
         },
         {
           label: 'Met naam voor schermlezers',
@@ -681,6 +729,9 @@ export default {
                 const icon = document.createElement('lintje-icon')
                 icon.name = name
                 icon.size = 18
+                // A coloured status icon has a white glyph: only its status colour shows it.
+                const tone = STATUS_ICON_LINE[name]
+                if (tone) icon.style.color = `var(${tone})`
                 const label = document.createElement('span')
                 label.textContent = name
                 row.append(icon, label)

@@ -4,7 +4,7 @@
  */
 import { formatNumber, textWidth, type TextFont } from '../../../../core/format'
 import type { TooltipRow } from './controller'
-import type { PlotArea } from './scale'
+import { valueScale, type AxisScale, type PlotArea } from './scale'
 import type { ChartForecast } from './types'
 
 export const FORECAST_LABEL = 'Raming'
@@ -79,6 +79,18 @@ export function intervalRow(forecast: ChartForecast, index: number): TooltipRow 
   if (low != null) return { label: 'ondergrens', value: formatNumber(low), note: true }
   if (high != null) return { label: 'bovengrens', value: formatNumber(high), note: true }
   return { label: 'laag – hoog', value: 'geen marge', note: true }
+}
+
+/**
+ * The scale of values with their margin. A margin alone never opens the axis below zero: it stops
+ * on the zero line, as most counts cannot be less.
+ */
+export function forecastScale(values: number[], interval: number[]): AxisScale {
+  const below = values.some((value) => value < 0)
+  return valueScale([
+    ...values,
+    ...(below ? interval : interval.map((value) => Math.max(0, value))),
+  ])
 }
 
 /** Every bound of the margin, for the scale. */

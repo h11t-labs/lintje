@@ -10,7 +10,7 @@ import { classMap } from 'lit/directives/class-map.js'
 import { renderIcon } from '../../../icons/render'
 import '../../overlays/popover/popover'
 import '../../actions/button/button'
-import '../../overlays/tooltip/tooltip'
+import { nameTip } from '../../shared/name-tip'
 import '../../overlays/drawer/drawer'
 import '../sortable-list/sortable-list'
 import type { SortableItem } from '../sortable-list/sortable-list'
@@ -116,6 +116,9 @@ function panelLeave(anchor: Element | null, onLeave: (how: PanelLeave) => boolea
   }
 }
 
+export const FILTER_POPOVER_ID = 'lintje-data-table-filter'
+export const CHOOSER_POPOVER_ID = 'lintje-data-table-chooser'
+
 export function renderFunnel(
   column: TableColumnData,
   value: FilterValue | null | undefined,
@@ -130,9 +133,10 @@ export function renderFunnel(
       aria-label=${funnelLabel(column, value)}
       aria-haspopup="dialog"
       aria-expanded=${expanded ? 'true' : 'false'}
+      aria-controls=${expanded ? FILTER_POPOVER_ID : nothing}
       @click=${(event: Event) => onOpen(event.currentTarget as HTMLElement)}
     >
-      ${renderIcon('functioneel-trechter', { size: 14 })}
+      ${renderIcon('functioneel-trechter', { size: 16 })}
     </button>`
 }
 
@@ -171,7 +175,9 @@ export function renderFilterField(
           }}
         />
         <span class="lintje-choice__box" aria-hidden="true"
-          ><span class="lintje-choice__mark">✓</span></span
+          ><span class="lintje-choice__mark"
+            >${renderIcon('functioneel-vinkje', { size: 16 })}</span
+          ></span
         >
         <span class="lintje-choice__label">${optionLabel(column, option.value)}</span>
         ${
@@ -198,6 +204,7 @@ export function renderFilterPopover(options: {
   const { column } = options
   const leave = panelLeave(options.anchor, options.onLeave)
   return html`<lintje-popover
+    id=${FILTER_POPOVER_ID}
     open
     panel-role="dialog"
     label=${funnelLabel(column, null)}
@@ -250,8 +257,8 @@ export function renderFiltersSheet(options: {
         )}
       </section>`,
     )}
-    <lintje-button slot="footer" variant="tertiary" @click=${options.onClear}>Wissen</lintje-button>
-    <lintje-button slot="footer" variant="primary" @click=${options.onApply}>Toepassen</lintje-button>
+    <lintje-button slot="actions" variant="tertiary" @click=${options.onClear}>Wissen</lintje-button>
+    <lintje-button slot="actions" variant="primary" @click=${options.onApply}>Toepassen</lintje-button>
   </lintje-drawer>`
 }
 
@@ -327,24 +334,26 @@ export function renderToolbar(options: {
 
 /**
  * "Kolommen kiezen": a quiet icon at the end of the head, above the rows' menus, where the columns
- * are. The tooltip says its name, which is already the button's own.
+ * are. Its name tip is silent while the panel is open, so one Escape shuts the panel.
  */
 export function renderChooserButton(
   expanded: boolean,
   onOpen: (anchor: HTMLElement) => void,
 ): TemplateResult {
-  return html`<lintje-tooltip text="Kolommen kiezen" no-describe
-    ><button
+  return nameTip(
+    expanded ? '' : 'Kolommen kiezen',
+    html`<button
       type="button"
       class="lintje-data-table__chooser-button"
       aria-label="Kolommen kiezen"
       aria-haspopup="dialog"
       aria-expanded=${expanded ? 'true' : 'false'}
+      aria-controls=${expanded ? CHOOSER_POPOVER_ID : nothing}
       @click=${(event: Event) => onOpen(event.currentTarget as HTMLElement)}
     >
-      ${renderIcon('functioneel-kolommen', { size: 18 })}
-    </button></lintje-tooltip
-  >`
+      ${renderIcon('functioneel-kolommen', { size: 16 })}
+    </button>`,
+  )
 }
 
 export function renderColumnChooser(options: {
@@ -362,6 +371,7 @@ export function renderColumnChooser(options: {
 }): TemplateResult {
   const leave = panelLeave(options.anchor, options.onLeave)
   return html`<lintje-popover
+    id=${CHOOSER_POPOVER_ID}
     open
     panel-role="dialog"
     label="Kolommen kiezen"

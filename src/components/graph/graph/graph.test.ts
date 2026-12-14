@@ -2,6 +2,8 @@
  * `<lintje-graph>`: what a host sees and hears. happy-dom has no layout, so the drawing takes its
  * default size; what is checked is the markup, the events and the state the host keeps.
  */
+import { readFileSync } from 'node:fs'
+import { resolve as resolvePath } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import './graph'
 import type { LintjeGraph } from './graph'
@@ -131,8 +133,8 @@ describe('lintje-graph', () => {
     const heard = listen(element, 'lintje-node-select')
     expect(nodeOf(element, 'c')!.getAttribute('aria-pressed')).toBe('true')
     // Out of the light: what does not hang on the chosen node steps back.
-    expect(nodeOf(element, 'a')!.classList.contains('is-dim')).toBe(true)
-    expect(nodeOf(element, 'p1')!.classList.contains('is-dim')).toBe(false)
+    expect(nodeOf(element, 'a')!.classList.contains('is-dimmed')).toBe(true)
+    expect(nodeOf(element, 'p1')!.classList.contains('is-dimmed')).toBe(false)
     nodeOf(element, 'c')!.dispatchEvent(
       new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, composed: true }),
     )
@@ -331,8 +333,8 @@ describe('lintje-graph', () => {
       expect(chosen.querySelector('.lintje-graph__line')!.getAttribute('stroke-width')).toBe('3')
       expect(wordOf(element, 'werkt met').classList.contains('is-selected')).toBe(true)
       // Its two nodes stay in the light, the rest steps back.
-      expect(nodeOf(element, 'p1')!.classList.contains('is-dim')).toBe(false)
-      expect(nodeOf(element, 'a')!.classList.contains('is-dim')).toBe(true)
+      expect(nodeOf(element, 'p1')!.classList.contains('is-dimmed')).toBe(false)
+      expect(nodeOf(element, 'a')!.classList.contains('is-dimmed')).toBe(true)
     })
 
     it('is chosen with a finger, and a tap beside the lines undoes it', async () => {
@@ -552,7 +554,7 @@ describe('lintje-graph', () => {
       nodeOf(element, 'p2')!.dispatchEvent(new PointerEvent('pointerenter'))
       await element.updateComplete
       const ring = root(element).querySelector('.lintje-graph__ring')!
-      expect(ring.closest('.lintje-graph__edge')!.classList.contains('is-dim')).toBe(false)
+      expect(ring.closest('.lintje-graph__edge')!.classList.contains('is-dimmed')).toBe(false)
     })
 
     it('opens nothing on a held Enter', async () => {
@@ -605,6 +607,63 @@ describe('lintje-graph', () => {
     })
   })
 
+  describe('a mark', () => {
+    type Box = { cx: number; cy: number; hw: number; hh: number; round: boolean }
+    /** The private placement rules, given marks at chosen spots of the area. */
+    interface Marks {
+      markNames(
+        shown: GraphNode[],
+        shapes: Map<string, Box>,
+        level: 'mark',
+        hover: null,
+        area: { width: number; height: number; controls: number },
+      ): Set<string>
+      crowdedCounters(shown: GraphNode[], shapes: Map<string, Box>): Set<string>
+    }
+    const mark = (cx: number, cy: number): Box => ({ cx, cy, hw: 14, hh: 14, round: true })
+    const area = { width: 300, height: 400, controls: 52 }
+
+    it('leaves a name out where it would run under the zoom buttons, also the chosen one', async () => {
+      const data = graphData({ selected: 'a' })
+      const element = await mount(data)
+      const marks = element as unknown as Marks
+      const shapes = new Map([
+        ['a', mark(200, 40)],
+        ['b', mark(40, 300)],
+      ])
+      const shown = data.nodes.filter((item) => shapes.has(item.id))
+      expect([...marks.markNames(shown, shapes, 'mark', null, area)]).toEqual(['b'])
+    })
+
+    it('leaves a name out where it would run past the edge of the area', async () => {
+      const data = graphData({ selected: 'a' })
+      const element = await mount(data)
+      const marks = element as unknown as Marks
+      const shapes = new Map([['a', mark(240, 300)]])
+      const shown = data.nodes.filter((item) => shapes.has(item.id))
+      expect(marks.markNames(shown, shapes, 'mark', null, area).size).toBe(0)
+    })
+
+    it('holds back a closed counter that would cover another node', async () => {
+      const data = graphData({
+        nodes: graphData().nodes.map((item) => (item.id === 'a' ? { ...item, more: 3 } : item)),
+      })
+      const element = await mount(data)
+      const marks = element as unknown as Marks
+      const shown = data.nodes.filter((item) => item.id === 'a' || item.id === 'b')
+      const near = new Map([
+        ['a', mark(100, 100)],
+        ['b', mark(110, 70)],
+      ])
+      const far = new Map([
+        ['a', mark(100, 100)],
+        ['b', mark(100, 200)],
+      ])
+      expect([...marks.crowdedCounters(shown, near)]).toEqual(['a'])
+      expect(marks.crowdedCounters(shown, far).size).toBe(0)
+    })
+  })
+
   describe('the overview', () => {
     const overviewOf = (element: LintjeGraph) =>
       root(element).querySelector<HTMLElement>('.lintje-graph__overview')
@@ -653,7 +712,9 @@ describe('lintje-graph', () => {
     it('goes where a press outside the frame lands', async () => {
       const element = await zoomedIn()
       const before = frameOf(element)
-      const to = { x: before.x > 90 ? 20 : 160, y: before.y > 50 ? 15 : 85 }
+      // Far enough inside the overview that the frame stays whole there, not clamped to its edge.
+      const width = parseFloat(overviewOf(element)!.style.width)
+      const to = { x: before.x > width / 2 ? 30 : width - 30, y: before.y > 50 ? 25 : 75 }
       press(overviewOf(element)!, 'pointerdown', to.x, to.y)
       press(overviewOf(element)!, 'pointerup', to.x, to.y)
       await element.updateComplete
@@ -678,6 +739,57 @@ describe('lintje-graph', () => {
       const after = frameOf(element)
       expect(Math.abs(after.x - (before.x + 6))).toBeLessThanOrEqual(1)
       expect(Math.abs(after.y - (before.y - 4))).toBeLessThanOrEqual(1)
+    })
+  })
+
+  describe('the zoom stack', () => {
+    const labels = (element: LintjeGraph) =>
+      [...root(element).querySelectorAll('.lintje-graph__zoom-button')].map((button) =>
+        button.getAttribute('aria-label'),
+      )
+
+    it('is the map’s, with the drawing’s own reset', async () => {
+      const element = await mount(graphData())
+      const stack = root(element).querySelector('.lintje-graph__zoom')!
+      expect(stack.classList.contains('lintje-zoom-stack')).toBe(true)
+      const tips = [...stack.querySelectorAll('lintje-tooltip')]
+      expect(
+        tips.every((tip) => tip.matches('.lintje-zoom-stack__tip.lintje-graph__zoom-tip')),
+      ).toBe(true)
+      expect(
+        [...stack.querySelectorAll('button')].every((button) =>
+          button.matches('.lintje-zoom-stack__button.lintje-graph__zoom-button'),
+        ),
+      ).toBe(true)
+      expect(labels(element)).toEqual(['Inzoomen', 'Uitzoomen', 'Tekening terugzetten'])
+    })
+
+    it('adds a fourth button for the chosen node', async () => {
+      const element = await mount(graphData({ selected: 'c' }))
+      expect(labels(element)).toEqual([
+        'Inzoomen',
+        'Uitzoomen',
+        'Tekening terugzetten',
+        'Inzoomen op de gekozen knoop',
+      ])
+    })
+
+    it('shows the map’s wheel hint for a wheel without Ctrl or ⌘', async () => {
+      const element = await mount(graphData())
+      root(element)
+        .querySelector('.lintje-graph__area')!
+        .dispatchEvent(new WheelEvent('wheel', { deltaY: 100, bubbles: true }))
+      await element.updateComplete
+      const hint = root(element).querySelector('.lintje-graph__hint')!
+      expect(hint.classList.contains('lintje-zoom-hint')).toBe(true)
+      expect(hint.getAttribute('role')).toBe('status')
+      expect(hint.textContent).toMatch(/scrollen om te zoomen/)
+    })
+
+    it('keeps no copy of the shared stack or hint in its own sheet', () => {
+      const css = readFileSync(resolvePath('src/components/graph/graph/graph.css'), 'utf8')
+      expect(css).not.toMatch(/\.lintje-graph__zoom-(?:button|tip)\b/)
+      expect(css).not.toMatch(/\.lintje-graph__hint\b/)
     })
   })
 
@@ -748,7 +860,9 @@ describe('lintje-graph plain', () => {
     expect(root(element).querySelector('[role="status"]')?.textContent).toBe('Gegevens laden…')
     element.data = graphData({ state: 'empty', message: 'Geen relaties' })
     await element.updateComplete
-    expect(root(element).querySelector('lintje-empty-state')?.getAttribute('text')).toBe(
+    await new Promise(requestAnimationFrame)
+    await element.updateComplete
+    expect(root(element).querySelector('.lintje-empty-state')?.textContent?.trim()).toBe(
       'Geen relaties',
     )
     element.data = graphData({ state: 'error', message: 'Niet bereikbaar' })

@@ -9,7 +9,8 @@
  * are spoken, and only once the element has drawn: steps it arrives with stay silent, except a
  * lone first step that has just begun.
  *
- * Events: `lintje-navigate` `{ href }` from a link in a detail (cancel it to route yourself).
+ * Events: `lintje-navigate` `{ href }` from a link in a detail (cancel it to route yourself),
+ * `lintje-toggle` `{ open }` after the reader opens or closes the steps.
  */
 import {
   html,
@@ -270,7 +271,10 @@ export class LintjeChatSteps extends LintjeElement {
           class="lintje-chat-steps__head lintje-chat-steps__toggle"
           aria-expanded=${String(this.open)}
           aria-controls=${this.#bodyId}
-          @click=${() => (this.open = !this.open)}
+          @click=${() => {
+            this.open = !this.open
+            this.emit('lintje-toggle', { open: this.open })
+          }}
         >
           ${this.renderLine(line)}
           ${renderIcon('functioneel-delta-omlaag', {
