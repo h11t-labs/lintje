@@ -129,9 +129,11 @@ concurreert met de blauwe datakleuren van een dashboard, dus Lintje neemt de neu
 Logius, dezelfde voor elk thema behalve de primaire kleur. Donker herdefinieert de zeven
 `--neutral-*` en laat de paar namen waarvan de betekenis verandert ergens anders naar wijzen. Een
 losse donkere kleur wordt nooit geschreven. De band in de primaire kleur (de hero, de paginakop
-bij een licht menu) is in donker gedempt: op de lichtheid van de waas, een stap boven de pagina,
-met meer van de tint van het thema erin dan de waas heeft (OKLCH houdt de tint, de verzadiging
-is begrensd) en wit erop; op volle sterkte zou hij het enige felle vlak van de pagina zijn.
+bij een licht menu) is in donker gedempt, met meer van de tint van het thema erin dan de waas
+heeft (OKLCH houdt de tint, de verzadiging is begrensd) en wit erop; op volle sterkte zou hij het
+enige felle vlak van de pagina zijn. Hij is een stap lichter dan de waas en de pagina, zodat het
+verschil met een hero in de waas niet alleen in de tint zit, en houdt genoeg verzadiging om als de
+kleur van het thema te lezen.
 
 Wit en bijna-zwart die in beide modi gelijk moeten blijven (tekst op een primaire knop, op het
 menu, een QR-code, het beeld van een video), zijn `--ink-white` en `--ink-black`, geen neutralen.
@@ -232,7 +234,9 @@ letter of naar domein: welke variabele hemelblauw is, beslist de pagina.
   de rol van een reeks die in kleur niets draagt, zoals gelijkwaardige bronnen op een kaart: ze
   tekent datzelfde grijs en is nooit een nieuwe datakleur.
 - Vast is de kleur van een variabele. De grijzen (`--data-comparison`, `--data-other`), het
-  raster en de nadrukkleur volgen de modus. **Geel is nooit tekst.** Het grijs van "Overig"
+  raster en de nadrukkleur volgen de modus. **Het vergelijkingsgrijs is in donker stiller dan elke
+  datakleur die zelf 3:1 haalt**, en haalt zelf 3:1 op de tegel, de pagina en de kaart: de reeks
+  die het verhaal draagt, valt het eerst op. **Geel is nooit tekst.** Het grijs van "Overig"
   (`--data-other`, in een treemap en bij de sprekers) is in donker zo licht dat bijna-zwart erop
   4.5:1 haalt, en een label op de rest van een geheel (`remainder`) neemt de tekstkleur.
 - **Een lichte kleur krijgt als lijn of teken een rand in haar eigen donkere kleur**
