@@ -1737,7 +1737,8 @@ een balk, en halen hun aanwijsdoel via het klikgebied in de richting waar ze rui
   invoer, dat zelf niets doet — het vergrootglas van een zoekveld, van vinden en van app-zoeken —
   is een maat groter. In een balk met vaste gereedschappen zijn alle iconen even groot en een maat
   groter dan in een gewone knop: de bovenbalk, de balk van de spelers en die van de documentviewer,
-  met de drie puntjes ertussen.
+  met de drie puntjes ertussen. Staat er een woord naast het icoon, zoals bij de afspeelsnelheid, dan
+  houdt het de maat van een knop.
 - **Een icoon op een kleurvlak zegt welk soort ding dit is.** Het vlak neemt een datakleur, op
   naam, één per soort; de pagina kiest welke. Zonder kleur is het vlak neutraal grijs. Het volle
   vlak is de standaard, met wit of bijna zwart erop naar wat de kleur draagt; de tint is de
