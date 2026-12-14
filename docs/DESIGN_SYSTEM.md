@@ -1750,7 +1750,7 @@ Vier breedtes zijn ontworpen en getest: desktop (vanaf 1440), 1024, 768 en 390 p
 herschikt alles tot 320 px breed, en tot 320 × 256 (400 % zoom, een telefoon dwars), zonder iets
 te verliezen en zonder zijwaarts te scrollen (1.4.10): een lange titel breekt af, een rij knoppen
 of een telling loopt door naar een volgende regel, en een element dat zijn eigen plek meet (de
-tabel, het zoekveld, de segmenten) neemt daar een smallere vorm.
+tabel, het zoekveld, de segmenten, de KPI-rij) neemt daar een smallere vorm.
 
 **Onder 768 px wisselt een onderdeel van vorm; het stapelt niet alleen.** Dat geldt voor de
 navigatie (een balk bovenaan, het menu als blad van onderen), de filters (een blad, dat de zin van

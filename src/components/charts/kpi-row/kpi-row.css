@@ -1,52 +1,34 @@
 /* The KPIs render in this root, so these rules reach the items directly (no `::slotted()`). */
-:host { position: relative; display: block; }
+:host { position: relative; display: block; min-width: 0; container-type: inline-size; }
 :host([hidden]) { display: none; }
 
 /* ------------------------------------------------------------------------ */
 
-.lintje-grid {
-  display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
-  gap: var(--grid-gutter);
-  align-items: stretch;
-  /* A view's held `min-height` is taken by the grid too, so the items fill the held box. */
-  min-height: inherit;
-}
-
-/* Lower bound 768 on purpose: the one-column rule below it has lower specificity. */
-@media (min-width: 768px) and (max-width: 1023px), print and (max-width: 1023px) {
-  .lintje-grid > [style*='span 4']  { grid-column: span 6 !important; }
-  .lintje-grid > [style*='span 8']  { grid-column: span 12 !important; }
-}
-/* Grid sets grid-template-columns inline, so only !important beats it. */
-@media screen and (max-width: 767px) {
-  .lintje-grid { grid-template-columns: minmax(0, 1fr) !important; }
-  .lintje-grid > * { grid-column: span 1 !important; }
-}
-
-/* At most `--kpi-row-columns` (set inline) side by side, each at least its share of the row. As
-   the reader enlarges the text past the browser's 16 px, that floor grows with it, so the row wraps
-   instead of cutting a label or figure off; at 16 px every row stays as it was. The pixel under the
-   share keeps rounding from dropping a column. After the fallback rules above, so at equal
-   specificity this wins on source order. */
-.lintje-grid--kpi-row {
+/* At most `--kpi-row-columns` (set inline) side by side, each at least its share of the row; a
+   narrow row holds fewer, whatever the window's width. As the reader enlarges the text past the
+   browser's 16 px, that floor grows with it, so the row wraps instead of cutting a label or figure
+   off. The pixel under the share keeps rounding from dropping a column. */
+.lintje-kpi-row {
+  --kpi-row-fit: var(--kpi-row-columns, 5);
   --kpi-row-share: calc(
-    (100% - (var(--kpi-row-columns, 5) - 1) * var(--grid-gutter)) / var(--kpi-row-columns, 5) - 1px
+    (100% - (var(--kpi-row-fit) - 1) * var(--grid-gutter)) / var(--kpi-row-fit) - 1px
   );
-  --kpi-row-template: repeat(
+  display: grid;
+  grid-template-columns: repeat(
     auto-fill,
     minmax(
       max(var(--kpi-row-share), min(100%, var(--kpi-row-share) + 8.5 * (1rem - 16px))),
       1fr
     )
   );
-  grid-template-columns: var(--kpi-row-template);
+  gap: var(--grid-gutter);
+  align-items: stretch;
+  /* A view's held `min-height` is taken by the grid too, so the items fill the held box. */
+  min-height: inherit;
 }
-@media (min-width: 768px) and (max-width: 1023px), print and (max-width: 1023px) {
-  .lintje-grid--kpi-row { --kpi-row-columns: 3 !important; }
-  .lintje-grid--kpi-row > * { grid-column: span 1 !important; }
+@container (width < 832px) {
+  .lintje-kpi-row { --kpi-row-fit: min(var(--kpi-row-columns, 5), 3); }
 }
-@media screen and (max-width: 767px) {
-  .lintje-grid--kpi-row { --kpi-row-columns: 2 !important; grid-template-columns: var(--kpi-row-template) !important; }
-  .lintje-grid--kpi-row > * { grid-column: span 1 !important; }
+@container (width < 624px) {
+  .lintje-kpi-row { --kpi-row-fit: min(var(--kpi-row-columns, 5), 2); }
 }

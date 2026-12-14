@@ -12,6 +12,7 @@ import { formatNumber } from '../../../../core/format'
 import { isNewTabClick } from '../../../../core/links'
 import { chartIcon } from '../shared/chart-icons'
 import { renderZoomHint, renderZoomStack, zoomButtons } from '../../zoom-stack'
+import { nameTip } from '../../name-tip'
 import { renderIcon } from '../../../../icons/render'
 import { renderTooltip } from '../shared/tooltip'
 import { drawingRole } from '../shared/axes'
@@ -519,8 +520,10 @@ export function renderMap(data: MapSpec, options: MapOptions): TemplateResult {
       html`<span class="lintje-map-chart__tool-icon">${chartIcon(name, on || !menu ? shown.text : 'Kies')}</span>`,
     )
     return html`
-      <lintje-tooltip class="lintje-map-chart__tip ${first}" text=${label} placement="left" no-describe>
-        <button type="button"
+      ${nameTip(
+        // Silent while the menu it opens stands open: one Escape shuts the menu.
+        menu && !on && open ? '' : label,
+        html`<button type="button"
                 class="lintje-zoom-stack__button lintje-map-chart__zoom-button lintje-map-chart__tool ${menu ? 'lintje-map-chart__tool--menu' : ''} ${on ? 'is-pressed' : ''}"
                 aria-label=${label} aria-pressed=${menu ? nothing : String(on)}
                 aria-haspopup=${menu && !on ? 'menu' : nothing} aria-expanded=${menu && !on ? String(open) : nothing}
@@ -534,8 +537,9 @@ export function renderMap(data: MapSpec, options: MapOptions): TemplateResult {
                   if (!menu || on || (event.key !== 'ArrowDown' && event.key !== 'ArrowUp')) return
                   event.preventDefault()
                   openMenu(true, event.key === 'ArrowDown' ? 'first' : 'last')
-                }}>${icon}</button>
-      </lintje-tooltip>
+                }}>${icon}</button>`,
+        { placement: 'left', className: `lintje-map-chart__tip ${first}` },
+      )}
       ${menu ? renderMenu(open) : nothing}
     `
   }

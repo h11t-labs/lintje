@@ -1341,6 +1341,14 @@ export default {
           },
         },
         {
+          label: 'In een smalle kolom',
+          note: 'De rij kijkt naar zijn eigen breedte: onder 624 px staan er hooguit twee naast elkaar, ook op een breed scherm.',
+          html: '<div style="max-width: 480px"><lintje-kpi-row></lintje-kpi-row></div>',
+          setup: (stage) => {
+            stage.querySelector('lintje-kpi-row').data = { kpis: KPIS.slice(0, 4) }
+          },
+        },
+        {
           label: 'Kerncijfers op een schaal',
           note: 'Twee kerncijfers staan met `gauge` op een schaal: als boog en als balk.',
           html: '<lintje-kpi-row></lintje-kpi-row>',
