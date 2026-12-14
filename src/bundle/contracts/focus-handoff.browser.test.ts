@@ -210,7 +210,9 @@ const FILTER_COLUMN_ROWS: Row[] = [
         filters: [{ ...filters[1]!, options }],
       }
       const more = (): HTMLElement | null =>
-        column.shadowRoot!.querySelector('.lintje-filter-column__rest-button')
+        column
+          .shadowRoot!.querySelector('lintje-checkbox-group')
+          ?.shadowRoot!.querySelector<HTMLElement>('.lintje-checkbox-group__more') ?? null
       await drawn(more)
       more()!.focus()
       more()!.click()

@@ -1397,7 +1397,8 @@ en sluit:
   in beeld, ook voorbij de vaste rijen, met puntjes waar opties zijn overgeslagen; een vinkje dat
   de lezer daar weghaalt, laat zijn rij staan tot de lijst weer inklapt. Typen zoekt in alle opties
   en klapt de lijst in; het getal telt dan de treffers;
-- een indeling: één laag diep en altijd open, de ouder kiest haar kinderen;
+- een indeling: één laag diep, de ouder kiest haar kinderen. Een ouder met veel kinderen toont ze als
+  een lange lijst, zonder zoekveld en in de volgorde van de applicatie;
 - trefwoorden: korte woorden als knoppen naast elkaar, die hun vette breedte houden;
 - aan of uit: een schakelaar met zijn aantal;
 - een woord: een zoekveld dat filtert terwijl de lezer typt; een getal: het getalveld;

@@ -244,6 +244,110 @@ describe('lintje-checkbox-group, one level of children', () => {
   })
 })
 
+describe('lintje-checkbox-group, a long list in part', () => {
+  const items = (count: number): FilterOption[] =>
+    Array.from({ length: count }, (_, index) => ({ value: `t${index}`, label: `Team ${index}` }))
+  const shown = (element: LintjeCheckboxGroup) => rows(element).map((row) => row.label)
+  const more = (element: LintjeCheckboxGroup) =>
+    element.renderRoot.querySelector<HTMLElement>('.lintje-checkbox-group__more')
+  const words = (element: LintjeCheckboxGroup) => more(element)?.textContent?.trim()
+  const gaps = (element: LintjeCheckboxGroup) =>
+    Array.from(
+      element.renderRoot.querySelectorAll('.lintje-checkbox-group__gap'),
+      (gap) => (gap.nextElementSibling as LintjeCheckbox).label,
+    )
+  const turn = async (element: LintjeCheckboxGroup) => {
+    more(element)!.click()
+    await settle(element)
+  }
+  const at = (element: LintjeCheckboxGroup, label: string) => shown(element).indexOf(label)
+
+  it('names how many options are left, and shows and hides them', async () => {
+    const element = await mount({ label: 'Eigenaar', fold: 'rows', options: items(12) })
+    expect(shown(element)).toHaveLength(5)
+    expect(words(element)).toBe('Nog 7 tonen')
+    expect(more(element)!.getAttribute('aria-expanded')).toBe('false')
+    expect(more(element)!.getAttribute('aria-label')).toBe('Nog 7 tonen, Eigenaar')
+    await turn(element)
+    expect(shown(element)).toHaveLength(12)
+    expect(words(element)).toBe('Minder tonen')
+    expect(more(element)!.getAttribute('aria-expanded')).toBe('true')
+    await turn(element)
+    expect(shown(element)).toHaveLength(5)
+  })
+
+  it('keeps every row in its place and every choice in sight, dots before what is left out', async () => {
+    const element = await mount({ fold: 'rows', options: items(12) })
+    await turn(element)
+    const whole = shown(element)
+    await press(element, at(element, 'Team 9'))
+    expect(shown(element)).toEqual(whole)
+    expect(gaps(element)).toEqual([])
+    await turn(element)
+    expect(shown(element)).toEqual([...whole.slice(0, 5), 'Team 9'])
+    expect(gaps(element)).toEqual(['Team 9'])
+    expect(words(element)).toBe('Nog 6 tonen')
+    await turn(element)
+    expect(shown(element)).toEqual(whole)
+  })
+
+  it('keeps an unchecked row until the list folds again or the host sends other values', async () => {
+    const element = await mount({ fold: 'rows', options: items(12), value: ['t8', 't9'] })
+    expect(shown(element)).toHaveLength(7)
+    await press(element, at(element, 'Team 9'))
+    await settle(element)
+    // The host that echoes the choice changes nothing.
+    element.value = ['t8']
+    await settle(element)
+    expect(shown(element)).toHaveLength(7)
+    await turn(element)
+    await turn(element)
+    expect(shown(element)).toHaveLength(6)
+    element.value = []
+    await settle(element)
+    expect(shown(element)).toHaveLength(5)
+  })
+
+  it('folds the children of a parent with eight or more, in the order they came', async () => {
+    const element = await mount({
+      fold: 'children',
+      options: [
+        { value: 'lang', label: 'Directie', children: items(10) },
+        { value: 'kort', label: 'Dienst', children: [{ value: 'k', label: 'Loket' }] },
+      ],
+      value: ['t8'],
+    })
+    const first = ['Team 0', 'Team 1', 'Team 2', 'Team 3', 'Team 4']
+    expect(shown(element)).toEqual(['Directie', ...first, 'Team 8', 'Dienst', 'Loket'])
+    expect(gaps(element)).toEqual(['Team 8'])
+    expect(more(element)!.getAttribute('aria-label')).toBe('Nog 4 tonen, Directie')
+    // The parent checks them all, hidden ones too, and then they all stand there.
+    await press(element, 0)
+    await settle(element)
+    expect(element.value).toHaveLength(10)
+    expect(shown(element)).toHaveLength(13)
+    expect(more(element)).toBeNull()
+    // Cleared, they stay until the reader folds them.
+    await press(element, 0)
+    await settle(element)
+    expect(shown(element)).toHaveLength(13)
+    expect(words(element)).toBe('Minder tonen')
+    await turn(element)
+    expect(shown(element)).toHaveLength(8)
+  })
+
+  it('draws a list whole without `fold`, and a parent with fewer than eight children', async () => {
+    const plain = await mount({ options: items(12) })
+    expect(shown(plain)).toHaveLength(12)
+    const short = await mount({
+      fold: 'children',
+      options: [{ value: 'p', label: 'Directie', children: items(7) }],
+    })
+    expect(shown(short)).toHaveLength(8)
+    expect(more(short)).toBeNull()
+  })
+})
+
 describe('lintje-checkbox-group, tags', () => {
   const WORDS = [
     { value: 'documenten', label: 'Documenten', count: 3 },

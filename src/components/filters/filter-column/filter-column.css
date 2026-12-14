@@ -90,9 +90,10 @@
 .lintje-filter-column__period,
 .lintje-filter-column__dates { gap: var(--space-3); }
 
-/* A long list keeps five rows of room, however few match: only its own button changes the height. */
+/* A long list keeps the room of five rows and their button, however few match: only that button
+   changes the height. */
 .lintje-filter-column__rows {
-  min-height: calc(5 * var(--lintje-choice-height, var(--h-target)));
+  min-height: calc(6 * var(--lintje-choice-height, var(--h-target)));
 }
 .lintje-filter-column__none {
   display: flex; align-items: center;
@@ -101,38 +102,6 @@
   font: var(--text-ui);
   color: var(--color-text-muted);
 }
-/* One more row, on the labels' line and close under the last one. It keeps its room while every
-   match fits. */
-.lintje-filter-column__rest {
-  display: flex; align-items: center;
-  min-height: var(--lintje-choice-height, var(--h-target));
-  margin-top: calc(-1 * var(--space-2));
-  padding-inline-start: calc(var(--space-6) + var(--space-3));
-}
-.lintje-filter-column__rest-button {
-  position: relative;
-  display: inline-flex; align-items: center; gap: var(--space-1);
-  min-height: var(--h-target-text);
-  margin: 0; padding: 0;
-  border: 0;
-  background: none;
-  font: var(--text-small); font-weight: 700;
-  color: var(--color-link);
-  white-space: nowrap;
-  cursor: pointer;
-  /* Folding a list higher than the window brings the button back below the page's sticky head. */
-  scroll-margin-block: calc(var(--lintje-shell-top, 0px) + var(--space-6));
-}
-/* A transparent hit area fills the row. */
-.lintje-filter-column__rest-button::after {
-  content: '';
-  position: absolute;
-  inset: calc((100% - var(--lintje-choice-height, var(--h-target))) / 2) 0;
-}
-.lintje-filter-column__rest-button:hover { color: var(--color-link-hover); text-decoration: underline; }
-.lintje-filter-column__rest-chevron { flex: none; transition: transform var(--dur-collapse) var(--ease-in-motion); }
-.lintje-filter-column__rest-button[aria-expanded='true'] .lintje-filter-column__rest-chevron { transform: rotate(180deg); }
-
 .lintje-filter-column__results {
   display: flex; flex-direction: column; gap: var(--space-4);
   min-width: 0;

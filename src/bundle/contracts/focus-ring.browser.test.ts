@@ -919,7 +919,9 @@ const COLUMN_RING_ROWS: ColumnRingRow[] = [
       count: '12 producten',
     },
     target: (column) =>
-      column.shadowRoot!.querySelector<HTMLElement>('.lintje-filter-column__rest-button'),
+      column
+        .shadowRoot!.querySelector('lintje-checkbox-group')
+        ?.shadowRoot!.querySelector<HTMLElement>('.lintje-checkbox-group__more') ?? null,
     ring: (target) => ringOf(target)!,
   },
   {

@@ -381,7 +381,9 @@ describe('lintje-filter-column in a real layout', () => {
     const element = await mount({ filters: [office, kind!], count: '12 producten' })
     const rest = heights(element).loket!
     const button = (): HTMLElement =>
-      element.shadowRoot!.querySelector('.lintje-filter-column__rest-button')!
+      element
+        .shadowRoot!.querySelector('lintje-checkbox-group')!
+        .shadowRoot!.querySelector('.lintje-checkbox-group__more')!
     button().click()
     await settled(element)
     expect(heights(element).loket! - rest).toBeCloseTo(35 * 40, 0)
@@ -401,6 +403,11 @@ describe('lintje-filter-column in a real layout', () => {
       .shadowRoot!.querySelector('.lintje-checkbox-group__gap')!
     expect(gap.getBoundingClientRect().height).toBeGreaterThan(0)
     // Unchecked, it stays until the list folds again: the height does not change under the pointer.
+    element
+      .shadowRoot!.querySelector('lintje-checkbox-group')!
+      .shadowRoot!.querySelector<HTMLElement>('lintje-checkbox[data-value="v3"]')!
+      .shadowRoot!.querySelector('input')!
+      .click()
     element.data = { filters: [office, kind!], count: '12 producten' }
     await settled(element)
     expect(heights(element).loket).toBeCloseTo(folded, 0)

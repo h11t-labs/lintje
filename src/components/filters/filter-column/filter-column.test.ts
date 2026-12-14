@@ -427,10 +427,17 @@ describe('lintje-filter-column: the long list', () => {
   const rows = (element: LintjeFilterColumn) =>
     group(element, 'eigenaar').querySelector('lintje-checkbox-group')
   const labels = (element: LintjeFilterColumn) =>
-    (rows(element)?.options ?? []).map((option) => option.label)
+    Array.from(
+      rows(element)?.renderRoot.querySelectorAll('lintje-checkbox') ?? [],
+      (row) => row.label,
+    )
+  const drawn = async (element: LintjeFilterColumn) => {
+    await element.updateComplete
+    await rows(element)?.updateComplete
+  }
   const search = async (element: LintjeFilterColumn, text: string) => {
     change(group(element, 'eigenaar').querySelector('lintje-text-input')!, text)
-    await element.updateComplete
+    await drawn(element)
   }
 
   it('shows five rows behind a search field, the largest first', async () => {
@@ -467,97 +474,62 @@ describe('lintje-filter-column: the long list', () => {
     ).toContain('Geen resultaten voor “xyz”')
   })
 
-  const rest = (element: LintjeFilterColumn) =>
-    group(element, 'eigenaar').querySelector<HTMLElement>('.lintje-filter-column__rest')!
-  const words = (element: LintjeFilterColumn) =>
-    rest(element)
-      .textContent!.trim()
-      .split(/\s{2,}/)
+  const more = (element: LintjeFilterColumn) =>
+    rows(element)!.renderRoot.querySelector<HTMLElement>('.lintje-checkbox-group__more')
   const press = async (element: LintjeFilterColumn) => {
-    rest(element).querySelector('button')!.click()
-    await element.updateComplete
+    more(element)!.click()
+    await drawn(element)
   }
-
-  it('names how many options are left, and shows and hides them', async () => {
-    const { element } = await mount([OWNER])
-    const button = () => rest(element).querySelector('button')!
-    expect(words(element)).toEqual([`Nog ${OWNERS.length - 5} tonen`])
-    expect(button().getAttribute('aria-expanded')).toBe('false')
-    expect(button().getAttribute('aria-label')).toBe(`Nog ${OWNERS.length - 5} tonen, Eigenaar`)
-    await press(element)
-    expect(labels(element)).toHaveLength(OWNERS.length)
-    expect(words(element)).toEqual(['Minder tonen'])
-    expect(button().getAttribute('aria-expanded')).toBe('true')
-    await press(element)
-    expect(labels(element)).toHaveLength(5)
-  })
-
-  it('keeps every row in its place, whole or folded, and shows every choice', async () => {
-    const { element } = await mount([OWNER])
-    const first = labels(element)
-    await press(element)
-    const whole = labels(element)
-    toggle(rows(element)!, 'o0')
-    await element.updateComplete
-    expect(labels(element)).toEqual(whole)
-    expect(rows(element)!.gaps).toEqual([])
-    await press(element)
-    // The choice stands last, under dots for what is left out before it.
-    expect(labels(element)).toEqual([...first, 'Dienst Vergunningen'])
-    expect(rows(element)!.gaps).toEqual(['o0'])
-    expect(words(element)).toEqual([`Nog ${OWNERS.length - 6} tonen`])
-    await press(element)
-    expect(labels(element)).toEqual(whole)
-  })
-
-  it('keeps an unchecked row until the list folds again, or the filters are wiped', async () => {
-    const { element } = await mount([{ ...OWNER, value: ['o0', 'o1'] }])
-    expect(labels(element)).toHaveLength(7)
-    change(rows(element)!, ['o1'])
-    await element.updateComplete
-    expect(labels(element)).toHaveLength(7)
-    await press(element)
-    await press(element)
-    expect(labels(element)).toHaveLength(6)
-    root(element).querySelector<HTMLElement>('.lintje-filter-column__chip-clear')!.click()
-    await element.updateComplete
-    expect(labels(element)).toHaveLength(6)
-  })
-
-  it('has no button when every row past the first five is chosen', async () => {
-    const later = OWNERS.slice(0, OWNERS.length - 5).map((_, index) => `o${index}`)
-    const { element } = await mount([{ ...OWNER, value: later }])
-    expect(labels(element)).toHaveLength(OWNERS.length)
-    expect(words(element)).toEqual([''])
-    // One unchecked stays in sight, and can be folded away.
-    change(rows(element)!, later.slice(1))
-    await element.updateComplete
-    expect(words(element)).toEqual(['Minder tonen'])
-    await press(element)
-    expect(words(element)).toEqual(['Nog 1 tonen'])
-  })
 
   it('folds on typing and counts the matches only', async () => {
     const { element } = await mount([OWNER])
     const teams = OWNERS.filter((label) => label.toLowerCase().includes('team')).length
     await press(element)
+    expect(labels(element)).toHaveLength(OWNERS.length)
     await search(element, 'team')
     expect(labels(element)).toHaveLength(5)
-    expect(words(element)).toEqual([`Nog ${teams - 5} tonen`])
-    // Every match fits: the line stays, without its button.
+    expect(more(element)!.textContent).toContain(`Nog ${teams - 5} tonen`)
     await search(element, 'dire')
-    expect(words(element)).toEqual([''])
+    expect(more(element)).toBeNull()
     await search(element, '')
     expect(labels(element)).toHaveLength(5)
   })
 
-  it('opens the sheet with the list folded again', async () => {
+  it('stays open when the host answers with other counts or options', async () => {
     const { element } = await mount([OWNER])
-    element.unfolded = { 'sheet:eigenaar': true, 'column:eigenaar': true }
+    await press(element)
+    element.data = { filters: [{ ...OWNER, value: ['o0'], options: OWNER.options!.slice(0, 7) }] }
+    await drawn(element)
+    expect(labels(element)).toHaveLength(7)
+  })
+
+  it('opens the sheet with every list folded, and folds them when it is wiped', async () => {
+    const { element } = await mount([OWNER])
     await phone(element)
-    root(element).querySelector<HTMLElement>('.lintje-filter-column__open')!.click()
-    await element.updateComplete
-    expect(Object.keys(element.unfolded)).toEqual(['column:eigenaar'])
+    const open = async () => {
+      root(element).querySelector<HTMLElement>('.lintje-filter-column__open')!.click()
+      await drawn(element)
+    }
+    const sheet = root(element).querySelector('lintje-filter-sheet')!
+    const inSheet = () => sheet.querySelector('lintje-checkbox-group')!
+    const count = async () => {
+      await inSheet().updateComplete
+      return inSheet().renderRoot.querySelectorAll('lintje-checkbox').length
+    }
+    const unfold = () =>
+      inSheet().renderRoot.querySelector<HTMLElement>('.lintje-checkbox-group__more')!.click()
+    await open()
+    unfold()
+    expect(await count()).toBe(OWNERS.length)
+    sheet.dispatchEvent(new CustomEvent('lintje-filters-reset'))
+    await drawn(element)
+    expect(await count()).toBe(5)
+    unfold()
+    expect(await count()).toBe(OWNERS.length)
+    element.sheetOpen = false
+    await drawn(element)
+    await open()
+    expect(await count()).toBe(5)
   })
 
   it('keeps a checked option the search hides', async () => {

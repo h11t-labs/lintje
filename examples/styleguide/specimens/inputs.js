@@ -938,19 +938,22 @@ export default {
           },
         },
         {
-          label: 'Een deel van de opties',
-          note: 'Met `gaps` staan er drie puntjes boven een rij waar opties voor zijn overgeslagen. Zeg er altijd bij hoeveel, zoals de lange lijst in de filterkolom.',
-          html: '<div style="max-width: var(--w-filter-column); --lintje-choice-height: var(--h-option)"><lintje-checkbox-group name="p.eigenaar-deel" label="Eigenaar"></lintje-checkbox-group></div>',
+          label: 'Een lange lijst in delen',
+          note: 'Met `fold="rows"` toont de groep vijf opties en elke keuze verderop, met puntjes waar opties zijn overgeslagen; de knop opent de rest op haar plek. `fold="children"` doet dat per ouder, vanaf acht kinderen.',
+          html: '<div style="max-width: var(--w-filter-column); --lintje-choice-height: var(--h-option)"><lintje-checkbox-group name="p.indeling-deel" label="Indeling" fold="children"></lintje-checkbox-group></div>',
           setup(stage) {
-            Object.assign(stage.querySelector('lintje-checkbox-group'), {
-              options: [
-                { value: 'bv', label: 'Directie Bedrijfsvoering', count: 14 },
-                { value: 'dv', label: 'Dienst Vergunningen', count: 11 },
-                { value: 'vg', label: 'Team Vastgoed', count: 3 },
-              ],
-              value: ['vg'],
-              gaps: ['vg'],
-            })
+            const group = stage.querySelector('lintje-checkbox-group')
+            group.options = [
+              {
+                value: 'bv',
+                label: 'Directie Bedrijfsvoering',
+                children: ['Financiën', 'Inkoop', 'HR-informatie', 'Vastgoed', 'Communicatie', 'Juridisch', 'Archief', 'Facilitair', 'Loketten', 'Dataplatform'].map(
+                  (name) => ({ value: name, label: `Team ${name}` }),
+                ),
+              },
+              { value: 'dv', label: 'Dienst Vergunningen' },
+            ]
+            group.value = ['Facilitair']
           },
         },
         {

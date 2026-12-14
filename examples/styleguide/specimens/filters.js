@@ -153,6 +153,21 @@ const LONG_LIST = {
   ].map(([label, count], index) => ({ value: `o${index}`, label, count })),
 }
 
+/** One parent with ten children, one of them chosen past the first five. */
+const LONG_TREE = {
+  key: 'indeling', label: 'Indeling', kind: 'tree', value: ['k7'], default: [],
+  options: [
+    {
+      value: 'bv', label: 'Directie Bedrijfsvoering', count: 37,
+      children: [
+        ['Financiën', 4], ['Inkoop', 6], ['HR-informatie', 2], ['Vastgoed', 3], ['Communicatie', 2],
+        ['Juridisch', 1], ['Archief', 5], ['Facilitair', 3], ['Loketten', 5], ['Dataplatform', 6],
+      ].map(([name, count], index) => ({ value: `k${index}`, label: `Team ${name}`, count })),
+    },
+    { value: 'dv', label: 'Dienst Vergunningen', count: 11 },
+  ],
+}
+
 /** Every form once, for the column: the host answers with the values, the counts stay. */
 const EVERY_FORM = [
   { key: 'zoek', label: 'Zoeken', kind: 'text', value: '', default: '', placeholder: 'Titel of beschrijving' },
@@ -394,11 +409,11 @@ export default {
         },
         {
           label: 'Een lange lijst',
-          note: 'Vijf rijen en elke keuze verderop, met puntjes waar opties zijn overgeslagen. De knop opent de rest op haar plek; typen klapt de lijst weer in en telt alleen de treffers.',
+          note: 'Vijf rijen en elke keuze verderop, met puntjes waar opties zijn overgeslagen. De knop opent de rest op haar plek; typen klapt de lijst weer in en telt alleen de treffers. Een ouder met tien kinderen doet hetzelfde.',
           html: COLUMN_HTML,
           setup(stage) {
             const column = stage.querySelector('lintje-filter-column')
-            column.data = { filters: [LONG_LIST, EVERY_FORM[1]], count: '12 producten' }
+            column.data = { filters: [LONG_LIST, LONG_TREE, EVERY_FORM[1]], count: '12 producten' }
             stage.querySelector('lintje-card-list').items = CATALOGUE.slice(0, 4).map((product) => ({
               id: product.id,
               title: product.title,

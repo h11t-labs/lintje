@@ -63,6 +63,10 @@ column.data = {
 Een multiselect zonder keuze is alles: geef hem geen optie "Alle". Een `select` geeft er wel een,
 als eerste.
 
+In een `tree` geldt hetzelfde per ouder: vanaf acht kinderen staan er vijf, met elke keuze verderop
+en "Nog 5 tonen" voor de rest. De kinderen houden de volgorde die jij geeft, en er komt geen
+zoekveld.
+
 ## Groepen die dicht beginnen
 
 De naam van elke groep is een knop die haar opent en sluit. Zet `collapsed: true` op een filter dat

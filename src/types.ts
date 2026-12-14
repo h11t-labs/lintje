@@ -790,7 +790,8 @@ export interface FilterOption {
 
 /**
  * The control a declaration draws in. `range` has two handles, `slider` one. `tree` is a
- * `multiselect` whose options hold `children`; `tags` is a `multiselect` of short words drawn as
+ * `multiselect` whose options hold `children`, five of them when a parent has eight or more, the
+ * rest on request; `tags` is a `multiselect` of short words drawn as
  * buttons beside each other. The filter bar draws both as a `multiselect`.
  */
 export type FilterKind =
