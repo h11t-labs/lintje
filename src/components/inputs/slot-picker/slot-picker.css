@@ -81,6 +81,9 @@
   }
   .lintje-slot-picker__heading,
   .lintje-slot-picker__none { grid-column: 1 / -1; text-align: left; }
+  /* One day at a time: the row of days names it, so its own heading goes. */
+  .lintje-slot-picker--one { gap: var(--space-3); }
+  .lintje-slot-picker--one .lintje-slot-picker__heading { display: none; }
 }
 
 /* Forced colours drop the fill and ring: the chosen chip keeps its edge in Highlight. */

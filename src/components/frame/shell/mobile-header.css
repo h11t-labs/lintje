@@ -99,6 +99,14 @@
 /* On the menu's own fill: its ink, not the page's muted grey. */
 .lintje-mobile-menu__head .lintje-mobile-menu__close { color: var(--color-nav-text); }
 .lintje-mobile-menu__tools { padding-top: var(--space-2); }
+/* What the host puts in `end` (the language choice) starts where the rows' words start; it
+   brings its own inner padding of one step. */
+.lintje-mobile-menu__tools > slot[name='end'] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  padding-inline-start: calc(var(--nav-edge) + var(--space-5) - var(--space-2));
+}
 .lintje-mobile-menu__list { padding-bottom: var(--space-4); }
 .lintje-mobile-menu__about { padding-bottom: var(--space-4); }
 .lintje-mobile-menu__heading {

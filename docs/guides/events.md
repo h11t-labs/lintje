@@ -88,7 +88,7 @@ form.addEventListener('lintje-submit', async (event) => {
 - In een `<lintje-form>` wordt de waarde van een veld gemeld in `lintje-submit`, niet gepost.
 - Is een veld met `required` leeg, of staat er in een getal-, datum- of tijdveld tekst die het weigerde,
   dan komt er geen `lintje-submit`: het formulier zet de melding bij het veld, de focus op het eerste
-  zulke veld en noemt het in de foutsamenvatting, naast jouw `errors`. Op leeg hoef je dus niet zelf te
+  zulke veld en noemt het vanaf twee fouten in de foutsamenvatting, naast jouw `errors`. Op leeg hoef je dus niet zelf te
   controleren; een eigen tekst zet je met `required-message` op het veld, en een regel van jou in
   `errors.fields` voor dat veld gaat voor.
 - `dirty` zegt dat de lezer niet-opgeslagen invoer heeft; vraag het in een `<lintje-dialog alert>` voordat je weggaat.

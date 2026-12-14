@@ -98,6 +98,29 @@ describe('lintje-form', () => {
     expect(flips).toEqual([{ dirty: true }, { dirty: false }])
   })
 
+  it('with hide-status hands it to its action bar: dirty, but no status line', async () => {
+    const form = await mount({ 'hide-status': '' })
+    await type(form, 'titel', 'Gevonden fiets')
+    await form.updateComplete
+    const actions = form.querySelector<LintjeFormActions>('lintje-form-actions')!
+    await actions.updateComplete
+    expect(actions.state).toBe('dirty')
+    expect(actions.hideStatus).toBe(true)
+    expect(actions.shadowRoot!.querySelector('[role="status"]')!.textContent!.trim()).toBe('')
+    form.hideStatus = false
+    await form.updateComplete
+    expect(actions.hideStatus).toBe(false)
+  })
+
+  it('leaves the hideStatus a host set on an action bar', async () => {
+    const form = await mount()
+    const actions = form.querySelector<LintjeFormActions>('lintje-form-actions')!
+    actions.hideStatus = true
+    await type(form, 'titel', 'Gevonden fiets')
+    await form.updateComplete
+    expect(actions.hideStatus).toBe(true)
+  })
+
   it('submits once, with the values, from the submit button and from Enter', async () => {
     const form = await mount()
     const submits = listen<{ values: FormValues }>(form, 'lintje-submit')
@@ -305,6 +328,45 @@ describe('lintje-form', () => {
     expect(field(form, 'titel').error).toBeUndefined()
     expect(summary.items).toEqual([])
     expect(invalid).toHaveLength(1)
+  })
+
+  it('with one field error shows no summary and puts the focus on that field', async () => {
+    const form = await mount()
+    form.submit()
+    form.errors = { fields: { plaats: 'Kies een plaats in Nederland' } }
+    await form.updateComplete
+    const summary = form.shadowRoot!.querySelector<LintjeErrorSummary>('lintje-error-summary')!
+    await summary.updateComplete
+    await new Promise((resolve) => setTimeout(resolve))
+    expect(field(form, 'plaats').error).toBe('Kies een plaats in Nederland')
+    expect(summary.hidden).toBe(true)
+    expect(field(form, 'plaats').shadowRoot!.activeElement).toBe(control(field(form, 'plaats')))
+
+    form.submit()
+    form.errors = { fields: { titel: 'Vul een titel in', plaats: 'Kies een plaats in Nederland' } }
+    await form.updateComplete
+    await summary.updateComplete
+    expect(summary.hidden).toBe(false)
+  })
+
+  it('keeps the summary for a single error that no field shows', async () => {
+    const form = await mount()
+    const native = document.createElement('input')
+    native.name = 'kenmerk'
+    form.append(native)
+    const summary = form.shadowRoot!.querySelector<LintjeErrorSummary>('lintje-error-summary')!
+    const shown = async (name: string): Promise<boolean> => {
+      form.errors = { fields: { [name]: 'Dit klopt niet' } }
+      await form.updateComplete
+      return !summary.hidden
+    }
+    expect(await shown('titel')).toBe(false)
+    expect(await shown('onbekend')).toBe(true)
+    // A native field is marked, but has no line of its own.
+    expect(await shown('kenmerk')).toBe(true)
+    // A step that is not on screen.
+    field(form, 'titel').closest('lintje-form-section')!.toggleAttribute('hidden', true)
+    expect(await shown('titel')).toBe(true)
   })
 
   it('moves no focus for errors a page arrives with', async () => {
