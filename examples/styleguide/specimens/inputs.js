@@ -938,6 +938,27 @@ export default {
           },
         },
         {
+          label: 'Een lange lijst in delen',
+          note: 'Met `max-items="3"` toont elke lijst drie opties en elke keuze verderop, met puntjes waar opties zijn overgeslagen: de hoofdlijst en de kinderen van elke ouder. De knop opent de rest op haar plek. `fold` zonder getal toont er vijf, vanaf acht opties.',
+          html: '<div style="max-width: var(--w-filter-column); --lintje-choice-height: var(--h-option)"><lintje-checkbox-group name="p.indeling-deel" label="Indeling" max-items="3"></lintje-checkbox-group></div>',
+          setup(stage) {
+            const group = stage.querySelector('lintje-checkbox-group')
+            group.options = [
+              {
+                value: 'bv',
+                label: 'Directie Bedrijfsvoering',
+                children: ['Financiën', 'Inkoop', 'HR-informatie', 'Vastgoed', 'Communicatie', 'Juridisch', 'Archief', 'Facilitair', 'Loketten', 'Dataplatform'].map(
+                  (name) => ({ value: name, label: `Team ${name}` }),
+                ),
+              },
+              ...['Dienst Vergunningen', 'Dienst Subsidies', 'Directie Toezicht', 'Directie Beleid'].map(
+                (label) => ({ value: label, label }),
+              ),
+            ]
+            group.value = ['Facilitair', 'Directie Beleid']
+          },
+        },
+        {
           label: 'Met een indeling',
           note: 'Een optie met `children` is een ouder: haar kinderen staan ingesprongen eronder, altijd open, in een groep met haar naam. Het vakje van de ouder vinkt alle kinderen aan of uit en toont een streepje als er maar een paar aan staan. Een ouder is nooit zelf een waarde.',
           html: '<div style="max-width: var(--w-filter-column); --lintje-choice-height: var(--h-option)"><lintje-checkbox-group name="p.eigenaar" label="Eigenaar"></lintje-checkbox-group></div>',

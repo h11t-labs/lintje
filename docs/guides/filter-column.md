@@ -20,7 +20,8 @@ erboven: een chip per keuze, "Filters wissen" en het aantal.
 
 Jij declareert de filters (`FilterDefinition` in `src/types.ts`), net als voor de filterbalk, en
 geeft het aantal mee als tekst (`FilterColumnData`). Elke soort filter heeft zijn eigen vorm in de
-kolom: een `multiselect` een lijst vinkjes, en met veel opties een zoekveld erboven; een `toggle`
+kolom: een `multiselect` een lijst vinkjes, en met acht of meer opties een zoekveld erboven en vijf rijen
+in beeld, met elke keuze en "Nog 7 tonen" voor de rest; een `toggle`
 een schakelaar, die zijn woorden en zijn aantal uit `options[0]` neemt; een `date-range` vaste
 perioden (`presets`) en twee datumvelden.
 
@@ -61,6 +62,18 @@ column.data = {
 
 Een multiselect zonder keuze is alles: geef hem geen optie "Alle". Een `select` geeft er wel een,
 als eerste.
+
+In een `tree` geldt hetzelfde voor de hoofdopties en per ouder voor de kinderen: vanaf acht staan er
+vijf, met elke keuze verderop en "Nog 5 tonen" voor de rest. Ze houden de volgorde die jij geeft, en
+er komt geen zoekveld.
+
+Wil je een ander aantal rijen, zet dan `max-items` op de kolom. Dat geldt voor elke lijst vinkjes,
+hoofdopties en kinderen, en ook voor een lijst korter dan acht: wat boven het aantal uitkomt, staat
+achter "Nog n tonen". Een keuze blijft altijd in beeld, dus met keuzes verderop staan er meer rijen.
+
+```html
+<lintje-filter-column max-items="3">…</lintje-filter-column>
+```
 
 ## Groepen die dicht beginnen
 
