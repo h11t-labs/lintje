@@ -14,7 +14,7 @@ async function mount(duration: string): Promise<LintjeCheckboxGroup> {
   const element = document.createElement('lintje-checkbox-group')
   Object.assign(element, {
     label: 'Eigenaar',
-    fold: 'rows',
+    fold: true,
     options: Array.from({ length: 12 }, (_, index) => ({
       value: `t${index}`,
       label: `Team ${index}`,
@@ -90,6 +90,64 @@ describe('lintje-checkbox-group: a folded list moves', () => {
     expect(rows(element)).toHaveLength(12)
     expect(motions(element)).toHaveLength(0)
     expect(height(element)).toBeCloseTo(whole, 0)
+  })
+
+  it('lets an unchecked row go without a jump, the dots before and after it too', async () => {
+    const row = (element: LintjeCheckboxGroup, value: string) =>
+      rows(element).find((one) => one.dataset.value === value)!
+    const press = (element: LintjeCheckboxGroup, value: string) =>
+      row(element, value).shadowRoot!.querySelector('input')!.click()
+    // Dots before both, the next row right behind it, the last row of the list, right after the five.
+    for (const [value, left] of [
+      [['t7', 't10'], 't7'],
+      [['t7', 't8'], 't7'],
+      [['t7', 't10'], 't10'],
+      [['t5', 't6'], 't5'],
+      [['t5', 't6'], 't6'],
+    ] as [string[], string][]) {
+      const element = await mount('10s')
+      element.value = value
+      await frames(2)
+      const before = height(element)
+      press(element, left)
+      await frames(1)
+      const moving = () =>
+        [
+          ...element.renderRoot.querySelectorAll('[data-value], .lintje-checkbox-group__gap'),
+        ].flatMap((one) => one.getAnimations())
+      const holdAt = (time: number) => {
+        for (const motion of moving()) {
+          motion.pause()
+          motion.currentTime = time
+        }
+      }
+      holdAt(0)
+      expect(height(element)).toBeCloseTo(before, 0)
+      holdAt(10000)
+      const after = height(element)
+      for (const motion of moving()) motion.finish()
+      await frames(2)
+      expect(rows(element)).toHaveLength(6)
+      expect(height(element), `${value} without ${left}`).toBeCloseTo(after, 0)
+      element.remove()
+    }
+  })
+
+  it('keeps a row that is checked again while it goes', async () => {
+    const element = await mount('10s')
+    const input = () =>
+      rows(element)
+        .find((row) => row.dataset.value === 't7')!
+        .shadowRoot!.querySelector('input')!
+    const before = height(element)
+    input().click()
+    await frames(1)
+    expect(motions(element)).toHaveLength(1)
+    input().click()
+    await frames(2)
+    expect(motions(element)).toHaveLength(0)
+    expect(element.value).toEqual(['t7', 't10'])
+    expect(height(element)).toBeCloseTo(before, 0)
   })
 
   it('stands at once without motion', async () => {

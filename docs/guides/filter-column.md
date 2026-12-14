@@ -63,9 +63,17 @@ column.data = {
 Een multiselect zonder keuze is alles: geef hem geen optie "Alle". Een `select` geeft er wel een,
 als eerste.
 
-In een `tree` geldt hetzelfde per ouder: vanaf acht kinderen staan er vijf, met elke keuze verderop
-en "Nog 5 tonen" voor de rest. De kinderen houden de volgorde die jij geeft, en er komt geen
-zoekveld.
+In een `tree` geldt hetzelfde voor de hoofdopties en per ouder voor de kinderen: vanaf acht staan er
+vijf, met elke keuze verderop en "Nog 5 tonen" voor de rest. Ze houden de volgorde die jij geeft, en
+er komt geen zoekveld.
+
+Wil je een ander aantal rijen, zet dan `max-items` op de kolom. Dat geldt voor elke lijst vinkjes,
+hoofdopties en kinderen, en ook voor een lijst korter dan acht: wat boven het aantal uitkomt, staat
+achter "Nog n tonen". Een keuze blijft altijd in beeld, dus met keuzes verderop staan er meer rijen.
+
+```html
+<lintje-filter-column max-items="3">…</lintje-filter-column>
+```
 
 ## Groepen die dicht beginnen
 

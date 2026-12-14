@@ -1394,11 +1394,12 @@ en sluit:
 - een lange lijst: een zoekveld boven een vast aantal rijen, op aantal, met eronder hoeveel er nog
   zijn: "Nog 7 tonen" opent ze op hun plek en "Minder tonen" klapt ze weer in, zonder scrollvak in
   de kolom. De volgorde ligt vast: een keuze verplaatst nooit een rij. Ingeklapt blijft elke keuze
-  in beeld, ook voorbij de vaste rijen, met puntjes waar opties zijn overgeslagen; een vinkje dat
-  de lezer daar weghaalt, laat zijn rij staan tot de lijst weer inklapt. Typen zoekt in alle opties
+  in beeld, ook voorbij de vaste rijen, met puntjes waar opties zijn overgeslagen; een keuze
+  die de lezer daar uitvinkt, gaat terug achter de knop. Typen zoekt in alle opties
   en klapt de lijst in; het getal telt dan de treffers;
 - een indeling: één laag diep, de ouder kiest haar kinderen. Een ouder met veel kinderen toont ze als
-  een lange lijst, zonder zoekveld en in de volgorde van de applicatie;
+  een lange lijst, zonder zoekveld en in de volgorde van de applicatie. De applicatie kiest het
+  aantal rijen één keer voor de hele kolom, voor hoofdopties en kinderen samen;
 - trefwoorden: korte woorden als knoppen naast elkaar, die hun vette breedte houden;
 - aan of uit: een schakelaar met zijn aantal;
 - een woord: een zoekveld dat filtert terwijl de lezer typt; een getal: het getalveld;

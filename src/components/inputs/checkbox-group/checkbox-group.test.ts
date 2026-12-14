@@ -263,7 +263,7 @@ describe('lintje-checkbox-group, a long list in part', () => {
   const at = (element: LintjeCheckboxGroup, label: string) => shown(element).indexOf(label)
 
   it('names how many options are left, and shows and hides them', async () => {
-    const element = await mount({ label: 'Eigenaar', fold: 'rows', options: items(12) })
+    const element = await mount({ label: 'Eigenaar', fold: true, options: items(12) })
     expect(shown(element)).toHaveLength(5)
     expect(words(element)).toBe('Nog 7 tonen')
     expect(more(element)!.getAttribute('aria-expanded')).toBe('false')
@@ -277,7 +277,7 @@ describe('lintje-checkbox-group, a long list in part', () => {
   })
 
   it('keeps every row in its place and every choice in sight, dots before what is left out', async () => {
-    const element = await mount({ fold: 'rows', options: items(12) })
+    const element = await mount({ fold: true, options: items(12) })
     await turn(element)
     const whole = shown(element)
     await press(element, at(element, 'Team 9'))
@@ -291,26 +291,69 @@ describe('lintje-checkbox-group, a long list in part', () => {
     expect(shown(element)).toEqual(whole)
   })
 
-  it('keeps an unchecked row until the list folds again or the host sends other values', async () => {
-    const element = await mount({ fold: 'rows', options: items(12), value: ['t8', 't9'] })
+  it('gives an unchecked row past the first five back, unless the list stands whole', async () => {
+    const element = await mount({ fold: true, options: items(12), value: ['t2', 't8', 't9'] })
     expect(shown(element)).toHaveLength(7)
+    await press(element, at(element, 'Team 8'))
+    await settle(element)
+    expect(shown(element)).toHaveLength(6)
+    expect(gaps(element)).toEqual(['Team 9'])
+    expect(words(element)).toBe('Nog 6 tonen')
+    // One of the first five keeps its place.
+    await press(element, at(element, 'Team 2'))
+    await settle(element)
+    expect(shown(element)).toHaveLength(6)
+    await turn(element)
     await press(element, at(element, 'Team 9'))
     await settle(element)
-    // The host that echoes the choice changes nothing.
-    element.value = ['t8']
+    expect(shown(element)).toHaveLength(12)
+    element.value = ['t11']
     await settle(element)
-    expect(shown(element)).toHaveLength(7)
     await turn(element)
-    await turn(element)
-    expect(shown(element)).toHaveLength(6)
     element.value = []
     await settle(element)
     expect(shown(element)).toHaveLength(5)
   })
 
+  it('hands the focus of a row that goes to the next row, else to the button', async () => {
+    const element = await mount({ fold: true, options: items(12), value: ['t8', 't9'] })
+    const uncheck = async (label: string) => {
+      const row = rows(element)[at(element, label)]
+      row.focus()
+      row.renderRoot.querySelector('input')!.click()
+      await settle(element)
+      await settle(element)
+    }
+    await uncheck('Team 8')
+    expect((element.shadowRoot!.activeElement as LintjeCheckbox).label).toBe('Team 9')
+    await uncheck('Team 9')
+    expect(element.shadowRoot!.activeElement).toBe(more(element))
+  })
+
+  it('shows as many rows as `max-items` says, options and children alike', async () => {
+    const element = await mount({
+      options: [
+        { value: 'p', label: 'Directie', children: items(4) },
+        ...['a', 'b', 'c', 'd'].map((value) => ({ value, label: value })),
+      ],
+    })
+    expect(shown(element)).toHaveLength(9)
+    element.setAttribute('max-items', '3')
+    await settle(element)
+    expect(shown(element)).toEqual(['Directie', 'Team 0', 'Team 1', 'Team 2', 'a', 'b'])
+    expect(
+      Array.from(element.renderRoot.querySelectorAll('.lintje-checkbox-group__more'), (button) =>
+        button.textContent!.trim(),
+      ),
+    ).toEqual(['Nog 1 tonen', 'Nog 2 tonen'])
+    element.maxItems = 0
+    await settle(element)
+    expect(shown(element)).toHaveLength(9)
+  })
+
   it('folds the children of a parent with eight or more, in the order they came', async () => {
     const element = await mount({
-      fold: 'children',
+      fold: true,
       options: [
         { value: 'lang', label: 'Directie', children: items(10) },
         { value: 'kort', label: 'Dienst', children: [{ value: 'k', label: 'Loket' }] },
@@ -327,20 +370,18 @@ describe('lintje-checkbox-group, a long list in part', () => {
     expect(element.value).toHaveLength(10)
     expect(shown(element)).toHaveLength(13)
     expect(more(element)).toBeNull()
-    // Cleared, they stay until the reader folds them.
+    // Cleared, those past the first five go.
     await press(element, 0)
     await settle(element)
-    expect(shown(element)).toHaveLength(13)
-    expect(words(element)).toBe('Minder tonen')
-    await turn(element)
     expect(shown(element)).toHaveLength(8)
+    expect(words(element)).toBe('Nog 5 tonen')
   })
 
   it('draws a list whole without `fold`, and a parent with fewer than eight children', async () => {
     const plain = await mount({ options: items(12) })
     expect(shown(plain)).toHaveLength(12)
     const short = await mount({
-      fold: 'children',
+      fold: true,
       options: [{ value: 'p', label: 'Directie', children: items(7) }],
     })
     expect(shown(short)).toHaveLength(8)

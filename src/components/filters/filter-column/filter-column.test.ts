@@ -495,6 +495,34 @@ describe('lintje-filter-column: the long list', () => {
     expect(labels(element)).toHaveLength(5)
   })
 
+  it('shows as many rows as `max-items` says, in every list of checkboxes', async () => {
+    const children = Array.from({ length: 4 }, (_, index) => ({
+      value: `k${index}`,
+      label: `Kind ${index}`,
+    }))
+    const tree: FilterDefinition = {
+      key: 'indeling',
+      label: 'Indeling',
+      kind: 'tree',
+      value: [],
+      default: [],
+      options: [{ value: 'p', label: 'Directie', children }],
+    }
+    const { element } = await mount([OWNER, tree])
+    const inTree = () =>
+      group(element, 'indeling')
+        .querySelector('lintje-checkbox-group')!
+        .renderRoot.querySelectorAll('lintje-checkbox').length
+    expect(inTree()).toBe(5)
+    element.setAttribute('max-items', '3')
+    await drawn(element)
+    expect(labels(element)).toHaveLength(3)
+    expect(more(element)!.textContent).toContain(`Nog ${OWNERS.length - 3} tonen`)
+    expect(inTree()).toBe(4)
+    await search(element, 'team')
+    expect(labels(element)).toHaveLength(3)
+  })
+
   it('stays open when the host answers with other counts or options', async () => {
     const { element } = await mount([OWNER])
     await press(element)

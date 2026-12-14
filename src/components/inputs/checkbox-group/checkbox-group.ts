@@ -13,13 +13,7 @@
  *
  * `selected`, the old name of `value`, works until 1.0.0.
  */
-import {
-  html,
-  nothing,
-  type PropertyDeclarations,
-  type PropertyValues,
-  type TemplateResult,
-} from 'lit'
+import { html, nothing, type PropertyDeclarations, type TemplateResult } from 'lit'
 import { classMap } from 'lit/directives/class-map.js'
 import { live } from 'lit/directives/live.js'
 import { repeat } from 'lit/directives/repeat.js'
@@ -32,12 +26,17 @@ import { renderOtherField } from '../../shared/other'
 import { LintjeChoiceGroupElement } from '../shared/input'
 import '../text-input/text-input'
 import '../checkbox/checkbox'
+import type { LintjeCheckbox } from '../checkbox/checkbox'
 import { isEmptyCount, renderChoiceCount } from '../shared/count'
-import { moveRows } from '../shared/fold-motion'
-import { FOLD_FROM, FOLD_ROWS, foldedList, gapsBefore } from '../shared/fold'
+import { moveRows, stopRows } from '../shared/fold-motion'
+import { FOLD_FROM, MAX_ITEMS, foldedList, gapsBefore, givenMaxItems } from '../shared/fold'
 import inputCss from '../shared/input.css?inline'
 import checkboxGroupCss from './checkbox-group.css?inline'
 import type { FilterOption } from '../../../types'
+
+/** A parent counts as chosen while one of its children is. */
+const isChosen = (option: FilterOption, selected: string[]): boolean =>
+  leafOptions([option]).some((leaf) => selected.includes(leaf.value))
 
 export class LintjeCheckboxGroup extends LintjeChoiceGroupElement {
   static override styles = [iconStyles, shadowCss(inputCss), shadowCss(checkboxGroupCss)]
@@ -48,7 +47,8 @@ export class LintjeCheckboxGroup extends LintjeChoiceGroupElement {
     selected: { attribute: false },
     variant: { type: String, reflect: true },
     truncate: { type: Boolean, reflect: true },
-    fold: { type: String, reflect: true },
+    fold: { type: Boolean, reflect: true },
+    maxItems: { attribute: 'max-items', type: Number },
     whole: { state: true },
   }
 
@@ -56,7 +56,7 @@ export class LintjeCheckboxGroup extends LintjeChoiceGroupElement {
    * A `description` stands under its option, a `count` at the end of its row (`null` draws
    * nothing; 0 mutes the label, and the row keeps working). A `disabled` option is drawn off. An
    * option with `children` (one level) is a parent, its children indented under it, all in
-   * sight unless `fold` shows a part: never a value itself, its box checks or clears its enabled children and shows the dash
+   * sight unless `fold` or `max-items` shows a part: never a value itself, its box checks or clears its enabled children and shows the dash
    * while only some are checked.
    */
   declare options?: FilterOption[]
@@ -74,23 +74,21 @@ export class LintjeCheckboxGroup extends LintjeChoiceGroupElement {
   /** Every row's label on one line, cut with an ellipsis: for a list that keeps its height. */
   truncate: boolean = false
   /**
-   * Shows a long list in part: its first five rows, every choice past them with three dots where
-   * options are left out, and "Nog n tonen", which opens the rest in place. `rows` folds the
-   * options themselves, `children` the children of every parent that has eight or more. Not
-   * with `variant="tags"`.
+   * Shows a long list in part: its first rows, every choice past them with three dots where
+   * options are left out, and "Nog n tonen", which opens the rest in place. It counts for the
+   * options themselves and for the children of every parent, each list on its own: five rows, from
+   * eight options on. Not with `variant="tags"`.
    */
-  fold: 'none' | 'rows' | 'children' = 'none'
+  fold: boolean = false
+  /**
+   * How many rows every list shows in part, the options and the children of each parent alike: it
+   * folds as soon as it has more, without `fold` too. A number below 1 counts as none.
+   */
+  declare maxItems?: number
   /** The lists shown whole: a parent's value, or '' for the options themselves. */
   whole: ReadonlySet<string> = new Set()
-  /**
-   * The rows past the first five that a folded list shows: the choices. A row the reader unchecks
-   * there stays until the list folds again, so nothing moves under the pointer.
-   */
-  readonly #kept = new Map<string, Set<string>>()
-  /** The lists that fold: their rows still stand, until they are gone. */
-  readonly #leaving = new Set<string>()
-  /** The values the reader left: others come from the host. */
-  #own: string[] = []
+  /** Per list the values that go: their rows still stand, until they are gone. */
+  readonly #leaving = new Map<string, Set<string>>()
 
   /** @deprecated The old name of `value`; it works until 1.0.0. */
   get selected(): string[] {
@@ -115,15 +113,6 @@ export class LintjeCheckboxGroup extends LintjeChoiceGroupElement {
     return false
   }
 
-  protected override willUpdate(changed: PropertyValues<this>): void {
-    super.willUpdate(changed)
-    const value = this.value ?? []
-    if (value.length !== this.#own.length || !value.every((item) => this.#own.includes(item))) {
-      this.#own = value
-      this.#kept.clear()
-    }
-  }
-
   private toggle(values: string[], checked: boolean): void {
     const chosen = new Set(this.value)
     for (const value of values) {
@@ -142,8 +131,8 @@ export class LintjeCheckboxGroup extends LintjeChoiceGroupElement {
       ...known.filter((item) => chosen.has(item)),
       ...[...chosen].filter((item) => !known.includes(item) && !parents.includes(item)),
     ]
+    this.#followChoice(this.value ?? [], next)
     this.value = next
-    this.#own = next
     this.announce(next)
   }
 
@@ -161,47 +150,121 @@ export class LintjeCheckboxGroup extends LintjeChoiceGroupElement {
     }
   }
 
+  /** How many rows a list shows folded; 0 when it stands whole. */
+  #limit(options: FilterOption[]): number {
+    const given = givenMaxItems(this.maxItems)
+    if (given) return options.length > given ? given : 0
+    return this.fold && options.length >= FOLD_FROM ? MAX_ITEMS : 0
+  }
+
+  /** The rows of one list as they stand, each parent followed by its children, with the dots. */
+  #rowsOf(list: Element): HTMLElement[] {
+    return Array.from(list.children).filter((row): row is HTMLElement =>
+      row.matches(
+        'lintje-checkbox[data-value], .lintje-checkbox-group__children, .lintje-checkbox-group__gap',
+      ),
+    )
+  }
+
+  /** What moves with `values`: their rows, a parent's children and the dots before a row. */
+  #moving(rows: HTMLElement[], values: string[]): Set<HTMLElement> {
+    const isOne = (row?: HTMLElement): boolean => values.includes(row?.dataset.value ?? '')
+    return new Set(
+      rows.filter((row, index) => {
+        if (row.matches('.lintje-checkbox-group__gap')) return isOne(rows[index + 1])
+        if (row.matches('.lintje-checkbox-group__children')) return isOne(rows[index - 1])
+        return isOne(row)
+      }),
+    )
+  }
+
   /**
-   * Opens or folds one list. Opened, the focus goes to the first row that came; folded, the rows
-   * leave the DOM once they are gone, and the button moves up with the list and stays in view.
+   * Lets `values` go from one list: their rows stand until they are gone. A row that is checked
+   * or opened meanwhile stays. The focus of a row that goes passes to the next one, or to the
+   * button that holds the row now. True once the rows are gone.
+   */
+  async #leave(key: string, values: string[]): Promise<boolean> {
+    this.#leaving.set(key, new Set([...(this.#leaving.get(key) ?? []), ...values]))
+    this.requestUpdate()
+    await this.updateComplete
+    const list = this.#row(values[0]!)?.parentElement
+    if (!list) return false
+    const rows = this.#rowsOf(list)
+    const going = this.#moving(rows, values)
+    const release = await moveRows(rows, going, true)
+    const leaving = this.#leaving.get(key)
+    const gone = values.filter((value) => leaving?.delete(value))
+    if (gone.length) {
+      const focused = this.shadowRoot?.activeElement
+      const from = rows.findIndex((row) => going.has(row) && row.contains(focused ?? null))
+      // A host that refuses the change has the row stay, with its focus.
+      if (from >= 0 && !(rows[from] as Partial<LintjeCheckbox>).checked) {
+        const next = rows
+          .slice(from)
+          .find((row) => !going.has(row) && row.matches('lintje-checkbox:not([disabled])'))
+        const rest = Array.from(list.children).find((row) =>
+          row.matches('.lintje-checkbox-group__rest'),
+        )
+        ;(next ?? rest?.querySelector('button'))?.focus()
+      }
+      this.requestUpdate()
+      await this.updateComplete
+    }
+    release()
+    return gone.length > 0
+  }
+
+  #row(value: string): HTMLElement | undefined {
+    return Array.from(this.renderRoot.querySelectorAll<HTMLElement>('[data-value]')).find(
+      (row) => row.dataset.value === value,
+    )
+  }
+
+  /** A choice in a folded list: an unchecked row past the first ones goes, a checked one stays. */
+  #followChoice(before: string[], after: string[]): void {
+    const options = this.options ?? []
+    const lists: [string, FilterOption[]][] = [
+      ['', options],
+      ...options.map((option): [string, FilterOption[]] => [option.value, option.children ?? []]),
+    ]
+    for (const [key, list] of lists) {
+      const limit = this.#limit(list)
+      if (!limit || this.whole.has(key)) continue
+      const later = list.slice(limit)
+      const back = later.filter(
+        (option) => isChosen(option, after) && this.#leaving.get(key)?.delete(option.value),
+      )
+      stopRows(back.flatMap((option) => this.#row(option.value) ?? []))
+      const gone = later.filter((option) => isChosen(option, before) && !isChosen(option, after))
+      if (gone.length)
+        void this.#leave(
+          key,
+          gone.map((option) => option.value),
+        )
+    }
+  }
+
+  /**
+   * Opens or folds one list. Opened, the focus goes to the first row that came; folded, the button
+   * moves up with the list and stays in view.
    */
   async #toggleFold(key: string, moving: string[], button: HTMLElement): Promise<void> {
     const opening = button.getAttribute('aria-expanded') === 'false'
-    const list = button.parentElement!.parentElement!
     const whole = new Set(this.whole)
-    if (opening) whole.add(key)
-    else whole.delete(key)
-    this.#kept.delete(key)
-    if (opening) this.#leaving.delete(key)
-    else this.#leaving.add(key)
-    this.whole = whole
-    this.requestUpdate()
-    await this.updateComplete
-    const rows = Array.from(list.children).filter((row): row is HTMLElement =>
-      row.matches('lintje-checkbox[data-value], .lintje-checkbox-group__children'),
-    )
-    const going = new Set<HTMLElement>()
-    // A parent's children go with it.
-    rows.forEach((row, index) => {
-      const own = row.dataset.value
-      if (own === undefined ? going.has(rows[index - 1]!) : moving.includes(own)) going.add(row)
-    })
-    const moved = moveRows(rows, going, !opening)
-    if (opening) {
-      rows.find((row) => going.has(row))?.focus()
+    if (!opening) {
+      whole.delete(key)
+      this.whole = whole
+      if (await this.#leave(key, moving)) button.scrollIntoView({ block: 'nearest' })
       return
     }
-    const release = await moved
-    // Opened again meanwhile: the rows stay.
-    if (this.whole.has(key)) {
-      release()
-      return
-    }
+    whole.add(key)
     this.#leaving.delete(key)
-    this.requestUpdate()
+    this.whole = whole
     await this.updateComplete
-    release()
-    button.scrollIntoView({ block: 'nearest' })
+    const rows = this.#rowsOf(button.parentElement!.parentElement!)
+    const coming = this.#moving(rows, moving)
+    void moveRows(rows, coming)
+    rows.find((row) => coming.has(row))?.focus()
   }
 
   /** The rows of one list, in part while it is folded, and the line with its button. */
@@ -209,27 +272,23 @@ export class LintjeCheckboxGroup extends LintjeChoiceGroupElement {
     key: string,
     label: string,
     options: FilterOption[],
+    limit: number,
     selected: string[],
     draw: (option: FilterOption) => TemplateResult,
   ): TemplateResult {
-    const isChosen = (option: FilterOption): boolean =>
-      leafOptions([option]).some((leaf) => selected.includes(leaf.value))
-    const later = options.slice(FOLD_ROWS)
-    const whole = this.whole.has(key)
-    const kept = this.#kept.get(key) ?? new Set<string>()
-    if (!whole) {
-      for (const option of later) if (isChosen(option)) kept.add(option.value)
-      this.#kept.set(key, kept)
-    }
-    const part = whole ? options : foldedList(options, kept)
+    const later = options.slice(limit)
+    const chosen = later
+      .filter((option) => isChosen(option, selected))
+      .map((option) => option.value)
+    const part = this.whole.has(key) ? options : foldedList(options, limit, new Set(chosen))
     const hidden = options.length - part.length
-    const shown = this.#leaving.has(key) ? options : part
+    const shown = options.filter(
+      (option) => part.includes(option) || this.#leaving.get(key)?.has(option.value),
+    )
     const gaps = gapsBefore(options, shown)
-    const moving = (
-      hidden
-        ? options.filter((option) => !part.includes(option))
-        : later.filter((option) => !isChosen(option))
-    ).map((option) => option.value)
+    const moving = later
+      .filter((option) => !chosen.includes(option.value))
+      .map((option) => option.value)
     const words = hidden ? `Nog ${hidden} tonen` : 'Minder tonen'
     // The line keeps its room when folding would hide nothing: checking the last row moves nothing.
     return html`${repeat(
@@ -244,7 +303,7 @@ export class LintjeCheckboxGroup extends LintjeChoiceGroupElement {
     )}
       <div class="lintje-checkbox-group__rest">
         ${
-          later.every(isChosen)
+          !moving.length
             ? nothing
             : html`<button
                 type="button"
@@ -281,8 +340,9 @@ export class LintjeCheckboxGroup extends LintjeChoiceGroupElement {
       option.children?.length
         ? this.renderParent(option, selected)
         : this.renderRow(option, selected)
-    return this.fold === 'rows' && options.length > FOLD_ROWS
-      ? this.renderFold('', this.label ?? '', options, selected, draw)
+    const limit = this.#limit(options)
+    return limit
+      ? this.renderFold('', this.label ?? '', options, limit, selected, draw)
       : options.map(draw)
   }
 
@@ -297,6 +357,7 @@ export class LintjeCheckboxGroup extends LintjeChoiceGroupElement {
     const enabled = this.isDisabled ? [] : children.filter((child) => !child.disabled)
     const enabledOn = enabled.every((child) => selected.includes(child.value))
     const all = on.length === children.length
+    const limit = this.#limit(children)
     return html`<lintje-checkbox
         class="lintje-checkbox-group__option lintje-checkbox-group__parent"
         data-value=${option.value}
@@ -317,8 +378,8 @@ export class LintjeCheckboxGroup extends LintjeChoiceGroupElement {
       ></lintje-checkbox>
       <div class="lintje-checkbox-group__children" role="group" aria-label=${option.label}>
         ${
-          this.fold === 'children' && children.length >= FOLD_FROM
-            ? this.renderFold(option.value, option.label, children, selected, (child) =>
+          limit
+            ? this.renderFold(option.value, option.label, children, limit, selected, (child) =>
                 this.renderRow(child, selected),
               )
             : children.map((child) => this.renderRow(child, selected))

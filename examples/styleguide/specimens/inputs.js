@@ -939,8 +939,8 @@ export default {
         },
         {
           label: 'Een lange lijst in delen',
-          note: 'Met `fold="rows"` toont de groep vijf opties en elke keuze verderop, met puntjes waar opties zijn overgeslagen; de knop opent de rest op haar plek. `fold="children"` doet dat per ouder, vanaf acht kinderen.',
-          html: '<div style="max-width: var(--w-filter-column); --lintje-choice-height: var(--h-option)"><lintje-checkbox-group name="p.indeling-deel" label="Indeling" fold="children"></lintje-checkbox-group></div>',
+          note: 'Met `max-items="3"` toont elke lijst drie opties en elke keuze verderop, met puntjes waar opties zijn overgeslagen: de hoofdlijst en de kinderen van elke ouder. De knop opent de rest op haar plek. `fold` zonder getal toont er vijf, vanaf acht opties.',
+          html: '<div style="max-width: var(--w-filter-column); --lintje-choice-height: var(--h-option)"><lintje-checkbox-group name="p.indeling-deel" label="Indeling" max-items="3"></lintje-checkbox-group></div>',
           setup(stage) {
             const group = stage.querySelector('lintje-checkbox-group')
             group.options = [
@@ -951,9 +951,11 @@ export default {
                   (name) => ({ value: name, label: `Team ${name}` }),
                 ),
               },
-              { value: 'dv', label: 'Dienst Vergunningen' },
+              ...['Dienst Vergunningen', 'Dienst Subsidies', 'Directie Toezicht', 'Directie Beleid'].map(
+                (label) => ({ value: label, label }),
+              ),
             ]
-            group.value = ['Facilitair']
+            group.value = ['Facilitair', 'Directie Beleid']
           },
         },
         {

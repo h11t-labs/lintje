@@ -221,6 +221,28 @@ const FILTER_COLUMN_ROWS: Row[] = [
     },
   },
   {
+    name: 'lintje-checkbox-group :: a row unchecked past the first ones hands its focus to the button',
+    run: async () => {
+      const group = document.createElement('lintje-checkbox-group')
+      Object.assign(group, {
+        label: 'Loket',
+        maxItems: 3,
+        options: Array.from({ length: 9 }, (_, index) => ({
+          value: `l${index}`,
+          label: `Loket ${index + 1}`,
+        })),
+        value: ['l6'],
+      })
+      document.body.append(group)
+      const row = (): HTMLElement | null =>
+        group.shadowRoot?.querySelector<HTMLElement>('[data-value="l6"]') ?? null
+      await drawn(row)
+      row()!.focus()
+      row()!.shadowRoot!.querySelector('input')!.click()
+      return () => inside(group, '.lintje-checkbox-group__more')
+    },
+  },
+  {
     name: 'lintje-filter-column :: "Filters wissen" hands its focus to the first filter',
     run: async () => {
       const column = await filterColumn({ soort: ['Aanvraag', 'Melding'] })

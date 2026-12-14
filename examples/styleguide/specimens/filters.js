@@ -409,7 +409,7 @@ export default {
         },
         {
           label: 'Een lange lijst',
-          note: 'Vijf rijen en elke keuze verderop, met puntjes waar opties zijn overgeslagen. De knop opent de rest op haar plek; typen klapt de lijst weer in en telt alleen de treffers. Een ouder met tien kinderen doet hetzelfde.',
+          note: 'Vijf rijen en elke keuze verderop, met puntjes waar opties zijn overgeslagen. De knop opent de rest op haar plek; een keuze daar uitvinken haalt haar rij weer weg. Typen klapt de lijst in en telt alleen de treffers. Een ouder met tien kinderen doet hetzelfde. `max-items` op de kolom zet een ander aantal.',
           html: COLUMN_HTML,
           setup(stage) {
             const column = stage.querySelector('lintje-filter-column')

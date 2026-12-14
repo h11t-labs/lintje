@@ -90,10 +90,10 @@
 .lintje-filter-column__period,
 .lintje-filter-column__dates { gap: var(--space-3); }
 
-/* A long list keeps the room of five rows and their button, however few match: only that button
+/* A long list keeps the room of its folded rows and their button, however few match: only that button
    changes the height. */
 .lintje-filter-column__rows {
-  min-height: calc(6 * var(--lintje-choice-height, var(--h-target)));
+  min-height: calc(var(--lintje-filter-column-rows) * var(--lintje-choice-height, var(--h-target)));
 }
 .lintje-filter-column__none {
   display: flex; align-items: center;
