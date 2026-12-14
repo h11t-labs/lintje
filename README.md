@@ -50,7 +50,7 @@ AA als ondergrens. De elementen zijn standaard webcomponenten (custom elements),
 als statisch bestand of als JavaScript-applicatie. Ze kennen geen domein: wat ze tonen, geeft je
 pagina ze mee.
 
-Zes voorbeeldapplicaties laten zien wat dat oplevert. Ze draaien online, met fictieve gegevens:
+Zeven voorbeeldapplicaties laten zien wat dat oplevert. Ze draaien online, met fictieve gegevens:
 
 - [**een dashboard**](https://h11t-labs.github.io/lintje/examples/dashboard/) met filters,
   kerncijfers, grafieken, een kaart en een tabel;
@@ -59,6 +59,8 @@ Zes voorbeeldapplicaties laten zien wat dat oplevert. Ze draaien online, met fic
   concept bewaart en zijn fouten op één plek samenvat;
 - [**een productcatalogus**](https://h11t-labs.github.io/lintje/examples/catalogus/) met filters en
   een pagina per product;
+- [**een publieke website**](https://h11t-labs.github.io/lintje/examples/afspraak/) waarop je een
+  afspraak maakt, in vier stappen;
 - [**een chat met je gegevens**](https://h11t-labs.github.io/lintje/examples/chat/), met het
   antwoord in cijfers en grafieken;
 - [**een transcriptie**](https://h11t-labs.github.io/lintje/examples/transcriptie/): een opname die
