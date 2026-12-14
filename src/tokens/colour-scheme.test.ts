@@ -703,6 +703,49 @@ describe('the fill of a chosen period', () => {
   })
 })
 
+describe('the two planes of a hero', () => {
+  const lintblauw = set(THEMES, (s) => s.startsWith(":root[data-style-version='new']"))
+  // Rijksoverheid in the new style is lintblauw, which `tokensFor` does not read.
+  const PLANES: [string, Style, Record<string, string>][] = [
+    ...STYLES.flatMap((style) =>
+      THEME_NAMES.map((theme): [string, Style, Record<string, string>] => [
+        theme,
+        style,
+        THEME_BLOCKS[theme],
+      ]),
+    ),
+    ['lintblauw', 'new', { ...THEME_BLOCKS['rijksoverheid'], ...lintblauw }],
+  ]
+  const planes = (mode: 'light' | 'dark', style: Style, theme: Record<string, string>) =>
+    resolveTokens({ ...theme, ...layered(mode, style) })
+  // The wash is the plane it is told from; the subtle grey beside it only needs to show an edge.
+  const APART: [string, number][] = [
+    ['--color-hero-bg', 1.2],
+    ['--color-bg-page', 1.2],
+    ['--color-bg-surface', 1.2],
+    ['--color-bg-inset', 1.2],
+    ['--color-bg-subtle', 1.1],
+  ]
+
+  for (const [name, style, theme] of PLANES) {
+    it(`tells the primary plane from the wash and every ground by lightness in ${name}, ${style}`, () => {
+      for (const mode of ['light', 'dark'] as const) {
+        const values = planes(mode, style, theme)
+        for (const [ground, least] of APART) {
+          expect(
+            contrast(values['--color-hero-primary-bg'], values[ground]),
+            `${mode}: on ${ground}`,
+          ).toBeGreaterThanOrEqual(least)
+        }
+        expect(
+          contrast(values['--color-hero-primary-text'], values['--color-hero-primary-bg']),
+          `${mode}: its word`,
+        ).toBeGreaterThanOrEqual(4.5)
+      }
+    })
+  }
+})
+
 describe('the edge of a chosen day', () => {
   // As far apart as dark's primary tint is from its fill, which is where the edge came from.
   it('stands apart from its primary fill, in every theme and mode', () => {
@@ -865,14 +908,14 @@ describe('contrast', () => {
         const values = tokensFor(mode, theme)
         const band = values['--color-hero-primary-bg']
         const word = values['--color-hero-primary-text']
-        // In light the primary itself; in dark its hue on the wash's lightness, damped but with
-        // more of the theme in it than the wash.
+        // In light the primary itself; in dark its hue on one lightness, damped but with more of
+        // the theme in it than the wash.
         if (mode === 'light') expect(band).toBe(values['--primary'])
         else {
           const [l, c, h] = oklch(band)
           const [, ownChroma, ownHue] = oklch(values['--primary'])
-          expect(l).toBeCloseTo(0.3, 2)
-          expect(c).toBeLessThanOrEqual(0.051)
+          expect(l).toBeCloseTo(0.36, 2)
+          expect(c).toBeLessThanOrEqual(0.082)
           expect(c).toBeGreaterThan(oklch(values['--primary-wash'])[1])
           if (ownChroma > 0.02) expect(h).toBeCloseTo(ownHue, 1)
         }
