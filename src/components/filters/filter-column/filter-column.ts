@@ -5,10 +5,10 @@
  * closed group names how many of its choices stand.
  *
  * A choice commits at once (below 768 px in the sheet, on "Toepassen"); the host answers with the
- * next `data`, keeps the values in the URL and does all counting. A long list shows five rows and
- * "Nog n tonen", which opens the rest in place. No choice changes the column's height, only
- * opening or closing a group or a long list: the "+n" list and a date field's calendar float over
- * the page.
+ * next `data`, keeps the values in the URL and does all counting. A long list shows five rows,
+ * every choice past them and "Nog n tonen", which opens the rest in place. No choice changes the
+ * column's height, only opening or closing a group or a long list: the "+n" list and a date
+ * field's calendar float over the page.
  *
  * Events: `lintje-values-change` `{ [key]: value }` (every filter that is not `hidden`; sent only
  * when one changes).
@@ -48,7 +48,13 @@ import { overflowCount, type OverflowItem } from '../../shared/overflow'
 import { noResultsText } from '../../shared/search-text'
 import { DisclosureSettle, disclosureBody } from '../../shared/disclosure'
 import { clearedValues, filterChips, type FilterChip } from '../shared/chips'
-import { LONG_LIST_FROM, LONG_LIST_ROWS, inOrder, longListOptions } from '../shared/long-list'
+import {
+  LONG_LIST_FROM,
+  LONG_LIST_ROWS,
+  foldedList,
+  gapsBefore,
+  longListOptions,
+} from '../shared/long-list'
 import { periodChoice, type Period } from '../shared/period'
 import { chosenValues, leaves, sameValue, sameValues } from '../shared/values'
 import type { FilterColumnData, FilterDefinition, FilterOption, FilterValue } from '../../../types'
@@ -139,8 +145,13 @@ export class LintjeFilterColumn extends LintjeElement {
   overflow: number = 0
   /** A long list's search text, per scope and key. */
   queries: Record<string, string> = {}
-  /** The long lists shown whole, per scope and key: the order they opened with, so a row stays put. */
-  unfolded: Record<string, string[]> = {}
+  /** The long lists shown whole, per scope and key. */
+  unfolded: Record<string, true> = {}
+  /**
+   * The rows past the first five that a folded long list shows, per scope and key: the choices. A
+   * row unchecked there stays until the list folds again, so no choice changes the height.
+   */
+  readonly #kept = new Map<string, Set<string>>()
   /** "Eigen periode" chosen, its two dates not yet both typed, per scope and key. */
   periods: Record<string, NonNullable<Period>> = {}
   /** The keys of the closed groups: the reader's view, which changes no count and stays out of the URL. */
@@ -222,7 +233,7 @@ export class LintjeFilterColumn extends LintjeElement {
     if (this.sheetOpen && !this.#sheetWasOpen) {
       this.draft = { ...this.values }
       this.queries = this.#withoutScope(this.queries, 'sheet')
-      this.unfolded = this.#withoutScope(this.unfolded, 'sheet')
+      this.#foldSheet()
       this.periods = this.#withoutScope(this.periods, 'sheet')
     }
     this.#sheetWasOpen = this.sheetOpen
@@ -414,24 +425,36 @@ export class LintjeFilterColumn extends LintjeElement {
     const closed = new Set(this.closed)
     if (!closed.delete(key)) closed.add(key)
     this.closed = closed
+    this.#kept.delete(`column:${key}`)
+  }
+
+  /** The sheet starts over with every long list folded. */
+  #foldSheet(): void {
+    this.unfolded = this.#withoutScope(this.unfolded, 'sheet')
+    for (const id of this.#kept.keys()) if (id.startsWith('sheet:')) this.#kept.delete(id)
+  }
+
+  #fold(id: string): void {
+    this.unfolded = without(this.unfolded, (at) => at === id)
+    this.#kept.delete(id)
   }
 
   /**
-   * Shows a long list whole, or its first rows again. Opened, the focus goes to the first row that
-   * came; closed, "Nog n tonen" moves up with the list and stays in view.
+   * Shows a long list whole, or folds it. Opened, the focus goes to the first row that came;
+   * folded, "Nog n tonen" moves up with the list and stays in view.
    */
-  async #toggleRest(id: string, shown: FilterOption[], button: HTMLElement): Promise<void> {
-    const opening = !(id in this.unfolded)
-    this.unfolded = opening
-      ? { ...this.unfolded, [id]: shown.map((option) => option.value) }
-      : without(this.unfolded, (at) => at === id)
+  async #toggleRest(id: string, firstHidden: number, button: HTMLElement): Promise<void> {
+    const opening = firstHidden >= 0
+    if (opening) this.unfolded = { ...this.unfolded, [id]: true }
+    else this.#fold(id)
+    this.requestUpdate()
     await this.updateComplete
     const rows = button
       .closest('.lintje-filter-column__long')
       ?.querySelector<LintjeElement>('lintje-checkbox-group')
     await rows?.updateComplete
     if (opening) {
-      rows?.shadowRoot?.querySelectorAll<HTMLElement>('lintje-checkbox')[LONG_LIST_ROWS]?.focus()
+      rows?.shadowRoot?.querySelectorAll<HTMLElement>('lintje-checkbox')[firstHidden]?.focus()
     } else {
       button.scrollIntoView({ block: 'nearest' })
     }
@@ -491,6 +514,8 @@ export class LintjeFilterColumn extends LintjeElement {
   async #clearAll(): Promise<void> {
     const had = holdsFocus(this)
     this.#forgetPeriods(this.visible.map((filter) => filter.key))
+    // Wiped, a folded long list shows its first rows alone again.
+    for (const { key } of this.visible) this.#kept.delete(`column:${key}`)
     this.commit({ ...this.values, ...this.defaults })
     if (!had) return
     await this.updateComplete
@@ -641,9 +666,9 @@ export class LintjeFilterColumn extends LintjeElement {
   }
 
   /**
-   * Five rows under a search field, the room kept when fewer match, and "Nog n tonen" for the
-   * rest. The name above stands for both controls, which each carry it: the field as
-   * "Zoek in …", the rows as the group.
+   * Five rows under a search field, the room kept when fewer match, every choice past them with
+   * dots where rows are left out, and "Nog n tonen" for the rest. The name above stands for both
+   * controls, which each carry it: the field as "Zoek in …", the rows as the group.
    */
   private longList(
     filter: FilterDefinition,
@@ -654,15 +679,17 @@ export class LintjeFilterColumn extends LintjeElement {
     const id = `${scope}:${filter.key}`
     const query = this.queries[id] ?? ''
     const selected = chosenValues(value)
-    const ranked = longListOptions(filter.options ?? [], selected, query)
-    const order = this.unfolded[id]
-    const matches = order ? inOrder(ranked, order) : ranked
-    const shown = order ? matches : matches.slice(0, LONG_LIST_ROWS)
+    const matches = longListOptions(filter.options ?? [], query)
+    const later = matches.slice(LONG_LIST_ROWS)
+    const kept = this.#kept.get(id) ?? new Set<string>()
+    for (const { value: at } of later) if (selected.includes(at)) kept.add(at)
+    if (!(id in this.unfolded)) this.#kept.set(id, kept)
+    const shown = id in this.unfolded ? matches : foldedList(matches, kept)
     const search = (text: string): void => {
       if (text === (this.queries[id] ?? '')) return
       this.queries = { ...this.queries, [id]: text }
       // Typing folds the list, so a search never makes it higher.
-      this.unfolded = without(this.unfolded, (at) => at === id)
+      this.#fold(id)
     }
     return html`<div class="lintje-filter-column__long">
       ${
@@ -689,6 +716,7 @@ export class LintjeFilterColumn extends LintjeElement {
                 label=${filter.label}
                 ?truncate=${nameAbove(scope)}
                 .options=${shown}
+                .gaps=${gapsBefore(matches, shown)}
                 .value=${selected}
                 @lintje-change=${(event: CustomEvent<{ value: string[] }>) =>
                   // The group keeps a checked value its rows lack (a search, the rest behind the button).
@@ -697,45 +725,42 @@ export class LintjeFilterColumn extends LintjeElement {
             : html`<p class="lintje-filter-column__none">${noResultsText(query)}</p>`
         }
       </div>
-      ${this.rest(filter, id, matches, selected)}
+      ${this.rest(
+        filter,
+        id,
+        matches.length - shown.length,
+        matches.findIndex((option) => !shown.includes(option)),
+        later.some((option) => !selected.includes(option.value)),
+      )}
     </div>`
   }
 
   /**
-   * The line under a long list's rows: "Nog n tonen", with how many choices stand among them. It
-   * stays, empty, while every match fits.
+   * The line under a long list's rows: "Nog n tonen", or "Minder tonen" when no row is hidden. It
+   * stays, empty, when folding would hide nothing.
    */
   private rest(
     filter: FilterDefinition,
     id: string,
-    matches: FilterOption[],
-    selected: string[],
+    hidden: number,
+    firstHidden: number,
+    folds: boolean,
   ): TemplateResult {
-    const open = id in this.unfolded
-    const behind = open ? [] : matches.slice(LONG_LIST_ROWS)
-    const chosen = behind.filter((option) => selected.includes(option.value)).length
-    const words = open ? 'Minder tonen' : `Nog ${behind.length} tonen`
+    const words = hidden ? `Nog ${hidden} tonen` : 'Minder tonen'
     return html`<div class="lintje-filter-column__rest">
       ${
-        matches.length > LONG_LIST_ROWS
+        folds
           ? html`<button
-                type="button"
-                class="lintje-filter-column__rest-button"
-                aria-expanded=${open ? 'true' : 'false'}
-                aria-label=${[words, chosen ? `waarvan ${chosen} gekozen` : '', filter.label].filter(Boolean).join(', ')}
-                @click=${(event: Event) =>
-                  void this.#toggleRest(id, matches, event.currentTarget as HTMLElement)}
-              >
-                ${words}
-                ${renderIcon('functioneel-delta-omlaag', { size: 16, className: 'lintje-filter-column__rest-chevron' })}
-              </button>
-              ${
-                chosen
-                  ? html`<span class="lintje-filter-column__chosen" aria-hidden="true"
-                    >${chosen} gekozen</span
-                  >`
-                  : nothing
-              }`
+              type="button"
+              class="lintje-filter-column__rest-button"
+              aria-expanded=${hidden ? 'false' : 'true'}
+              aria-label=${`${words}, ${filter.label}`}
+              @click=${(event: Event) =>
+                void this.#toggleRest(id, firstHidden, event.currentTarget as HTMLElement)}
+            >
+              ${words}
+              ${renderIcon('functioneel-delta-omlaag', { size: 16, className: 'lintje-filter-column__rest-chevron' })}
+            </button>`
           : nothing
       }
     </div>`
@@ -1048,7 +1073,7 @@ export class LintjeFilterColumn extends LintjeElement {
         @lintje-filters-reset=${() => {
           this.draft = this.defaults
           this.queries = this.#withoutScope(this.queries, 'sheet')
-          this.unfolded = this.#withoutScope(this.unfolded, 'sheet')
+          this.#foldSheet()
           this.periods = this.#withoutScope(this.periods, 'sheet')
         }}
         @lintje-filters-apply=${() => {

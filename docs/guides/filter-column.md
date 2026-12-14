@@ -21,7 +21,7 @@ erboven: een chip per keuze, "Filters wissen" en het aantal.
 Jij declareert de filters (`FilterDefinition` in `src/types.ts`), net als voor de filterbalk, en
 geeft het aantal mee als tekst (`FilterColumnData`). Elke soort filter heeft zijn eigen vorm in de
 kolom: een `multiselect` een lijst vinkjes, en met acht of meer opties een zoekveld erboven en vijf rijen
-in beeld, met "Nog 7 tonen" voor de rest; een `toggle`
+in beeld, met elke keuze en "Nog 7 tonen" voor de rest; een `toggle`
 een schakelaar, die zijn woorden en zijn aantal uit `options[0]` neemt; een `date-range` vaste
 perioden (`presets`) en twee datumvelden.
 

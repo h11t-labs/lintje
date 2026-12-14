@@ -39,6 +39,7 @@ export class LintjeCheckboxGroup extends LintjeChoiceGroupElement {
     selected: { attribute: false },
     variant: { type: String, reflect: true },
     truncate: { type: Boolean, reflect: true },
+    gaps: { attribute: false },
   }
 
   /**
@@ -62,6 +63,11 @@ export class LintjeCheckboxGroup extends LintjeChoiceGroupElement {
   variant: 'lines' | 'tags' = 'lines'
   /** Every row's label on one line, cut with an ellipsis: for a list that keeps its height. */
   truncate: boolean = false
+  /**
+   * The values of the rows that stand under three dots: options were left out before them, in a
+   * list that shows a part. The host says elsewhere how many. Plain rows only.
+   */
+  declare gaps?: string[]
 
   /** @deprecated The old name of `value`; it works until 1.0.0. */
   get selected(): string[] {
@@ -123,7 +129,8 @@ export class LintjeCheckboxGroup extends LintjeChoiceGroupElement {
   }
 
   private renderRow(option: FilterOption, selected: string[]): TemplateResult {
-    return html`<lintje-checkbox
+    const gap = this.gaps?.includes(option.value)
+    return html`${gap ? html`<span class="lintje-checkbox-group__gap" aria-hidden="true"></span>` : nothing}<lintje-checkbox
       class="lintje-checkbox-group__option"
       label=${option.label}
       hint=${option.description ?? nothing}

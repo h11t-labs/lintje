@@ -1,6 +1,13 @@
 /* The group's stack; each row is a `lintje-checkbox`, which draws the box and its hint. */
 
 .lintje-checkbox-group { display: flex; flex-direction: column; }
+/* Three dots under the boxes: options are left out here. */
+.lintje-checkbox-group__gap {
+  --lintje-gap-dot: 3px;
+  width: 0; height: 15px;
+  margin: var(--space-1) 0 var(--space-1) calc((var(--lintje-choice-control) - var(--lintje-gap-dot)) / 2);
+  border-inline-start: var(--lintje-gap-dot) dotted var(--color-text-muted);
+}
 /* A parent's children, indented to its label's line: always open, so nothing unfolds. */
 .lintje-checkbox-group__children {
   display: flex; flex-direction: column;

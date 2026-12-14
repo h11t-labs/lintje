@@ -452,9 +452,8 @@ describe('lintje-filter-column: the long list', () => {
     ])
   })
 
-  it('puts the checked first and searches all options', async () => {
-    const { element } = await mount([{ ...OWNER, value: ['o0'] }])
-    expect(labels(element)[0]).toBe('Dienst Vergunningen')
+  it('searches all options', async () => {
+    const { element } = await mount([OWNER])
     await search(element, 'dire')
     expect(labels(element)).toEqual(['Directie Toezicht'])
   })
@@ -493,15 +492,49 @@ describe('lintje-filter-column: the long list', () => {
     expect(labels(element)).toHaveLength(5)
   })
 
-  it('keeps a row where it is while the list is whole, and puts it first once folded', async () => {
+  it('keeps every row in its place, whole or folded, and shows every choice', async () => {
     const { element } = await mount([OWNER])
+    const first = labels(element)
     await press(element)
-    const before = labels(element)
+    const whole = labels(element)
     toggle(rows(element)!, 'o0')
     await element.updateComplete
-    expect(labels(element)).toEqual(before)
+    expect(labels(element)).toEqual(whole)
+    expect(rows(element)!.gaps).toEqual([])
     await press(element)
-    expect(labels(element)[0]).toBe('Dienst Vergunningen')
+    // The choice stands last, under dots for what is left out before it.
+    expect(labels(element)).toEqual([...first, 'Dienst Vergunningen'])
+    expect(rows(element)!.gaps).toEqual(['o0'])
+    expect(words(element)).toEqual([`Nog ${OWNERS.length - 6} tonen`])
+    await press(element)
+    expect(labels(element)).toEqual(whole)
+  })
+
+  it('keeps an unchecked row until the list folds again, or the filters are wiped', async () => {
+    const { element } = await mount([{ ...OWNER, value: ['o0', 'o1'] }])
+    expect(labels(element)).toHaveLength(7)
+    change(rows(element)!, ['o1'])
+    await element.updateComplete
+    expect(labels(element)).toHaveLength(7)
+    await press(element)
+    await press(element)
+    expect(labels(element)).toHaveLength(6)
+    root(element).querySelector<HTMLElement>('.lintje-filter-column__chip-clear')!.click()
+    await element.updateComplete
+    expect(labels(element)).toHaveLength(6)
+  })
+
+  it('has no button when every row past the first five is chosen', async () => {
+    const later = OWNERS.slice(0, OWNERS.length - 5).map((_, index) => `o${index}`)
+    const { element } = await mount([{ ...OWNER, value: later }])
+    expect(labels(element)).toHaveLength(OWNERS.length)
+    expect(words(element)).toEqual([''])
+    // One unchecked stays in sight, and can be folded away.
+    change(rows(element)!, later.slice(1))
+    await element.updateComplete
+    expect(words(element)).toEqual(['Minder tonen'])
+    await press(element)
+    expect(words(element)).toEqual(['Nog 1 tonen'])
   })
 
   it('folds on typing and counts the matches only', async () => {
@@ -518,19 +551,9 @@ describe('lintje-filter-column: the long list', () => {
     expect(labels(element)).toHaveLength(5)
   })
 
-  it('names the choices among the options left', async () => {
-    const { element } = await mount([
-      { ...OWNER, value: OWNERS.slice(0, 7).map((_, i) => `o${i}`) },
-    ])
-    expect(words(element)).toEqual([`Nog ${OWNERS.length - 5} tonen`, '2 gekozen'])
-    expect(rest(element).querySelector('button')!.getAttribute('aria-label')).toBe(
-      `Nog ${OWNERS.length - 5} tonen, waarvan 2 gekozen, Eigenaar`,
-    )
-  })
-
   it('opens the sheet with the list folded again', async () => {
     const { element } = await mount([OWNER])
-    element.unfolded = { 'sheet:eigenaar': [], 'column:eigenaar': [] }
+    element.unfolded = { 'sheet:eigenaar': true, 'column:eigenaar': true }
     await phone(element)
     root(element).querySelector<HTMLElement>('.lintje-filter-column__open')!.click()
     await element.updateComplete

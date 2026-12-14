@@ -142,10 +142,10 @@ const COLUMN_HTML = `<lintje-filter-column>
   <lintje-card-list label="Producten" max-columns="2"></lintje-card-list>
 </lintje-filter-column>`
 
-/** Twelve owners, seven of them chosen: two choices stand behind "Nog 7 tonen". */
+/** Twelve owners, three of them chosen, two past the first five: folded, dots stand before both. */
 const LONG_LIST = {
   key: 'eigenaar', label: 'Eigenaar', kind: 'multiselect', default: [],
-  value: ['o0', 'o1', 'o2', 'o4', 'o5', 'o7', 'o10'],
+  value: ['o1', 'o7', 'o10'],
   options: [
     ['Directie Bedrijfsvoering', 14], ['Dienst Vergunningen', 11], ['Team Dataplatform', 9], ['Team AI-diensten', 8],
     ['Directie Toezicht', 6], ['Team Loketten', 5], ['Team Financiën', 4], ['Team Vastgoed', 3],
@@ -394,7 +394,7 @@ export default {
         },
         {
           label: 'Een lange lijst',
-          note: 'Vijf rijen, en daaronder hoeveel er nog zijn. De knop opent ze op hun plek; typen klapt de lijst weer in en telt alleen de treffers.',
+          note: 'Vijf rijen en elke keuze verderop, met puntjes waar opties zijn overgeslagen. De knop opent de rest op haar plek; typen klapt de lijst weer in en telt alleen de treffers.',
           html: COLUMN_HTML,
           setup(stage) {
             const column = stage.querySelector('lintje-filter-column')

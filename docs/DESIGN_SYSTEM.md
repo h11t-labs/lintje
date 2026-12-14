@@ -1391,11 +1391,12 @@ en sluit:
 
 - een paar opties: een lijst vinkjes met hun aantallen; één uit een paar: een lijst radio's, met
   "Alle …" van de host als eerste;
-- een lange lijst: een zoekveld boven een vast aantal rijen, de gekozen opties eerst en dan de rest
-  op aantal, met eronder hoeveel er nog zijn: "Nog 7 tonen" opent ze op hun plek en "Minder tonen"
-  klapt ze weer in, zonder scrollvak in de kolom. Zolang de lijst open is, blijft een gekozen rij
-  staan waar zij staat. Typen zoekt in alle opties en klapt de lijst in; het getal telt dan de
-  treffers. Staan er keuzes achter de knop, dan zegt de regel hoeveel ("2 gekozen");
+- een lange lijst: een zoekveld boven een vast aantal rijen, op aantal, met eronder hoeveel er nog
+  zijn: "Nog 7 tonen" opent ze op hun plek en "Minder tonen" klapt ze weer in, zonder scrollvak in
+  de kolom. De volgorde ligt vast: een keuze verplaatst nooit een rij. Ingeklapt blijft elke keuze
+  in beeld, ook voorbij de vaste rijen, met puntjes waar opties zijn overgeslagen; een vinkje dat
+  de lezer daar weghaalt, laat zijn rij staan tot de lijst weer inklapt. Typen zoekt in alle opties
+  en klapt de lijst in; het getal telt dan de treffers;
 - een indeling: één laag diep en altijd open, de ouder kiest haar kinderen;
 - trefwoorden: korte woorden als knoppen naast elkaar, die hun vette breedte houden;
 - aan of uit: een schakelaar met zijn aantal;

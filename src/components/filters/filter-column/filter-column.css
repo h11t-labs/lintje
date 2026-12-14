@@ -104,7 +104,7 @@
 /* One more row, on the labels' line and close under the last one. It keeps its room while every
    match fits. */
 .lintje-filter-column__rest {
-  display: flex; align-items: center; gap: var(--space-2);
+  display: flex; align-items: center;
   min-height: var(--lintje-choice-height, var(--h-target));
   margin-top: calc(-1 * var(--space-2));
   padding-inline-start: calc(var(--space-6) + var(--space-3));

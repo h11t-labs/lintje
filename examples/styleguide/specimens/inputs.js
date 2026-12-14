@@ -938,6 +938,22 @@ export default {
           },
         },
         {
+          label: 'Een deel van de opties',
+          note: 'Met `gaps` staan er drie puntjes boven een rij waar opties voor zijn overgeslagen. Zeg er altijd bij hoeveel, zoals de lange lijst in de filterkolom.',
+          html: '<div style="max-width: var(--w-filter-column); --lintje-choice-height: var(--h-option)"><lintje-checkbox-group name="p.eigenaar-deel" label="Eigenaar"></lintje-checkbox-group></div>',
+          setup(stage) {
+            Object.assign(stage.querySelector('lintje-checkbox-group'), {
+              options: [
+                { value: 'bv', label: 'Directie Bedrijfsvoering', count: 14 },
+                { value: 'dv', label: 'Dienst Vergunningen', count: 11 },
+                { value: 'vg', label: 'Team Vastgoed', count: 3 },
+              ],
+              value: ['vg'],
+              gaps: ['vg'],
+            })
+          },
+        },
+        {
           label: 'Met een indeling',
           note: 'Een optie met `children` is een ouder: haar kinderen staan ingesprongen eronder, altijd open, in een groep met haar naam. Het vakje van de ouder vinkt alle kinderen aan of uit en toont een streepje als er maar een paar aan staan. Een ouder is nooit zelf een waarde.',
           html: '<div style="max-width: var(--w-filter-column); --lintje-choice-height: var(--h-option)"><lintje-checkbox-group name="p.eigenaar" label="Eigenaar"></lintje-checkbox-group></div>',

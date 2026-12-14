@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import type { FilterOption } from '../../../types'
-import { LONG_LIST_FROM, LONG_LIST_ROWS, inOrder, longListOptions } from './long-list'
+import {
+  LONG_LIST_FROM,
+  LONG_LIST_ROWS,
+  foldedList,
+  gapsBefore,
+  longListOptions,
+} from './long-list'
 
 const opt = (value: string, label: string, count?: number | null): FilterOption => ({
   value,
@@ -26,45 +32,35 @@ describe('longListOptions', () => {
   })
   it('sorts by count, then label, missing counts last', () => {
     const all = ['b', 'e', 'f', 'a', 'g', 'h', 'c', 'd']
-    expect(values(longListOptions(options, [], ''))).toEqual(all)
-    expect(values(longListOptions(options, [], '   '))).toEqual(all)
+    expect(values(longListOptions(options, ''))).toEqual(all)
+    expect(values(longListOptions(options, '   '))).toEqual(all)
   })
   it('puts a zero before a missing count', () => {
-    expect(values(longListOptions(options, [], '')).slice(-3)).toEqual(['h', 'c', 'd'])
-  })
-  it('puts the chosen first, in option order', () => {
-    expect(values(longListOptions(options, ['h', 'c'], ''))).toEqual([
-      'c',
-      'h',
-      'b',
-      'e',
-      'f',
-      'a',
-      'g',
-      'd',
-    ])
+    expect(values(longListOptions(options, '')).slice(-3)).toEqual(['h', 'c', 'd'])
   })
   it('filters over all options by label, ignoring case and diacritics', () => {
-    expect(values(longListOptions(options, [], 'CAFE'))).toEqual(['g'])
-    expect(values(longListOptions(options, [], 'o'))).toEqual(['b', 'e', 'f', 'h'])
+    expect(values(longListOptions(options, 'CAFE'))).toEqual(['g'])
+    expect(values(longListOptions(options, 'o'))).toEqual(['b', 'e', 'f', 'h'])
   })
-  it('shows only matching chosen options, first', () => {
-    expect(values(longListOptions(options, ['h', 'a'], 'o'))).toEqual(['h', 'b', 'e', 'f'])
-    expect(values(longListOptions(options, ['a'], 'zzz'))).toEqual([])
+  it('finds nothing for a word no label holds', () => {
+    expect(longListOptions(options, 'zzz')).toEqual([])
   })
 })
 
-describe('inOrder', () => {
-  it('follows the given order and puts what it lacks last', () => {
-    expect(values(inOrder(options, ['h', 'c', 'a', 'gone']))).toEqual([
-      'h',
-      'c',
-      'a',
-      'b',
-      'd',
-      'e',
-      'f',
-      'g',
-    ])
+describe('foldedList', () => {
+  // b, e, f, a, g | h, c, d
+  const all = longListOptions(options, '')
+
+  it('shows the first five, and every later row it has to keep, in place', () => {
+    expect(values(foldedList(all, new Set()))).toEqual(['b', 'e', 'f', 'a', 'g'])
+    expect(values(foldedList(all, new Set(['d', 'e'])))).toEqual(['b', 'e', 'f', 'a', 'g', 'd'])
+  })
+  it('has a gap only where a row is left out', () => {
+    const gaps = (...keep: string[]) => gapsBefore(all, foldedList(all, new Set(keep)))
+    expect(gaps()).toEqual([])
+    expect(gaps('h')).toEqual([])
+    expect(gaps('c')).toEqual(['c'])
+    expect(gaps('h', 'd')).toEqual(['d'])
+    expect(gapsBefore(all, all)).toEqual([])
   })
 })
