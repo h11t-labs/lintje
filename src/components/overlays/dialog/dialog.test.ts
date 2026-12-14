@@ -8,7 +8,7 @@ import '../../actions/button/button'
 import '../../inputs/text-input/text-input'
 import type { LintjeDialog } from './dialog'
 import type { LintjeButton } from '../../actions/button/button'
-import { deepActiveElement } from '../../shared/focus-trap'
+import { deepActiveElement } from '../../../core/focus'
 
 const QUESTION = `
   “Onbeheerde tas” en de 2 bijlagen worden verwijderd.

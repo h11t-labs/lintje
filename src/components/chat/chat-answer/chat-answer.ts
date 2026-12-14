@@ -17,7 +17,7 @@ import {
   type TemplateResult,
 } from 'lit'
 import { LintjeElement, define } from '../../../core/element'
-import { holdsFocus } from '../../../core/focus'
+import { focusTarget, holdsFocus } from '../../../core/focus'
 import { shadowCss } from '../../../core/styles'
 import '../../actions/button/button'
 import '../../actions/icon-button/icon-button'
@@ -32,7 +32,6 @@ import '../../charts/kpi-row/kpi-row'
 import '../../content/prose/prose'
 import '../../content/attachment/attachment'
 import { ANNOUNCE_GAP, COPIED_FOR, copyText } from '../../shared/copied'
-import { focusTarget } from '../../shared/focus-trap'
 import { sentenceEnd } from '../../shared/sentence-end'
 import chatAnswerCss from './chat-answer.css?inline'
 import type {

@@ -8,7 +8,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import './filter-sheet'
 import type { LintjeFilterSheet } from './filter-sheet'
-import { deepActiveElement } from '../../shared/focus-trap'
+import { deepActiveElement } from '../../../core/focus'
 import { lockScroll } from '../../../core/host-config'
 
 let opener: HTMLButtonElement

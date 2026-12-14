@@ -102,8 +102,12 @@
 }
 /* Play and sound at the start; what changes the view (captions, more, full screen) at the end. */
 .lintje-video-player__end { display: flex; align-items: center; gap: var(--space-1); margin-left: auto; }
-/* The bar's tools share the text colour; the menu's tertiary word would stand out in the accent. */
-.lintje-video-player__more { --color-action-tertiary-text: var(--color-text-primary); }
+/* The bar's tools share the text colour and the size of their glyph; the menu's own would be in
+   the accent and a size smaller. */
+.lintje-video-player__more {
+  --lintje-button-tertiary-text: var(--color-text-primary);
+  --lintje-icon-button-glyph: var(--space-5);
+}
 
 .lintje-video-player:fullscreen { display: flex; flex-direction: column; border: 0; }
 .lintje-video-player:fullscreen .lintje-video-player__stage {

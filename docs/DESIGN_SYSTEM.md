@@ -1735,7 +1735,9 @@ een balk, en halen hun aanwijsdoel via het klikgebied in de richting waar ze rui
 - **Een icoon in een knop heeft één maat**, ook waar de knop in een veld staat of zelf het veld
   is: de kalender- en klokknop, de periodekiezer, de datumstapper. Alleen het teken vóór de
   invoer, dat zelf niets doet — het vergrootglas van een zoekveld, van vinden en van app-zoeken —
-  is een maat groter.
+  is een maat groter. In een balk met vaste gereedschappen zijn alle iconen even groot en een maat
+  groter dan in een gewone knop: de bovenbalk, de balk van de spelers en die van de documentviewer,
+  met de drie puntjes ertussen.
 - **Een icoon op een kleurvlak zegt welk soort ding dit is.** Het vlak neemt een datakleur, op
   naam, één per soort; de pagina kiest welke. Zonder kleur is het vlak neutraal grijs. Het volle
   vlak is de standaard, met wit of bijna zwart erop naar wat de kleur draagt; de tint is de
