@@ -1323,11 +1323,11 @@ zijn de filters een sheet, en wijzigingen gelden pas bij "Toepassen". De zin ope
 balk is de knop, met het aantal aangepaste filters en een pijl, dus de header heeft geen eigen
 knop "Filters". Op elke breedte plakt de zin bij het scrollen direct onder de balk van de shell,
 en de shell houdt zijn hoogte vrij boven de focus. Zonder shell plakt hij tegen de bovenrand, net
-als de vraag van het gesprek; een host met een eigen vaste balk zet `--lintje-shell-top`. Heeft de
-paginakop tabs, dan plakt de zin direct onder hun rij, met één lijn ertussen: beide blijven in beeld
-en liggen nooit over elkaar.
-Daarom staat zo'n paginakop in beide huisstijlen boven wat in `full` staat; in de eerdere
-huisstijl blijft hij in de kolom van de inhoud.
+als de vraag van het gesprek en de tabs van een paginakop; een host met een eigen vaste balk zet
+`--lintje-shell-top`. Heeft de paginakop in een shell tabs, dan plakt de zin direct onder hun rij, met
+één lijn ertussen: beide blijven in beeld en liggen nooit over elkaar. Daarom staat zo'n paginakop in
+beide huisstijlen boven wat in `full` staat; in de eerdere huisstijl blijft hij in de kolom van de
+inhoud.
 
 **De knop die filters terugzet, zegt wat hij doet, in de onbepaalde wijs.** In de filterbalk, de
 dichte balk en het filterblad heet hij "Standaard herstellen", want een filter kan daar een
