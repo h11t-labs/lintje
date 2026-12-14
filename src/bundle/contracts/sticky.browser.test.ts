@@ -1,12 +1,11 @@
 /** What sticks keeps the focus clear of itself (WCAG 2.4.11), each element at each width. */
 import { afterEach, beforeAll, describe, expect, it } from 'vitest'
 import { cdp, page, server, userEvent } from 'vitest/browser'
-import { deepActiveElement, holdsFocus, standsIn } from '../../core/focus'
+import { deepActiveElement, holdsFocus, standsIn, tabbables } from '../../core/focus'
 import { SHIFT_TAB, TAB } from '../../core/test-keys'
 import '../../components/chat/chat/chat'
 import '../../components/tables/data-table/data-table'
 import '../../components/forms/form-actions/form-actions'
-import { tabbables } from '../../components/shared/focus-trap'
 import '../../components/filters/filter-bar/filter-bar'
 import '../../components/filters/filter-column/filter-column'
 import '../../components/frame/shell/shell'

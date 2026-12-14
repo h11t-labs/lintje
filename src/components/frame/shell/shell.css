@@ -7,12 +7,14 @@
 
 /*
  * The page's left edge and the bar's height, for what pins itself to the viewport or sticks under
- * the bar (the filter bar): the menu's width beside the page, nothing above it. Custom properties
+ * the bar (the filter bar): the menu's width beside the page, nothing above it. The shell adds a
+ * head's tabs to `--lintje-shell-top`; `--lintje-shell-bar` stays the bar alone. Custom properties
  * reach the slotted content.
  */
 .lintje-shell {
   --lintje-shell-left: 0px;
-  --lintje-shell-top: var(--h-topbar);
+  --lintje-shell-bar: var(--h-topbar);
+  --lintje-shell-top: var(--lintje-shell-bar);
   position: relative;
   display: flex;
   flex-direction: column;

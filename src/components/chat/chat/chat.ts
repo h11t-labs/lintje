@@ -229,10 +229,23 @@ export class LintjeChat extends LintjeElement {
     return this.renderRoot.querySelector<LintjeChatComposer>('.lintje-chat__composer')
   }
 
-  // The button leaves once the end is in view, so the focus goes where the next question starts.
-  private toLatest(): void {
+  /**
+   * The button leaves once the end is in view, so the focus moves on: from a key to where the next
+   * question starts, from a press to the last turn, so no keyboard opens over what it shows. It
+   * never scrolls, which would stop the way down.
+   */
+  private toLatest(event: MouseEvent): void {
     this.toEnd(prefersReducedMotion() ? 'auto' : 'smooth')
-    this.composer?.focus()
+    if (event.detail === 0) {
+      this.composer?.focus({ preventScroll: true })
+      return
+    }
+    const turns = this.renderRoot.querySelectorAll<HTMLElement>('.lintje-chat__turn')
+    const last = turns[turns.length - 1]
+    if (!last) return
+    last.tabIndex = -1
+    last.addEventListener('blur', () => last.removeAttribute('tabindex'), { once: true })
+    last.focus({ preventScroll: true })
   }
 
   /** The questions of the last answer while it waits on the reader; none while a turn is edited. */
@@ -337,7 +350,7 @@ export class LintjeChat extends LintjeElement {
                   variant="tertiary"
                   size="chrome"
                   icon="functioneel-pijl-omlaag"
-                  @click=${() => this.toLatest()}
+                  @click=${this.toLatest}
                   >Naar nieuwste</lintje-button
                 >
               </span>

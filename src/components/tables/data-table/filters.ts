@@ -15,8 +15,7 @@ import '../../overlays/drawer/drawer'
 import '../sortable-list/sortable-list'
 import type { SortableItem } from '../sortable-list/sortable-list'
 import type { TableColumnData } from '../../../types'
-import { deepActiveElement, tabbables } from '../../shared/focus-trap'
-import { standsIn } from '../../../core/focus'
+import { deepActiveElement, standsIn, tabbables } from '../../../core/focus'
 import { titleWhenCut } from '../../shared/cut-text'
 
 export type FilterValue = string[] | string

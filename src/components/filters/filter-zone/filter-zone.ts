@@ -41,9 +41,9 @@ import { FrameResizeObserver } from '../../shared/frame-resize-observer'
 import { heightSettleMs } from '../../shared/transition'
 import { answerEscape, isFreshEscape } from '../../../core/escape'
 
-/** Where the zone sticks: under the top bar, or what the shell says sticks there with it. */
+/** Where the zone sticks: under what the shell says sticks there, else at the top of the window. */
 function stickTop(element: Element): number {
-  return lengthPx(element, '--lintje-shell-top', lengthPx(element, '--h-topbar', 56))
+  return lengthPx(element, '--lintje-shell-top', 0)
 }
 
 export class LintjeFilterZone extends LintjeElement {
