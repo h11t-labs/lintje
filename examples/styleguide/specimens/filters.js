@@ -142,6 +142,17 @@ const COLUMN_HTML = `<lintje-filter-column>
   <lintje-card-list label="Producten" max-columns="2"></lintje-card-list>
 </lintje-filter-column>`
 
+/** Twelve owners, seven of them chosen: two choices stand behind "Nog 7 tonen". */
+const LONG_LIST = {
+  key: 'eigenaar', label: 'Eigenaar', kind: 'multiselect', default: [],
+  value: ['o0', 'o1', 'o2', 'o4', 'o5', 'o7', 'o10'],
+  options: [
+    ['Directie Bedrijfsvoering', 14], ['Dienst Vergunningen', 11], ['Team Dataplatform', 9], ['Team AI-diensten', 8],
+    ['Directie Toezicht', 6], ['Team Loketten', 5], ['Team Financiën', 4], ['Team Vastgoed', 3],
+    ['Team Communicatie', 2], ['Team HR-informatie', 2], ['Dienst Subsidies', 1], ['Team Juridisch', 1],
+  ].map(([label, count], index) => ({ value: `o${index}`, label, count })),
+}
+
 /** Every form once, for the column: the host answers with the values, the counts stay. */
 const EVERY_FORM = [
   { key: 'zoek', label: 'Zoeken', kind: 'text', value: '', default: '', placeholder: 'Titel of beschrijving' },
@@ -382,8 +393,29 @@ export default {
           },
         },
         {
+          label: 'Een lange lijst',
+          note: 'Vijf rijen, en daaronder hoeveel er nog zijn. De knop opent ze op hun plek; typen klapt de lijst weer in en telt alleen de treffers.',
+          html: COLUMN_HTML,
+          setup(stage) {
+            const column = stage.querySelector('lintje-filter-column')
+            column.data = { filters: [LONG_LIST, EVERY_FORM[1]], count: '12 producten' }
+            stage.querySelector('lintje-card-list').items = CATALOGUE.slice(0, 4).map((product) => ({
+              id: product.id,
+              title: product.title,
+              meta: [PRODUCT_KINDS[product.kind], product.owner],
+              description: product.description,
+            }))
+            column.addEventListener('lintje-values-change', (event) => {
+              column.data = {
+                ...column.data,
+                filters: column.data.filters.map((filter) => ({ ...filter, value: event.detail[filter.key] })),
+              }
+            })
+          },
+        },
+        {
           label: 'Elke soort filter',
-          note: 'Twaalf soorten onder elkaar; een lijst van acht of meer staat achter een zoekveld.',
+          note: 'Twaalf soorten onder elkaar; een lijst van acht of meer opties krijgt een zoekveld.',
           html: COLUMN_HTML,
           setup(stage) {
             const column = stage.querySelector('lintje-filter-column')

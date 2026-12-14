@@ -198,6 +198,27 @@ const FILTER_COLUMN_ROWS: Row[] = [
     },
   },
   {
+    name: 'lintje-filter-column :: "Nog n tonen" hands its focus to the first row that came',
+    run: async () => {
+      const column = await filterColumn({})
+      const { filters } = (column as HTMLElement & { data: FilterColumnData }).data
+      const options = Array.from({ length: 9 }, (_, index) => ({
+        value: `l${index}`,
+        label: `Loket ${index + 1}`,
+      }))
+      ;(column as HTMLElement & { data: FilterColumnData }).data = {
+        filters: [{ ...filters[1]!, options }],
+      }
+      const more = (): HTMLElement | null =>
+        column.shadowRoot!.querySelector('.lintje-filter-column__rest-button')
+      await drawn(more)
+      more()!.focus()
+      more()!.click()
+      return () =>
+        inside(column, 'lintje-checkbox-group', 'lintje-checkbox:nth-of-type(6)', 'input')
+    },
+  },
+  {
     name: 'lintje-filter-column :: "Filters wissen" hands its focus to the first filter',
     run: async () => {
       const column = await filterColumn({ soort: ['Aanvraag', 'Melding'] })

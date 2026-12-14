@@ -468,6 +468,75 @@ describe('lintje-filter-column: the long list', () => {
     ).toContain('Geen resultaten voor “xyz”')
   })
 
+  const rest = (element: LintjeFilterColumn) =>
+    group(element, 'eigenaar').querySelector<HTMLElement>('.lintje-filter-column__rest')!
+  const words = (element: LintjeFilterColumn) =>
+    rest(element)
+      .textContent!.trim()
+      .split(/\s{2,}/)
+  const press = async (element: LintjeFilterColumn) => {
+    rest(element).querySelector('button')!.click()
+    await element.updateComplete
+  }
+
+  it('names how many options are left, and shows and hides them', async () => {
+    const { element } = await mount([OWNER])
+    const button = () => rest(element).querySelector('button')!
+    expect(words(element)).toEqual([`Nog ${OWNERS.length - 5} tonen`])
+    expect(button().getAttribute('aria-expanded')).toBe('false')
+    expect(button().getAttribute('aria-label')).toBe(`Nog ${OWNERS.length - 5} tonen, Eigenaar`)
+    await press(element)
+    expect(labels(element)).toHaveLength(OWNERS.length)
+    expect(words(element)).toEqual(['Minder tonen'])
+    expect(button().getAttribute('aria-expanded')).toBe('true')
+    await press(element)
+    expect(labels(element)).toHaveLength(5)
+  })
+
+  it('keeps a row where it is while the list is whole, and puts it first once folded', async () => {
+    const { element } = await mount([OWNER])
+    await press(element)
+    const before = labels(element)
+    toggle(rows(element)!, 'o0')
+    await element.updateComplete
+    expect(labels(element)).toEqual(before)
+    await press(element)
+    expect(labels(element)[0]).toBe('Dienst Vergunningen')
+  })
+
+  it('folds on typing and counts the matches only', async () => {
+    const { element } = await mount([OWNER])
+    const teams = OWNERS.filter((label) => label.toLowerCase().includes('team')).length
+    await press(element)
+    await search(element, 'team')
+    expect(labels(element)).toHaveLength(5)
+    expect(words(element)).toEqual([`Nog ${teams - 5} tonen`])
+    // Every match fits: the line stays, without its button.
+    await search(element, 'dire')
+    expect(words(element)).toEqual([''])
+    await search(element, '')
+    expect(labels(element)).toHaveLength(5)
+  })
+
+  it('names the choices among the options left', async () => {
+    const { element } = await mount([
+      { ...OWNER, value: OWNERS.slice(0, 7).map((_, i) => `o${i}`) },
+    ])
+    expect(words(element)).toEqual([`Nog ${OWNERS.length - 5} tonen`, '2 gekozen'])
+    expect(rest(element).querySelector('button')!.getAttribute('aria-label')).toBe(
+      `Nog ${OWNERS.length - 5} tonen, waarvan 2 gekozen, Eigenaar`,
+    )
+  })
+
+  it('opens the sheet with the list folded again', async () => {
+    const { element } = await mount([OWNER])
+    element.unfolded = { 'sheet:eigenaar': [], 'column:eigenaar': [] }
+    await phone(element)
+    root(element).querySelector<HTMLElement>('.lintje-filter-column__open')!.click()
+    await element.updateComplete
+    expect(Object.keys(element.unfolded)).toEqual(['column:eigenaar'])
+  })
+
   it('keeps a checked option the search hides', async () => {
     const { element, sent } = await mount([{ ...OWNER, value: ['o0'] }])
     await search(element, 'team')

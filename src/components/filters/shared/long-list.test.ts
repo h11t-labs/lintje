@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { FilterOption } from '../../../types'
-import { LONG_LIST_FROM, LONG_LIST_ROWS, longListOptions } from './long-list'
+import { LONG_LIST_FROM, LONG_LIST_ROWS, inOrder, longListOptions } from './long-list'
 
 const opt = (value: string, label: string, count?: number | null): FilterOption => ({
   value,
@@ -24,19 +24,25 @@ describe('longListOptions', () => {
     expect(LONG_LIST_FROM).toBe(8)
     expect(LONG_LIST_ROWS).toBe(5)
   })
-  it('sorts by count, then label, missing counts last, and cuts to five', () => {
-    expect(values(longListOptions(options, [], ''))).toEqual(['b', 'e', 'f', 'a', 'g'])
-    expect(values(longListOptions(options, [], '   '))).toEqual(['b', 'e', 'f', 'a', 'g'])
+  it('sorts by count, then label, missing counts last', () => {
+    const all = ['b', 'e', 'f', 'a', 'g', 'h', 'c', 'd']
+    expect(values(longListOptions(options, [], ''))).toEqual(all)
+    expect(values(longListOptions(options, [], '   '))).toEqual(all)
   })
   it('puts a zero before a missing count', () => {
-    expect(values(longListOptions(options, [], '', 8)).slice(-3)).toEqual(['h', 'c', 'd'])
+    expect(values(longListOptions(options, [], '')).slice(-3)).toEqual(['h', 'c', 'd'])
   })
   it('puts the chosen first, in option order', () => {
-    expect(values(longListOptions(options, ['h', 'c'], ''))).toEqual(['c', 'h', 'b', 'e', 'f'])
-  })
-  it('keeps its room when more are chosen than fit', () => {
-    const chosen = ['a', 'b', 'c', 'd', 'e', 'f']
-    expect(values(longListOptions(options, chosen, ''))).toEqual(chosen.slice(0, 5))
+    expect(values(longListOptions(options, ['h', 'c'], ''))).toEqual([
+      'c',
+      'h',
+      'b',
+      'e',
+      'f',
+      'a',
+      'g',
+      'd',
+    ])
   })
   it('filters over all options by label, ignoring case and diacritics', () => {
     expect(values(longListOptions(options, [], 'CAFE'))).toEqual(['g'])
@@ -46,7 +52,19 @@ describe('longListOptions', () => {
     expect(values(longListOptions(options, ['h', 'a'], 'o'))).toEqual(['h', 'b', 'e', 'f'])
     expect(values(longListOptions(options, ['a'], 'zzz'))).toEqual([])
   })
-  it('takes its own row count', () => {
-    expect(values(longListOptions(options, [], '', 2))).toEqual(['b', 'e'])
+})
+
+describe('inOrder', () => {
+  it('follows the given order and puts what it lacks last', () => {
+    expect(values(inOrder(options, ['h', 'c', 'a', 'gone']))).toEqual([
+      'h',
+      'c',
+      'a',
+      'b',
+      'd',
+      'e',
+      'f',
+      'g',
+    ])
   })
 })

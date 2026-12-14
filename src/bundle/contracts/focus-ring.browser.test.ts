@@ -905,6 +905,24 @@ const COLUMN_RING_ROWS: ColumnRingRow[] = [
     ring: (target) => ringOf(target)!,
   },
   {
+    name: '"Nog n tonen" under a long list',
+    data: {
+      filters: [
+        {
+          ...KIND,
+          options: Array.from({ length: 8 }, (_, index) => ({
+            value: `v${index}`,
+            label: `Loket ${index + 1}`,
+          })),
+        },
+      ],
+      count: '12 producten',
+    },
+    target: (column) =>
+      column.shadowRoot!.querySelector<HTMLElement>('.lintje-filter-column__rest-button'),
+    ring: (target) => ringOf(target)!,
+  },
+  {
     name: 'a chip’s cross in the line',
     data: { filters: [{ ...KIND, value: ['data'] }], count: '5 van 12 producten' },
     target: (column) =>

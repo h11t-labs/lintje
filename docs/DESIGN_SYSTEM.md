@@ -1353,7 +1353,8 @@ klapt elke groep apart, en een keuze verschuift het eerste resultaat nooit. Filt
 data van de host, en alles wat de lijst vernauwt staat in de URL.
 
 - **Elke vorm is in rust even hoog als na een keuze.** Een gekozen rij wordt niet hoger en breekt
-  niet anders af, een lange lijst houdt de ruimte van haar rijen ook bij minder treffers en zet
+  niet anders af, een lange lijst wordt alleen hoger door haar eigen knop, houdt de ruimte van haar
+  rijen ook bij minder treffers en zet
   elke naam op één regel, afgekapt zoals elke afgekapte tekst (in het filterblad, dat scrolt,
   breekt hij af), en de datumvelden van een eigen periode staan er ook leeg. Over de pagina zweven alleen de lijst
   achter "+n" en de kalender van een datumveld.
@@ -1391,8 +1392,10 @@ en sluit:
 - een paar opties: een lijst vinkjes met hun aantallen; één uit een paar: een lijst radio's, met
   "Alle …" van de host als eerste;
 - een lange lijst: een zoekveld boven een vast aantal rijen, de gekozen opties eerst en dan de rest
-  op aantal; typen zoekt in alle opties, en een keuze die er niet meer bij past staat in haar
-  chip;
+  op aantal, met eronder hoeveel er nog zijn: "Nog 7 tonen" opent ze op hun plek en "Minder tonen"
+  klapt ze weer in, zonder scrollvak in de kolom. Zolang de lijst open is, blijft een gekozen rij
+  staan waar zij staat. Typen zoekt in alle opties en klapt de lijst in; het getal telt dan de
+  treffers. Staan er keuzes achter de knop, dan zegt de regel hoeveel ("2 gekozen");
 - een indeling: één laag diep en altijd open, de ouder kiest haar kinderen;
 - trefwoorden: korte woorden als knoppen naast elkaar, die hun vette breedte houden;
 - aan of uit: een schakelaar met zijn aantal;
