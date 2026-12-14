@@ -2,7 +2,7 @@
  * "Naar nieuwste" scrolls all the way to the end while the focus moves on, and the question that
  * sticks leaves no gap above it on a page without a shell.
  */
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import './chat'
 import type { LintjeChat } from './chat'
@@ -42,6 +42,15 @@ afterEach(() => {
 })
 
 describe('"Naar nieuwste"', () => {
+  // The tests run with reduced motion; only a smooth scroll can be stopped halfway.
+  beforeEach(() => {
+    const real = window.matchMedia.bind(window)
+    vi.spyOn(window, 'matchMedia').mockImplementation((query) =>
+      real(query.includes('prefers-reduced-motion') ? 'not all' : query),
+    )
+  })
+  afterEach(() => vi.restoreAllMocks())
+
   it('pressed, reaches the end and puts the focus on the last turn, not in the field', async () => {
     const chat = await scrolledUp()
     await userEvent.click(latest(chat)!)
