@@ -331,8 +331,8 @@ export class LintjeForm extends LintjeElement {
     for (const control of namedControls(this)) {
       const name = controlName(control)
       // What the control holds goes as it shows: an option may have gone off since it was chosen.
-      if (!announces(control) || !(name in values) || same(readControl(control), values[name]))
-        values[name] = shownControl(control)
+      const held = values[name] != null && same(readControl(control), values[name])
+      if (!announces(control) || !(name in values) || held) values[name] = shownControl(control)
       if (!holdsOther(control)) continue
       const key = name + OTHER_SUFFIX
       const text = key in values ? values[key] : control.otherText

@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import './form'
 import '../../inputs/checkbox-group/checkbox-group'
 import '../../inputs/radio-group/radio-group'
+import '../../inputs/range/range'
 import '../../inputs/slot-picker/slot-picker'
 import type { LintjeForm } from './form'
 import type { LintjeInputElement } from '../../inputs/shared/input'
@@ -115,5 +116,13 @@ describe('lintje-checkbox-group with an option off', () => {
     )
     firstInput(element).click()
     expect(changes).toEqual([['c', 'elders']])
+  })
+})
+
+describe('a range without a value', () => {
+  it('stays without one, though its handle stands on the first step', async () => {
+    const props = { single: true, steps: [10, 20, 30], value: null }
+    const { form } = await mount('lintje-range', props, { values: { veld: null } })
+    expect(form.collect().veld).toBeNull()
   })
 })
