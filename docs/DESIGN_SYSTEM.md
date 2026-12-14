@@ -622,14 +622,14 @@ De besluiten hieronder gelden voor alle elementen.
   niet bestaat, een getal, dag of tijd buiten `min` en `max` — dan zegt het waarom op de plek van
   de hint en legt het niets vast. Zolang die tekst er staat, houdt het veld het formulier tegen,
   met Enter en met de verzendknop: een gewoon formulier zet de focus erop met die melding, zoals
-  bij een leeg verplicht veld, en `lintje-form` zet de focus erop en noemt het in de
-  foutsamenvatting. De tekst verbeteren of wissen geeft het formulier vrij; een `error` van de host
+  bij een leeg verplicht veld, en `lintje-form` zet de focus erop en noemt het vanaf
+  twee fouten ook in de foutsamenvatting. De tekst verbeteren of wissen geeft het formulier vrij; een `error` van de host
   houdt niets tegen. Verlaat de lezer het veld met een druk van muis of vinger, dan verschijnt of
   verdwijnt de melding pas na het loslaten, zodat wat hij indrukt niet onder hem wegschuift.
 - **Een leeg verplicht veld houdt het formulier tegen, met de woorden van Lintje.** In een gewoon
   formulier en in `lintje-form`, met Enter, de verzendknop en `submit()`, in elke soort veld:
-  `lintje-form` stuurt dan geen `lintje-submit`, zet de melding bij het veld en in de
-  foutsamenvatting en de focus op het eerste lege veld, zoals bij geweigerde tekst. De melding is
+  `lintje-form` stuurt dan geen `lintje-submit`, zet de melding bij het veld (vanaf twee
+  fouten ook in de foutsamenvatting) en de focus op het eerste lege veld, zoals bij geweigerde tekst. De melding is
   nooit de tekst van de browser maar die van Lintje, per soort: "Vul dit veld in." bij tekst,
   "Kies een optie." bij een keuze uit opties, "Vink dit aan." bij een vinkje. Een
   host zet per veld een eigen tekst met `required-message`; een regel van de host in `errors` voor
@@ -791,6 +791,13 @@ De besluiten hieronder gelden voor alle elementen.
 - **Een limiet waarschuwt en blokkeert nooit**: een geplakte tekst komt er heel in.
 - **Het concept van een formulier is van de lezer zelf**: alleen in de browser bewaard als de host
   erom vraagt, en nooit in de URL.
+- **Een formulier dat één keer verstuurt, zegt niets over opslaan**: een aanvraag of een afspraak
+  op een publieke website bewaart niets tot hij verstuurd is, dus de actiebalk toont geen
+  "Wijzigingen nog niet opgeslagen" (`hide-status`). Zijn knoppen blijven de stand volgen.
+- **Eén fout staat alleen onder zijn veld**: de foutsamenvatting komt er pas bij vanaf twee
+  fouten, bij een fout van het formulier zelf, of als geen veld in beeld de fout toont. Anders
+  gaat de focus bij één fout naar dat veld; een
+  samenvatting met één regel herhaalt alleen wat eronder al staat.
 - **Een menurij kan een schakelaar zijn of één uit een keuze**: een schakelaar wordt gemarkeerd
   met een vinkje, één uit een keuze met het rondje van een radio, zoals in een formulier; houdt
   de rij vooraan een icoon, zoals de vormen van de kaart, dan staat de keuze als vinkje achteraan;
