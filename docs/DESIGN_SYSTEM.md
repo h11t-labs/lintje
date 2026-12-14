@@ -745,7 +745,7 @@ De besluiten hieronder gelden voor alle elementen.
   (`lintje-checkbox-group`): één label, één hint en één foutregel voor de groep, zoals de
   radiogroep. Een lange lijst om in te zoeken is de multiselect; in de filterkolom een zoekveld
   boven de groep. Een optie met opties eronder (`children`) is een ouder: de kinderen staan
-  ingesprongen onder haar, altijd open, haar vinkje kiest of wist ze allemaal en toont het
+  ingesprongen onder haar, zonder eigen pijltje, haar vinkje kiest of wist ze allemaal en toont het
   streepje zolang er maar enkele gekozen zijn; een ouder is zelf nooit een waarde. Korte woorden
   staan als rij woorden naast elkaar (`variant="tags"`), die doorloopt naar een volgende regel en
   nog steeds een groep vinkjes is.
@@ -1353,7 +1353,8 @@ klapt elke groep apart, en een keuze verschuift het eerste resultaat nooit. Filt
 data van de host, en alles wat de lijst vernauwt staat in de URL.
 
 - **Elke vorm is in rust even hoog als na een keuze.** Een gekozen rij wordt niet hoger en breekt
-  niet anders af, een lange lijst houdt de ruimte van haar rijen ook bij minder treffers en zet
+  niet anders af, een lange lijst wordt alleen hoger door haar eigen knop of het vinkje van een ouder, houdt de ruimte van haar
+  rijen ook bij minder treffers en zet
   elke naam op één regel, afgekapt zoals elke afgekapte tekst (in het filterblad, dat scrolt,
   breekt hij af), en de datumvelden van een eigen periode staan er ook leeg. Over de pagina zweven alleen de lijst
   achter "+n" en de kalender van een datumveld.
@@ -1390,10 +1391,15 @@ en sluit:
 
 - een paar opties: een lijst vinkjes met hun aantallen; één uit een paar: een lijst radio's, met
   "Alle …" van de host als eerste;
-- een lange lijst: een zoekveld boven een vast aantal rijen, de gekozen opties eerst en dan de rest
-  op aantal; typen zoekt in alle opties, en een keuze die er niet meer bij past staat in haar
-  chip;
-- een indeling: één laag diep en altijd open, de ouder kiest haar kinderen;
+- een lange lijst: een zoekveld boven een vast aantal rijen, op aantal, met eronder hoeveel er nog
+  zijn: "Nog 7 tonen" opent ze op hun plek en "Minder tonen" klapt ze weer in, zonder scrollvak in
+  de kolom. De volgorde ligt vast: een keuze verplaatst nooit een rij. Ingeklapt blijft elke keuze
+  in beeld, ook voorbij de vaste rijen, met puntjes waar opties zijn overgeslagen; een keuze
+  die de lezer daar uitvinkt, gaat terug achter de knop. Typen zoekt in alle opties
+  en klapt de lijst in; het getal telt dan de treffers;
+- een indeling: één laag diep, de ouder kiest haar kinderen. Een ouder met veel kinderen toont ze als
+  een lange lijst, zonder zoekveld en in de volgorde van de applicatie. De applicatie kiest het
+  aantal rijen één keer voor de hele kolom, voor hoofdopties en kinderen samen;
 - trefwoorden: korte woorden als knoppen naast elkaar, die hun vette breedte houden;
 - aan of uit: een schakelaar met zijn aantal;
 - een woord: een zoekveld dat filtert terwijl de lezer typt; een getal: het getalveld;
@@ -1813,6 +1819,9 @@ pagina meldt. Een rij die niet meer past, staat hooguit één frame te breed.
 - **Een vak dat openklapt, knipt zijn inhoud af zolang het groeit en niet langer**: daarna hangt
   een popover of focusring eruit. Het wacht alleen op een hoogte die echt beweegt; staat die
   meteen, dan laat het meteen los.
+- **Een lange lijst die opengaat, groeit op de plek waar rijen ontbreken**: elke rij die erbij komt,
+  groeit en verschijnt op haar eigen plaats, en de keuzes ertussen schuiven mee. Dicht gaat het
+  terug.
 - **Een teller van ongelezen springt erin als hij verschijnt**, voorbij zijn maat en terug. Een
   nieuw getal in een teller die al getoond wordt, schuift omhoog naar binnen, zoals een KPI-tegel
   doet.
