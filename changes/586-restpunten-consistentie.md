@@ -11,3 +11,6 @@
   telefoon geen toetsenbord opent; met het toetsenbord gaat hij naar het tikveld. (#586)
 - De vraag van `lintje-chat` plakt op een pagina zonder `lintje-shell` tegen de bovenrand; het antwoord
   schuift er niet meer boven langs. (#586)
+- De zin van `lintje-filter-bar` plakt op een pagina zonder `lintje-shell` ook tegen de bovenrand, op
+  elke breedte. Heeft de pagina een eigen vaste balk, zet dan `--lintje-shell-top` op zijn hoogte; dat
+  geldt ook voor `lintje-chat`. (#586)

@@ -7,10 +7,11 @@
 }
 :host([hidden]) { display: none; }
 /* Below 768 px the host sticks, not the bar inside it: a sticky box stays within its parent, and
-   the host's parent is the page. The shell names the height of its bar. */
+   the host's parent is the page. The shell names the height of its bar; without one nothing
+   stands above. */
 :host(:state(phone)) {
   position: sticky;
-  top: var(--lintje-shell-top, var(--h-topbar));
+  top: var(--lintje-shell-top, 0px);
   z-index: 19;
 }
 
@@ -218,7 +219,7 @@
    there (the shell's `--lintje-shell-top`). */
 .lintje-filter-bar.is-sticky {
   position: sticky;
-  top: var(--lintje-shell-top, var(--h-topbar));
+  top: var(--lintje-shell-top, 0px);
   z-index: 19;
   box-shadow: inset 0 -1px 0 var(--color-border-filter), var(--shadow-sticky);
   /* Stuck, the line of the top bar or the tabs above is the separator; this one goes
@@ -228,7 +229,7 @@
 
 /* Stuck and expanded: the zone unfolds where it stands; the z-index stays under the menu's 30. */
 .lintje-filter-bar.is-stuck-open {
-  max-height: calc(100dvh - var(--lintje-shell-top, var(--h-topbar)));
+  max-height: calc(100dvh - var(--lintje-shell-top, 0px));
 }
 /* Only when the panel does not fit (`LintjeFilterZone` measures it): scrolling clips popovers. */
 .lintje-filter-bar.is-stuck-open.is-scrollable { overflow-y: auto; }
