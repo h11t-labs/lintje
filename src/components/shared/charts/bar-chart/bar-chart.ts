@@ -8,14 +8,15 @@ import { ref } from 'lit/directives/ref.js'
 import { styleProps } from '../../../../core/style-props'
 import {
   DEFAULT_PLOT_AREA,
+  LABEL_ROOM_BELOW,
   axisColumn,
-  axisScale,
   band,
+  barSpan,
   yPosition,
   type PlotArea,
 } from '../shared/scale'
 import { formatNumber, formatDataLabel, dataLabelFits, textWidth } from '../../../../core/format'
-import { staggerStyle } from '../shared/stagger'
+import { staggerStyle, zeroStyle } from '../shared/stagger'
 import { DEFAULT_SERIES_COLOR, chartColor, lineCasing } from '../shared/colors'
 import {
   NO_DATA_KEY,
@@ -36,6 +37,7 @@ import {
   FORECAST_LABEL,
   INTERVAL_LABEL,
   boundsAt,
+  forecastScale,
   forecastDescription,
   forecastRoom,
   forecastStart,
@@ -83,10 +85,10 @@ export function renderBarChart(spec: BarSpec, options: ChartOptions): TemplateRe
     fit: Boolean(options.expanded) && !options.mobile,
   })
 
-  const actualValues = [...values, ...(from != null ? intervalValues(spec.forecast) : [])].filter(
-    (value): value is number => value != null,
+  const { min, max, ticks } = forecastScale(
+    values.filter((value): value is number => value != null),
+    from != null ? intervalValues(spec.forecast) : [],
   )
-  const { max, ticks } = axisScale(Math.max(...actualValues, 1))
   const axis = axisColumn(ticks, controller.width, { font: controller.font })
   // Between the band of the last measured bar and that of the first forecast one; it does not
   // depend on the top, which leaves the forecast's word a row of its own when it needs one.
@@ -97,8 +99,17 @@ export function renderBarChart(spec: BarSpec, options: ChartOptions): TemplateRe
   const across = chartArea(options, { left: axis.width })
   const fits =
     from == null || forecastWordFits(boundaryAt(across), across, forecastLabel, controller.font)
+  // Labels only if each fits its band with 4 px to spare; the band depends on the width alone.
+  const { width: barWidth, bandWidth } = band(0, labels.length, across)
+  const showLabels =
+    dataLabels &&
+    values.every(
+      (value) => value == null || dataLabelFits(formatDataLabel(value, barWidth), bandWidth - 4),
+    )
+  const labelRoom = min < 0 && showLabels ? LABEL_ROOM_BELOW : 0
   const area = chartArea(options, {
     left: axis.width,
+    bottom: DEFAULT_PLOT_AREA.bottom + labelRoom,
     ...(from != null ? { top: DEFAULT_PLOT_AREA.top + forecastRoom(fits) } : {}),
   })
   // The margin of a forecast bar, clamped to the plot; none without both bounds.
@@ -106,17 +117,12 @@ export function renderBarChart(spec: BarSpec, options: ChartOptions): TemplateRe
     if (!isForecast(i) || values[i] == null) return null
     const { low, high } = boundsAt(spec.forecast, i)
     if (low == null || high == null) return null
-    const clamp = (value: number) => yPosition(Math.min(max, Math.max(0, value)), max, area)
+    const clamp = (value: number) => yAt(Math.min(max, Math.max(min, value)))
     return { top: clamp(high), bottom: clamp(low) }
   }
   const baseline = area.height - area.bottom
-  // Labels only if each fits its band with 4 px to spare.
-  const { width: barWidth, bandWidth } = band(0, labels.length, area)
-  const showLabels =
-    dataLabels &&
-    values.every(
-      (value) => value == null || dataLabelFits(formatDataLabel(value, barWidth), bandWidth - 4),
-    )
+  const yAt = (value: number) => yPosition(value, max, area, min)
+  const zero = yAt(0)
 
   const contentAt = (i: number): TooltipContent => ({
     title: labels[i],
@@ -147,7 +153,7 @@ export function renderBarChart(spec: BarSpec, options: ChartOptions): TemplateRe
     y:
       values[i] == null
         ? area.top
-        : Math.min(yPosition(values[i]!, max, area), intervalAt(i)?.top ?? Infinity),
+        : Math.min(yAt(values[i]!), zero, intervalAt(i)?.top ?? Infinity),
     content: contentAt(i),
   }))
   const boundaryX = from != null ? boundaryAt(area) : 0
@@ -155,7 +161,7 @@ export function renderBarChart(spec: BarSpec, options: ChartOptions): TemplateRe
   // A missing value breaks the trend, as it breaks a line (rule 15).
   const trendRuns = knownRuns(trend ?? [], (value, i) => ({
     x: band(i, labels.length, area).center,
-    y: yPosition(value, max, area),
+    y: yAt(value),
   }))
 
   const legend: LegendItem[] = [
@@ -205,7 +211,8 @@ export function renderBarChart(spec: BarSpec, options: ChartOptions): TemplateRe
                        : nothing
                    }`
       }
-      const y = yPosition(value, max, area)
+      const { top: y, height } = barSpan(value, yAt(value), zero)
+      const below = value < 0
       const ahead = isForecast(i)
       const interval = intervalAt(i)
       const mark = selection.of(
@@ -213,17 +220,17 @@ export function renderBarChart(spec: BarSpec, options: ChartOptions): TemplateRe
         labels[i],
         `${labels[i]}${ahead ? ` ${forecastLabel.toLowerCase()}` : ''}: ${formatNumber(value)}`,
       )
-      // An open bar keeps its edge inside its band.
+      // An open bar keeps its edge inside its band, and stands on the zero line.
       const inset = ahead ? 0.75 : 0
-      boxes.push({ x: slot.x, y, width: slot.width, height: Math.max(0, baseline - y), mark })
+      boxes.push({ x: slot.x, y, width: slot.width, height, mark })
       return svg`
-        <g class="lintje-chart__bar-group ${controller.hoverIndex === i ? 'is-hovered' : ''}"
-           ${styleProps(staggerStyle(i, labels.length))}
+        <g class="lintje-chart__bar-group ${below ? 'lintje-chart__bar-group--across' : ''} ${controller.hoverIndex === i ? 'is-hovered' : ''}"
+           ${styleProps({ ...staggerStyle(i, labels.length), ...(below ? zeroStyle(zero) : {}) })}
            @mousemove=${(event: MouseEvent) => keys.point(event, i)}
            @mouseleave=${keys.leave}>
           <rect class="lintje-chart__bar lintje-chart__mark ${ahead ? 'lintje-chart__bar--forecast' : ''} ${mark.state}"
-                x=${slot.x + inset} y=${y + inset} width=${Math.max(0, slot.width - 2 * inset)}
-                height=${Math.max(0, baseline - y - inset)} fill=${color}
+                x=${slot.x + inset} y=${below ? y : y + inset} width=${Math.max(0, slot.width - 2 * inset)}
+                height=${Math.max(0, height - inset)} fill=${color}
                 stroke=${ahead ? edge : nothing}
                 data-mark-id=${mark.markId} role=${mark.role} tabindex=${mark.tabIndex}
                 aria-pressed=${mark.pressed} aria-label=${mark.label}
@@ -236,7 +243,7 @@ export function renderBarChart(spec: BarSpec, options: ChartOptions): TemplateRe
           }
           ${
             showLabels
-              ? svg`<text x=${slot.center} y=${Math.min(y, interval?.top ?? y) - 5} text-anchor="middle"
+              ? svg`<text x=${slot.center} y=${below ? Math.max(y + height, interval?.bottom ?? 0) + 15 : Math.min(y, interval?.top ?? y) - 5} text-anchor="middle"
                           class="lintje-chart__data-label">
                     ${formatDataLabel(value, slot.width)}
                   </text>`
@@ -281,7 +288,9 @@ export function renderBarChart(spec: BarSpec, options: ChartOptions): TemplateRe
           font: controller.font,
           id,
           ticks,
+          min,
           max,
+          labelRoom,
           area,
           axisTitle,
           // The drawing names where measuring stops, as the line chart does.

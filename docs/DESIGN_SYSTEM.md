@@ -1435,6 +1435,13 @@ vragen en zegt ook wanneer een andere beter past; die keuze staat bij de soorten
   van een sankey, dan heeft de legenda geen schakelaar. Een klasse van de heatmap gaat in dezelfde
   legenda uit, maar haar cellen dimmen: een lege cel leest als geen meting.
 - **De nullijn is donkerder dan het raster.**
+- **Onder nul loopt de as door.** Alle staven en lijnen beginnen bij nul; is een waarde negatief,
+  dan gaat de as ook onder de nullijn verder. Een staaf hangt dan aan die lijn met zijn getal
+  eronder, een liggende staaf gaat naar links, een stapel gaat per richting van nul af, en een vlak
+  vult naar de nullijn toe. De namen blijven aan de rand van de grafiek, want bij de nullijn staan ze
+  over de tekening heen. Een waarde onder nul houdt de kleur van haar variabele: of het slecht is,
+  zegt de grafiek niet. Gaat een stapel beide kanten op, dan staat er geen totaal bij, want die lengte
+  ziet niemand. Een marge van een raming alleen opent de as niet onder nul: zij stopt op de nullijn.
 - **Waar een grafiek arceert, staat "Geen gegevens" als sleutel achteraan in de legenda**, in elke
   soort en op de kaart; een staaf zonder waarde zegt het ook bij haar plek als het past.
 - **Datalabels zijn alles of niets**: als er één niet past, toont de grafiek er geen, en de
@@ -1760,7 +1767,7 @@ Vier breedtes zijn ontworpen en getest: desktop (vanaf 1440), 1024, 768 en 390 p
 herschikt alles tot 320 px breed, en tot 320 × 256 (400 % zoom, een telefoon dwars), zonder iets
 te verliezen en zonder zijwaarts te scrollen (1.4.10): een lange titel breekt af, een rij knoppen
 of een telling loopt door naar een volgende regel, en een element dat zijn eigen plek meet (de
-tabel, het zoekveld, de segmenten) neemt daar een smallere vorm.
+tabel, het zoekveld, de segmenten, de KPI-rij) neemt daar een smallere vorm.
 
 **Onder 768 px wisselt een onderdeel van vorm; het stapelt niet alleen.** Dat geldt voor de
 navigatie (een balk bovenaan, het menu als blad van onderen), de filters (een blad, dat de zin van

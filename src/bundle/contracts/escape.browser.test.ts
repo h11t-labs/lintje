@@ -941,8 +941,6 @@ interface Floating {
   name: string
   /** Builds the element in `stage` and opens its layer as a reader does; returns it. */
   open: (stage: HTMLElement) => Promise<Layer>
-  /** The focus goes back to a button whose tooltip it shows, which the next Escape closes first. */
-  tipOnReturn?: true
 }
 
 /** Its button, inside its own root: the first that matches. */
@@ -1202,7 +1200,6 @@ const FLOATING: Floating[] = [
   },
   {
     name: 'lintje-map (shape menu)',
-    tipOnReturn: true,
     open: async (stage) => {
       const element = Object.assign(document.createElement('lintje-map'), {
         data: {
@@ -1248,14 +1245,61 @@ describe('a floating layer’s close stays with it', () => {
       await settle()
       expect(heard, 'what the modal heard').toEqual([])
       expect(modal.open).toBe(true)
-      if (row.tipOnReturn) {
-        await userEvent.keyboard('{Escape}')
-        await settle()
-        expect(modal.open, 'the tooltip’s Escape').toBe(true)
-      }
       await userEvent.keyboard('{Escape}')
       await expect.poll(() => modal.open).toBe(false)
       expect(heard).toEqual([modal])
+    },
+  )
+})
+
+/* A button whose tooltip says its name: the tip never costs an Escape of its own. */
+const NAMED: { name: string; tag: string; data: object; button: string }[] = [
+  {
+    name: 'lintje-map (zoom)',
+    tag: 'lintje-map',
+    data: { variant: 'points', geo: 'netherlands', values: POINTS, unit: 'aanvragen' },
+    button: '.lintje-zoom-stack__button',
+  },
+  {
+    name: 'lintje-map (a shape)',
+    tag: 'lintje-map',
+    data: {
+      variant: 'points',
+      geo: 'netherlands',
+      values: POINTS,
+      unit: 'aanvragen',
+      controls: { rect: true },
+    },
+    button: '.lintje-map-chart__tool',
+  },
+  {
+    name: 'lintje-data-table (column chooser)',
+    tag: 'lintje-data-table',
+    data: { ...EDITABLE, columnChooser: true },
+    button: '.lintje-data-table__chooser-button',
+  },
+]
+
+describe('the tooltip that names a button', () => {
+  it.each(NAMED.map((row) => [row.name, row] as const))(
+    '%s: one Escape shuts the tip and the modal around it',
+    async (_, row) => {
+      const modal = Object.assign(document.createElement('lintje-modal'), {
+        heading: 'Details',
+      }) as unknown as Layer
+      modal.addEventListener('lintje-close', () => (modal.open = false))
+      const element = Object.assign(document.createElement(row.tag), { data: row.data })
+      modal.append(element)
+      document.body.append(modal)
+      modal.open = true
+      const control = (): HTMLElement | null => inside(element, row.button)
+      await drawn(control)
+      control()!.focus()
+      const tip = (): Element | null | undefined =>
+        control()!.closest('lintje-tooltip')?.shadowRoot?.querySelector('.lintje-tooltip')
+      await expect.poll(() => !!tip()).toBe(true)
+      await userEvent.keyboard('{Escape}')
+      await expect.poll(() => modal.open).toBe(false)
     },
   )
 })

@@ -7,7 +7,7 @@
 import { html, svg, nothing, type TemplateResult } from 'lit'
 import { ref } from 'lit/directives/ref.js'
 import { styleProps } from '../../../../core/style-props'
-import { formatNumber } from '../../../../core/format'
+import { formatNumber, textWidth } from '../../../../core/format'
 import { rowLabelColumn } from '../shared/scale'
 import { staggerStyle } from '../shared/stagger'
 import { chartColor } from '../shared/colors'
@@ -30,6 +30,8 @@ type HorizontalBarSpec = Extract<ChartSpec, { kind: 'horizontal-bar' }>
 
 const NO_DATA = 'geen gegevens'
 const BAR_HEIGHT = 16
+/** Between a bar's end and its figure. */
+const FIGURE_GAP = 6
 
 /**
  * The hatching of a missing row, as the plotted charts draw it; these drawings have no frame to
@@ -82,11 +84,26 @@ export function renderHorizontalBarChart(
   )
   const { labelEnd, barStart } = column
   // An all-zero set still has a scale, as `axisScale` gives one; its bars are 0 wide.
-  const max = Math.max(...rows.map((row) => row.value ?? 0), threshold ?? 0) * 1.15 || 1
-  const plotWidth = Math.max(40, width - barStart - 60)
-  const scale = (value: number) => (plotWidth * value) / max
+  const values = rows.map((row) => row.value ?? 0)
+  const min = Math.min(...values, threshold ?? 0, 0)
+  const max = Math.max(...values, threshold ?? 0) * 1.15 || (min < 0 ? 0 : 1)
   const withUnit = (value: number | null) =>
     value == null ? NO_DATA : `${formatNumber(value)}${unit ? ` ${unit}` : ''}`
+  // The figure of a bar below zero stands left of it, between the names and the longest one.
+  const figureRoom = Math.ceil(
+    Math.max(
+      0,
+      ...rows.map((row) =>
+        row.value != null && row.value < 0
+          ? textWidth(withUnit(row.value), controller.font, 700) + 2 * FIGURE_GAP
+          : 0,
+      ),
+    ),
+  )
+  const plotWidth = Math.max(40, width - barStart - 60)
+  const perUnit = Math.max(40, plotWidth - figureRoom) / (max - min)
+  const zero = barStart + figureRoom - min * perUnit
+  const xAt = (value: number) => zero + value * perUnit
   const normOff = threshold != null && controller.hiddenSeries.includes(THRESHOLD_KEY)
   const missing = rows.some((row) => row.value == null)
   const legend: LegendItem[] = []
@@ -114,7 +131,7 @@ export function renderHorizontalBarChart(
     }
   }
   const keys = plotKeys(controller, rows.length, (i) => ({
-    x: barStart + scale(rows[i].value ?? 0),
+    x: xAt(rows[i].value ?? 0),
     y: i * rowHeight + 4,
     content: contentAt(i),
   }))
@@ -139,9 +156,9 @@ export function renderHorizontalBarChart(
           threshold != null
             ? svg`
           <g class="lintje-chart__series ${normOff ? 'is-off' : ''}">
-            <line class="lintje-chart__threshold" x1=${barStart + scale(threshold)} x2=${barStart + scale(threshold)}
+            <line class="lintje-chart__threshold" x1=${xAt(threshold)} x2=${xAt(threshold)}
                   y1=${4} y2=${rows.length * rowHeight + 2} />
-            <text x=${barStart + scale(threshold) + 6} y=${rows.length * rowHeight + 16} class="lintje-chart__axis-label">
+            <text x=${xAt(threshold) + 6} y=${rows.length * rowHeight + 16} class="lintje-chart__axis-label">
               ${thresholdLabel ?? `norm ${withUnit(threshold)}`}
             </text>
           </g>
@@ -163,7 +180,8 @@ export function renderHorizontalBarChart(
           `
           }
           const aboveThreshold = threshold != null && value > threshold
-          const barWidth = scale(value)
+          const below = value < 0
+          const end = xAt(value)
           const mark = selection.of(links[i], row.label, `${row.label}: ${withUnit(value)}`)
           return svg`
             <g class="lintje-chart__bar-row ${controller.hoverIndex === i ? 'is-hovered' : ''}"
@@ -172,21 +190,22 @@ export function renderHorizontalBarChart(
               <!-- Hit area across the whole row, so the tooltip doesn't flicker between bars. -->
               <rect x=${0} y=${y - 5} width=${width} height=${rowHeight} fill="transparent" />
               <text x=${labelEnd} y=${y + barHeight - 3} text-anchor="end" class="lintje-chart__axis-label">${column.fit(row.label)}</text>
-              <rect class="lintje-chart__bar lintje-chart__bar--horizontal lintje-chart__mark ${mark.state}"
+              <rect class="lintje-chart__bar lintje-chart__bar--horizontal ${below ? 'lintje-chart__bar--left' : ''} lintje-chart__mark ${mark.state}"
                     ${styleProps(staggerStyle(i, rows.length))}
-                    x=${barStart} y=${y} width=${Math.max(0, barWidth)} height=${barHeight}
+                    x=${below ? end : zero} y=${y} width=${Math.abs(end - zero)} height=${barHeight}
                     fill=${aboveThreshold ? aboveThresholdColor : color}
                     data-mark-id=${mark.markId} role=${mark.role} tabindex=${mark.tabIndex}
                     aria-pressed=${mark.pressed} aria-label=${mark.label}
                     @click=${mark.click} @auxclick=${mark.click} @keydown=${mark.keydown} />
-              <text x=${barStart + barWidth + 6} y=${y + barHeight - 3} font-weight="700"
+              <text x=${below ? end - FIGURE_GAP : end + FIGURE_GAP} y=${y + barHeight - 3}
+                    text-anchor=${below ? 'end' : nothing} font-weight="700"
                     class="lintje-chart__data-label ${threshold != null ? 'lintje-chart__data-label--halo' : ''}">
                 ${withUnit(value)}
               </text>
             </g>
           `
         })}
-        <line class="lintje-chart__row-base" x1=${barStart} x2=${barStart} y1=${0} y2=${rows.length * rowHeight + 2} />
+        <line class="lintje-chart__row-base" x1=${zero} x2=${zero} y1=${0} y2=${rows.length * rowHeight + 2} />
       </svg>
       </figure>
       ${renderTooltip(controller)}

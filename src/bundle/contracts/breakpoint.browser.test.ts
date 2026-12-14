@@ -2695,4 +2695,27 @@ describe('the narrow screen', () => {
     expect(reason.right, 'the reason, before the cross').toBeLessThanOrEqual(cross.left + 1)
     expect(cross.right, 'the cross').toBeLessThanOrEqual(frame.right + 1)
   })
+
+  it.each([
+    [832, undefined, 5],
+    [831, undefined, 3],
+    [624, undefined, 3],
+    [623, undefined, 2],
+    [623, 1, 1],
+  ])('a KPI row %i px wide with columns %s holds %i, on a wide page', async (width, columns, n) => {
+    await viewport(1440, 900)
+    const room = document.createElement('div')
+    room.style.width = `${width}px`
+    const kpis = Array.from({ length: 6 }, (_, i) => ({
+      label: `Kerncijfer ${i + 1}`,
+      value: '12',
+    }))
+    const row = create('lintje-kpi-row', { data: { kpis, columns } })
+    room.append(row)
+    await append(room)
+    await settled()
+    const all = [...row.shadowRoot!.querySelectorAll('lintje-kpi')]
+    const beside = all.filter((kpi) => level(all[0]!, kpi))
+    expect(beside).toHaveLength(n)
+  })
 })

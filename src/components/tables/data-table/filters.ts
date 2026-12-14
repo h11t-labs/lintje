@@ -10,7 +10,7 @@ import { classMap } from 'lit/directives/class-map.js'
 import { renderIcon } from '../../../icons/render'
 import '../../overlays/popover/popover'
 import '../../actions/button/button'
-import '../../overlays/tooltip/tooltip'
+import { nameTip } from '../../shared/name-tip'
 import '../../overlays/drawer/drawer'
 import '../sortable-list/sortable-list'
 import type { SortableItem } from '../sortable-list/sortable-list'
@@ -334,14 +334,15 @@ export function renderToolbar(options: {
 
 /**
  * "Kolommen kiezen": a quiet icon at the end of the head, above the rows' menus, where the columns
- * are. The tooltip says its name, which is already the button's own.
+ * are. Its name tip is silent while the panel is open, so one Escape shuts the panel.
  */
 export function renderChooserButton(
   expanded: boolean,
   onOpen: (anchor: HTMLElement) => void,
 ): TemplateResult {
-  return html`<lintje-tooltip text="Kolommen kiezen" no-describe
-    ><button
+  return nameTip(
+    expanded ? '' : 'Kolommen kiezen',
+    html`<button
       type="button"
       class="lintje-data-table__chooser-button"
       aria-label="Kolommen kiezen"
@@ -351,8 +352,8 @@ export function renderChooserButton(
       @click=${(event: Event) => onOpen(event.currentTarget as HTMLElement)}
     >
       ${renderIcon('functioneel-kolommen', { size: 16 })}
-    </button></lintje-tooltip
-  >`
+    </button>`,
+  )
 }
 
 export function renderColumnChooser(options: {

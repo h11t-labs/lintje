@@ -6,7 +6,7 @@
  */
 import { html, nothing, type TemplateResult } from 'lit'
 import { chartIcon, ZOOM_CONTROLS } from './charts/shared/chart-icons'
-import '../overlays/tooltip/tooltip'
+import { nameTip } from './name-tip'
 
 export type ZoomAction = (typeof ZOOM_CONTROLS)[number]['action']
 
@@ -49,13 +49,14 @@ export function renderZoomStack(
   after: unknown = nothing,
 ): TemplateResult {
   return html`<div class="lintje-zoom-stack ${classes.stack}">
-    ${buttons.map(
-      (button) => html`<lintje-tooltip class="lintje-zoom-stack__tip ${classes.tip}"
-          text=${button.label} placement="left" no-describe>
-        <button type="button" class="lintje-zoom-stack__button ${classes.button}"
+    ${buttons.map((button) =>
+      nameTip(
+        button.label,
+        html`<button type="button" class="lintje-zoom-stack__button ${classes.button}"
                 aria-label=${button.label}
-                @click=${button.act}>${chartIcon(button.icon, button.text, 16, button.flip)}</button>
-      </lintje-tooltip>`,
+                @click=${button.act}>${chartIcon(button.icon, button.text, 16, button.flip)}</button>`,
+        { placement: 'left', className: `lintje-zoom-stack__tip ${classes.tip}` },
+      ),
     )}
     ${after}
   </div>`

@@ -33,6 +33,7 @@ import {
   FORECAST_LABEL,
   INTERVAL_LABEL,
   boundsAt,
+  forecastScale,
   forecastDescription,
   forecastRoom,
   forecastStart,
@@ -71,16 +72,16 @@ function eventRows(centres: number[]): number[] {
 /**
  * The stretches of a margin from the last measured point on, each as its upper edge left to
  * right and its lower edge back: it opens from width zero, and a point without both bounds
- * breaks it (rule 15). Clamped to the plot, so a negative bound stops on the zero line.
+ * breaks it (rule 15). Clamped to the plot: on an axis from zero a negative bound stops there.
  */
 function bandPolygons(
   values: (number | null)[],
   forecast: ChartForecast,
   from: number,
   point: (value: number, index: number) => { x: number; y: number },
-  max: number,
+  { min, max }: { min: number; max: number },
 ): string[] {
-  const clamp = (value: number) => Math.min(max, Math.max(0, value))
+  const clamp = (value: number) => Math.min(max, Math.max(min, value))
   const bounds = values.map((value, i) => {
     if (i < from - 1) return null
     if (i === from - 1) return value == null ? null : { low: value, high: value }
@@ -152,11 +153,11 @@ export function renderLineChart(spec: LineSpec, options: ChartOptions): Template
   const visible = series.filter((row) => !controller.hiddenSeries.includes(row.label))
   const forecasts = (row: { comparison?: boolean }) => from != null && !row.comparison
   // Every series sets the scale, so switching one off moves nothing; a margin sets it too.
-  const allValues = [
-    ...series.flatMap((row) => row.values),
-    ...series.flatMap((row) => (forecasts(row) ? intervalValues(row.forecast) : [])),
-  ].filter((value): value is number => value != null)
-  const { max, ticks } = axisScale(fixedMax ?? Math.max(...allValues, 1))
+  const scale = forecastScale(
+    series.flatMap((row) => row.values).filter((value): value is number => value != null),
+    series.flatMap((row) => (forecasts(row) ? intervalValues(row.forecast) : [])),
+  )
+  const { min, max, ticks } = fixedMax == null ? scale : axisScale(fixedMax, 4, scale.min)
   // The first x label is centered on the plot's left edge; the column keeps room for half of it.
   const axis = axisColumn(ticks, controller.width, {
     font: controller.font,
@@ -289,7 +290,7 @@ export function renderLineChart(spec: LineSpec, options: ChartOptions): Template
     const content = contentAt(i)
     return {
       x: xPosition(i, labels.length, area),
-      y: top == null ? area.top : yPosition(top, max, area),
+      y: top == null ? area.top : yPosition(top, max, area, min),
       content,
       sentence: sentenceAt(i, content),
     }
@@ -299,7 +300,7 @@ export function renderLineChart(spec: LineSpec, options: ChartOptions): Template
     return top == null
       ? nothing
       : svg`<circle class="lintje-chart__focus-point" r="7.5"
-                    cx=${xPosition(i, labels.length, area)} cy=${yPosition(top, max, area)} />`
+                    cx=${xPosition(i, labels.length, area)} cy=${yPosition(top, max, area, min)} />`
   }
 
   // The forecast's part of the drawing, under the grid.
@@ -347,7 +348,7 @@ export function renderLineChart(spec: LineSpec, options: ChartOptions): Template
         const casing = row.comparison ? undefined : lineCasing(color)
         const at = (value: number, i: number) => ({
           x: xPosition(i, labels.length, area),
-          y: yPosition(value, max, area),
+          y: yPosition(value, max, area, min),
           i,
         })
         const ahead = forecasts(row)
@@ -372,9 +373,11 @@ export function renderLineChart(spec: LineSpec, options: ChartOptions): Template
         if (ends.length === 0) return nothing
         const lastRun = ends[ends.length - 1]
         const last = lastRun[lastRun.length - 1]
-        const floor = area.height - area.bottom
+        const floor = yPosition(0, max, area, min)
         const bands =
-          ahead && row.forecast ? bandPolygons(row.values, row.forecast, from!, at, max) : []
+          ahead && row.forecast
+            ? bandPolygons(row.values, row.forecast, from!, at, { min, max })
+            : []
 
         const off = !visible.includes(row)
         const muted = emphasis != null && row.label !== emphasis
@@ -470,7 +473,7 @@ export function renderLineChart(spec: LineSpec, options: ChartOptions): Template
           if (value == null || (isEarly && index > lastKnown)) return nothing
           const open = isForecast(row, index)
           const cx = xPosition(index, labels.length, area)
-          const cy = yPosition(value, max, area)
+          const cy = yPosition(value, max, area, min)
           // A light colour keeps the dark edge its line has, over the ring in the surface; a
           // forecast's open point is a ring in its own colour.
           const casing = open ? undefined : lineCasing(colorOf(row))
@@ -515,6 +518,7 @@ export function renderLineChart(spec: LineSpec, options: ChartOptions): Template
           font: controller.font,
           id,
           ticks,
+          min,
           max,
           area,
           formatTick: axis.format,
