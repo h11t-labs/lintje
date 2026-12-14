@@ -57,7 +57,10 @@ export class LintjeSlotPicker extends LintjeInputElement {
     shownDay: { state: true },
   }
 
-  /** The chosen time's `value`; `''` while nothing is chosen. */
+  /**
+   * The chosen time's `value`; `''` while nothing is chosen. A value that names a `full` time
+   * counts as no value: no time is checked, and a form (native or `lintje-form`) takes it as empty.
+   */
   value: string = ''
   /** Days in display order, each with its time slots and their availability. */
   declare days?: SlotDay[]
@@ -151,7 +154,6 @@ export class LintjeSlotPicker extends LintjeInputElement {
   }
 
   private renderSlot(day: SlotDay, slot: TimeSlot): TemplateResult {
-    // A full slot is off: a value that names it counts as no value.
     const chosen = !slot.full && slot.value === this.value
     const disabled = this.isDisabled || Boolean(slot.full)
     return html`<label
