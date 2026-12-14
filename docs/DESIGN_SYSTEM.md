@@ -1322,8 +1322,10 @@ bedieningselementen zijn er zolang de lezer kiest, en verder scrollen sluit ze. 
 zijn de filters een sheet, en wijzigingen gelden pas bij "Toepassen". De zin opent hem: de hele
 balk is de knop, met het aantal aangepaste filters en een pijl, dus de header heeft geen eigen
 knop "Filters". Op elke breedte plakt de zin bij het scrollen direct onder de balk van de shell,
-en de shell houdt zijn hoogte vrij boven de focus. Heeft de paginakop tabs, dan plakt de zin
-direct onder hun rij, met één lijn ertussen: beide blijven in beeld en liggen nooit over elkaar.
+en de shell houdt zijn hoogte vrij boven de focus. Zonder shell plakt hij tegen de bovenrand, net
+als de vraag van het gesprek; een host met een eigen vaste balk zet `--lintje-shell-top`. Heeft de
+paginakop tabs, dan plakt de zin direct onder hun rij, met één lijn ertussen: beide blijven in beeld
+en liggen nooit over elkaar.
 Daarom staat zo'n paginakop in beide huisstijlen boven wat in `full` staat; in de eerdere
 huisstijl blijft hij in de kolom van de inhoud.
 
