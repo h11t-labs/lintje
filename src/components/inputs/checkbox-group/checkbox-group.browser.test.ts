@@ -150,6 +150,55 @@ describe('lintje-checkbox-group: a folded list moves', () => {
     expect(height(element)).toBeCloseTo(before, 0)
   })
 
+  it('grows in the hidden children that their parent checks', async () => {
+    const element = await mount('10s')
+    const children = element.options!
+    element.options = [{ value: 'p', label: 'Directie', children }]
+    element.value = []
+    await frames(2)
+    rows(element)[1]!.style.setProperty('--dur-collapse', '10s')
+    const before = height(element)
+    rows(element)[0]!.shadowRoot!.querySelector('input')!.click()
+    await frames(1)
+    expect(motions(element)).toHaveLength(7)
+    hold(element, 'start')
+    expect(height(element)).toBeCloseTo(before, 0)
+    await finish(element)
+    expect(rows(element)).toHaveLength(13)
+    expect(motions(element)).toHaveLength(0)
+  })
+
+  it('keeps the focus in the list when the rows after it went first', async () => {
+    const element = await mount('10s')
+    const uncheck = async (value: string) => {
+      const row = rows(element).find((one) => one.dataset.value === value)!
+      row.focus()
+      row.shadowRoot!.querySelector('input')!.click()
+      await frames(1)
+      return row
+    }
+    const last = await uncheck('t10')
+    const first = await uncheck('t7')
+    const end = async (row: HTMLElement) => {
+      for (const motion of element.renderRoot.querySelectorAll('*'))
+        if (motion === row || motion === row.previousElementSibling)
+          for (const one of motion.getAnimations()) one.finish()
+      await frames(2)
+    }
+    await end(last)
+    await end(first)
+    expect(rows(element)).toHaveLength(5)
+    expect(element.shadowRoot!.activeElement).toBe(more(element))
+  })
+
+  it('keeps the focus on a row that other options move', async () => {
+    const element = await mount('0ms')
+    rows(element)[1]!.focus()
+    element.options = [...element.options!.slice(0, 3).reverse(), ...element.options!.slice(3)]
+    await frames(2)
+    expect((element.shadowRoot!.activeElement as HTMLElement).dataset.value).toBe('t1')
+  })
+
   it('stands at once without motion', async () => {
     const element = await mount('0ms')
     more(element).click()

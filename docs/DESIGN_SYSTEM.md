@@ -745,7 +745,7 @@ De besluiten hieronder gelden voor alle elementen.
   (`lintje-checkbox-group`): één label, één hint en één foutregel voor de groep, zoals de
   radiogroep. Een lange lijst om in te zoeken is de multiselect; in de filterkolom een zoekveld
   boven de groep. Een optie met opties eronder (`children`) is een ouder: de kinderen staan
-  ingesprongen onder haar, altijd open, haar vinkje kiest of wist ze allemaal en toont het
+  ingesprongen onder haar, zonder eigen pijltje, haar vinkje kiest of wist ze allemaal en toont het
   streepje zolang er maar enkele gekozen zijn; een ouder is zelf nooit een waarde. Korte woorden
   staan als rij woorden naast elkaar (`variant="tags"`), die doorloopt naar een volgende regel en
   nog steeds een groep vinkjes is.
@@ -1353,7 +1353,7 @@ klapt elke groep apart, en een keuze verschuift het eerste resultaat nooit. Filt
 data van de host, en alles wat de lijst vernauwt staat in de URL.
 
 - **Elke vorm is in rust even hoog als na een keuze.** Een gekozen rij wordt niet hoger en breekt
-  niet anders af, een lange lijst wordt alleen hoger door haar eigen knop, houdt de ruimte van haar
+  niet anders af, een lange lijst wordt alleen hoger door haar eigen knop of het vinkje van een ouder, houdt de ruimte van haar
   rijen ook bij minder treffers en zet
   elke naam op één regel, afgekapt zoals elke afgekapte tekst (in het filterblad, dat scrolt,
   breekt hij af), en de datumvelden van een eigen periode staan er ook leeg. Over de pagina zweven alleen de lijst

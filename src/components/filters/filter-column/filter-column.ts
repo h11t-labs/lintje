@@ -7,8 +7,9 @@
  * A choice commits at once (below 768 px in the sheet, on "Toepassen"); the host answers with the
  * next `data`, keeps the values in the URL and does all counting. A long list of checkboxes shows
  * five rows, every choice past them and "Nog n tonen", which opens the rest in place; `max-items`
- * sets another number. Unchecking a choice past them gives its row back; nothing else in a choice
- * changes the column's height: the "+n" list and a date field's calendar float over the page.
+ * sets another number. Unchecking a choice past them gives its row back, and a parent that checks
+ * its children shows them all; nothing else in a choice changes the column's height: the "+n" list
+ * and a date field's calendar float over the page.
  *
  * Events: `lintje-values-change` `{ [key]: value }` (every filter that is not `hidden`; sent only
  * when one changes).
@@ -527,15 +528,12 @@ export class LintjeFilterColumn extends LintjeElement {
       case 'multiselect':
         if (!options.length) return nothing
         if (options.length >= FOLD_FROM) return this.longList(filter, value, scope, onChange)
-        return this.checkboxes(filter, value, hide, onChange)
+        return this.checkboxes(filter, value, scope, onChange)
       case 'tree':
         if (!options.length) return nothing
-        return html`${keyed(
-          scope === 'sheet' ? this.#sheetRound : 0,
-          this.checkboxes(filter, value, hide, onChange),
-        )}`
+        return this.checkboxes(filter, value, scope, onChange)
       case 'tags':
-        return options.length ? this.checkboxes(filter, value, hide, onChange) : nothing
+        return options.length ? this.checkboxes(filter, value, scope, onChange) : nothing
       case 'select':
         if (!options.length) return nothing
         return html`<lintje-radio-group
@@ -618,12 +616,14 @@ export class LintjeFilterColumn extends LintjeElement {
   private checkboxes(
     filter: FilterDefinition,
     value: FilterValue | undefined,
-    hide: boolean,
+    scope: Scope,
     onChange: (value: FilterValue) => void,
   ): TemplateResult {
-    return html`<lintje-checkbox-group
+    return html`${keyed(
+      scope === 'sheet' ? this.#sheetRound : 0,
+      html`<lintje-checkbox-group
       label=${filter.label}
-      ?hide-label=${hide}
+      ?hide-label=${nameAbove(scope)}
       variant=${filter.kind === 'tags' ? 'tags' : 'lines'}
       fold
       .maxItems=${this.maxItems}
@@ -631,7 +631,8 @@ export class LintjeFilterColumn extends LintjeElement {
       .value=${chosenValues(value)}
       @lintje-change=${(event: CustomEvent<{ value: string[] }>) =>
         onChange(ordered(filter, event.detail.value))}
-    ></lintje-checkbox-group>`
+    ></lintje-checkbox-group>`,
+    )}`
   }
 
   /**

@@ -560,6 +560,26 @@ describe('lintje-filter-column: the long list', () => {
     expect(await count()).toBe(5)
   })
 
+  it('opens the sheet with a short list folded too', async () => {
+    const short: FilterDefinition = {
+      ...OWNER,
+      options: OWNER.options!.slice(0, 5),
+    }
+    const { element } = await mount([short])
+    element.maxItems = 2
+    await phone(element)
+    const sheet = root(element).querySelector('lintje-filter-sheet')!
+    const inSheet = () => sheet.querySelector('lintje-checkbox-group')!.renderRoot
+    root(element).querySelector<HTMLElement>('.lintje-filter-column__open')!.click()
+    await drawn(element)
+    inSheet().querySelector<HTMLElement>('.lintje-checkbox-group__more')!.click()
+    await drawn(element)
+    expect(inSheet().querySelectorAll('lintje-checkbox')).toHaveLength(5)
+    sheet.dispatchEvent(new CustomEvent('lintje-filters-reset'))
+    await drawn(element)
+    expect(inSheet().querySelectorAll('lintje-checkbox')).toHaveLength(2)
+  })
+
   it('keeps a checked option the search hides', async () => {
     const { element, sent } = await mount([{ ...OWNER, value: ['o0'] }])
     await search(element, 'team')

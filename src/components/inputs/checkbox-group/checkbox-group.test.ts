@@ -377,6 +377,24 @@ describe('lintje-checkbox-group, a long list in part', () => {
     expect(words(element)).toBe('Nog 5 tonen')
   })
 
+  it('folds each list on its own, whatever its values', async () => {
+    const own = items(4)
+    const element = await mount({
+      maxItems: 2,
+      options: [
+        { value: '', label: 'P', children: [own[3], own[0], own[1]] },
+        { value: 'q', label: 'Q', children: own },
+        { value: 'r', label: 'R' },
+      ],
+      value: ['t3'],
+    })
+    expect(shown(element)).toEqual(['P', 'Team 3', 'Team 0', 'Q', 'Team 0', 'Team 1', 'Team 3'])
+    // Opening the children of P leaves the options themselves folded.
+    await turn(element)
+    expect(shown(element)).not.toContain('R')
+    expect(shown(element).slice(0, 4)).toEqual(['P', 'Team 3', 'Team 0', 'Team 1'])
+  })
+
   it('draws a list whole without `fold`, and a parent with fewer than eight children', async () => {
     const plain = await mount({ options: items(12) })
     expect(shown(plain)).toHaveLength(12)
