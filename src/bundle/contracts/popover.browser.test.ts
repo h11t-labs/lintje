@@ -472,11 +472,14 @@ const ROWS: Row[] = [
       stage.append(field)
       await field.updateComplete
       const button = part(field, '.lintje-multiselect__field')
-      // A focus from script is the keyboard's once a key was pressed: the click before was not.
-      button.focus({ preventScroll: true })
-      await userEvent.keyboard('a')
-      button.blur()
-      button.focus({ preventScroll: true })
+      // A real Tab: Firefox does not take a focus from script for the keyboard's.
+      const start = create<HTMLButtonElement>('button', { type: 'button', textContent: 'Begin' })
+      // Out of the flow: removing it leaves the field, and the tooltip on it, where they stand.
+      start.style.position = 'fixed'
+      field.before(start)
+      start.focus({ preventScroll: true })
+      await userEvent.keyboard(TAB)
+      start.remove()
       const tip = field.shadowRoot!.querySelector<Lit>('lintje-tooltip')!
       const surface = (): Element | null => tip.shadowRoot!.querySelector('.lintje-tooltip')
       await expect.poll(() => surface()?.textContent?.trim()).toBe('Gelderland, Zeeland')
