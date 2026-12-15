@@ -321,6 +321,60 @@ describe('an icon before the label', () => {
     await element.updateComplete
     expect(element.renderRoot.querySelectorAll('.lintje-combobox__icon svg')).toHaveLength(2)
   })
+
+  const chosenIcon = (element: LintjeCombobox): Element | null =>
+    element.renderRoot.querySelector('.lintje-combobox__icon--chosen svg')
+  const steppedIn = (element: LintjeCombobox): boolean =>
+    field(element).classList.contains('has-icon')
+
+  it('draws the chosen one in the field, hidden from a reader', async () => {
+    const element = await mount({ options: PEOPLE, value: 'p:1' })
+    expect(chosenIcon(element)?.closest('[aria-hidden="true"]')).not.toBeNull()
+    expect(steppedIn(element)).toBe(true)
+    expect(field(element).value).toBe('J. Jansen (1989)')
+  })
+
+  it('draws none in an empty field, for an option without one, or for a name without a file', async () => {
+    const element = await mount({ options: PEOPLE })
+    for (const value of [null, 'x', 'o:1', 'onbekend']) {
+      element.value = value
+      await element.updateComplete
+      expect(chosenIcon(element)).toBeNull()
+      expect(steppedIn(element)).toBe(false)
+    }
+  })
+
+  it('takes it away while the reader types, and puts it back with the previous value', async () => {
+    const element = await mount({ options: PEOPLE, value: 'p:1' })
+    await type(element, 'perron')
+    expect(chosenIcon(element)).toBeNull()
+    expect(steppedIn(element)).toBe(false)
+    await press(element, 'Escape')
+    expect(field(element).value).toBe('J. Jansen (1989)')
+    expect(chosenIcon(element)).not.toBeNull()
+  })
+
+  it('leaves with the value when the field is emptied', async () => {
+    const element = await mount({ options: PEOPLE, value: 'p:1' })
+    await type(element, '')
+    field(element).dispatchEvent(new Event('blur'))
+    await element.updateComplete
+    expect(element.value).toBeNull()
+    expect(chosenIcon(element)).toBeNull()
+  })
+
+  it('keeps the icon and label of the value when a search replaces the options', async () => {
+    const element = await mount({ remote: true, options: PEOPLE, value: 'p:1' })
+    element.options = [{ value: 'y', label: 'Iemand anders' }]
+    await element.updateComplete
+    expect(field(element).value).toBe('J. Jansen (1989)')
+    expect(chosenIcon(element)).not.toBeNull()
+    // Another value is not the remembered option: its icon and its label go together.
+    element.value = 'z'
+    await element.updateComplete
+    expect(field(element).value).toBe('z')
+    expect(chosenIcon(element)).toBeNull()
+  })
 })
 
 describe('the arrow box', () => {
