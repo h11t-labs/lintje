@@ -6,7 +6,8 @@
 
 .lintje-date-stepper { display: flex; align-items: center; gap: var(--space-1); }
 .lintje-date-stepper__picker { display: flex; min-width: 0; }
-/* A flat icon button, as high as the date beside it: its ink, hover and press. */
+/* A flat icon button, as high as the date beside it: its ink, hover and press, on a band
+   too. */
 .lintje-date-stepper__step {
   flex: none;
   width: var(--h-control); height: var(--h-control);
@@ -14,11 +15,11 @@
   border: 1px solid transparent;
   border-radius: var(--radius-control);
   background: transparent;
-  color: var(--color-text-primary);
+  color: var(--lintje-button-tertiary-text, var(--color-action-tertiary-text));
   transition: background var(--dur-hover) var(--ease-in-motion);
 }
-.lintje-date-stepper__step:hover:not(.is-disabled) { background: var(--color-action-tertiary-hover); }
-.lintje-date-stepper__step:active:not(.is-disabled) { background: var(--color-action-tertiary-pressed); }
+.lintje-date-stepper__step:hover:not(.is-disabled) { background: var(--lintje-button-tertiary-hover, var(--color-action-tertiary-hover)); }
+.lintje-date-stepper__step:active:not(.is-disabled) { background: var(--lintje-button-tertiary-pressed, var(--color-action-tertiary-pressed)); }
 .lintje-date-stepper__step.is-disabled { color: var(--color-text-disabled); cursor: not-allowed; }
 /* The box of a field, as the date opens a choice; bold, as it names what the page shows. In a
    column too narrow for it the date wraps: it is never cut. */
@@ -51,4 +52,10 @@
 /* Forced colours: an arrow with `aria-disabled` is no disabled button to the browser. */
 @media (forced-colors: active) {
   .lintje-date-stepper__step.is-disabled { color: GrayText; }
+}
+
+/* On paper the day stays, the ways to another day go. */
+@media print {
+  .lintje-date-stepper__step,
+  .lintje-date-stepper__foot { display: none; }
 }

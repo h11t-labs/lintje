@@ -1,3 +1,4 @@
+import { readFileSync, readdirSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { render, svg } from 'lit'
 import { renderAsOfMarker, renderLegend, thinLabels, thinNames, type LegendItem } from './axes'
@@ -95,6 +96,16 @@ describe('the legend', () => {
       'var(--color-chart-mint-green-edge)',
       null,
     ])
+  })
+})
+
+describe('the hatch of what is missing', () => {
+  it('is written out once, whichever chart or map draws it', () => {
+    const charts = 'src/components/shared/charts'
+    const sources = readdirSync(charts, { recursive: true, encoding: 'utf8' })
+      .filter((file) => file.endsWith('.ts') && !file.endsWith('.test.ts'))
+      .filter((file) => readFileSync(`${charts}/${file}`, 'utf8').includes('<pattern'))
+    expect(sources).toEqual(['shared/axes.ts'])
   })
 })
 

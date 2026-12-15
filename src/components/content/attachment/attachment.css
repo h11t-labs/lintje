@@ -77,7 +77,8 @@
 /* A size or a percentage keeps its value and unit together: the middle-cut name gives way. */
 .lintje-attachment__detail--figure { flex: none; white-space: nowrap; }
 
-/* A quiet button: 24 px drawn, the target height reached by a transparent area above and below
+/* A quiet button, as wide as the shared chip's cross; the negative margin puts it in the padding,
+   so it makes the file no higher. The target height is reached by a transparent area above and below
    it; beside it the area reaches half the gap, so it never lies over the button next to it. */
 .lintje-attachment__action,
 .lintje-attachment__sign {
@@ -89,6 +90,8 @@
   transition: color var(--dur-hover) var(--ease-in-motion);
 }
 .lintje-attachment__action {
+  width: var(--h-chip-field); height: var(--h-chip-field);
+  margin-block: calc(-1 * var(--space-1));
   padding: 0; border: 0; background: none;
   cursor: pointer;
 }
@@ -96,7 +99,7 @@
 .lintje-attachment__action::after {
   content: '';
   position: absolute;
-  inset-block: min(0px, calc((var(--space-6) - var(--h-target)) / 2));
+  inset-block: min(0px, calc((var(--h-chip-field) - var(--h-target)) / 2));
   inset-inline: calc(var(--space-2) / -2);
 }
 .lintje-attachment__action:focus-visible {

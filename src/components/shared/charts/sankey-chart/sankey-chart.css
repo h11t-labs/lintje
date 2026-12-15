@@ -104,15 +104,27 @@
 }
 .lintje-sankey__source-head.is-clickable,
 .lintje-sankey__row-mark.is-clickable { cursor: pointer; }
-.lintje-sankey__source-head.is-selected,
 .lintje-sankey__row--part .lintje-sankey__row-mark.is-selected { outline: 2px solid var(--color-text-primary); outline-offset: 2px; }
 /* The chosen row carries the outline the chosen piece has; the others step back (rule 13), as
    the treemap and pie rows do. */
 .lintje-sankey__row-mark.is-selected .lintje-sankey__swatch { outline: 2px solid var(--color-text-primary); }
 .lintje-sankey__row-mark.is-selected .lintje-sankey__row-name { font-weight: 700; }
 .lintje-sankey__row-mark.is-muted .lintje-sankey__swatch { opacity: .45; }
+/* A source's name is bold already, so its choice is a line only: in a box of its own, with the
+   focus ring around it. */
+.lintje-sankey__source-head.is-selected { --lintje-sankey-choice: 4px; position: relative; }
+.lintje-sankey__source-head.is-selected::after {
+  content: '';
+  position: absolute;
+  inset: calc(-1 * var(--lintje-sankey-choice));
+  border: 2px solid var(--color-text-primary);
+  pointer-events: none;
+}
+.lintje-sankey__source-head.is-selected:focus-visible {
+  outline-offset: calc(var(--lintje-sankey-choice) + var(--focus-offset));
+  box-shadow: 0 0 0 calc(var(--lintje-sankey-choice) + var(--focus-offset)) var(--lintje-focus-inner, var(--color-focus-inner));
+}
 /* The focus ring comes after the choice's line: whether the focus stands on a chosen row shows. */
-.lintje-sankey__source-head.is-selected:focus-visible,
 .lintje-sankey__row-mark.is-selected:focus-visible {
   outline: var(--focus-width) solid var(--lintje-focus, var(--color-focus));
   outline-offset: var(--focus-offset);

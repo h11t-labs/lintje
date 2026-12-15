@@ -259,7 +259,7 @@ export class LintjeFind extends LintjeInputElement {
                 'next',
               )}
               ${this.renderButton(
-                'Zoektekst wissen',
+                'Wissen',
                 !this.isDisabled,
                 () => this.clear(),
                 renderIcon('functioneel-kruis', { size: 16 }),

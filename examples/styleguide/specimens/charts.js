@@ -623,11 +623,11 @@ const CHARTS = [
   },
   {
     id: 'target-progress-yellow', title: 'Voortgang tegen een doel, in geel',
-    description: 'Bezetting per regio als percentage van de norm, in geel; de gestreepte lijn is het doel van 100 %.',
+    description: 'Bezetting per regio als percentage van de norm, in geel; de gestreepte lijn is de norm van 100 %.',
     spec: {
       kind: 'target-progress', color: 'yellow',
       rows: breakdown('staffing_per_region').map((row) => ({ label: row.label, value: row.value })),
-      target: 100,
+      target: 100, targetLabel: 'norm',
     },
   },
   {

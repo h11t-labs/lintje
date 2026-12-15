@@ -18,6 +18,7 @@ import { markSelection } from '../shared/mark-select'
 import {
   drawingRole,
   NO_DATA_KEY,
+  renderHatch,
   renderLegend,
   THRESHOLD_KEY,
   type KeyMark,
@@ -428,10 +429,7 @@ export function renderDumbbellChart(spec: DumbbellSpec, options: ChartOptions): 
              @keydown=${keys.keydown} @focus=${keys.focus} @blur=${keys.blur}>
           <desc id="${id}-desc">${description}</desc>
           <defs>
-            <pattern id="hatch-${id}" width="6" height="6" patternUnits="userSpaceOnUse"
-                     patternTransform="rotate(45)">
-              <line x1="0" y1="0" x2="0" y2="6" stroke="var(--color-chart-hatch)" stroke-width="2" />
-            </pattern>
+            ${renderHatch(`hatch-${id}`)}
           </defs>
           ${body}
         </svg>

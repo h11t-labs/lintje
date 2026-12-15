@@ -208,6 +208,26 @@ describe('the scatter plot', () => {
     expect(host.querySelector('.lintje-chart__hover-point')).not.toBeNull()
   })
 
+  it('names the norm in the tooltip with its dashed key, and not in the name of every point', () => {
+    const series = [{ label: 'Loket', points: [{ label: 'Utrecht', x: 150, y: 12, href: '?u' }] }]
+    const { host } = draw(
+      { ...SPEC, series, threshold: 10, thresholdLabel: 'streeftijd' },
+      { onSelect: vi.fn() },
+    )
+    const rows = () => [...host.querySelectorAll('.lintje-chart-tooltip__row')]
+    const drawing = host.querySelector('svg[tabindex="0"]') as SVGSVGElement
+    const end = () =>
+      drawing.dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true }))
+    end()
+    expect(rows().at(-1)!.textContent?.replace(/\s+/g, ' ').trim()).toBe('streeftijd 10 min')
+    expect(rows().at(-1)!.querySelector('.lintje-chart-tooltip__marker--dashed')).not.toBeNull()
+    expect(points(host)[0].getAttribute('aria-label')).not.toContain('streeftijd')
+    // Switched off, the line and its row both go.
+    ;[...host.querySelectorAll<HTMLButtonElement>('.lintje-legend__button')].at(-1)!.click()
+    end()
+    expect(rows()).toHaveLength(3)
+  })
+
   it('makes a point with a href a link that selects it', () => {
     const onSelect = vi.fn()
     const { host } = draw(

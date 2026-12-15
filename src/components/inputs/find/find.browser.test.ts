@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import './find'
+import '../text-input/text-input'
 import type { LintjeFind } from './find'
 
 async function mount(props: Partial<LintjeFind> = {}): Promise<LintjeFind> {
@@ -69,5 +70,49 @@ describe('lintje-find keeps its size', () => {
     await userEvent.click(next)
     expect(element.shadowRoot!.activeElement).toBe(next)
     expect(next.matches(':focus-visible')).toBe(false)
+  })
+})
+
+describe('the cross of lintje-find', () => {
+  afterEach(() => {
+    delete document.documentElement.dataset.mode
+    delete document.documentElement.dataset.styleVersion
+  })
+
+  it.each([
+    ['classic', 'light'],
+    ['classic', 'dark'],
+    ['new', 'light'],
+    ['new', 'dark'],
+  ])('is the search field’s, in %s %s', async (style, mode) => {
+    document.documentElement.dataset.styleVersion = style
+    document.documentElement.dataset.mode = mode
+    const search = Object.assign(document.createElement('lintje-text-input'), {
+      label: 'Zoeken',
+      type: 'search',
+      value: 'plan',
+    })
+    document.body.append(search)
+    await search.updateComplete
+    const find = await mount({ label: 'Zoeken', value: 'plan' })
+    const drawing = async (cross: HTMLElement) => {
+      const read = () => {
+        const { color, backgroundColor, width, height } = getComputedStyle(cross)
+        return { color, backgroundColor, width, height }
+      }
+      await userEvent.hover(document.body, { position: { x: 1, y: 1 } })
+      const settled = () =>
+        Promise.all(cross.getAnimations().map((animation) => animation.finished))
+      await settled()
+      const rest = read()
+      await userEvent.hover(cross)
+      await settled()
+      return { name: cross.getAttribute('aria-label'), rest, hover: read() }
+    }
+    const cross = find.shadowRoot!.querySelector<HTMLElement>('.lintje-find__button--clear')!
+    expect(await drawing(cross)).toEqual(
+      await drawing(search.shadowRoot!.querySelector<HTMLElement>('.lintje-text-input__clear')!),
+    )
+    expect(cross.closest('lintje-tooltip')!.getAttribute('text')).toBe('Wissen')
   })
 })

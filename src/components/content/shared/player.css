@@ -9,7 +9,8 @@
 
 .lintje-player__play { width: var(--h-touch); height: var(--h-touch); padding: 0; flex: none; }
 
-.lintje-player__icon-button { width: var(--h-touch); height: var(--h-touch); }
+/* The tools of the bar share the text colour, as its menus do. */
+.lintje-player__icon-button { width: var(--h-touch); height: var(--h-touch); --lintje-icon-button-ink: var(--color-text-primary); }
 
 .lintje-player__time {
   flex: none;

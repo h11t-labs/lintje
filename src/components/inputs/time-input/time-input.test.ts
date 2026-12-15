@@ -361,3 +361,14 @@ describe('the list when the field is turned off', () => {
     },
   )
 })
+
+describe('the list button’s name', () => {
+  it('stands in Lintje’s tooltip, quiet while the list is open', async () => {
+    const element = await mount()
+    const tip = () => toggle(element).closest('lintje-tooltip')?.getAttribute('text')
+    expect(tip()).toBe('Tijden openen')
+    toggle(element).click()
+    await element.updateComplete
+    expect(tip()).toBe('')
+  })
+})

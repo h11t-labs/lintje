@@ -872,3 +872,91 @@ describe('an emphasised area of the geometry', () => {
     },
   )
 })
+
+describe('the legend above the map', () => {
+  afterEach(async () => {
+    delete document.documentElement.dataset.styleVersion
+    await page.viewport(1440, 900)
+    await expect.poll(() => window.innerWidth).toBe(1440)
+  })
+
+  /** Four layers, so the fourth folds away; the third has series beside its key. */
+  const layered = (width: number): Promise<MapElement> => {
+    const layer = (label: string) => ({
+      variant: 'points' as const,
+      label,
+      values: [MIDDLE, SOUTH],
+    })
+    return mount(
+      {
+        variant: 'plots',
+        values: [],
+        plots: [
+          layer('Loketten'),
+          layer('Balies'),
+          {
+            ...layer('Posten'),
+            seriesLabels: { 'sky-blue': 'Op norm', 'dark-yellow': 'Boven norm' },
+            values: [
+              { ...MIDDLE, series: 'sky-blue' },
+              { ...SOUTH, series: 'dark-yellow' },
+            ],
+          },
+          layer('Filialen'),
+        ],
+      } as Partial<MapData>,
+      width,
+    )
+  }
+  const of = (element: MapElement, selector: string) =>
+    element.shadowRoot!.querySelector<HTMLElement>(selector)!
+
+  for (const style of ['classic', 'new']) {
+    for (const viewport of [390, 1280]) {
+      it(`unfolds from a target as high as a layer's switch, ${style} at ${viewport} px`, async () => {
+        if (style === 'new') document.documentElement.dataset.styleVersion = 'new'
+        const element = await layered(340)
+        await page.viewport(viewport, 900)
+        await expect.poll(() => window.innerWidth).toBe(viewport)
+        await frames()
+        const more = of(element, '.lintje-map-legend__more')
+        const layer = of(element, '.lintje-map-legend__layer')
+        const target = (button: Element) => getComputedStyle(button, '::after').height
+        expect(target(more)).toBe(target(layer))
+        expect(Number.parseFloat(target(more))).toBe(48)
+        // Only the target grows; the line itself stays as high as a line of text.
+        expect(more.getBoundingClientRect().height).toBe(24)
+      })
+
+      it(`leaves no divider where the series wrap, ${style} at ${viewport} px`, async () => {
+        if (style === 'new') document.documentElement.dataset.styleVersion = 'new'
+        const element = await layered(340)
+        await page.viewport(viewport, 900)
+        await expect.poll(() => window.innerWidth).toBe(viewport)
+        const key = of(element, '.lintje-map-legend__keys:has(> .lintje-legend) > *')
+        const series = of(element, '.lintje-map-legend__keys > .lintje-legend')
+        const seen: Record<string, number> = { beside: 0, under: 0 }
+        for (let width = 280; width <= (viewport === 390 ? 370 : 700); width += 7.5) {
+          element.parentElement!.style.width = `${width}px`
+          await frames()
+          const a = key.getBoundingClientRect()
+          const b = series.getBoundingClientRect()
+          const first = series.querySelector('.lintje-legend__item')!.getBoundingClientRect()
+          const under = b.top >= a.bottom
+          seen[under ? 'under' : 'beside']++
+          expect(getComputedStyle(series).borderLeftWidth).toBe('1px')
+          // What is clipped away is not hit either.
+          const hit = element.shadowRoot!.elementFromPoint(b.left + 0.5, b.top + b.height / 2)
+          expect(hit === series, `${width} px`).toBe(!under)
+          if (under) expect(first.left).toBeCloseTo(a.left, 1)
+          else {
+            expect(b.left - a.right).toBeCloseTo(16, 1)
+            expect(first.left - b.left).toBeCloseTo(17, 1)
+          }
+        }
+        expect(seen.under).toBeGreaterThan(0)
+        if (viewport === 1280) expect(seen.beside).toBeGreaterThan(0)
+      })
+    }
+  }
+})

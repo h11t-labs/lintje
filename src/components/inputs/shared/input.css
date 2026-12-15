@@ -173,6 +173,8 @@
 .lintje-field__control:disabled { color: var(--color-text-disabled); cursor: not-allowed; }
 
 /* The button inside the box at its end: the date's calendar, the time's list. */
+/* The name tip around the button takes no box: the button stands against the field. */
+.lintje-field__toggle-tip { display: contents; }
 .lintje-field__toggle {
   position: absolute; top: var(--lintje-field-border); right: var(--lintje-field-border);
   width: calc(var(--h-control) - 2 * var(--lintje-field-border));
@@ -192,7 +194,7 @@
     min(0px, calc((100% - var(--h-target)) / 2)) 0;
 }
 /* The button steps in past the 2 px error border; a disabled field has 1 px again. */
-.lintje-field__box.is-error:not(:disabled) + .lintje-field__toggle {
+.lintje-field__box.is-error:not(:disabled) + .lintje-field__toggle-tip .lintje-field__toggle {
   top: var(--lintje-field-error-border); right: var(--lintje-field-error-border);
   width: calc(var(--h-control) - 2 * var(--lintje-field-error-border));
   height: calc(var(--h-control) - 2 * var(--lintje-field-error-border));

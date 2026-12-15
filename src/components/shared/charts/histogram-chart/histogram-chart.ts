@@ -293,7 +293,6 @@ export function renderHistogramChart(spec: HistogramSpec, options: ChartOptions)
   ]
   const lineLabels = placeLineLabels(lines, area, controller.font)
 
-  const capitalised = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
   // The counts are a switch only while something else would stay.
   const legend: LegendItem[] = [
     {
@@ -317,7 +316,7 @@ export function renderHistogramChart(spec: HistogramSpec, options: ChartOptions)
     ...(onScale(median)
       ? [
           {
-            label: capitalised(spec.medianLabel ?? 'Mediaan'),
+            label: spec.medianLabel ?? 'Mediaan',
             color: 'var(--color-chart-emphasis)',
             shape: 'line' as const,
             key: MEDIAN_KEY,
@@ -328,7 +327,7 @@ export function renderHistogramChart(spec: HistogramSpec, options: ChartOptions)
     ...(onScale(threshold)
       ? [
           {
-            label: capitalised(spec.thresholdLabel ?? withUnit(`Norm ${bound(threshold)}`)),
+            label: spec.thresholdLabel ?? withUnit(`Norm ${bound(threshold)}`),
             color: 'var(--color-chart-emphasis)',
             shape: 'dashed' as const,
             key: THRESHOLD_KEY,

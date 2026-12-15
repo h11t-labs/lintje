@@ -45,6 +45,8 @@ import '../../components/inputs/date-range/date-range'
 import '../../components/inputs/find/find'
 import '../../components/inputs/tag-input/tag-input'
 import '../../components/content/attachment/attachment'
+import '../../components/actions/date-stepper/date-stepper'
+import '../../components/inputs/multiselect/multiselect'
 import type { TreeNode } from '../../components/tables/tree-view/tree-view'
 import type {
   DataTableData,
@@ -251,9 +253,9 @@ const HAND_BUILT: {
   },
   {
     tag: 'lintje-date-input',
-    setup: (element) => Object.assign(element, { label: 'Datum', value: '2026-10-07' }),
-    gone: ['.lintje-field__toggle'],
-    stays: ['.lintje-date-input__control'],
+    setup: (element) => Object.assign(element, { label: 'Datum', value: '2026-10-07', open: true }),
+    gone: ['.lintje-field__toggle', '.lintje-month-head__nav'],
+    stays: ['.lintje-date-input__control', '.lintje-month-head__label'],
   },
   {
     tag: 'lintje-time-input',
@@ -264,9 +266,36 @@ const HAND_BUILT: {
   {
     tag: 'lintje-date-range',
     setup: (element) =>
-      Object.assign(element, { label: 'Periode', value: { from: '2026-10-01', to: '2026-10-07' } }),
-    gone: ['.lintje-date-range__icon'],
-    stays: ['.lintje-date-range__field'],
+      Object.assign(element, {
+        label: 'Periode',
+        value: { from: '2026-10-01', to: '2026-10-07' },
+        open: true,
+      }),
+    gone: [
+      '.lintje-date-range__icon',
+      '.lintje-month-head__nav',
+      '.lintje-date-range__preset',
+      '.lintje-date-range__presets',
+    ],
+    stays: ['.lintje-date-range__field', '.lintje-month-head__label'],
+  },
+  {
+    tag: 'lintje-date-stepper',
+    setup: (element) =>
+      Object.assign(element, { value: '2026-12-03', today: '2026-12-07', open: true }),
+    gone: ['.lintje-date-stepper__step', '.lintje-month-head__nav', '.lintje-date-stepper__foot'],
+    stays: ['.lintje-date-stepper__date', '.lintje-month-head__label'],
+  },
+  {
+    tag: 'lintje-multiselect',
+    setup: (element) =>
+      Object.assign(element, {
+        label: 'Bronnen',
+        options: [{ value: 'a', label: 'Archief' }],
+        value: ['a'],
+      }),
+    gone: ['.lintje-multiselect__chip-remove'],
+    stays: ['.lintje-multiselect__chip-label'],
   },
   {
     tag: 'lintje-find',
@@ -298,7 +327,8 @@ describe('hand-built controls leave the paper', () => {
       const element = await mount(tag, setup)
       const parts = (selectors: string[]): Element[] =>
         selectors.flatMap((selector) => [...element.shadowRoot!.querySelectorAll(selector)])
-      expect(parts(gone).length, 'the controls are there').toBeGreaterThan(0)
+      for (const selector of gone)
+        expect(parts([selector]).length, `${selector} is there`).toBeGreaterThan(0)
       const read = () => ({ gone: parts(gone).map(drawn), stays: parts(stays).map(drawn) })
       const { screen, paper } = await onPaper(read)
       expect(screen.gone.every(Boolean), 'the controls on screen').toBe(true)

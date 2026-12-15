@@ -6,6 +6,10 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import './icon-button'
 import '../button/button'
+import '../date-stepper/date-stepper'
+import '../../content/audio-player/audio-player'
+import '../../content/video-player/video-player'
+import '../../frame/shell/shell'
 
 type Lit = HTMLElement & { updateComplete: Promise<unknown> }
 
@@ -46,6 +50,84 @@ describe.each(STYLES)('lintje-icon-button in the %s house style', (style) => {
       await Promise.all([icon.updateComplete, plain.updateComplete])
       expect(await hovered(icon)).toBe(await hovered(plain))
     })
+  })
+})
+
+/** The ink of a flat glyph, and of the arrows drawn like it, against the tertiary button's word. */
+describe.each(STYLES)('the ink of a flat icon in the %s house style', (style) => {
+  const ink = (element: Element, selector: string): string =>
+    getComputedStyle(element.shadowRoot!.querySelector(selector)!).color
+
+  it.each(MODES)('is the tertiary button’s in %s, at rest and under the pointer', async (mode) => {
+    document.documentElement.dataset.styleVersion = style
+    document.documentElement.dataset.mode = mode
+    document.body.innerHTML = `<lintje-button variant="tertiary">Sluiten</lintje-button>
+      <lintje-icon-button icon="functioneel-kruis" label="Sluiten" variant="flat"></lintje-icon-button>
+      <lintje-date-stepper today="2026-12-07" open></lintje-date-stepper>`
+    const [word, icon, stepper] = [...document.body.children] as Lit[]
+    await Promise.all([word, icon, stepper].map((element) => element.updateComplete))
+    const tertiary = ink(word, 'button')
+    expect(ink(icon, 'button')).toBe(tertiary)
+    expect(ink(stepper, '.lintje-date-stepper__step')).toBe(tertiary)
+    expect(ink(stepper, '.lintje-month-head__nav')).toBe(tertiary)
+    await hovered(icon)
+    expect(ink(icon, 'button')).toBe(tertiary)
+  })
+
+  it('is the band’s on a band, as the tertiary button’s', async () => {
+    document.documentElement.dataset.styleVersion = style
+    document.body.innerHTML = `<div style="--lintje-button-tertiary-text: rgb(255, 255, 255); --lintje-button-tertiary-hover: rgb(1, 2, 3)">
+        <lintje-icon-button icon="functioneel-kruis" label="Sluiten" variant="flat"></lintje-icon-button>
+        <lintje-date-stepper today="2026-12-07"></lintje-date-stepper>
+      </div>`
+    const [icon, stepper] = [...document.body.firstElementChild!.children] as Lit[]
+    await Promise.all([icon.updateComplete, stepper.updateComplete])
+    expect(ink(icon, 'button')).toBe('rgb(255, 255, 255)')
+    expect(ink(stepper, '.lintje-date-stepper__step')).toBe('rgb(255, 255, 255)')
+    expect(await hovered(icon)).toBe('rgb(1, 2, 3)')
+    expect(ink(icon, 'button')).toBe('rgb(255, 255, 255)')
+  })
+})
+
+describe('the flat icon buttons among a bar’s own tools in the new house style', () => {
+  /** The text colour, which the menus and the bell of these bars take. */
+  const text = (): string => {
+    const probe = document.createElement('i')
+    probe.style.color = 'var(--color-text-primary)'
+    document.body.append(probe)
+    return getComputedStyle(probe).color
+  }
+
+  it.each(['lintje-audio-player', 'lintje-video-player'])(
+    'keep the text colour of the menus in %s',
+    async (tag) => {
+      document.documentElement.dataset.styleVersion = 'new'
+      const player = Object.assign(document.createElement(tag) as Lit, { name: 'Teamoverleg' })
+      document.body.append(player)
+      await player.updateComplete
+      const tools = [
+        ...player.shadowRoot!.querySelectorAll('.lintje-player__icon-button:not(.is-disabled)'),
+      ]
+      expect(tools.length).toBeGreaterThan(0)
+      for (const tool of tools) expect(getComputedStyle(tool).color).toBe(text())
+    },
+  )
+
+  it('keep the text colour of the bell in the bar beside a side menu', async () => {
+    document.documentElement.dataset.styleVersion = 'new'
+    const shell = document.createElement('lintje-shell')
+    shell.data = {
+      name: 'Aanvragen',
+      layout: 'side',
+      navigation: [{ label: 'Overzicht', href: '/', active: true }],
+    }
+    shell.innerHTML =
+      '<lintje-icon-button slot="end" icon="functioneel-bewerken" label="Bewerk" variant="flat"></lintje-icon-button>'
+    document.body.append(shell)
+    await shell.updateComplete
+    const icon = shell.firstElementChild as Lit
+    await icon.updateComplete
+    expect(getComputedStyle(inner(icon)).color).toBe(text())
   })
 })
 

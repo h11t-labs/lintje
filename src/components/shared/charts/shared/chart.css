@@ -317,6 +317,9 @@
   }
 }
 
+/* The room of a tile's button that waits for the figures (chart.ts). */
+.lintje-chart__action-room { width: var(--h-icon-button); }
+
 /* --- Legend -------------------------------------------------------------- */
 .lintje-legend {
   display: flex;

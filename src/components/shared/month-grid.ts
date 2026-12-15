@@ -8,6 +8,7 @@ import { html, nothing, type TemplateResult } from 'lit'
 import { classMap } from 'lit/directives/class-map.js'
 import { renderIcon } from '../../icons/render'
 import { DAY_MOVES, dayLabel, monthLabel, monthWeeks, startOfMonth, WEEKDAYS } from './date-format'
+import { nameTip } from './name-tip'
 
 /** What one day is to the grid's owner. */
 export interface GridDay {
@@ -38,26 +39,30 @@ export interface MonthGrid {
   onMove: (iso: string) => void
 }
 
+function renderMonthArrow(count: -1 | 1, onShift: (count: number) => void): TemplateResult {
+  const name = count < 0 ? 'Vorige maand' : 'Volgende maand'
+  return nameTip(
+    name,
+    html`<button
+      type="button"
+      class="lintje-month-head__nav"
+      aria-label=${name}
+      @click=${() => onShift(count)}
+    >
+      ${renderIcon('functioneel-delta-rechts', {
+        size: 16,
+        flip: count < 0 ? 'horizontal' : undefined,
+      })}
+    </button>`,
+  )
+}
+
 /** The month's name between "Vorige maand" and "Volgende maand"; `month` is any day in it, ISO. */
 export function renderMonthHead(month: string, onShift: (count: number) => void): TemplateResult {
   return html`<div class="lintje-month-head">
-    <button
-      type="button"
-      class="lintje-month-head__nav"
-      aria-label="Vorige maand"
-      @click=${() => onShift(-1)}
-    >
-      ${renderIcon('functioneel-delta-rechts', { size: 16, flip: 'horizontal' })}
-    </button>
+    ${renderMonthArrow(-1, onShift)}
     <strong class="lintje-month-head__label" aria-live="polite">${monthLabel(month)}</strong>
-    <button
-      type="button"
-      class="lintje-month-head__nav"
-      aria-label="Volgende maand"
-      @click=${() => onShift(1)}
-    >
-      ${renderIcon('functioneel-delta-rechts', { size: 16 })}
-    </button>
+    ${renderMonthArrow(1, onShift)}
   </div>`
 }
 

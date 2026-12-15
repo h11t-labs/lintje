@@ -248,3 +248,15 @@ describe('lintje-log-viewer in its modal', () => {
     await expect.poll(() => region.textContent?.trim()).toBe('Regel van 14:03:27.000 gekozen')
   })
 })
+
+describe('lintje-log-viewer lifts the row under the pointer', () => {
+  it('fills it in another colour than the log stands on', async () => {
+    const element = await mount(900)
+    const row = part(element, '.lintje-log-viewer__row')!
+    const ground = getComputedStyle(part(element, '.lintje-log-viewer__log')!).backgroundColor
+    await userEvent.hover(row)
+    await expect.poll(() => getComputedStyle(row).backgroundColor).not.toMatch(/, 0\)$/)
+    for (const animation of row.getAnimations()) animation.finish()
+    expect(getComputedStyle(row).backgroundColor).not.toBe(ground)
+  })
+})

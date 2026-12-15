@@ -24,6 +24,8 @@
 .lintje-number-input.is-readonly .lintje-number-input__step:hover { background: none; }
 .lintje-number-input.is-readonly .lintje-number-input__control { cursor: default; }
 .lintje-number-input.is-disabled { border: 1px solid var(--color-border-strong); background: var(--color-bg-subtle); }
+/* The name tip around a step takes no box: the step stays the frame's item. */
+.lintje-number-input__tip { display: contents; }
 .lintje-number-input__step {
   width: var(--h-control); flex: none;
   display: flex; align-items: center; justify-content: center;

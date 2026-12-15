@@ -40,6 +40,15 @@ describe('lintje-card', () => {
     expect(glyph!.innerHTML).toBe(expected.querySelector('svg')!.innerHTML)
   })
 
+  it('draws the dot of a tone without a glyph, and no mark without a tone', async () => {
+    for (const tone of ['busy', 'live', 'neutral', 'subtle'] as const) {
+      const root = (await mount({ ...PRODUCT, status: { tone, label: 'Loopt' } })).shadowRoot!
+      expect(root.querySelector(`.lintje-card__status .lintje-status__dot--${tone}`)).not.toBeNull()
+    }
+    const root = (await mount({ ...PRODUCT, status: { label: 'Loopt' } })).shadowRoot!
+    expect(root.querySelector('.lintje-card__status')!.childElementCount).toBe(1)
+  })
+
   it('draws the muted line, the title as a heading link, the text and the status', async () => {
     const root = (await mount(PRODUCT)).shadowRoot!
     // An empty part is left out, so no dot dangles.

@@ -235,12 +235,26 @@ export function renderScatterChart(spec: ScatterSpec, options: ChartOptions): Te
       ],
     }
   }
+  /** The norm beside the point's own values: the same on each, so no part of a point's name. */
+  function withNorm(content: TooltipContent): TooltipContent {
+    if (threshold == null || thresholdOff) return content
+    const norm = {
+      label: thresholdLabel ?? 'Norm',
+      value: withUnit(threshold, unit),
+      color: 'var(--color-chart-emphasis)',
+      marker: 'dashed' as const,
+    }
+    return { ...content, rows: [...content.rows, norm] }
+  }
   const place = (point: { x: number; y: number }) => ({
     x: xPosition(point.x),
     y: yPosition(point.y, y.max, area, y.min),
   })
   const at = (i: number) => place(points[i].point)
-  const keys = plotKeys(controller, points.length, (i) => ({ ...at(i), content: contentAt(i) }))
+  const keys = plotKeys(controller, points.length, (i) => ({
+    ...at(i),
+    content: withNorm(contentAt(i)),
+  }))
 
   // The point carries its href, the way a table row does. Without an id its series and label
   // are its identity, so a name in two series is two points.

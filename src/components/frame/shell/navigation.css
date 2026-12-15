@@ -82,6 +82,8 @@
   font-weight: 700;
   white-space: nowrap;
 }
+/* The word is the same in both states, so the fill says which, as the current row's does. */
+.lintje-nav__pin--text[aria-pressed='true'] { background: var(--color-nav-active); color: var(--color-nav-active-text); }
 /* The pin: a transparent hit area takes the target to 48 px. */
 .lintje-nav__pin::after {
   content: '';

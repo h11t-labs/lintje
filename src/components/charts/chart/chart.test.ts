@@ -815,6 +815,13 @@ describe('lintje-chart CSV of a reference value', () => {
     expect(named[0].at(-1)).toBe('Termijn')
   })
 
+  it('names the goal column of target-progress as the host names the goal', async () => {
+    const rows = await of({ kind: 'target-progress', rows: ROWS, targetLabel: 'Streefwaarde' })
+    expect(rows[0]).toEqual(['', 'Voortgang (%)', 'Streefwaarde (%)'])
+    const plain = await of({ kind: 'target-progress', rows: ROWS })
+    expect(plain[0].at(-1)).toBe('Doel (%)')
+  })
+
   it('writes no norm column without a norm', async () => {
     expect((await of({ kind: 'horizontal-bar', rows: ROWS }))[0]).toEqual(['', 'Waarde'])
   })

@@ -345,9 +345,12 @@ describe('lintje-map series', () => {
     // A point without a figure is as small as the rest, not the picker's fixed size.
     expect(Number(point(alike, 'rtm').getAttribute('data-r'))).toBe(5)
     // Nothing to explain about size: the legend has no size key, only the layer and its series,
-    // without the rule that otherwise parts the key from them.
+    // which start the line and so draw no divider.
     expect(legendRows(alike)).toEqual([{ layer: 'Punten', key: '' }])
-    expect(alike.renderRoot.querySelector('.lintje-map-legend__rule')).toBeNull()
+    expect(
+      alike.renderRoot.querySelector('.lintje-map-legend__keys > .lintje-legend')!
+        .previousElementSibling,
+    ).toBeNull()
     expect(legendLines(alike)).toEqual(['Op norm', 'Boven norm', 'Geen gegevens'])
   })
 

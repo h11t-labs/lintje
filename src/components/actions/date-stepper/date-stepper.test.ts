@@ -225,3 +225,12 @@ describe('the date button', () => {
     expect(element.shadowRoot!.getElementById(id)?.getAttribute('panel-role')).toBe('dialog')
   })
 })
+
+describe('the day arrows’ names', () => {
+  it('stand in Lintje’s tooltip', async () => {
+    const element = await mount()
+    expect(
+      steps(element).map((step) => step.closest('lintje-tooltip')?.getAttribute('text')),
+    ).toEqual(['Vorige dag', 'Volgende dag'])
+  })
+})

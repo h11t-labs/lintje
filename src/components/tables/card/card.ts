@@ -25,7 +25,8 @@ import { MediaController, MOBILE } from '../../../core/media'
 import { shadowCss } from '../../../core/styles'
 import { renderHeading } from '../../shared/heading'
 import { LiveMessage } from '../../shared/live-message'
-import { TONE_ICON, type Tone } from '../../shared/tone'
+import type { Tone } from '../../shared/tone'
+import { toneMark } from '../shared/tone-mark'
 import { iconStyles, renderIcon, renderKindIcon } from '../../../icons/render'
 import '../../actions/button/button'
 import '../../actions/icon-button/icon-button'
@@ -33,6 +34,7 @@ import '../../feedback/skeleton/skeleton'
 import '../person/person'
 import '../person-group/person-group'
 import type { KindIcon, Person } from '../../../types'
+import { statusDotStyles } from '../../feedback/status-dot/status-dot'
 import cardCss from './card.css?inline'
 
 export type CardStatusTone = Tone
@@ -41,7 +43,8 @@ export interface CardStatus {
   /** The word that carries the status: "Je hebt toegang". */
   label: string
   tone?: CardStatusTone
-  /** A glyph of the set instead of the tone's own mark; `neutral` has none of its own. */
+  /** A glyph of the set instead of the tone's own mark: its glyph or its dot. Without a tone the
+      word stands alone. */
   icon?: string
 }
 
@@ -126,7 +129,7 @@ export interface CardData extends KindIcon {
 }
 
 export class LintjeCard extends LintjeElement {
-  static override styles = [iconStyles, shadowCss(cardCss)]
+  static override styles = [iconStyles, statusDotStyles, shadowCss(cardCss)]
 
   static override properties: PropertyDeclarations = {
     data: { attribute: false },
@@ -259,9 +262,14 @@ export class LintjeCard extends LintjeElement {
 
   private renderStatus(status: CardStatus): TemplateResult {
     const tone = status.tone ?? 'neutral'
-    const icon = status.icon ?? TONE_ICON[tone]
     return html`<p class="lintje-card__status lintje-card__status--${tone}">
-      ${icon ? renderIcon(icon, { size: 16, className: 'lintje-card__status-icon' }) : nothing}
+      ${
+        status.icon
+          ? renderIcon(status.icon, { size: 16 })
+          : status.tone
+            ? toneMark(status.tone)
+            : nothing
+      }
       <span>${status.label}</span>
     </p>`
   }

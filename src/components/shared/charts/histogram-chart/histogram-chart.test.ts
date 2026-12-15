@@ -98,7 +98,7 @@ describe('the histogram', () => {
     const legend = [...host.querySelectorAll('.lintje-legend__label')].map(
       (label) => label.textContent,
     )
-    expect(legend).toEqual(['Aantal', 'Mediaan', 'Termijn 21 dagen'])
+    expect(legend).toEqual(['Aantal', 'Mediaan', 'termijn 21 dagen'])
   })
 
   it('switches the counts, the median and the threshold from the legend', () => {
@@ -218,12 +218,12 @@ describe('the histogram', () => {
     expect([...host.querySelectorAll('g.lintje-chart__reference')]).toEqual(groups)
   })
 
-  it('names the median in the legend by its own label', () => {
+  it('names the median in the legend by its own label, as the host writes it', () => {
     const { host } = draw({ median: 9.6, medianLabel: 'middelste aanvraag' })
     const legend = [...host.querySelectorAll('.lintje-legend__label')].map(
       (label) => label.textContent,
     )
-    expect(legend).toEqual(['Aantal', 'Middelste aanvraag'])
+    expect(legend).toEqual(['Aantal', 'middelste aanvraag'])
   })
 
   it('always names the last bound of a closed histogram', () => {

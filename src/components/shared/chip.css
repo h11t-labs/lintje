@@ -1,7 +1,7 @@
 /*
  * The chip of a chosen filter or word, with the cross that clears it: the data table's toolbar,
- * the filter column's line and the tag input's field. Each keeps its own class beside it (a BEM
- * mix) for what is its own.
+ * the filter column's line and the fields of the tag input and the multiselect. Each keeps its
+ * own class beside it (a BEM mix) for what is its own.
  */
 /* ------------------------------------------------------------------------ */
 

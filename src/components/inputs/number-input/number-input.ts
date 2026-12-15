@@ -24,6 +24,7 @@ import { shadowCss } from '../../../core/styles'
 import { iconStyles, renderIcon } from '../../../icons/render'
 import { addonDescribedBy, renderAddon } from '../shared/addon'
 import { LiveMessage } from '../../shared/live-message'
+import { nameTip } from '../../shared/name-tip'
 import { LintjeFormInputElement } from '../shared/input'
 import inputCss from '../shared/input.css?inline'
 import numberInputCss from './number-input.css?inline'
@@ -140,20 +141,25 @@ export class LintjeNumberInput extends LintjeFormInputElement {
   private stepButton(direction: -1 | 1): TemplateResult {
     const down = direction === -1
     const limit = !this.isDisabled && (down ? this.atMin : this.atMax)
-    return html`<button
+    const name = down ? 'Verlagen' : 'Verhogen'
+    return nameTip(
+      name,
+      html`<button
       type="button"
       class=${classMap({
         'lintje-number-input__step': true,
         [`lintje-number-input__step--${down ? 'down' : 'up'}`]: true,
         'is-disabled': limit,
       })}
-      aria-label=${down ? 'Verlagen' : 'Verhogen'}
+      aria-label=${name}
       ?disabled=${this.isDisabled}
       aria-disabled=${(this.readonly && !this.isDisabled) || limit ? 'true' : nothing}
       @click=${() => this.nudge(direction * this.step)}
     >
       ${renderIcon(down ? 'functioneel-minus' : 'functioneel-plus', { size: 16 })}
-    </button>`
+    </button>`,
+      { className: 'lintje-number-input__tip' },
+    )
   }
 
   protected override render(): TemplateResult {

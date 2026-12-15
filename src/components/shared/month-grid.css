@@ -22,7 +22,7 @@
   border: 1px solid transparent;
   border-radius: var(--radius-control);
   background: transparent;
-  color: var(--color-text-primary);
+  color: var(--color-action-tertiary-text);
   transition: background var(--dur-hover) var(--ease-in-motion);
 }
 .lintje-month-head__nav:hover { background: var(--color-bg-subtle); }
@@ -104,3 +104,6 @@
   }
   .lintje-month-grid__day.is-disabled { color: GrayText; }
 }
+
+/* On paper an open calendar keeps its month and days, not the arrows that turn it. */
+@media print { .lintje-month-head__nav { display: none; } }

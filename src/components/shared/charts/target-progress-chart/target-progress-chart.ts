@@ -11,12 +11,8 @@ import { rowLabelColumn } from '../shared/scale'
 import { staggerStyle } from '../shared/stagger'
 import { renderTooltip } from '../shared/tooltip'
 import { chartColor, DEFAULT_SERIES_COLOR, insideLabelClass, labelInk } from '../shared/colors'
-import {
-  renderRowGap,
-  renderRowHatch,
-  rowsHeight,
-} from '../horizontal-bar-chart/horizontal-bar-chart'
-import { NO_DATA_KEY, renderLegend, THRESHOLD_KEY } from '../shared/axes'
+import { renderRowGap, rowsHeight } from '../horizontal-bar-chart/horizontal-bar-chart'
+import { NO_DATA_KEY, renderHatch, renderLegend, THRESHOLD_KEY } from '../shared/axes'
 import type { ChartOptions, TooltipContent } from '../shared/controller'
 import { plotKeys, renderPlotStatus } from '../shared/plot-keys'
 import type { ChartSpec } from '../shared/types'
@@ -30,7 +26,7 @@ export function renderTargetProgressChart(
   options: ChartOptions,
 ): TemplateResult {
   const { controller, description } = options
-  const { rows, target = 100 } = spec
+  const { rows, target = 100, targetLabel } = spec
   const id = controller.id
 
   const rowHeight = 26
@@ -64,7 +60,14 @@ export function renderTargetProgressChart(
       progressRow(rows[i].value),
       ...(goalOff
         ? []
-        : [{ label: 'Doel', value: formatPercent(target), color: 'var(--color-chart-emphasis)' }]),
+        : [
+            {
+              label: targetLabel ?? 'Doel',
+              value: formatPercent(target),
+              color: 'var(--color-chart-emphasis)',
+              marker: 'dashed' as const,
+            },
+          ]),
     ],
   })
   const keys = plotKeys(controller, rows.length, (i) => ({
@@ -80,7 +83,7 @@ export function renderTargetProgressChart(
         items: [
           {
             key: THRESHOLD_KEY,
-            label: `Doel ${formatPercent(target)}`,
+            label: `${targetLabel ?? 'Doel'} ${formatPercent(target)}`,
             color: 'var(--color-chart-emphasis)',
             shape: 'dashed',
             hidden: goalOff,
@@ -94,7 +97,7 @@ export function renderTargetProgressChart(
            aria-labelledby="${id}-desc" width=${width} height=${height} ${styleProps({ height: `${height}px` })}
            tabindex="0" @keydown=${keys.keydown} @focus=${keys.focus} @blur=${keys.blur}>
         <desc id="${id}-desc">${description}</desc>
-        ${missing ? svg`<defs>${renderRowHatch(id)}</defs>` : nothing}
+        ${missing ? svg`<defs>${renderHatch(`hatch-${id}`)}</defs>` : nothing}
         ${rows.map((row, i) => {
           const y = i * rowHeight + 4
           const value = row.value
@@ -130,7 +133,7 @@ export function renderTargetProgressChart(
         <line class="lintje-chart__row-base" x1=${barStart} x2=${barStart} y1=${0} y2=${rows.length * rowHeight + 2} />
         <g class="lintje-chart__series ${goalOff ? 'is-off' : ''}">
           <line class="lintje-chart__threshold" x1=${targetX} x2=${targetX} y1=${0} y2=${rows.length * rowHeight + 2} />
-          <text x=${targetX + 6} y=${rows.length * rowHeight + 16} class="lintje-chart__axis-label">doel ${formatPercent(target)}</text>
+          <text x=${targetX + 6} y=${rows.length * rowHeight + 16} class="lintje-chart__axis-label">${targetLabel ?? 'doel'} ${formatPercent(target)}</text>
         </g>
         <!-- Over the line, so the halo cuts it where a label right of its bar crosses it. -->
         ${rows.map((row, i) =>
