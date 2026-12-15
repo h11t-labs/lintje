@@ -1051,7 +1051,7 @@ export default {
             '`object-position` op de eigen img kiest de host wat in beeld blijft. Op een telefoon ' +
             'staat de foto boven het blok.',
           html: `<lintje-hero tone="wash" heading="Cijfers over de dienstverlening" intro="Aanvragen, wachttijden en afwijzingen bij de loketten, per regio en per soort loket." action="Naar het dashboard" href="#dashboard">
-            <img slot="backdrop" src="../catalogus/media/dashboard-3.jpg" alt="Het dashboard met de aanvragen uit het buitenland op een kaart">
+            <img slot="backdrop" src="../catalogus/media/dashboard-3.webp" alt="Het dashboard met de aanvragen uit het buitenland op een kaart">
           </lintje-hero>`,
           setup(stage) {
             stage.querySelector('lintje-hero').addEventListener('lintje-navigate', (event) => event.preventDefault())
@@ -1063,7 +1063,7 @@ export default {
             'Met `tone="primary"` is het blok op de foto de primaire kleur, met in de nieuwe huisstijl ' +
             'de ene afgeronde hoek rechtsboven. De foto loopt van rand tot rand en is dus recht.',
           html: `<lintje-hero tone="primary" heading="Aanvragen en wachttijden" intro="Alle cijfers over de loketten, per regio en per soort loket, bijgewerkt tot vanochtend.">
-            <img slot="backdrop" src="../catalogus/media/dashboard.jpg" alt="Het overzicht van het dashboard met de kerncijfers">
+            <img slot="backdrop" src="../catalogus/media/dashboard.webp" alt="Het overzicht van het dashboard met de kerncijfers">
             <lintje-breadcrumbs slot="breadcrumbs"></lintje-breadcrumbs>
           </lintje-hero>`,
           setup(stage) {
@@ -1076,7 +1076,7 @@ export default {
             'Met `narrow` staat de foto binnen de marges en draagt hij de ene afgeronde hoek ' +
             'rechtsboven. Het blok is dan recht: nooit een hoek in een vlak met een hoek.',
           html: `<lintje-hero tone="primary" narrow heading="Aanvragen en wachttijden" intro="Alle cijfers over de loketten, per regio en per soort loket, bijgewerkt tot vanochtend.">
-            <img slot="backdrop" src="../catalogus/media/dashboard.jpg" alt="Het overzicht van het dashboard met de kerncijfers">
+            <img slot="backdrop" src="../catalogus/media/dashboard.webp" alt="Het overzicht van het dashboard met de kerncijfers">
           </lintje-hero>`,
         },
         {

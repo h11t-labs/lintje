@@ -71,6 +71,14 @@ Zeven voorbeeldapplicaties laten zien wat dat oplevert. Ze draaien online, met f
 Elk element los, in al zijn toestanden en met zijn code, staat in de
 [stijlgids](https://h11t-labs.github.io/lintje/examples/styleguide/).
 
+De stijlgids en de voorbeelden zitten ook in het npm-pakket, met hun broncode in
+`node_modules/lintje/examples/`. Zo draai je ze op je eigen computer, in de versie die je gebruikt:
+
+```bash
+npx lintje styleguide
+npx lintje examples
+```
+
 > **Over de naam**
 >
 > Lintje is genoemd naar het lint: de staande blauwe band in het logo van de Rijksoverheid. Het

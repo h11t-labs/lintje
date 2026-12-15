@@ -3,7 +3,7 @@
 Gewone HTML-pagina's die het design system **gebruiken**; geen ervan is er onderdeel van. Er is geen
 framework, geen bundler en geen backend: elke pagina laadt één bundel — `dist-elements/lintje.js`
 — plus `tokens.css` ernaast, en leest zijn iconen bestand voor bestand uit `dist-icons/`
-(dat `npm install` samenstelt) en zijn lettertype uit `@nl-rvo/assets` (`src/tokens/fonts.css`).
+(dat `npm install` samenstelt) en zijn lettertype via `dist-elements/fonts.css`.
 `meldingen/` is de uitzondering die de andere manier van laden laat zien: de categorieën en de tags
 die hij gebruikt, niet de hele bundel (`docs/guides/loading.md`). Geen TypeScript, dus elke statische
 server volstaat.
@@ -97,29 +97,39 @@ categorie** (regel 6 en 20).
 
 ## Ze draaien
 
-Elke geslaagde release (een versietag, `v0.2.0`) publiceert de voorbeelden op GitHub Pages
+Het npm-pakket brengt de voorbeelden en de styleguide mee, dus ze draaien in de
+versie die je gebruikt, en zonder netwerk, op de achtergrondkaart van `lintje-map` na:
+
+```bash
+npx lintje styleguide     # de styleguide
+npx lintje examples       # de voorpagina met alle voorbeelden
+```
+
+Het commando toont het adres. De poort is 5180, of de eerste vrije daarna; `--port <n>` kiest er zelf
+een. Alleen je eigen computer bereikt de server; met `--host 0.0.0.0` kan ook een telefoon op
+hetzelfde netwerk erbij. Zonder installatie haalt `npx lintje@<versie> styleguide` de versie op die
+je noemt.
+
+Kopieer je een voorbeeld naar je eigen project, laat de paden die met `../../dist-elements/` en
+`../../dist-icons/` beginnen dan wijzen naar waar jij die mappen serveert
+([laden](https://github.com/h11t-labs/lintje/blob/main/docs/guides/loading.md)), en neem mee wat de
+pagina uit `_shared/` en `_data/` leest.
+
+Elke geslaagde release (een versietag, `v0.2.0`) publiceert de voorbeelden ook op GitHub Pages
 ([`.github/workflows/pages.yml`](../.github/workflows/pages.yml)), onder
-`https://h11t-labs.github.io/lintje/examples/`. Lokaal wordt de bundel niet gecommit, dus bouw hem eerst:
+`https://h11t-labs.github.io/lintje/examples/`.
+
+In de repository wordt de bundel niet gecommit, dus bouw hem eerst:
 
 ```bash
 npm run build:elements    # → dist-elements/
+npm run dev               # npx lintje examples uit deze map, altijd op poort 5180
 ```
 
-Dan ofwel:
+Een andere statische server kan ook, **in de root van de repository of van het pakket**: de paden van
+de pagina's zijn relatief en reiken terug naar `dist-elements/` en `dist-icons/`.
 
-```bash
-npm run dev               # een statische server op 5180 → /examples/
-```
-
-of een willekeurige statische server **in de root van de repository** — de paden van de pagina's zijn relatief en reiken
-terug naar `dist-elements/`, `dist-icons/` en `src/`:
-
-```bash
-python3 -m http.server --protocol HTTP/1.1    # in de root, open dan
-                                              # http://localhost:8000/examples/
-```
-
-De server moet zijn verbindingen openhouden (`--protocol HTTP/1.1` doet dat voor die van Python):
+Zo'n server moet zijn verbindingen openhouden (`python3 -m http.server --protocol HTTP/1.1` doet dat):
 `meldingen/` laadt zo'n vijftig kleine bestanden, en een server die de verbinding na elk
 bestand sluit, laat er een paar vallen.
 

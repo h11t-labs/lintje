@@ -11,9 +11,14 @@
     "type": "git",
     "url": "git+https://github.com/h11t-labs/lintje.git"
   },
+  "bin": {
+    "lintje": "bin/lintje.mjs"
+  },
   "files": [
+    "bin",
     "dist-elements",
     "dist-icons",
+    "examples",
     "NOTICE.md"
   ],
   "types": "./dist-elements/lintje.d.ts",
@@ -100,7 +105,7 @@
     "./package.json": "./package.json"
   },
   "scripts": {
-    "dev": "python3 scripts/dev-server.py",
+    "dev": "node bin/lintje.mjs examples --port 5180",
     "prepare": "node scripts/build-icons.mjs",
     "typecheck": "tsc --noEmit",
     "build:icons": "node scripts/build-icons.mjs",

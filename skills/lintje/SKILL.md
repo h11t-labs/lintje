@@ -108,5 +108,6 @@ De handleidingen staan in `<naslag>/guides/`: `start.md` (een eerste pagina en w
 post), `loading.md` (laden en iconen), `events.md` (elk event en zijn
 antwoord), `theming.md` (thema, modus, embleem), `dashboard.md` (filters en de URL), `filter-column.md` (filters naast een lijst),
 `icons.md` (eigen iconen), `page-contents.md` (een inhoudsopgave naast een lange tekst). Lees de handleiding van het onderwerp voordat je eraan begint. De
-styleguide (`https://h11t-labs.github.io/lintje/examples/styleguide/`) toont elke tag in zijn
-toestanden.
+styleguide toont elke tag in zijn toestanden: `npx lintje styleguide` in het project, of
+`https://h11t-labs.github.io/lintje/examples/styleguide/`. Het npm-pakket bevat ook complete
+pagina's om van te leren, in `node_modules/lintje/examples/` (`README.md` zegt wat elk toont).

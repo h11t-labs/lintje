@@ -14,9 +14,7 @@
       built bundle and the specimen modules in `specimens/`, so any static server rooted at the
       repository will do:
 
-        (npm run build:elements)
-        npm run dev    # or: python3 -m http.server, at the repo root
-        open http://localhost:5180/examples/styleguide/
+        npx lintje styleguide    # in the repository: npm run build:elements, then npm run dev
 
       `?foundation=<colour|typography|size>` is a page of tokens, `?category=<name>` a category,
       `?element=<tag without lintje->` an element, with
@@ -26,7 +24,7 @@
       the search icon in the bar searches every element.
     -->
     <link rel="icon" type="image/svg+xml" href="../favicon.svg" />
-    <link rel="stylesheet" href="../../src/tokens/fonts.css" />
+    <link rel="stylesheet" href="../../dist-elements/fonts.css" />
     <link rel="stylesheet" href="../../dist-elements/tokens.css" />
     <link rel="stylesheet" href="../../dist-elements/prose.css" />
     <style>
