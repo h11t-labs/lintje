@@ -1224,6 +1224,7 @@ export class LintjeLogViewer extends LintjeContentTileElement {
             >${this.copied === 'link' ? 'Gekopieerd' : 'Link naar regel'}</lintje-button
           >
           <lintje-icon-button
+            class="lintje-log-viewer__deselect"
             icon="functioneel-kruis"
             label="Keuze opheffen"
             variant="flat"

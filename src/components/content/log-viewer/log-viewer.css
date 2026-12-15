@@ -25,7 +25,7 @@
 .lintje-log-viewer__filters.is-narrow .lintje-log-viewer__find { width: 100%; margin-left: 0; }
 .lintje-log-viewer__filters.is-narrow:not(.is-raw) .lintje-log-viewer__find { grid-column: 1 / -1; }
 
-.lintje-log-viewer__frame { display: flex; flex-direction: column; min-width: 0; }
+.lintje-log-viewer__frame { container: lintje-log-frame / inline-size; display: flex; flex-direction: column; min-width: 0; }
 .lintje-log-viewer__log {
   container: lintje-log / inline-size;
   height: calc(10 * var(--space-10));
@@ -251,4 +251,17 @@
   .lintje-log-viewer__details { grid-area: 3 / 1 / auto / -1; margin-left: 0; }
   .lintje-log-viewer__log.is-nowrap .lintje-log-viewer__rows { width: auto; }
   .lintje-log-viewer__log.is-nowrap .lintje-log-viewer__body { white-space: pre-wrap; overflow-wrap: anywhere; }
+}
+
+/* The chosen line's bar, narrow: what is chosen and its cross on one line, the actions under it. */
+@container lintje-log-frame (max-width: 30rem) {
+  .lintje-log-viewer__foot.is-selected { justify-content: flex-start; row-gap: 0; }
+  .lintje-log-viewer__foot.is-selected .lintje-log-viewer__foot-actions { display: contents; }
+  .lintje-log-viewer__foot.is-selected .lintje-log-viewer__state {
+    flex: 1 0 calc(100% - var(--h-icon-button) - var(--space-3));
+  }
+  .lintje-log-viewer__deselect { order: 1; }
+  .lintje-log-viewer__foot.is-selected lintje-button { order: 2; }
+  /* Its word, not its box, stands under the text. */
+  .lintje-log-viewer__foot.is-selected lintje-button:first-child { margin-left: calc(-1 * var(--space-3)); }
 }

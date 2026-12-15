@@ -351,6 +351,22 @@ describe('lintje-log-viewer in a narrow box', () => {
     expect(box(error, 'details').left).toBeCloseTo(box(error, 'time').left, 0)
   })
 
+  it('sets the chosen line and its cross on one line, the two actions on the next', async () => {
+    const element = await narrow()
+    element.data = { ...element.data!, selected: 'error' }
+    await element.updateComplete
+    const foot = part(element, '.lintje-log-viewer__foot')!
+    const state = part(element, '.lintje-log-viewer__state')!.getBoundingClientRect()
+    const cross = part(element, '.lintje-log-viewer__deselect')!.getBoundingClientRect()
+    const [copy, link] = [...foot.querySelectorAll('lintje-button')].map((button) =>
+      button.getBoundingClientRect(),
+    )
+    expect(cross.top).toBeLessThan(state.bottom)
+    expect(cross.bottom).toBeGreaterThan(state.top)
+    expect(copy.top).toBe(link.top)
+    expect(copy.top).toBeGreaterThanOrEqual(cross.bottom)
+  })
+
   it('keeps the milliseconds and the one-line row in a wide box', async () => {
     const element = await mount(1100)
     element.data = { ...element.data!, entries: [at('error', { level: 'error' })] }
