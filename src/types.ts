@@ -99,8 +99,8 @@ export type KpiVariable = DataColor | 'coverage'
 export type KpiState = ContentStateKind
 
 export interface KpiItem {
-  /** A string or number with one number in it; counts up like `value`. */
-  value: string | number
+  /** A string or number with one number in it; counts up like `value`. `null` shows a dash. */
+  value: string | number | null
   /** Smaller suffix within the value, e.g. "min" or "van 29". */
   suffix?: string
   /** The period of the figure, e.g. "Huidige maand". */
@@ -145,7 +145,8 @@ export interface KpiData extends ContentState {
   label: string
   /** An icon file name (`dist-icons/`, without `.svg`). Decorative. */
   icon?: string
-  value?: string | number
+  /** The figure; `null` or unset shows a dash and says "geen gegevens" (rule 15). */
+  value?: string | number | null
   suffix?: string
   items?: KpiItem[]
   layout?: 'row' | 'column'

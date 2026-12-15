@@ -42,6 +42,7 @@ import type { DateRange } from '../../inputs/date-range/date-range'
 import type { Period } from '../shared/period'
 import {
   chosenValues,
+  followDraft,
   leaves,
   pickerToIso,
   sameValue,
@@ -137,6 +138,7 @@ export class LintjeFilterBar extends LintjeElement {
       const signature = JSON.stringify(committed)
       if (signature !== this.committed) {
         this.committed = signature
+        if (this.sheetWasOpen) this.draft = followDraft(this.draft, this.values, committed)
         this.values = committed
       }
       // The figures under the bar change out of the focus's sight: the sentence says to what.

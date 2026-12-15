@@ -185,6 +185,20 @@ dark.addEventListener('change', apply)
 apply()
 ```
 
+**Op een deel van de pagina** schakelt `data-mode` alleen de elementen van Lintje. Je eigen CSS in dat
+deel houdt de modus van `<html>`, want de kleurtokens krijgen hun waarde op het document. Zet je eigen
+inhoud daarom in een element, zoals `lintje-tile`: wat je in zijn slot zet, krijgt de tokens van dat
+element.
+
+```html
+<html lang="nl" data-mode="light">
+  …
+  <section data-mode="dark">
+    <p>Houdt de kleuren van licht.</p>
+    <lintje-tile heading="Vandaag"><p>Krijgt de kleuren van donker.</p></lintje-tile>
+  </section>
+```
+
 `data-mode` bevat altijd alleen `light` of `dark`. `lang` is het
 gewone HTML-attribuut; geen element leest het, dus zet `lang="nl"` voor schermlezers en woordafbreking.
 

@@ -784,6 +784,21 @@ describe('lintje-filter-column: below 768 px', () => {
     expect(sheet.open).toBe(false)
   })
 
+  it('lets the open sheet follow the host, save a choice not yet applied', async () => {
+    const { element, sent } = await mount([KIND, ACCESS])
+    await phone(element)
+    root(element).querySelector<HTMLElement>('.lintje-filter-column__open')!.click()
+    await element.updateComplete
+    const sheet = root(element).querySelector('lintje-filter-sheet')!
+    change(sheet.querySelector('lintje-checkbox-group')!, ['ai'])
+    await element.updateComplete
+    element.data = { ...element.data!, filters: [KIND, { ...ACCESS, value: 'met' }] }
+    await element.updateComplete
+    expect(element.draft).toEqual({ soort: ['ai'], toegang: 'met' })
+    sheet.dispatchEvent(new CustomEvent('lintje-filters-apply'))
+    expect(sent).toEqual([{ soort: ['ai'], toegang: 'met' }])
+  })
+
   it("lets a long list's names wrap in the sheet, which scrolls", async () => {
     const { element } = await mount([OWNER])
     await phone(element)

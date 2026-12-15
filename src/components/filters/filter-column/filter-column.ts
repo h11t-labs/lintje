@@ -54,7 +54,7 @@ import { clearedValues, filterChips, type FilterChip } from '../shared/chips'
 import { longListOptions } from '../shared/long-list'
 import { FOLD_FROM, MAX_ITEMS, givenMaxItems } from '../../inputs/shared/fold'
 import { periodChoice, type Period } from '../shared/period'
-import { chosenValues, leaves, sameValue, sameValues } from '../shared/values'
+import { chosenValues, followDraft, leaves, sameValue, sameValues } from '../shared/values'
 import type { FilterColumnData, FilterDefinition, FilterOption, FilterValue } from '../../../types'
 import chipCss from '../../shared/chip.css?inline'
 import disclosureCss from '../../shared/disclosure.css?inline'
@@ -212,6 +212,7 @@ export class LintjeFilterColumn extends LintjeElement {
           (key) => !sameValue(committed[key], this.values[key]),
         )
         this.#forgetPeriods(moved)
+        if (this.#sheetWasOpen) this.draft = followDraft(this.draft, this.values, committed)
         this.values = committed
       }
       // The results change out of the focus's sight: their count says by how much. The first
