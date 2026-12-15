@@ -118,22 +118,35 @@ describe('npx lintje skills', () => {
   const install = (...folders: string[]) => {
     const cwd = mkdtempSync(join(tmpdir(), 'lintje-skills-'))
     for (const folder of folders) mkdirSync(join(cwd, folder), { recursive: true })
-    return { cwd, run: () => spawnSync(process.execPath, [BIN, 'skills'], { ...ONCE, cwd }) }
+    const home = mkdtempSync(join(tmpdir(), 'lintje-home-'))
+    const env = { ...process.env, HOME: home, USERPROFILE: home }
+    const run = (...flags: string[]) =>
+      spawnSync(process.execPath, [BIN, 'skills', ...flags], { ...ONCE, cwd, env })
+    return { cwd, home, run }
   }
   const skills = readdirSync('skills')
 
-  it('puts every skill in the folder of the assistant the project uses', () => {
-    const { cwd, run } = install('.claude')
-    expect(run().status).toBe(0)
-    expect(readdirSync(join(cwd, '.claude/skills')).sort()).toEqual(skills)
-    expect(existsSync(join(cwd, '.agents'))).toBe(false)
+  // A colleague may use another assistant than the one whose folder is there.
+  it.each([[], ['--project']])('puts every skill in both folders of the project %s', (...flags) => {
+    const { cwd, home, run } = install('.claude')
+    expect(run(...flags).status).toBe(0)
+    for (const folder of ['.claude', '.agents'])
+      expect(readdirSync(join(cwd, folder, 'skills')).sort()).toEqual(skills)
+    expect(readdirSync(home)).toEqual([])
   })
 
-  it('serves both folders in a project without one', () => {
-    const { cwd, run } = install()
-    run()
+  it.each(['--global', '-g'])('puts them in the home folder with %s', (flag) => {
+    const { cwd, home, run } = install()
+    expect(run(flag).status).toBe(0)
     for (const folder of ['.claude', '.agents'])
-      expect(existsSync(join(cwd, folder, 'skills/lintje/SKILL.md'))).toBe(true)
+      expect(readdirSync(join(home, folder, 'skills')).sort()).toEqual(skills)
+    expect(readdirSync(cwd)).toEqual([])
+  })
+
+  it.each([['--project', '--global'], ['--port', '1'], ['lintje']])('refuses %s', (...flags) => {
+    const { cwd, home, run } = install()
+    expect(run(...flags).status).toBe(2)
+    expect([...readdirSync(cwd), ...readdirSync(home)]).toEqual([])
   })
 
   it('replaces its own folder whole, and leaves the skills of others', () => {

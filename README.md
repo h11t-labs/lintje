@@ -201,7 +201,7 @@ npx skills add h11t-labs/lintje
 ```
 
 Dat zet de laatste skills van GitHub neer voor de assistenten die je gebruikt. Heb je Lintje uit npm,
-dan geeft `npx lintje skills` je de skills die bij jouw versie horen.
+dan geeft `npx lintje skills` je de skills die bij jouw versie horen, ook zonder internet.
 
 | Skill | Wat je assistent ermee doet |
 |---|---|

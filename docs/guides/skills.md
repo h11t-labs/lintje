@@ -34,9 +34,21 @@ nog niet heeft. Heb je Lintje uit npm, dan neem je de skills uit dat pakket:
 npx lintje skills
 ```
 
-Ze komen in `.claude/skills/` (Claude Code) en `.agents/skills/` (de meeste andere assistenten): in de map
-die je project al heeft, en anders in allebei. `npm install lintje` alleen is niet genoeg: een assistent
+Het commando vraagt waar je ze wilt: in dit project of voor al je projecten. In een script geef je het
+antwoord mee; zonder antwoord kiest het daar het project.
+
+| keuze | optie | waar ze komen |
+|---|---|---|
+| dit project | `--project` | `.claude/skills/` en `.agents/skills/` in de map waar je staat |
+| al je projecten | `--global` of `-g` | dezelfde twee mappen in je thuismap |
+
+Claude Code leest `.claude`, de meeste andere assistenten lezen `.agents`. Gebruiken je projecten elk een
+andere versie van Lintje, kies dan het project. `npm install lintje` alleen is niet genoeg: een assistent
 zoekt niet in `node_modules`.
+
+**Zonder internet** werkt `npx lintje skills` ook, zolang `lintje` in je project geïnstalleerd is: het
+kopieert uit `node_modules`. De controle, de handleidingen en de voorbeelden zitten in hetzelfde pakket.
+`npx skills add` heeft GitHub nodig.
 
 **Draai het opnieuw na elke nieuwe versie van Lintje.** Het commando vervangt zijn eigen mappen en laat
 andere skills staan. Een eigen aanvulling zet je dus in `AGENTS.md` of in een skill van jezelf. Wil je dat

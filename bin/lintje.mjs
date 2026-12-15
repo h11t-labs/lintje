@@ -6,15 +6,16 @@
  *
  *   npx lintje styleguide
  *   npx lintje examples [--port 5180] [--host 127.0.0.1]
- *   npx lintje skills
+ *   npx lintje skills [--project | --global]
  *
  * Every response says `no-store`, so a page always loads the latest `dist-elements/` build.
  */
 import { cpSync, createReadStream, existsSync, readdirSync, rmSync, statSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { connect, isIPv6 } from 'node:net'
-import { networkInterfaces } from 'node:os'
+import { homedir, networkInterfaces } from 'node:os'
 import { extname, join } from 'node:path'
+import { createInterface } from 'node:readline'
 import { pipeline } from 'node:stream'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
@@ -23,7 +24,7 @@ const ROOT = fileURLToPath(new URL('..', import.meta.url))
 const PAGES = { styleguide: '/examples/styleguide/', examples: '/examples/' }
 // What a page loads, and nothing else: in the repository the root also holds `.git`.
 const SERVED = /^\/(examples|dist-elements|dist-icons)\//
-// Claude Code reads its own folder, most other assistants the shared one.
+// Claude Code reads its own folder, most other assistants the shared one; in a project and at home.
 const ASSISTANTS = ['.claude', '.agents']
 const PORT = 5180
 const TRIES = 20
@@ -44,13 +45,19 @@ function fail(message, status = 1) {
 
 function options() {
   try {
+    if (process.argv[2] === 'skills') {
+      const { values } = parseArgs({
+        args: process.argv.slice(3),
+        options: { project: { type: 'boolean' }, global: { type: 'boolean', short: 'g' } },
+      })
+      if (!(values.project && values.global)) return { skills: true, ...values }
+    }
     const { values, positionals } = parseArgs({
       allowPositionals: true,
       options: { port: { type: 'string' }, host: { type: 'string', default: '127.0.0.1' } },
     })
     const [name, ...rest] = positionals
     const { port, host } = values
-    if (name === 'skills' && !rest.length && process.argv.length === 3) return { skills: true }
     const known = Object.hasOwn(PAGES, name ?? '') && !rest.length
     const valid = port === undefined || (/^\d+$/.test(port) && Number(port) < 65_536)
     // An empty host, an unset variable in a script, would open the server to the whole network.
@@ -59,21 +66,40 @@ function options() {
     // An unknown option gets the usage line too.
   }
   return fail(
-    'npx lintje <styleguide|examples> [--port <n>] [--host <address>], of npx lintje skills',
+    'npx lintje <styleguide|examples> [--port <n>] [--host <address>], of npx lintje skills [--project|--global]',
     2,
   )
 }
 
+/** Asks for the project or the home folder. Without a terminal, as in a script, it is the project. */
+async function askBase() {
+  if (!process.stdin.isTTY || !process.stdout.isTTY) return '.'
+  const prompt = createInterface({ input: process.stdin, output: process.stdout })
+  console.log('Waar wil je de skills?')
+  console.log(`  1  in dit project (${process.cwd()})`)
+  console.log(`  2  voor al je projecten (${homedir()})`)
+  const answer = await new Promise((done) => {
+    prompt.once('close', () => done(undefined))
+    const ask = () =>
+      prompt.question('Kies 1 of 2 [1]: ', (line) =>
+        ['', '1', '2'].includes(line.trim()) ? done(line.trim()) : ask(),
+      )
+    ask()
+  })
+  prompt.close()
+  if (answer === undefined) return fail('\nNiets geïnstalleerd.')
+  return answer === '2' ? homedir() : '.'
+}
+
 /**
- * Copies the skills into the project's assistant folders: those it has, or else both. Each folder
- * of ours is replaced whole, so a file that a new version drops does not stay behind; a link to
- * the package, from another installer, is removed as a link.
+ * Copies the skills into the folders of the assistants. Each folder of ours is replaced whole, so a
+ * file that a new version drops does not stay behind; a link to the package, from another
+ * installer, is removed as a link.
  */
-function installSkills() {
-  const present = ASSISTANTS.filter((folder) => existsSync(folder))
-  for (const folder of present.length ? present : ASSISTANTS) {
+function installSkills(base) {
+  for (const folder of ASSISTANTS) {
     for (const name of readdirSync(join(ROOT, 'skills'))) {
-      const target = join(folder, 'skills', name)
+      const target = join(base, folder, 'skills', name)
       rmSync(target, { recursive: true, force: true })
       cpSync(join(ROOT, 'skills', name), target, { recursive: true })
       console.log(target)
@@ -181,9 +207,9 @@ function hostsOf(host) {
   return ['localhost', ...network.map(({ address }) => address)]
 }
 
-const { skills, page, port, host } = options()
+const { skills, project, global, page, port, host } = options()
 if (skills) {
-  installSkills()
+  installSkills(project ? '.' : global ? homedir() : await askBase())
   process.exit()
 }
 if (!existsSync(join(ROOT, 'dist-elements/lintje.js'))) {
