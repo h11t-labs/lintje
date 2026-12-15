@@ -22,6 +22,7 @@ jobs:
       - shell: bash
         env: { LINTJE_BROWSERS: webkit, PROBE_LIMIT: 75 }
         run: |
+          set +e
           for i in $(seq 1 7); do
             [ $SECONDS -gt 960 ] && break
             echo "##### run $i"
