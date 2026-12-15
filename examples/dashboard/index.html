@@ -9,12 +9,9 @@
       "Je ziet" sentence, and one overview page — page header, announcement, KPI row, charts,
       table, map, note and explainer. Under it, every event that leaves an element. Like every
       example it consumes the design system and adds nothing to it. No framework and no
-      bundler — the only scripts are the built bundle and the module below, so any static
-      server rooted at the repository will do:
+      bundler — the only scripts are the built bundle and the module below:
 
-        (npm run build:elements)
-        npm run dev    # or: python3 -m http.server, at the repo root
-        open http://localhost:5180/examples/dashboard/
+        npx lintje examples    # in the repository: npm run build:elements, then npm run dev
 
       The shell's "Weergave" holds every setting — light or dark, where the menu stands and the
       theme — and each one lives in the URL: `?mode=dark`, `?menu=unpinned`, `?layout=top` (the
@@ -26,7 +23,7 @@
       page loads no TypeScript: the chart specs below are built here from those same files.
     -->
     <link rel="icon" type="image/svg+xml" href="../favicon.svg" />
-    <link rel="stylesheet" href="../../src/tokens/fonts.css" />
+    <link rel="stylesheet" href="../../dist-elements/fonts.css" />
     <link rel="stylesheet" href="../../dist-elements/tokens.css" />
     <style>
       /* A page with figures is wider than a reading page: tiles and tables side by side. */

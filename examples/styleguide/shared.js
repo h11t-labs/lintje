@@ -153,7 +153,7 @@ const FRAME_STYLE = `
 /** What a framed page loads, from the guide's own address; a test points it at the source. */
 export const frameSources = {
   base: () => new URL('.', location.href).href,
-  styles: ['../../src/tokens/fonts.css', '../../dist-elements/tokens.css'],
+  styles: ['../../dist-elements/fonts.css', '../../dist-elements/tokens.css'],
   bundle: '../../dist-elements/lintje.js',
   icons: '../../dist-icons/',
 }
