@@ -39,7 +39,8 @@ import menuButtonCss from './menu-button.css?inline'
 import screenOnlyCss from '../../shared/screen-only.css?inline'
 import keyCss from '../../shared/key.css?inline'
 import { isPlainClick } from '../../../core/links'
-import { holdsFocus, passFocus, standsIn, stopAfter } from '../../../core/focus'
+import { holdsFocus, passFocus, standsIn } from '../../../core/focus'
+import { answerMenuKey, nextRow } from '../../shared/menu-keys'
 import { answerEscape } from '../../../core/escape'
 import { MOBILE, MediaController } from '../../../core/media'
 import { titleWhenCut } from '../../shared/cut-text'
@@ -175,28 +176,6 @@ export function renderMenuEntries(
   }
   close()
   return out
-}
-
-/**
- * The next row from `from` in `direction`, wrapping; `-1` when there is none. A disabled row is
- * reached too, so its reason can be read. `from = -1` with 1 is the first row.
- */
-export function nextRow(rows: MenuItem[], from: number, direction: 1 | -1): number {
-  const count = rows.length
-  if (count === 0) return -1
-  return (((from + direction) % count) + count) % count
-}
-
-/** The next row after `from` whose label starts with `letter`; `-1` when none does. */
-export function rowByLetter(rows: MenuItem[], from: number, letter: string): number {
-  const wanted = letter.toLocaleLowerCase('nl')
-  const count = rows.length
-  for (let step = 1; step <= count; step++) {
-    const index = (from + step) % count
-    const row = rows[index]
-    if (row && row.label.toLocaleLowerCase('nl').startsWith(wanted)) return index
-  }
-  return -1
 }
 
 const REASON_ID = 'lintje-menu-button-reason'
@@ -401,10 +380,10 @@ export class LintjeMenuButton extends LintjeElement {
   }
 
   private show(focus: 'first' | 'last'): void {
-    const rows = this.rows
+    const count = this.rows.length
     this.pendingFocus = {
       level: 'root',
-      index: nextRow(rows, focus === 'first' ? -1 : rows.length, focus === 'first' ? 1 : -1),
+      index: focus === 'first' ? nextRow(count, -1, 1) : nextRow(count, count, -1),
     }
     this.open = true
   }
@@ -476,22 +455,6 @@ export class LintjeMenuButton extends LintjeElement {
     const rows = this.levelRows(level)
     const current = this.currentRow(level)
     switch (event.key) {
-      case 'ArrowDown':
-        event.preventDefault()
-        this.focusRow(nextRow(rows, current, 1), level)
-        return
-      case 'ArrowUp':
-        event.preventDefault()
-        this.focusRow(nextRow(rows, current < 0 ? rows.length : current, -1), level)
-        return
-      case 'Home':
-        event.preventDefault()
-        this.focusRow(nextRow(rows, -1, 1), level)
-        return
-      case 'End':
-        event.preventDefault()
-        this.focusRow(nextRow(rows, rows.length, -1), level)
-        return
       case 'ArrowRight': {
         const row = rows[current]
         if (level === 'root' && row && opensMenu(row) && !row.disabled) {
@@ -514,31 +477,13 @@ export class LintjeMenuButton extends LintjeElement {
           this.closeSub(true)
         }
         return
-      case 'Tab': {
-        // Tab goes on from the trigger, past the menu that stands after it. The menu moves the
-        // focus itself: Firefox loses its place when the menu that holds it hides.
-        const trigger = this.trigger
-        const next = event.shiftKey ? trigger : trigger && stopAfter(trigger, this)
-        if (next) {
-          event.preventDefault()
-          next.focus()
-        } else trigger?.focus()
-        this.hide(false)
-        return
-      }
-      case ' ': {
-        const row = this.rowElements(level)[current]
-        if (row instanceof HTMLAnchorElement) {
-          event.preventDefault()
-          row.click()
-        }
-        return
-      }
-      default:
-        if (event.key.length === 1 && event.key !== ' ' && !event.ctrlKey && !event.metaKey) {
-          this.focusRow(rowByLetter(rows, current, event.key), level)
-        }
     }
+    answerMenuKey(event, {
+      rows: this.rowElements(level),
+      trigger: this.trigger,
+      around: this,
+      close: () => this.hide(false),
+    })
   }
 
   private onPopoverClose(event: CustomEvent<{ reason: string }>): void {

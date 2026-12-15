@@ -23,7 +23,8 @@ import { lengthPx } from '../../../../core/length'
 import { seriesShapePath } from '../shared/series-shapes'
 import { DEFAULT_SERIES_COLOR, lineCasing } from '../shared/colors'
 import { seriesStyle } from './series-style'
-import { nextRow, rowByLetter, type MenuItem } from '../../../actions/menu-button/menu-button'
+import type { MenuItem } from '../../../actions/menu-button/menu-button'
+import { answerMenuKey } from '../../menu-keys'
 import type { ChartController, ChartOptions } from '../shared/controller'
 import type { Mode } from '../../../../core/element'
 import { figureless, mapDrawings, routeStep, withUnit, type MapDrawing } from './drawings'
@@ -444,36 +445,13 @@ export function renderMap(data: MapSpec, options: MapOptions): TemplateResult {
   const menuRows = (menu: Element) => [...menu.querySelectorAll<HTMLElement>('.lintje-menu__row')]
   const onMenuKeydown = (event: KeyboardEvent) => {
     const menu = event.currentTarget as Element
-    const elements = menuRows(menu)
-    const focused = (menu.getRootNode() as Document | ShadowRoot).activeElement
-    const current = elements.findIndex((row) => row === focused)
-    const focus = (index: number) => {
-      if (index >= 0) elements[index]?.focus()
-    }
-    switch (event.key) {
-      case 'ArrowDown':
-        event.preventDefault()
-        return focus(nextRow(rows, current, 1))
-      case 'ArrowUp':
-        event.preventDefault()
-        return focus(nextRow(rows, current < 0 ? rows.length : current, -1))
-      case 'Home':
-        event.preventDefault()
-        return focus(nextRow(rows, -1, 1))
-      case 'End':
-        event.preventDefault()
-        return focus(nextRow(rows, rows.length, -1))
-      case 'Tab':
-        // Tab goes on from the button, past the menu that stands after it; Shift+Tab lands on the
-        // button itself, before the closing menu takes the focused row with it.
-        if (event.shiftKey) event.preventDefault()
-        trigger()?.focus()
-        return closeMenu(false)
-      default:
-        if (event.key.length === 1 && event.key !== ' ' && !event.ctrlKey && !event.metaKey) {
-          return focus(rowByLetter(rows, current, event.key))
-        }
-    }
+    // The map's other tools stand around the menu, and Tab goes on to them.
+    answerMenuKey(event, {
+      rows: menuRows(menu),
+      trigger: trigger() ?? null,
+      around: menu,
+      close: () => closeMenu(false),
+    })
   }
   // The rows are the popover's slotted content: the first takes the focus once it has drawn.
   const focusMenu = (menu: Element | undefined) => {

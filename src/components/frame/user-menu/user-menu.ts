@@ -24,8 +24,6 @@ import { shadowCss } from '../../../core/styles'
 import { iconStyles, renderIcon } from '../../../icons/render'
 import { avatarStyles, renderAvatar } from '../../shared/avatar'
 import {
-  nextRow,
-  rowByLetter,
   renderMenuEntries,
   renderMenuKeys,
   renderMenuMark,
@@ -47,6 +45,7 @@ import sheetCss from '../../shared/sheet.css?inline'
 import { SheetLeave, renderSheetHead } from '../../shared/sheet'
 import { isPlainClick } from '../../../core/links'
 import { standsIn } from '../../../core/focus'
+import { answerMenuKey } from '../../shared/menu-keys'
 import { titleWhenCut } from '../../shared/cut-text'
 import type { Person } from '../../../types'
 import { uniqueId } from '../../../core/id'
@@ -130,24 +129,6 @@ export class LintjeUserMenu extends LintjeElement {
     return logout ? [...rows, logout] : rows
   }
 
-  /** The rows as `nextRow()` and `rowByLetter()` read them: label and disabled state. */
-  private rowStates(rows: HTMLElement[]): MenuItem[] {
-    return rows.map((row) => ({
-      value: '',
-      label:
-        row.querySelector('.lintje-menu__label')?.textContent?.trim() ||
-        row.getAttribute('aria-label') ||
-        '',
-      disabled: row.getAttribute('aria-disabled') === 'true',
-    }))
-  }
-
-  private focusRow(direction: 1 | -1, from: number): void {
-    const rows = this.rowElements()
-    const index = nextRow(this.rowStates(rows), from, direction)
-    if (index >= 0) rows[index]?.focus()
-  }
-
   private show(focus: 'first' | 'last'): void {
     this.#pendingFocus = focus
     this.setOpen(true)
@@ -202,46 +183,12 @@ export class LintjeUserMenu extends LintjeElement {
       this.hide(true)
       return
     }
-    const rows = this.rowElements()
-    const current = rows.findIndex((row) => row === this.shadowRoot?.activeElement)
-    switch (event.key) {
-      case 'ArrowDown':
-        event.preventDefault()
-        this.focusRow(1, current)
-        return
-      case 'ArrowUp':
-        event.preventDefault()
-        this.focusRow(-1, current < 0 ? rows.length : current)
-        return
-      case 'Home':
-        event.preventDefault()
-        this.focusRow(1, -1)
-        return
-      case 'End':
-        event.preventDefault()
-        this.focusRow(-1, rows.length)
-        return
-      case 'Tab':
-        // Tab goes on from the trigger, past the menu that stands after it; Shift+Tab lands on the
-        // trigger itself, before the closing menu takes the focused row with it.
-        if (event.shiftKey) event.preventDefault()
-        this.trigger?.focus()
-        this.hide(false)
-        return
-      case ' ': {
-        const row = rows[current]
-        if (row instanceof HTMLAnchorElement) {
-          event.preventDefault()
-          row.click()
-        }
-        return
-      }
-      default:
-        if (event.key.length === 1 && !event.ctrlKey && !event.metaKey) {
-          const index = rowByLetter(this.rowStates(rows), current, event.key)
-          if (index >= 0) rows[index]?.focus()
-        }
-    }
+    answerMenuKey(event, {
+      rows: this.rowElements(),
+      trigger: this.trigger,
+      around: this,
+      close: () => this.hide(false),
+    })
   }
 
   private onPopoverClose(event: CustomEvent<{ reason: string }>): void {
@@ -302,7 +249,9 @@ export class LintjeUserMenu extends LintjeElement {
       this.#pendingFocus = null
       const popover = this.renderRoot.querySelector('lintje-popover')
       void (popover?.updateComplete ?? Promise.resolve()).then(() =>
-        focus === 'first' ? this.focusRow(1, -1) : this.focusRow(-1, this.rowElements().length),
+        this.rowElements()
+          .at(focus === 'first' ? 0 : -1)
+          ?.focus(),
       )
     }
   }

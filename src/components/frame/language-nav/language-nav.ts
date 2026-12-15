@@ -17,7 +17,7 @@ import { iconStyles, renderIcon } from '../../../icons/render'
 import { isPlainClick } from '../../../core/links'
 import { standsIn } from '../../../core/focus'
 import { uniqueId } from '../../../core/id'
-import { rowByLetter } from '../../actions/menu-button/menu-button'
+import { answerMenuKey } from '../../shared/menu-keys'
 import '../../overlays/popover/popover'
 import menuCss from '../../shared/menu.css?inline'
 import languageNavCss from './language-nav.css?inline'
@@ -96,48 +96,12 @@ export class LintjeLanguageNav extends LintjeElement {
   }
 
   private onListKeydown(event: KeyboardEvent): void {
-    const rows = this.rowElements()
-    const current = rows.findIndex((row) => row === this.shadowRoot?.activeElement)
-    const count = rows.length
-    const to = (index: number): void => {
-      event.preventDefault()
-      rows[((index % count) + count) % count]?.focus()
-    }
-    switch (event.key) {
-      case 'ArrowDown':
-        return to(current + 1)
-      case 'ArrowUp':
-        return to(current - 1)
-      case 'Home':
-        return to(0)
-      case 'End':
-        return to(count - 1)
-      case ' ': {
-        // A link does not answer Space; a button row does on its own.
-        const row = rows[current]
-        if (row instanceof HTMLAnchorElement) {
-          event.preventDefault()
-          row.click()
-        }
-        return
-      }
-      case 'Tab':
-        // Tab goes on from the button, past the list that stands after it; Shift+Tab lands on the
-        // button itself, before the closing list takes the focused row with it.
-        if (event.shiftKey) event.preventDefault()
-        this.trigger?.focus()
-        this.hide(false)
-        return
-      default:
-        if (event.key.length === 1 && event.key !== ' ' && !event.ctrlKey && !event.metaKey) {
-          const labels = rows.map((row) => ({
-            value: '',
-            label: row.querySelector('.lintje-menu__label')?.textContent?.trim() ?? '',
-          }))
-          const index = rowByLetter(labels, current, event.key)
-          if (index >= 0) rows[index]?.focus()
-        }
-    }
+    answerMenuKey(event, {
+      rows: this.rowElements(),
+      trigger: this.trigger,
+      around: this,
+      close: () => this.hide(false),
+    })
   }
 
   private choose(language: Language, event: MouseEvent): void {

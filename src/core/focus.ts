@@ -58,7 +58,11 @@ export function holdsFocus(element: Element): boolean {
   return active !== null && standsIn(active, element)
 }
 
+/** Stops of the browser's own; WebKit gives a player a `tabIndex` of -1 all the same. */
+const OWN_STOPS = 'details > summary:first-of-type, audio[controls], video[controls]'
+
 const FOCUSABLE = [
+  OWN_STOPS,
   'a[href]',
   'area[href]',
   'button:not([disabled])',
@@ -78,10 +82,11 @@ function shown(element: Element): boolean {
 }
 
 export function isTabbable(element: HTMLElement): boolean {
+  const own = element.matches(OWN_STOPS) && !element.hasAttribute('tabindex')
   return (
     element.matches(FOCUSABLE) &&
+    (own || element.tabIndex >= 0) &&
     !element.matches(':disabled') &&
-    element.tabIndex >= 0 &&
     shown(element)
   )
 }
