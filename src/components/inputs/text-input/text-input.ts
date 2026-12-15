@@ -1,5 +1,5 @@
 /**
- * `<lintje-text-input>` — a text field: text, search, password or email.
+ * `<lintje-text-input>` — a text field: text, search, password, email or telephone.
  *
  * It checks nothing itself: the host sets `error`. It commits on `change` (leaving the field,
  * Enter), since every commit is a URL change and a tile reload, and never commits the same value
@@ -34,7 +34,7 @@ import { Debounce } from '../../shared/debounce'
 import textInputCss from './text-input.css?inline'
 import { answerEscape, isFreshEscape } from '../../../core/escape'
 
-export type TextInputType = 'text' | 'search' | 'password' | 'email'
+export type TextInputType = 'text' | 'search' | 'password' | 'email' | 'tel'
 /** When a typed value is committed: on leaving the field, or 300 ms after the last key. */
 export type CommitOn = 'change' | 'input'
 
@@ -63,7 +63,7 @@ export class LintjeTextInput extends LintjeFormInputElement {
   clearable: boolean = false
   /** Gives the field full width and touch height, as in a filter sheet. */
   stacked: boolean = false
-  /** Field type: `text` (default), `search`, `password` or `email`. */
+  /** Field type: `text` (default), `search`, `password`, `email` or `tel` (the keypad on a phone). */
   type: TextInputType = 'text'
   /**
    * The attribute `commit`; `commit()` is the method every input commits through. `input`
@@ -183,7 +183,7 @@ export class LintjeTextInput extends LintjeFormInputElement {
 
   private get inputType(): string {
     if (this.type === 'password') return this.revealed ? 'text' : 'password'
-    return this.type === 'search' || this.type === 'email' ? this.type : 'text'
+    return ['search', 'email', 'tel'].includes(this.type) ? this.type : 'text'
   }
 
   protected override render(): TemplateResult {
@@ -234,7 +234,7 @@ export class LintjeTextInput extends LintjeFormInputElement {
               .value=${this.value}
               placeholder=${this.placeholder}
               role=${search ? 'searchbox' : nothing}
-              inputmode=${this.type === 'email' ? 'email' : nothing}
+              inputmode=${this.type === 'email' || this.type === 'tel' ? this.type : nothing}
               enterkeyhint=${search ? 'search' : nothing}
               autocomplete=${this.autocomplete || nothing}
               aria-labelledby=${this.labelId}

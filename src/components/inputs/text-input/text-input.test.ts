@@ -1,5 +1,5 @@
 /**
- * The text field's four types and its two commit rhythms. The shared states — error,
+ * The text field's types and its two commit rhythms. The shared states — error,
  * disabled, the `name` gate — are `../shared/input.test.ts`; this file is what `type` and
  * `commit` add.
  */
@@ -238,6 +238,15 @@ describe('lintje-text-input type="password"', () => {
     })
     expect(control(element).getAttribute('autocomplete')).toBe('current-password')
     expect(element.renderRoot.querySelector('.lintje-text-input__clear')).toBeNull()
+  })
+})
+
+describe('lintje-text-input type="tel"', () => {
+  it('asks for the keypad, and keeps the number as typed', async () => {
+    const element = await mount({ type: 'tel', value: '+31 6 12345678', autocomplete: 'tel' })
+    expect(control(element).type).toBe('tel')
+    expect(control(element).getAttribute('inputmode')).toBe('tel')
+    expect(control(element).value).toBe('+31 6 12345678')
   })
 })
 
