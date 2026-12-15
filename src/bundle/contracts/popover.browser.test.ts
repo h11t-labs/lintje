@@ -453,6 +453,43 @@ const ROWS: Row[] = [
     },
   },
   {
+    // The count stands inside the field's button: the field's keyboard focus opens its tooltip.
+    name: 'lintje-multiselect (tooltip of the count)',
+    onScroll: 'follows',
+    opens: 'opener',
+    shiftTab: 'stays',
+    pressCloses: 'by browser',
+    async open(stage) {
+      const field = create<
+        Lit & { label: string; hideLabel: boolean; options: FilterOption[]; value: string[] }
+      >('lintje-multiselect', {
+        label: 'Provincies',
+        // Nothing above the field: the bubble then reaches past the scrolling box.
+        hideLabel: true,
+        options: ['Utrecht', 'Gelderland', 'Zeeland'].map((value) => ({ value, label: value })),
+        value: ['Utrecht', 'Gelderland', 'Zeeland'],
+      })
+      stage.append(field)
+      await field.updateComplete
+      const button = part(field, '.lintje-multiselect__field')
+      // A focus from script is the keyboard's once a key was pressed: the click before was not.
+      button.focus({ preventScroll: true })
+      await userEvent.keyboard('a')
+      button.blur()
+      button.focus({ preventScroll: true })
+      const tip = field.shadowRoot!.querySelector<Lit>('lintje-tooltip')!
+      const surface = (): Element | null => tip.shadowRoot!.querySelector('.lintje-tooltip')
+      await expect.poll(() => surface()?.textContent?.trim()).toBe('Gelderland, Zeeland')
+      return {
+        anchor: part(field, '.lintje-multiselect__overflow'),
+        surface,
+        returnsTo: null,
+        opener: button,
+        tabsFrom: button,
+      }
+    },
+  },
+  {
     name: 'lintje-toggletip',
     onScroll: 'follows',
     opens: 'opener',

@@ -679,6 +679,10 @@ De besluiten hieronder gelden voor alle elementen.
   ziet wat de knop doet. Een afgekapte tekst houdt de `title`: die toont alleen de hele tekst.
   Staat de laag open die de knop opent (een menu, een toelichting, een paneel), dan zwijgt de
   tooltip, zodat één Escape die laag sluit.
+- **Chips op één regel staan er heel, zoveel als er passen; de rest telt "+n".** In de filterkolom
+  is "+n" een knop die de rest als lijst opent. In de meerkeuze opent het veld zelf de lijst, dus
+  noemt daar de tooltip van Lintje de rest, ook bij focus met het toetsenbord. Er staat altijd
+  minstens één chip in het veld; alleen die ene kort af als hij te breed is.
 - **Een opname die nu loopt, is de live-badge**: de foutvulling met een stip voor het woord, het
   enige rood dat geen fout is.
 - **Wat op het punt staat te gebeuren, is een rij vakken** (`lintje-cells`): één vak per
@@ -969,8 +973,8 @@ De besluiten hieronder gelden voor alle elementen.
   een Escape over die al beantwoord is (`preventDefault`) en beantwoordt hem zelf als het
   handelt (een venster, de onderste laag, slaat hem alleen over); de regel staat op één plek,
   `core/escape.ts`. De tooltip hoort hem als eerste, behalve de tooltip met de naam van een knop
-  met alleen een icoon: die verdwijnt bij Escape en laat hem door, zodat de laag waar de knop in
-  staat op dezelfde druk sluit. Dan komen de zwevende lagen — de uitleg, de popover, de lijst van een veld — van de laatst geopende naar de
+  met alleen een icoon of met wat de "+n" van een veld telt: die verdwijnt bij Escape en laat hem
+  door, zodat de laag waar de knop of het veld in staat op dezelfde druk sluit. Dan komen de zwevende lagen — de uitleg, de popover, de lijst van een veld — van de laatst geopende naar de
   eerste, dan wat eromheen staat: een bewerking ter plekke, een keuze, een venster. Of er een
   dialoog boven een open popup staat, volgt uit de focus: Escape blijft ongemoeid zolang de focus
   in een `aria-modal="true"` staat waar de popup niet in zit. Een dialoog zet dus `aria-modal` en
