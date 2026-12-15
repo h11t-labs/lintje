@@ -17,28 +17,33 @@ Je hoeft een skill niet bij naam te noemen. Wil je het zeker weten, typ dan in C
 In de map van je applicatie:
 
 ```bash
+npx skills add h11t-labs/lintje
+```
+
+De [`skills`-CLI](https://github.com/vercel-labs/skills) haalt de skills van GitHub en zet ze klaar voor
+Claude Code, Codex, Cursor, Gemini CLI en andere assistenten. Met `-g` gelden ze voor al je projecten, en
+`npx skills update` haalt later de nieuwste. Zet de mappen in git, dan heeft je hele team ze.
+
+### De skills van jouw versie
+
+De skills op GitHub horen bij de laatste stand van Lintje. Ze zoeken de elementen, de tokens en de
+handleidingen op in de versie die in je applicatie staat, maar noemen soms een handleiding die jouw versie
+nog niet heeft. Heb je Lintje uit npm, dan neem je de skills uit dat pakket:
+
+```bash
 npx lintje skills
 ```
 
-De skills komen in `.claude/skills/` (Claude Code) en `.agents/skills/` (de meeste andere assistenten):
-in de map die je project al heeft, en anders in allebei. Zet ze in git, dan heeft je hele team ze.
-`npm install lintje` alleen is niet genoeg: een assistent zoekt niet in `node_modules`.
+Ze komen in `.claude/skills/` (Claude Code) en `.agents/skills/` (de meeste andere assistenten): in de map
+die je project al heeft, en anders in allebei. `npm install lintje` alleen is niet genoeg: een assistent
+zoekt niet in `node_modules`.
 
 **Draai het opnieuw na elke nieuwe versie van Lintje.** Het commando vervangt zijn eigen mappen en laat
-andere skills staan. Een eigen aanvulling zet je dus in `AGENTS.md` of in een skill van jezelf.
+andere skills staan. Een eigen aanvulling zet je dus in `AGENTS.md` of in een skill van jezelf. Wil je dat
+de skills vanzelf meegaan met elke update, gebruik dan `npx skills sync`: dat legt een koppeling naar
+`node_modules`.
 
-### Andere manieren
-
-| je gebruikt | commando | wat je krijgt |
-|---|---|---|
-| de [`skills`-CLI](https://github.com/vercel-labs/skills), met Lintje uit npm | `npx skills sync` | een koppeling naar `node_modules`: de skills gaan mee met elke update van Lintje |
-| de `skills`-CLI, zonder npm | `npx skills add h11t-labs/lintje` | de skills van de laatste stand op GitHub |
-| Claude Code, voor al je projecten | `/plugin marketplace add h11t-labs/lintje`, daarna `/plugin install lintje@lintje` | een plugin; de skills heten dan `lintje:lintje`, `lintje:lintje-review` en `lintje:lintje-migrate` |
-| alleen de gebouwde bestanden | kopieer de mappen uit `dist-elements/skills/` | de skills van die build |
-
-De skills zoeken de elementen, de tokens en de handleidingen op in de versie van Lintje die in je
-applicatie staat. Een nieuwere skill noemt soms een handleiding die jouw versie nog niet heeft; daarom is
-`npx lintje skills` de eerste keus.
+Gebruik je geen npm, dan staan de skills ook in de gebouwde bestanden, in `dist-elements/skills/`.
 
 ## Je code laten controleren zonder assistent
 

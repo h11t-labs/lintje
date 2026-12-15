@@ -197,8 +197,11 @@ Bouw je met Claude Code, Codex, Cursor of een andere assistent, geef hem dan de 
 Dat zijn instructies die hij leest als je vraag erbij past. In de map van je applicatie:
 
 ```bash
-npx lintje skills
+npx skills add h11t-labs/lintje
 ```
+
+Dat zet de laatste skills van GitHub neer voor de assistenten die je gebruikt. Heb je Lintje uit npm,
+dan geeft `npx lintje skills` je de skills die bij jouw versie horen.
 
 | Skill | Wat je assistent ermee doet |
 |---|---|
@@ -206,8 +209,8 @@ npx lintje skills
 | [`lintje-review`](skills/lintje-review/SKILL.md) | een pagina nakijken zonder haar te wijzigen, ook in donker, op een telefoon en met het toetsenbord |
 | [`lintje-migrate`](skills/lintje-migrate/SKILL.md) | een bestaande applicatie overzetten, pagina voor pagina |
 
-Draai het commando opnieuw na elke nieuwe versie. Installeren als plugin of met `npx skills`, en de
-controle van de tags en je eigen CSS in je CI, staan in de [handleiding](docs/guides/skills.md).
+Hoe je ze bijwerkt, en hoe je de controle van de tags en je eigen CSS in je CI draait, staat in de
+[handleiding](docs/guides/skills.md).
 
 ## Lintje, Slides en Zensical
 

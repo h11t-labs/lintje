@@ -69,7 +69,6 @@ src/
   types.ts     het datacontract
 skills/            de skills voor een AI-assistent die met Lintje bouwt, elk een map met SKILL.md;
                    skills/lintje/ draagt ook de controle (check.mjs) en het opzoekscript
-.claude-plugin/    maakt van deze repository een marketplace voor Claude Code, met die skills erin
 bin/lintje.mjs     `npx lintje`: de stijlgids, de voorbeelden en het installeren van de skills
 ```
 
@@ -353,8 +352,8 @@ hij op in `custom-elements.json` en `tokens.json`, en hoe een pagina in elkaar z
 [`docs/guides/pages.md`](docs/guides/pages.md). Een nieuw element vraagt dus geen wijziging in een skill;
 een nieuwe soort pagina hoort in de handleiding.
 
-- **Een nieuwe skill** is een map in `skills/` met haar naam als `name` in de kop. `npx lintje skills`, de
-  plugin en de build vinden haar vanzelf; noem haar in de [`README`](README.md) en in
+- **Een nieuwe skill** is een map in `skills/` met haar naam als `name` in de kop. `npx skills add`,
+  `npx lintje skills` en de build vinden haar vanzelf; noem haar in de [`README`](README.md) en in
   [`docs/guides/skills.md`](docs/guides/skills.md).
 - **De omschrijving bepaalt wanneer een assistent de skill leest.** Zet erin bij welke vraag ze hoort, en
   maak het verschil met de andere skills duidelijk.
