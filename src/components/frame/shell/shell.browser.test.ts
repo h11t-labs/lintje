@@ -601,7 +601,7 @@ describe('the pin without its icon file', () => {
 })
 
 describe('the host’s language choice in the menu sheet', () => {
-  it('starts on the edge of the sheet’s title', async () => {
+  it('starts on the edge of the sheet’s title, clear of the first page', async () => {
     await page.viewport(390, 800)
     const shell = await mount()
     const language = Object.assign(document.createElement('span'), {
@@ -624,5 +624,8 @@ describe('the host’s language choice in the menu sheet', () => {
     }
     const title = root.querySelector('.lintje-mobile-menu__head .lintje-sheet__title')!
     expect(textLeft(language)).toBeCloseTo(textLeft(title), 0)
+    // The room the panel has above its tools stands below them too, before the first page.
+    const list = root.querySelector('.lintje-mobile-menu__list')!.getBoundingClientRect()
+    expect(list.top - language.getBoundingClientRect().bottom).toBe(8)
   })
 })

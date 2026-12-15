@@ -107,6 +107,9 @@
   align-items: center;
   padding-inline-start: calc(var(--space-4) - var(--space-2));
 }
+/* As much room under it as above it: the current page's fill may start right below. On the content,
+   so a menu without any takes no extra room. */
+.lintje-mobile-menu__tools > slot[name='end']::slotted(*) { margin-block-end: var(--space-2); }
 .lintje-mobile-menu__list { padding-bottom: var(--space-4); }
 .lintje-mobile-menu__about { padding-bottom: var(--space-4); }
 .lintje-mobile-menu__heading {

@@ -25,7 +25,7 @@
 - Een gekozen bron in een sankey op de telefoon blijft zichtbaar gekozen als de toetsenbordfocus erop staat. (#601)
 - Een brede `lintje-announcement` houdt haar ruime marge, ook in een venster smaller dan 768 px. (#601)
 - Een dichte uitklapper met een ondertitel en het pijltje vooraan heeft boven en onder evenveel ruimte. (#601)
-- De taalkeuze in het menu op de telefoon staat op de lijn van de titel. (#601)
+- De taalkeuze in het menu op de telefoon staat op de lijn van de titel, met boven en onder evenveel ruimte. (#601)
 - Zonder icoonbestand laat de vastzetknop van het menu zien of het menu vaststaat. (#601)
 - In `lintje-chat-questions` blijft "Versturen" in de eerdere huisstijl op de hoogte van het veld als daar een fout bij staat. (#601)
 - De pijlen bij een dag of een maand, "Naar vandaag", de voorkeuzes van een periode en het kruisje op een chip in `lintje-multiselect` komen niet meer op papier. (#601)
