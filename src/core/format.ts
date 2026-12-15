@@ -1,10 +1,26 @@
 /** Number formatting for the charts (Dutch locale). */
 
-export function formatNumber(n: number, decimals = 0): string {
-  return n.toLocaleString('nl-NL', {
+/**
+ * One formatter per decimals count. `toLocaleString` with options builds an `Intl.NumberFormat`
+ * on every call, some fifty times the cost of formatting with one that stands: a table asks for
+ * a figure per cell it measures, and the charts for one per label and tick. The count is a
+ * setting the host names, not a figure from its data, so this holds a handful of entries.
+ */
+const NUMBER_FORMATS = new Map<number, Intl.NumberFormat>()
+
+function numberFormat(decimals: number): Intl.NumberFormat {
+  const kept = NUMBER_FORMATS.get(decimals)
+  if (kept) return kept
+  const format = new Intl.NumberFormat('nl-NL', {
     minimumFractionDigits: decimals,
     maximumFractionDigits: decimals,
   })
+  NUMBER_FORMATS.set(decimals, format)
+  return format
+}
+
+export function formatNumber(n: number, decimals = 0): string {
+  return numberFormat(decimals).format(n)
 }
 
 /** In full if it fits, otherwise abbreviated (121k). */
