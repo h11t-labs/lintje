@@ -17,6 +17,7 @@ import '../index'
 declare module 'vitest/browser' {
   interface BrowserCommands {
     parkPointer: () => Promise<void>
+    step: (name: string) => Promise<void>
   }
 }
 
@@ -205,6 +206,7 @@ async function audit(name: string): Promise<string[]> {
   // 4.39:1 under the pointer, and a pointer the browser left on a specimen made that a failure now
   // and then — axe reads the hover state it finds.
   await commands.parkPointer()
+  await commands.step(`- parked ${name}`)
   const { violations } = await axe.run(document.body, {
     runOnly: { type: 'tag', values: WCAG },
     resultTypes: ['violations'],
@@ -322,8 +324,11 @@ export function styleguide(part: number): void {
 
         it.each(own.map((item) => [nameOf(item), item] as const))('%s', async (name, item) => {
           const errors = vi.spyOn(console, 'error').mockImplementation(() => {})
+          await commands.step(`${part} start ${name}`)
           draw(item)
+          await commands.step(`${part} drawn ${name}`)
           await settle()
+          await commands.step(`${part} settled ${name}`)
           drawn++
 
           const undefinedTags = deep(document.body)
@@ -342,7 +347,9 @@ export function styleguide(part: number): void {
           expect
             .soft(escaping, `hidden labels out of the element:\n${escaping.join('\n')}`)
             .toHaveLength(0)
+          await commands.step(`${part} labels ${name}`)
           let found = await audit(name)
+          await commands.step(`${part} audited ${name}`)
           // Halfway a transition is no state of the element: look again once it has landed.
           if (found.length) {
             await settle()

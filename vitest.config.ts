@@ -32,6 +32,11 @@ const parkPointer: BrowserCommand<[]> = async ({ page }) => {
   await page.mouse.move(-1, -1)
 }
 
+const step: BrowserCommand<[name: string]> = async (_context, name) => {
+  const seen = ((globalThis as any).__steps ??= new Map())
+  seen.set(name.split(' ')[0] === '-' ? `- ${name}` : name.split(' ')[0], `${new Date().toISOString().slice(11, 23)} ${name}`)
+}
+
 /** Forced colours, as a contrast theme of Windows sets them, or back. */
 const emulateForcedColors: BrowserCommand<[on: boolean]> = async ({ page }, on) => {
   await page.emulateMedia({ forcedColors: on ? 'active' : 'none' })
@@ -106,7 +111,7 @@ const browserProject = (group: Engine[], index: number) => ({
       // A failed test writes no picture into `src/`.
       screenshotFailures: false,
       viewport: { width: 1440, height: 900 },
-      commands: { emulatePrint, emulateForcedColors, parkPointer },
+      commands: { emulatePrint, emulateForcedColors, parkPointer, step },
       // WebKit on the Linux runner of the CI misses a one-second poll now and then (a viewport
       // that has not flipped yet, a toast's close button not drawn yet); on macOS it never
       // does. One more try separates that from a real failure.
