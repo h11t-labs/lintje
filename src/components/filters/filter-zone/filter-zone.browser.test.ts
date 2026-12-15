@@ -81,6 +81,33 @@ describe('the focus in the filter zone', () => {
   })
 })
 
+describe('the zone on a page without a shell', () => {
+  afterEach(() => page.viewport(1440, 900))
+
+  // A phone has a sticking rule of its own.
+  for (const width of [1280, 390]) {
+    it(`sticks to the top of the window at ${width} px`, async () => {
+      await page.viewport(width, 800)
+      const above = document.createElement('div')
+      above.style.height = '100px'
+      document.body.append(above)
+      document.body.style.height = '4000px'
+      const element = await mount(false)
+      element.stick = 'fixed'
+      element.addEventListener('lintje-zone-scrolled-change', (event) => {
+        element.scrolled = (event as CustomEvent<{ scrolled: boolean }>).detail.scrolled
+      })
+      await frames()
+      window.scrollTo(0, 50)
+      await frames()
+      expect(element.scrolled).toBe(false)
+      window.scrollTo(0, 400)
+      const bar = element.shadowRoot!.querySelector('.lintje-filter-bar')!
+      await expect.poll(() => Math.round(bar.getBoundingClientRect().top)).toBe(0)
+    })
+  }
+})
+
 describe('pinning the zone', () => {
   /** A pinned zone as the filter bar owns it, `gap` px below the top, on a page `extra` px
    *  taller than the window; the reader works in the open controls, so they stay open. */

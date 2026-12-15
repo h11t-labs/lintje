@@ -26,7 +26,7 @@ import { html, nothing, type PropertyDeclarations, type TemplateResult } from 'l
 import { classMap } from 'lit/directives/class-map.js'
 import { LintjeElement, define } from '../../../core/element'
 import { shadowCss } from '../../../core/styles'
-import { holdsFocus } from '../../../core/focus'
+import { deepActiveElement, holdsFocus } from '../../../core/focus'
 import { MediaController, MOBILE } from '../../../core/media'
 import { scrollRoot } from '../../../core/host-config'
 import {
@@ -38,7 +38,7 @@ import {
   watchRoom,
 } from '../../../core/scroll-room'
 import { iconStyles, renderIcon } from '../../../icons/render'
-import { deepActiveElement, standBeside } from '../../shared/focus-trap'
+import { standBeside } from '../../shared/focus-trap'
 import { openFeet, watchFeet } from '../../shared/dialog'
 import { statusIcon, type Tone } from '../../shared/tone'
 import { fadeMs } from '../../shared/transition'

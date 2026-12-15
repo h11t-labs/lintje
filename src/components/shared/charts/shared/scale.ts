@@ -136,9 +136,37 @@ export function axisScale(max: number, steps = 4, min = 0): AxisScale {
 }
 
 /** The scale of the values as drawn: from 0 up, and below 0 only when a value is. */
-export function valueScale(values: number[]): AxisScale {
+export function valueScale(values: number[], steps = 4): AxisScale {
   const low = Math.min(0, ...values)
-  return low < 0 ? axisScale(Math.max(0, ...values), 4, low) : axisScale(Math.max(...values, 1))
+  return low < 0
+    ? axisScale(Math.max(0, ...values), steps, low)
+    : axisScale(Math.max(...values, 1), steps)
+}
+
+/** More intervals than this and the ticks of a pair crowd each other. */
+const PAIR_INTERVALS = 6
+
+/**
+ * The scales of two axes over one plot. With a value below zero on either, both take as many
+ * steps below and above it, so one zero line serves both and their ticks stand level.
+ */
+export function pairedScales(a: number[], b: number[]): [AxisScale, AxisScale] {
+  if (Math.min(0, ...a, ...b) === 0) return [valueScale(a), valueScale(b)]
+  let pair: [AxisScale, AxisScale] = [valueScale(a), valueScale(b)]
+  for (const steps of [4, 3, 2]) {
+    const scales = [valueScale(a, steps), valueScale(b, steps)]
+    const below = Math.max(...scales.map((s) => s.ticks.indexOf(0)))
+    const above = Math.max(...scales.map((s) => s.ticks.length - 1 - s.ticks.indexOf(0)))
+    pair = scales.map(({ ticks }) => {
+      const step = ticks[1] - ticks[0]
+      const all = Array.from({ length: below + above + 1 }, (_, i) =>
+        Number(((i - below) * step).toFixed(6)),
+      )
+      return { min: all[0], max: all[all.length - 1], ticks: all }
+    }) as [AxisScale, AxisScale]
+    if (below + above <= PAIR_INTERVALS) break
+  }
+  return pair
 }
 
 export function yPosition(value: number, max: number, v: PlotArea, min = 0): number {

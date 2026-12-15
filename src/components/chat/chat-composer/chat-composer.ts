@@ -430,11 +430,13 @@ export class LintjeChatComposer extends LintjeElement {
     }
   }
 
-  override focus(): void {
+  override focus(options?: FocusOptions): void {
     if (this.collapsed && this.variant === 'ask') {
-      this.renderRoot.querySelector<HTMLElement>('.lintje-chat-composer__expand')?.focus()
+      this.renderRoot.querySelector<HTMLElement>('.lintje-chat-composer__expand')?.focus(options)
       return
     }
+    // First, so the caret's own focus finds it there and scrolls nothing.
+    this.input?.focus(options)
     this.write(this.draft)
   }
 

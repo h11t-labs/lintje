@@ -325,7 +325,7 @@ export class LintjeDocumentViewer extends LintjeElement {
         if (!disabled) onClick()
       }}
     >
-      ${renderIcon(icon, { size: 18, flip: options.flip ? 'horizontal' : undefined })}
+      ${renderIcon(icon, { size: 20, flip: options.flip ? 'horizontal' : undefined })}
     </button>`,
       { className: 'lintje-document-viewer__tip' },
     )
