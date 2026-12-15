@@ -346,6 +346,10 @@ export default {
           html: '<lintje-text-input type="email" label="E-mailadres" value="j.devries@" error="Vul een volledig e-mailadres in"></lintje-text-input>',
         },
         {
+          label: 'Telefoonnummer',
+          html: '<lintje-text-input type="tel" label="Telefoonnummer" value="06 12345678" autocomplete="tel" hint="Op een telefoon opent het toetsenblok met cijfers."></lintje-text-input>',
+        },
+        {
           label: 'Wachtwoord',
           html: '<lintje-text-input type="password" label="Wachtwoord van het archief" value="voorbeeld" autocomplete="current-password"></lintje-text-input>',
         },

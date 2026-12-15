@@ -126,7 +126,7 @@ describe('check.mjs', () => {
       check(
         'tags.html',
         `<lintje-btn>Opslaan</lintje-btn>
-<lintje-text-input type="tel" label="Telefoon" colour="red"></lintje-text-input>
+<lintje-text-input type="number" label="Aantal" colour="red"></lintje-text-input>
 <lintje-page-header><h2>Zaken</h2></lintje-page-header>
 <lintje-text-input label="Naam" hideLabel></lintje-text-input>
 <lintje-job-list jobs="[]"></lintje-job-list>
@@ -135,7 +135,7 @@ describe('check.mjs', () => {
       ),
     ).toEqual([
       '1  fout  <lintje-btn>  bestaat niet',
-      '2  fout  <lintje-text-input type="tel">  kan zijn: text, search, password, email',
+      '2  fout  <lintje-text-input type="number">  kan zijn: text, search, password, email, tel',
       '2  fout  <lintje-text-input colour="red">  dit attribuut bestaat niet op lintje-text-input',
       '3  fout  <h2> in <lintje-page-header>  wordt zonder slot niet getoond → slot="actions", slot="breadcrumbs", slot="meta", slot="tabs"',
       '4  fout  <lintje-text-input hideLabel>  heet als attribuut hide-label',
