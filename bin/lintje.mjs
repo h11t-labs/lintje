@@ -10,8 +10,10 @@
  */
 import { createReadStream, existsSync, statSync } from 'node:fs'
 import { createServer } from 'node:http'
-import { connect } from 'node:net'
+import { connect, isIPv6 } from 'node:net'
+import { networkInterfaces } from 'node:os'
 import { extname, join } from 'node:path'
+import { pipeline } from 'node:stream'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
 
@@ -42,10 +44,12 @@ function options() {
       allowPositionals: true,
       options: { port: { type: 'string' }, host: { type: 'string', default: '127.0.0.1' } },
     })
-    const start = positionals.length === 1 && Object.hasOwn(PAGES, positionals[0])
-    const port = values.port === undefined ? undefined : Number(values.port)
-    const valid = port === undefined || (Number.isInteger(port) && port >= 0 && port < 65_536)
-    if (start && valid) return { start: PAGES[positionals[0]], port, host: values.host }
+    const [name, ...rest] = positionals
+    const { port, host } = values
+    const known = Object.hasOwn(PAGES, name ?? '') && !rest.length
+    const valid = port === undefined || (/^\d+$/.test(port) && Number(port) < 65_536)
+    // An empty host, an unset variable in a script, would open the server to the whole network.
+    if (known && valid && host) return { page: PAGES[name], port: port && Number(port), host }
   } catch {
     // An unknown option gets the usage line too.
   }
@@ -96,10 +100,8 @@ function respond(request, response) {
       'Content-Length': found.size,
     })
     if (request.method === 'HEAD') response.end()
-    else
-      createReadStream(found.file)
-        .on('error', () => response.destroy())
-        .pipe(response)
+    // `pipeline` also closes the file when the reader leaves the page while it loads.
+    else pipeline(createReadStream(found.file), response, () => {})
   }
 }
 
@@ -107,11 +109,14 @@ function respond(request, response) {
  * Whether something answers on the port. Binding does not tell: next to a server on every
  * address, macOS also grants the port on 127.0.0.1, and that server would go silent.
  */
-function isTaken(port, host) {
+function isTaken(port) {
   return new Promise((done) => {
-    const socket = connect({ port, host })
-    socket.once('connect', () => done(true)).once('error', () => done(false))
-    socket.once('connect', () => socket.destroy())
+    const socket = connect({ port, host: 'localhost' })
+    socket.once('error', () => done(false))
+    socket.once('connect', () => {
+      socket.destroy()
+      done(true)
+    })
   })
 }
 
@@ -126,7 +131,7 @@ function listen(port, host) {
 async function serve(asked, host) {
   const last = asked ?? PORT + TRIES - 1
   for (let port = asked ?? PORT; port <= last; port++) {
-    if (port !== 0 && (await isTaken(port, 'localhost'))) continue
+    if (port !== 0 && (await isTaken(port))) continue
     try {
       return await listen(port, host)
     } catch (error) {
@@ -140,9 +145,20 @@ async function serve(asked, host) {
   )
 }
 
-const { start, port, host } = options()
+/** The hosts a reader can open: on every address, this machine first and then its network ones. */
+function hostsOf(host) {
+  if (host === '127.0.0.1' || host === '::1') return ['localhost']
+  if (host !== '0.0.0.0' && host !== '::') return [isIPv6(host) ? `[${host}]` : host]
+  const network = Object.values(networkInterfaces())
+    .flat()
+    .filter(({ family, internal }) => family === 'IPv4' && !internal)
+  return ['localhost', ...network.map(({ address }) => address)]
+}
+
+const { page, port, host } = options()
 if (!existsSync(join(ROOT, 'dist-elements/lintje.js'))) {
   console.error('dist-elements/ ontbreekt; bouw de elementen eerst met npm run build:elements.')
 }
 const actual = await serve(port, host)
-console.log(`http://localhost:${actual}${start}\nStoppen met Ctrl+C.`)
+for (const name of hostsOf(host)) console.log(`http://${name}:${actual}${page}`)
+console.log('Stoppen met Ctrl+C.')

@@ -79,6 +79,9 @@ npx lintje styleguide
 npx lintje examples
 ```
 
+Neem je een voorbeeld over in je eigen project, pas dan de paden aan
+([zo doe je dat](examples/README.md#ze-draaien)).
+
 > **Over de naam**
 >
 > Lintje is genoemd naar het lint: de staande blauwe band in het logo van de Rijksoverheid. Het

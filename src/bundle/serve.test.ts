@@ -6,7 +6,7 @@ import { spawn, spawnSync, type ChildProcess } from 'node:child_process'
 import { readdirSync, readFileSync } from 'node:fs'
 import { get, type IncomingMessage } from 'node:http'
 import { tmpdir } from 'node:os'
-import { join, posix, resolve } from 'node:path'
+import { join, resolve } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 const PACKAGE = JSON.parse(readFileSync('package.json', 'utf8')) as {
@@ -85,14 +85,17 @@ describe('npx lintje', () => {
     expect(response.headers['content-length']).toBe('0')
   })
 
-  it.each([[[]], [['examples', 'chat']], [['unknown']], [['examples', '--port', 'x']]])(
-    'answers %j with how to call it',
-    (args) => {
-      const { status, stderr } = spawnSync(process.execPath, [BIN, ...args], ONCE)
-      expect(status).toBe(2)
-      expect(stderr).toContain('npx lintje <styleguide|examples>')
-    },
-  )
+  it.each([
+    [[]],
+    [['examples', 'chat']],
+    [['unknown']],
+    [['examples', '--port', 'x']],
+    [['examples', '--host=']],
+  ])('answers %j with how to call it', (args) => {
+    const { status, stderr } = spawnSync(process.execPath, [BIN, ...args], ONCE)
+    expect(status).toBe(2)
+    expect(stderr).toContain('npx lintje <styleguide|examples>')
+  })
 
   it('says so when the port it is given is taken', () => {
     const args = [BIN, 'examples', '--port', address.port]
@@ -111,12 +114,17 @@ describe('the examples in the package', () => {
     expect(PACKAGE.files).toEqual(expect.arrayContaining(['examples', 'bin']))
   })
 
+  // By name, not by resolving: markup in a module is relative to the page that draws it.
   it('reach for nothing outside it', () => {
+    const left = readdirSync('.')
+      .filter((name) => !PACKAGE.files.includes(name))
+      .map((name) => name.replaceAll('.', '\\.'))
+      .join('|')
+    const reach = new RegExp(`(?:\\.\\./|["'\`(=]/)(?:${left})(?![\\w.-])[^"'\`)\\s>]*`, 'g')
     const outside = files.flatMap((file) =>
-      [...readFileSync(join('examples', file), 'utf8').matchAll(/["'`](\.\.\/[^"'`\s$]*)/g)]
-        .map((match) => ({ path: match[1]!, at: posix.join('examples', file, '..', match[1]!) }))
-        .filter(({ at }) => !PACKAGE.files.includes(at.split('/')[0]!))
-        .map(({ path }) => `${file}: ${path}`),
+      [...readFileSync(join('examples', file), 'utf8').matchAll(reach)].map(
+        ([path]) => `${file}: ${path}`,
+      ),
     )
     expect(outside).toEqual([])
   })

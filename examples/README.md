@@ -5,7 +5,7 @@ framework, geen bundler en geen backend: elke pagina laadt één bundel — `dis
 — plus `tokens.css` ernaast, en leest zijn iconen bestand voor bestand uit `dist-icons/`
 (dat `npm install` samenstelt) en zijn lettertype via `dist-elements/fonts.css`.
 `meldingen/` is de uitzondering die de andere manier van laden laat zien: de categorieën en de tags
-die hij gebruikt, niet de hele bundel (`docs/guides/loading.md`). Geen TypeScript, dus elke statische
+die hij gebruikt, niet de hele bundel ([laden](https://github.com/h11t-labs/lintje/blob/main/docs/guides/loading.md)). Geen TypeScript, dus elke statische
 server volstaat.
 
 | | |
@@ -107,24 +107,26 @@ npx lintje examples       # de voorpagina met alle voorbeelden
 
 Het commando toont het adres. De poort is 5180, of de eerste vrije daarna; `--port <n>` kiest er zelf
 een. Alleen je eigen computer bereikt de server; met `--host 0.0.0.0` kan ook een telefoon op
-hetzelfde netwerk erbij. Zonder installatie haalt `npx lintje@<versie> styleguide` de versie op die
+hetzelfde netwerk erbij, en staat het adres daarvoor eronder. Zonder installatie haalt `npx lintje@<versie> styleguide` de versie op die
 je noemt.
 
 Kopieer je een voorbeeld naar je eigen project, laat de paden die met `../../dist-elements/` en
 `../../dist-icons/` beginnen dan wijzen naar waar jij die mappen serveert
 ([laden](https://github.com/h11t-labs/lintje/blob/main/docs/guides/loading.md)), en neem mee wat de
-pagina uit `_shared/` en `_data/` leest.
+pagina uit `_shared/` en `_data/` leest, en `favicon.svg`.
 
 Elke geslaagde release (een versietag, `v0.2.0`) publiceert de voorbeelden ook op GitHub Pages
-([`.github/workflows/pages.yml`](../.github/workflows/pages.yml)), onder
+([`pages.yml`](https://github.com/h11t-labs/lintje/blob/main/.github/workflows/pages.yml)), onder
 `https://h11t-labs.github.io/lintje/examples/`.
 
 In de repository wordt de bundel niet gecommit, dus bouw hem eerst:
 
 ```bash
 npm run build:elements    # → dist-elements/
-npm run dev               # npx lintje examples uit deze map, altijd op poort 5180
+npm run dev               # npx lintje examples, altijd op poort 5180
 ```
+
+Op je telefoon bekijk je je wijziging met `npm run dev -- --host 0.0.0.0`.
 
 Een andere statische server kan ook, **in de root van de repository of van het pakket**: de paden van
 de pagina's zijn relatief en reiken terug naar `dist-elements/` en `dist-icons/`.
