@@ -4,15 +4,19 @@
 # splits them into shards of its own (`shards` below), each in its own browser.
 name: Check
 
-# Once per pull request: main only takes merged pull requests, and a tag runs release.yml, which
-# calls this workflow before it publishes. "Run workflow" checks any branch by hand.
+# On a pull request, and again on main after the merge: a pull request may be behind main, so two that
+# each pass can still fail together, and only main has both. A tag runs release.yml, which calls this
+# workflow before it publishes. "Run workflow" checks any branch by hand.
 on:
   pull_request:
+  push:
+    branches: [main]
   workflow_dispatch:
   workflow_call:
 
 # A push to a pull request cancels the run it supersedes: the run before it draws the whole style
-# guide for a commit nobody will merge, and its result is stale anyway. A release keeps its run.
+# guide for a commit nobody will merge, and its result is stale anyway. A release keeps its run, and so
+# does main: merges that land during a run share the next one, which checks the newest commit.
 concurrency:
   group: check-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}

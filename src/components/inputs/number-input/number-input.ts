@@ -1,6 +1,6 @@
 /**
- * `<lintje-number-input>` — a −/+ stepper around a centred value, or with `no-stepper` a fixed
- * text before the value (`prefix`) and a unit after it.
+ * `<lintje-number-input>` — a −/+ stepper around a centred value, or with `no-stepper` a value on
+ * the left, as in a text field, between an optional fixed text (`prefix`) and `unit`.
  *
  * It commits on `change`; a press on − or + commits at once and says the new value, since the
  * focus stays on the step. At `min` or `max` the step stays focusable but does nothing. A typed
@@ -166,7 +166,7 @@ export class LintjeNumberInput extends LintjeFormInputElement {
       <div
         class=${classMap({
           'lintje-number-input': true,
-          'lintje-number-input--addon': Boolean(prefix || unit),
+          'lintje-number-input--stepper': this.#stepped,
           'is-error': Boolean(this.message),
           'is-readonly': this.readonly,
           'is-disabled': this.isDisabled,

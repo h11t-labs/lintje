@@ -508,6 +508,41 @@ describe('lintje-filter-column in a real layout', () => {
   })
 })
 
+describe('lintje-filter-column: the search of a long list', () => {
+  it.each(['cross', 'Escape'])('shows every option again after a clear by %s', async (way) => {
+    document.body.innerHTML = '<lintje-filter-column></lintje-filter-column>'
+    const element = document.querySelector<LintjeFilterColumn>('lintje-filter-column')!
+    const options = OWNERS.map((label) => ({ value: label, label }))
+    element.data = {
+      filters: [
+        {
+          key: 'eigenaar',
+          label: 'Eigenaar',
+          kind: 'multiselect',
+          value: [],
+          default: [],
+          options,
+        },
+      ],
+    }
+    await frames()
+    const long = element.shadowRoot!.querySelector('.lintje-filter-column__long')!
+    const field = long.querySelector('lintje-text-input')!
+    const shown = () => long.querySelector('lintje-checkbox-group')!.options!.length
+    expect(shown()).toBe(OWNERS.length)
+    field.focus()
+    await userEvent.keyboard('toezicht')
+    await expect.poll(shown).toBe(1)
+    if (way === 'cross') {
+      await userEvent.click(field.shadowRoot!.querySelector('.lintje-text-input__clear')!)
+    } else {
+      await userEvent.keyboard('{Escape}')
+    }
+    await expect.poll(shown).toBe(OWNERS.length)
+    expect(field.value).toBe('')
+  })
+})
+
 describe('lintje-filter-column: the focus while the line rearranges', () => {
   const KIND = FORMS[1]![0]
   const clears = (element: LintjeFilterColumn) =>

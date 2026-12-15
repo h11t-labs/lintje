@@ -9,14 +9,14 @@
       `<lintje-chat>` that scrolls with the page. There is no backend: `app.js` keeps the conversation and
       plays every answer with timers, from the fictional figures in `../_data/`.
 
-      Serve the repository root with any static server and open /examples/chat/.
+      `npx lintje examples` serves it, at /examples/chat/.
         ?demo=1               opens on a conversation of two turns instead of the start screen
         ?mode=dark            dark mode (the shell's own toggle writes it)
         ?theme=marechaussee   one of the six themes
         ?layout=top           the navigation above the page (the shell's "Weergave" offers it)
     -->
     <link rel="icon" type="image/svg+xml" href="../favicon.svg" />
-    <link rel="stylesheet" href="../../src/tokens/fonts.css" />
+    <link rel="stylesheet" href="../../dist-elements/fonts.css" />
     <link rel="stylesheet" href="../../dist-elements/tokens.css" />
     <style>
       /* Layout only: every visual pattern on this page is an element's own. */

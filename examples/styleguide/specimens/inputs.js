@@ -561,8 +561,13 @@ export default {
           html: '<lintje-number-input name="p.drempel-min" label="Op de ondergrens" value="0" min="0" max="20" modified></lintje-number-input>',
         },
         {
+          label: 'Zonder stapknoppen',
+          note: 'Met `no-stepper` staat de waarde links, zoals in een tekstveld.',
+          html: '<lintje-number-input name="p.dossiers" label="Aantal dossiers" value="1234" no-stepper></lintje-number-input>',
+        },
+        {
           label: 'Eenheid zonder stapknoppen',
-          note: 'Zonder stapknoppen met `no-stepper`; een eenheid of prefix staat dan om de waarde.',
+          note: 'Een eenheid of prefix staat om de waarde.',
           html: '<lintje-number-input name="p.norm" label="Norm zonder stepper" value="15" unit="min" no-stepper></lintje-number-input>',
         },
         {
@@ -692,6 +697,16 @@ export default {
             'Een lang label loopt door, het icoon blijft bovenaan; een optie zonder icoon heeft ' +
             'geen lege ruimte. Zoeken leest alleen het label.',
           html: '<lintje-combobox label="Persoon of plek" value="p:2" open></lintje-combobox>',
+          setup(stage) {
+            stage.querySelector('lintje-combobox').options = JANSEN
+          },
+        },
+        {
+          label: 'Gekozen met een icoon',
+          note:
+            'Het icoon van de gekozen optie staat ook in het veld. Tijdens het typen is het weg: ' +
+            'dan staat er een zoekwoord, geen keuze.',
+          html: '<lintje-combobox label="Persoon of plek" value="l:1"></lintje-combobox>',
           setup(stage) {
             stage.querySelector('lintje-combobox').options = JANSEN
           },
