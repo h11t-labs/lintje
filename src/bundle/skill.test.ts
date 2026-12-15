@@ -1,12 +1,13 @@
 /**
- * The skill for a host (`skills/lintje/`) runs as plain Node in the host's project: its scripts
- * are tested as a host runs them, on a `tokens.json` as the build writes it.
+ * The skills for a host (`skills/`) are installed by name, and their scripts run as plain Node in
+ * the host's project: tested as a host runs them, on the reference as the build writes it.
  */
 import { spawnSync } from 'node:child_process'
-import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { buildManifest } from '../../scripts/manifest.mjs'
 import { tokensOf } from '../../scripts/tokens.mjs'
 
 const dir = mkdtempSync(join(tmpdir(), 'lintje-skill-'))
@@ -15,6 +16,7 @@ writeFileSync(
   reference,
   JSON.stringify({ tokens: tokensOf(readFileSync('src/tokens/tokens.css', 'utf8')) }),
 )
+writeFileSync(join(dir, 'custom-elements.json'), JSON.stringify(buildManifest('src')))
 
 const run = (script: string, ...args: string[]) => {
   const result = spawnSync(process.execPath, [`skills/lintje/${script}`, ...args], {
@@ -22,6 +24,25 @@ const run = (script: string, ...args: string[]) => {
   })
   return { status: result.status, out: result.stdout, lines: result.stdout.trim().split('\n') }
 }
+
+describe('a skill', () => {
+  // What every assistant asks of one (https://agentskills.io/specification).
+  it.each(readdirSync('skills'))(
+    '%s installs: its name is its folder, its description fits',
+    (folder) => {
+      const [, front] = /^---\n([\s\S]*?)\n---\n/.exec(
+        readFileSync(`skills/${folder}/SKILL.md`, 'utf8'),
+      )!
+      const field = (name: string) => new RegExp(`^${name}: (.+)$`, 'm').exec(front!)?.[1] ?? ''
+      expect(field('name')).toBe(folder)
+      expect(folder).toMatch(/^lintje(-[a-z]+)*$/)
+      expect(field('description').length).toBeGreaterThan(50)
+      expect(field('description').length).toBeLessThanOrEqual(1024)
+      // A colon with a space would end the value in YAML.
+      expect(field('description')).not.toMatch(/: /)
+    },
+  )
+})
 
 describe('reference.mjs on tokens.json', () => {
   it('lists every token under its group, and no primitive', () => {
@@ -89,5 +110,117 @@ describe('check.mjs', () => {
       status: 0,
       lines: ['Geen vondsten.'],
     })
+  })
+
+  /** What the check says of one file, without the file's name and the total. */
+  const check = (name: string, text: string) => {
+    const file = join(dir, name)
+    writeFileSync(file, text)
+    return run('check.mjs', reference, file)
+      .lines.slice(0, -1)
+      .map((line) => line.replace(`${file}:`, ''))
+  }
+
+  it('names a tag, an attribute, a value, a slot and an event that do not exist', () => {
+    expect(
+      check(
+        'tags.html',
+        `<lintje-btn>Opslaan</lintje-btn>
+<lintje-text-input type="tel" label="Telefoon" colour="red"></lintje-text-input>
+<lintje-page-header><h2>Zaken</h2></lintje-page-header>
+<lintje-text-input label="Naam" hideLabel></lintje-text-input>
+<lintje-job-list jobs="[]"></lintje-job-list>
+<lintje-spinner />
+<script>document.addEventListener('lintje-submitted', save)</script>`,
+      ),
+    ).toEqual([
+      '1  fout  <lintje-btn>  bestaat niet',
+      '2  fout  <lintje-text-input type="tel">  kan zijn: text, search, password, email',
+      '2  fout  <lintje-text-input colour="red">  dit attribuut bestaat niet op lintje-text-input',
+      '3  fout  <h2> in <lintje-page-header>  wordt zonder slot niet getoond → slot="actions", slot="breadcrumbs", slot="meta", slot="tabs"',
+      '4  fout  <lintje-text-input hideLabel>  heet als attribuut hide-label',
+      '5  fout  <lintje-job-list jobs="[]">  is een property → zet hem vanuit script, of als JSON in de tag',
+      '6  hint  <lintje-spinner />  sluit in HTML niets → </lintje-spinner>',
+      '7  fout  lintje-submitted  is geen event van een tag',
+    ])
+  })
+
+  it('hints at an old name, and at a panel without the slot of its tab', () => {
+    const [old, panel, ...rest] = check(
+      'old.html',
+      '<lintje-expander flat heading="Meer">x</lintje-expander>\n<lintje-tabs><div></div></lintje-tabs>',
+    )
+    expect(old).toMatch(
+      /^1 {2}hint {2}<lintje-expander flat> {2}is verouderd: The old name of `plain`/,
+    )
+    expect(panel).toMatch(/^2 {2}hint {2}<div> in <lintje-tabs>/)
+    expect(rest).toEqual([])
+  })
+
+  it('leaves alone what a template or a framework fills in', () => {
+    const vue = `<template>
+  <lintje-shell :data="shell" @lintje-navigate="go" v-if="a > b">
+    <lintje-job-list :jobs="jobs" />
+    <lintje-button :variant="kind" @click="() => save()">{{ label }}</lintje-button>
+  </lintje-shell>
+</template>`
+    const jinja = `{% for zaak in zaken %}<lintje-button variant="{{ soort }}" {% if x %}disabled{% endif %}>x</lintje-button>{% endfor %}`
+    const lit =
+      "const part = '<lintje-job-list'\nhtml`<lintje-button variant=${a ? 'x' : \"y\"} ?disabled=${n > 1}>x</lintje-button>`"
+    const react =
+      '<lintje-data-table data={{ rows }} /* rows */ onClick={() => a > b} key="1"></lintje-data-table>'
+    expect(check('page.vue', vue)).toEqual([])
+    expect(check('page.jinja', jinja)).toEqual([])
+    expect(check('page.js', lit)).toEqual([])
+    expect(check('page.tsx', react)).toEqual([])
+  })
+
+  it('finds two copies of Lintje in one page, and leaves the types alone', () => {
+    const both = '  fout  ./core.js  staat naast lintje.js → laad het een of het ander'
+    const core = "import { setIconSource } from './core.js'"
+    expect(check('both.js', `${core}\nimport './lintje.js'`)).toEqual([`1${both}`])
+    expect(
+      check('both.html', `<script src="/static/lintje.js"></script>\n<script>${core}</script>`),
+    ).toEqual([`2${both}`])
+    expect(check('npm.ts', "import 'lintje'\nimport { setIconSource } from 'lintje/core'")).toEqual(
+      ['2  fout  lintje/core  staat naast lintje.js → laad het een of het ander'],
+    )
+    const single = "import type { ShellData } from 'lintje'\nimport 'lintje/tokens.css'\n"
+    expect(check('part.ts', `${single}import 'lintje/core'\nimport 'lintje/frame'`)).toEqual([])
+    expect(check('whole.ts', `${single}import 'lintje'\nimport 'lintje/dev'`)).toEqual([])
+  })
+
+  it('hints at an icon without a file, where the package has its icons beside the build', () => {
+    const build = join(dir, 'package/dist-elements')
+    mkdirSync(build, { recursive: true })
+    mkdirSync(join(dir, 'package/dist-icons'))
+    writeFileSync(join(dir, 'package/dist-icons/functioneel-plus.svg'), '')
+    writeFileSync(join(build, 'tokens.json'), readFileSync(reference))
+    const iconPage = join(dir, 'icons.html')
+    writeFileSync(
+      iconPage,
+      `<lintje-button icon="functioneel-plus">Nieuw</lintje-button>
+<lintje-button icon="functioneel-plusje">Nieuw</lintje-button>
+<script>shell.data = { navigation: [{ label: 'Zaken', icon: 'document' }] }</script>`,
+    )
+    expect(run('check.mjs', join(build, 'tokens.json'), iconPage).lines).toEqual([
+      `${iconPage}:2  hint  icon functioneel-plusje  geen bestand in dist-icons`,
+      `${iconPage}:3  hint  icon document  geen bestand in dist-icons`,
+      '0 fout(en), 2 hint(s)',
+    ])
+  })
+
+  it('finds nothing wrong with the HTML of the guides', () => {
+    const files = readdirSync('docs/guides').flatMap((guide) => {
+      const text = readFileSync(`docs/guides/${guide}`, 'utf8')
+      return [...text.matchAll(/```html\n([\s\S]*?)```/g)].map(([, block], index) => {
+        const file = join(dir, `${guide}-${index}.html`)
+        writeFileSync(file, block!)
+        return file
+      })
+    })
+    expect(files.length).toBeGreaterThan(10)
+    const { lines } = run('check.mjs', reference, ...files)
+    expect(lines.filter((line) => line.includes('  fout  '))).toEqual([])
   })
 })

@@ -4,8 +4,8 @@ Lintje is een set standaard webcomponenten (custom elements). Eén module regist
 pagina schrijft een tag en zet de attributen ervan. Het maakt niet uit hoe de pagina gemaakt wordt:
 met PHP, Python, als statisch bestand of als JavaScript-applicatie.
 
-De andere handleidingen: [laden](loading.md) · [thema's](theming.md) · [eigen iconen](icons.md) · [events](events.md) ·
-[dashboards](dashboard.md) · [een lijst met filters](filter-column.md). Elke tag, in zijn toestanden en met zijn eigenschappen, events en
+De andere handleidingen: [welke pagina maak je](pages.md) · [laden](loading.md) · [thema's](theming.md) · [eigen iconen](icons.md) · [events](events.md) ·
+[dashboards](dashboard.md) · [een lijst met filters](filter-column.md) · [met een AI-assistent](skills.md). Elke tag, in zijn toestanden en met zijn eigenschappen, events en
 slots (de plekken voor eigen inhoud), staat in de stijlgids (`examples/styleguide/`).
 
 ## Wat je krijgt, en wat van jou blijft

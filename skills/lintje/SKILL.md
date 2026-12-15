@@ -1,6 +1,6 @@
 ---
 name: lintje
-description: Lintje gebruiken in een eigen applicatie — een pagina, formulier, tabel of dashboard bouwen met `lintje-*`-tags, een tag kiezen, zijn data zetten of op zijn events reageren, eigen CSS met de tokens schrijven en controleren. Leest de tag-referentie uit `custom-elements.json` en de tokens uit `tokens.json`.
+description: Lintje gebruiken in een eigen applicatie — een pagina, formulier, tabel of dashboard bouwen met `lintje-*`-tags, de opbouw van een hele pagina in de huisstijl kiezen, een tag kiezen, zijn data zetten of op zijn events reageren, eigen CSS met de tokens schrijven en controleren, of de code bijwerken na een nieuwe versie van Lintje. Leest de tag-referentie uit `custom-elements.json` en de tokens uit `tokens.json`.
 ---
 
 # Lintje in een eigen applicatie
@@ -19,10 +19,26 @@ find . -name custom-elements.json -not -path '*/.git/*' | xargs -n1 dirname
 
 Vindt dat niets, dan is het de map waaruit de `<script src>` van de pagina `lintje.js` of
 `core.js` laadt. Die map is de **naslag** voor de rest van deze skill. Ernaast staan `lintje.d.ts`, `core.d.ts`, de
-categorieën (`frame.d.ts`, `forms.d.ts`, …) en `tag/<naam>.d.ts`, en in `types/types.d.ts` alle datavormen
-(`ShellData`, `DataTableData`, `FilterDefinition`, …). Klaar als je het pad hebt.
+categorieën (`frame.d.ts`, `forms.d.ts`, …) en `tag/<naam>.d.ts`, en in `types/types.d.ts` de datavormen
+(`ShellData`, `DataTableData`, `FilterDefinition`, …); een vorm die daar niet staat, staat bij zijn tag
+in `types/components/`. Klaar als je het pad hebt.
 
-## 2. Kies de tags
+## 2. Kies de soort pagina
+
+Bouw of herzie je een pagina, lees dan eerst `<naslag>/guides/pages.md`. Het zegt per
+soort (register, lijst met filters, dashboard, detailpagina, taak, instellingen, …) welke opbouw erbij
+hoort, en wat voor elke pagina geldt: de kop, de hoofdactie, de breedte en wat er opengaat.
+
+1. Noem de soort, op wat de lezer komt doen.
+2. Lees de handleiding en open het voorbeeld die er in de tabel bij staan. Het npm-pakket heeft de
+   voorbeelden in `node_modules/lintje/examples/`; lees daarvan `index.html`, dat is de opbouw.
+3. Neem die opbouw over en zeg van elke afwijking waarom.
+
+Beslis: noem één tag per plek, geen "deze of die". Klaar als je de `index.html` van het voorbeeld
+hebt gelezen en elk blok van de pagina een plek heeft in de opbouw. Gaat het om één element op een
+bestaande pagina, sla deze stap dan over.
+
+## 3. Kies de tags
 
 Zoek in de lijst een tag die doet wat de pagina nodig heeft, voordat je zelf iets bouwt:
 
@@ -31,7 +47,10 @@ node <deze skill>/reference.mjs <naslag>/custom-elements.json
 node <deze skill>/reference.mjs <naslag>/custom-elements.json lintje-data-table
 ```
 
-De eerste geeft elke tag met zijn eerste regel, de tweede één tag:
+De eerste geeft elke tag met zijn eerste regel, de tweede één tag. Lijken twee tags op elkaar, lees
+ze dan allebei: de beschrijving zegt waar de ene ophoudt en de andere begint. Welke grafiek een
+vraag beantwoordt, staat per soort (`use`, `avoid`) in
+`<naslag>/types/components/shared/charts/kinds.d.ts`.
 
 - **De beschrijving** is wat een host over de tag moet weten: wat hij tekent, zijn slots en events.
 - **Attributes** zet je in HTML: platte configuratie (`variant`, `label`, `heading`).
@@ -42,7 +61,7 @@ De eerste geeft elke tag met zijn eerste regel, de tweede één tag:
 Lees `custom-elements.json` via het script; het `path` erin wijst naar broncode die de applicatie
 niet heeft.
 
-## 3. Schrijf de pagina
+## 4. Schrijf de pagina
 
 - **Laad één keer, uit één build**: `lintje.js` voor alles, of `core.js` met de categorieën en
   `tag/<naam>.js` die de pagina gebruikt, nooit beide. Link `tokens.css` (en `fonts.css`) in
@@ -82,29 +101,43 @@ In TypeScript geven de `.d.ts`-bestanden de vormen en de tags
 `import type { ShellData } from '<naslag>/lintje.js'`; met `lit` 3 als devDependency zijn ook de
 geërfde leden van een element getypeerd.
 
-## 4. Controleer
+## 5. Controleer
 
-Draai de controle op elk bestand met eigen CSS of HTML: stylesheets, pagina's, templates.
+Draai de controle op elk bestand met HTML of CSS: pagina's, templates, componenten, stylesheets.
 
 ```bash
 node <deze skill>/check.mjs <naslag>/tokens.json <bestand…>
 ```
 
-Hij meldt per regel een literal kleur, een primitief, een token dat niet bestaat en ruimte buiten
-de 4 px-schaal, met wat erin hoort, en als hint een `<table>`, `<dialog>`, `<button>`, `<select>`
-of `<input>` waar een tag voor is. Los elke fout op of noem hem bij je oplevering, met de reden.
+Hij meldt per regel een tag, attribuut, waarde, slot, event of token dat niet bestaat, een literal
+kleur, een primitief en ruimte buiten de 4 px-schaal, met wat erin hoort. Een hint is een verouderde
+naam, een icoon zonder bestand in het pakket, of een `<table>`, `<dialog>`, `<button>`, `<select>` of `<input>` waar een tag voor is. Hij ziet
+niet wie een event stuurt en welke velden je data heeft: dat lees je na. Los elke fout op of noem hem
+bij je oplevering, met de reden.
 
 De pagina is klaar als:
 
 - de typecheck slaagt en de console met `dev.js` stil is;
 - `check.mjs` geen fout meldt, en elk zichtbaar onderdeel een `lintje-*`-tag is of eigen
   inhoud die alleen tokens noemt;
+- elk punt van "Is de pagina goed?" in `pages.md` klopt;
 - hij werkt in licht en donker, en op 390, 768 en 1024 px breed;
 - een herladen of gedeelde URL dezelfde weergave toont.
 
+## Bijwerken naar een nieuwe versie
+
+1. Zoek de oude versie in de lockfile of de git-geschiedenis, en lees in
+   `node_modules/lintje/CHANGELOG.md` elke versie erna, met **Brekend**, Verwijderd en Verouderd
+   vooraan. Zonder npm staat hij op
+   `https://github.com/h11t-labs/lintje/blob/main/CHANGELOG.md`.
+2. Draai `check.mjs` op elk bestand: hij vindt de namen die weg of verouderd zijn. Wat een event in
+   `detail` draagt en wat een veld post, vindt hij niet; zoek daarvoor op elke `detail` en elk
+   formulier.
+3. Wijzig alleen wat de nieuwe versie vraagt. Wat je verder opvalt, meld je.
+
 ## Verder
 
-De handleidingen staan in `<naslag>/guides/`: `start.md` (een eerste pagina en wat een formulier
+De handleidingen staan in `<naslag>/guides/`: `pages.md` (welke pagina je maakt), `start.md` (een eerste pagina en wat een formulier
 post), `loading.md` (laden en iconen), `events.md` (elk event en zijn
 antwoord), `theming.md` (thema, modus, embleem), `dashboard.md` (filters en de URL), `filter-column.md` (filters naast een lijst),
 `icons.md` (eigen iconen), `page-contents.md` (een inhoudsopgave naast een lange tekst). Lees de handleiding van het onderwerp voordat je eraan begint. De

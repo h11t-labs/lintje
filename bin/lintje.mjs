@@ -1,18 +1,21 @@
 #!/usr/bin/env node
 /**
  * Serves the style guide and the examples from this package, or from this repository
- * (`npm run dev`): the pages belong to the version they came with. Plain Node, no dependencies.
+ * (`npm run dev`), and puts its agent skills in a project: all belong to the version they came
+ * with. Plain Node, no dependencies.
  *
  *   npx lintje styleguide
  *   npx lintje examples [--port 5180] [--host 127.0.0.1]
+ *   npx lintje skills [options of `skills add`]
  *
  * Every response says `no-store`, so a page always loads the latest `dist-elements/` build.
  */
+import { spawnSync } from 'node:child_process'
 import { createReadStream, existsSync, statSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { connect, isIPv6 } from 'node:net'
 import { networkInterfaces } from 'node:os'
-import { extname, join } from 'node:path'
+import { extname, join, relative } from 'node:path'
 import { pipeline } from 'node:stream'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
@@ -53,7 +56,29 @@ function options() {
   } catch {
     // An unknown option gets the usage line too.
   }
-  return fail('npx lintje <styleguide|examples> [--port <n>] [--host <address>]', 2)
+  return fail(
+    'npx lintje <styleguide|examples> [--port <n>] [--host <address>], of npx lintje skills',
+    2,
+  )
+}
+
+/**
+ * Hands the skills of this package to the `skills` CLI, which asks for the assistants and for the
+ * project or the home folder. The source is a folder, so it needs npm or its mirror and no GitHub.
+ */
+function installSkills(options) {
+  // Relative, because the CLI writes it to a lockfile that the project commits.
+  const source = `./${relative(process.cwd(), ROOT).replaceAll('\\', '/')}`
+  // On Windows `npx` is a script, which only a shell starts, and that splits a path on its spaces.
+  const shell = process.platform === 'win32'
+  const args = ['skills@1', 'add', shell ? `"${source}"` : source, ...options]
+  const { status, error } = spawnSync('npx', args, {
+    stdio: 'inherit',
+    shell,
+    env: { DISABLE_TELEMETRY: '1', ...process.env },
+  })
+  if (error) fail(`npx start niet: ${error.message}`)
+  process.exit(status ?? 1)
 }
 
 /** The file a request names, `{ redirect }` for a folder without its slash, or nothing. */
@@ -155,6 +180,7 @@ function hostsOf(host) {
   return ['localhost', ...network.map(({ address }) => address)]
 }
 
+if (process.argv[2] === 'skills') installSkills(process.argv.slice(3))
 const { page, port, host } = options()
 if (!existsSync(join(ROOT, 'dist-elements/lintje.js'))) {
   console.error('dist-elements/ ontbreekt; bouw de elementen eerst met npm run build:elements.')

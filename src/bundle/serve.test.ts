@@ -3,10 +3,10 @@
  * leaves out. The command is tested as a reader runs it: from another folder, over HTTP.
  */
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process'
-import { readdirSync, readFileSync } from 'node:fs'
+import { mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { get, type IncomingMessage } from 'node:http'
 import { tmpdir } from 'node:os'
-import { join, resolve } from 'node:path'
+import { delimiter, join, resolve } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 const PACKAGE = JSON.parse(readFileSync('package.json', 'utf8')) as {
@@ -105,13 +105,35 @@ describe('npx lintje', () => {
   })
 })
 
+// A stand-in for `npx`: what the `skills` CLI does with the folder is its own.
+describe.skipIf(process.platform === 'win32')('npx lintje skills', () => {
+  const run = (cwd: string, flags: string[], status = 0) => {
+    const bin = mkdtempSync(join(tmpdir(), 'lintje-npx-'))
+    const script = `#!/bin/sh\necho "$DISABLE_TELEMETRY"\nprintf '%s\\n' "$@"\nexit ${status}\n`
+    writeFileSync(join(bin, 'npx'), script, { mode: 0o755 })
+    const env = { ...process.env, PATH: `${bin}${delimiter}${process.env.PATH}` }
+    const call = spawnSync(process.execPath, [BIN, 'skills', ...flags], { ...ONCE, cwd, env })
+    return { status: call.status, lines: call.stdout.trimEnd().split('\n') }
+  }
+
+  it('gives the CLI the folder of this package, relative, with the options of the reader', () => {
+    const { status, lines } = run(resolve('src'), ['--global', '-a', 'codex'])
+    expect(status).toBe(0)
+    expect(lines).toEqual(['1', 'skills@1', 'add', './..', '--global', '-a', 'codex'])
+  })
+
+  it('passes on that the CLI failed', () => {
+    expect(run(tmpdir(), [], 3).status).toBe(3)
+  })
+})
+
 describe('the examples in the package', () => {
   const files = readdirSync('examples', { recursive: true, encoding: 'utf8' })
     .map((file) => file.replaceAll('\\', '/'))
     .filter((file) => /\.(html|js)$/.test(file))
 
-  it('carries them, with the command', () => {
-    expect(PACKAGE.files).toEqual(expect.arrayContaining(['examples', 'bin']))
+  it('carries them, with the command and the skills', () => {
+    expect(PACKAGE.files).toEqual(expect.arrayContaining(['examples', 'bin', 'skills']))
   })
 
   // By name, not by resolving: markup in a module is relative to the page that draws it.

@@ -1,0 +1,71 @@
+# Met een AI-assistent
+
+Een **skill** is een map met instructies die een AI-assistent leest als je vraag erbij past. Lintje heeft
+er drie. Ze werken in Claude Code en in elke assistent die `SKILL.md` leest, zoals Codex, Cursor en
+Gemini CLI.
+
+| skill | wat hij doet | je vraagt bijvoorbeeld |
+|---|---|---|
+| `lintje` | een pagina bouwen of wijzigen, van de soort pagina tot de controle, en je code bijwerken na een nieuwe versie | "Maak een overzicht van de aanvragen met een filter op status" |
+| `lintje-review` | een pagina nakijken zonder haar te wijzigen: de tags, de huisstijl, donker, telefoon en toetsenbord | "Kijk deze pagina na voordat we hem opleveren" |
+| `lintje-migrate` | een bestaande applicatie overzetten op Lintje, pagina voor pagina | "Zet onze app over van Bootstrap" |
+
+Je hoeft een skill niet bij naam te noemen. Wil je het zeker weten, typ dan in Claude Code `/lintje-review`.
+
+## Installeren
+
+In de map van je applicatie:
+
+```bash
+npx skills add h11t-labs/lintje
+```
+
+De [`skills`-CLI](https://github.com/vercel-labs/skills) haalt de skills van GitHub en zet ze klaar voor
+Claude Code, Codex, Cursor, Gemini CLI en andere assistenten. Met `-g` gelden ze voor al je projecten, en
+`npx skills update` haalt later de nieuwste. Zet de mappen in git, dan heeft je hele team ze.
+
+### De skills van jouw versie
+
+De skills op GitHub horen bij de laatste stand van Lintje. Ze zoeken de elementen, de tokens en de
+handleidingen op in de versie die in je applicatie staat, maar noemen soms een handleiding die jouw versie
+nog niet heeft. Heb je Lintje uit npm, dan neem je de skills uit dat pakket:
+
+```bash
+npx lintje skills
+```
+
+Dit start dezelfde `skills`-CLI, met de bestanden uit `node_modules` in plaats van die van GitHub. Het heeft
+dus alleen npm nodig, of de npm-mirror van je organisatie, en Node 22.20 of nieuwer. Het commando vraagt welke
+skills je wilt, voor welke assistenten, en of ze in dit project komen of voor al je projecten gelden. Je kunt
+het antwoord ook meegeven, met de opties van `npx skills add`:
+
+| optie | wat je kiest |
+|---|---|
+| `--project` of `--global` | alleen dit project, of al je projecten |
+| `-a claude-code` | één assistent; voor meer zet je ze achter elkaar (`-a claude-code codex`) |
+| `-y` | alle skills zonder vragen, voor in een script |
+
+Gebruiken je projecten elk een andere versie van Lintje, kies dan het project. `npm install lintje` alleen is
+niet genoeg: een assistent zoekt niet in `node_modules`.
+
+**Draai het opnieuw na elke nieuwe versie van Lintje.** Het commando vervangt zijn eigen mappen en laat
+andere skills staan. Een eigen aanvulling zet je dus in `AGENTS.md` of in een skill van jezelf.
+
+De CLI stuurt standaard anonieme gebruiksgegevens naar de maker; `npx lintje skills` zet dat uit. Gebruik je
+`npx skills` zelf, dan doe je dat met `DISABLE_TELEMETRY=1`.
+
+Heb je geen npm of geen nieuwe Node, kopieer dan de mappen uit `dist-elements/skills/` naar `.claude/skills/`
+(Claude Code) of `.agents/skills/` (de meeste andere assistenten).
+
+## Je code laten controleren zonder assistent
+
+De controle uit de skill is een los script, ook te gebruiken in je CI:
+
+```bash
+node node_modules/lintje/skills/lintje/check.mjs node_modules/lintje/dist-elements/tokens.json src/*.html src/*.css
+```
+
+Het meldt per regel een tag, attribuut, waarde, slot, event of token dat niet bestaat, een eigen kleur
+en ruimte buiten de schaal. Bij een fout eindigt het met code 1. Een hint, zoals een verouderde naam,
+houdt niets tegen. Het leest HTML, CSS, JavaScript en templates van onder meer Vue, React, Django en
+Jinja; wat een template pas later invult, slaat het over.

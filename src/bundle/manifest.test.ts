@@ -2,7 +2,7 @@
  * The tag reference is derived from the source (`scripts/manifest.mjs`), so it has to find
  * every tag the bundle defines, with its properties, events and slots.
  */
-import { readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { buildDataTypes, buildManifest, declarationsByTag } from '../../scripts/manifest.mjs'
 import { LINTJE_TAGS } from './index'
@@ -142,6 +142,45 @@ describe('the events guide', () => {
     expect(guide).toMatch(
       /^\| `lintje-tile-download` \| `lintje-data-table` \(met `paging: 'host'`/m,
     )
+  })
+})
+
+describe('what the pages guide and the skills name', () => {
+  const guide = readFileSync('docs/guides/pages.md', 'utf8')
+  const names = readdirSync('skills')
+  const skill = names.map((name) => readFileSync(`skills/${name}/SKILL.md`, 'utf8')).join('\n')
+
+  it('is an element of the bundle', () => {
+    // `lintje-*` stands for every tag, and an event is named beside its `detail` in the events guide.
+    const events = new Set([...declarations.values()].flatMap((d) => d.events.map((e) => e.name)))
+    const named = [...(guide + skill).matchAll(/lintje-[a-z]+(?:-[a-z]+)*/g)].map(([name]) => name)
+    expect(named.length).toBeGreaterThan(40)
+    expect(
+      [...new Set(named)].filter(
+        (name) => !declarations.has(name) && !events.has(name) && !names.includes(name),
+      ),
+    ).toEqual([])
+  })
+
+  it('is a word of the reference, where it names an attribute, a field or a value', () => {
+    const words = new Set(
+      `${JSON.stringify([...declarations.values()])} ${JSON.stringify(data)}`.match(/[A-Za-z-]+/g),
+    )
+    const named = [...guide.matchAll(/`([a-z][A-Za-z-]*)(?:: '[a-z]+'|="[a-z-]+")?`/g)].map(
+      (m) => m[1]!,
+    )
+    expect(named.length).toBeGreaterThan(20)
+    expect([...new Set(named)].filter((name) => !words.has(name))).toEqual([])
+  })
+
+  it('is a guide or an example that exists', () => {
+    const guides = [...skill.matchAll(/`(?:<naslag>\/guides\/)?([a-z-]+\.md)`/g)].map((m) => m[1]!)
+    const examples = [...guide.matchAll(/`examples\/([a-z]+)\//g)].map((match) => match[1]!)
+    expect(guides.filter((file) => !existsSync(`docs/guides/${file}`))).toEqual([])
+    const types = /<naslag>\/types\/(components\/[^`]+)\.d\.ts/.exec(skill)![1]!
+    expect(existsSync(`src/${types}.ts`)).toBe(true)
+    expect(examples.length).toBeGreaterThan(5)
+    expect(examples.filter((name) => !existsSync(`examples/${name}/index.html`))).toEqual([])
   })
 })
 
