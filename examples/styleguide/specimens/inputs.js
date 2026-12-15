@@ -561,8 +561,13 @@ export default {
           html: '<lintje-number-input name="p.drempel-min" label="Op de ondergrens" value="0" min="0" max="20" modified></lintje-number-input>',
         },
         {
+          label: 'Zonder stapknoppen',
+          note: 'Met `no-stepper` staat de waarde links, zoals in een tekstveld.',
+          html: '<lintje-number-input name="p.dossiers" label="Aantal dossiers" value="1234" no-stepper></lintje-number-input>',
+        },
+        {
           label: 'Eenheid zonder stapknoppen',
-          note: 'Zonder stapknoppen met `no-stepper`; een eenheid of prefix staat dan om de waarde.',
+          note: 'Een eenheid of prefix staat om de waarde.',
           html: '<lintje-number-input name="p.norm" label="Norm zonder stepper" value="15" unit="min" no-stepper></lintje-number-input>',
         },
         {
