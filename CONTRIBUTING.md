@@ -67,6 +67,10 @@ src/
   categories.json  de categorieën: de ene indeling van de tags (regel 20), met de samengestelde
                    in `composite`
   types.ts     het datacontract
+skills/            de skills voor een AI-assistent die met Lintje bouwt, elk een map met SKILL.md;
+                   skills/lintje/ draagt ook de controle (check.mjs) en het opzoekscript
+.claude-plugin/    maakt van deze repository een marketplace voor Claude Code, met die skills erin
+bin/lintje.mjs     `npx lintje`: de stijlgids, de voorbeelden en het installeren van de skills
 ```
 
 Een component heeft een eigen map in zijn categorie (regel 20); `components/shared/charts/` heeft
@@ -341,6 +345,23 @@ Het paginabestand `tokens.css` blijft zoals het geschreven is.
 
 De styleguide is de referentie: een wijziging aan een component wordt daar gecontroleerd, in licht
 **en** donker, op 1440 **en** 390 px.
+
+## De skills
+
+Een skill zegt hoe een assistent te werk gaat, niet wat Lintje bevat: tags, attributen en tokens zoekt
+hij op in `custom-elements.json` en `tokens.json`, en hoe een pagina in elkaar zit in
+[`docs/guides/pages.md`](docs/guides/pages.md). Een nieuw element vraagt dus geen wijziging in een skill;
+een nieuwe soort pagina hoort in de handleiding.
+
+- **Een nieuwe skill** is een map in `skills/` met haar naam als `name` in de kop. `npx lintje skills`, de
+  plugin en de build vinden haar vanzelf; noem haar in de [`README`](README.md) en in
+  [`docs/guides/skills.md`](docs/guides/skills.md).
+- **De omschrijving bepaalt wanneer een assistent de skill leest.** Zet erin bij welke vraag ze hoort, en
+  maak het verschil met de andere skills duidelijk.
+- **Probeer een wijziging uit** op een applicatie die de assistent niet kent, en kijk wat er misgaat. Wat
+  hij zonder de regel al goed doet, hoeft er niet in.
+- `src/bundle/skill.test.ts` draait de controle over de HTML in alle handleidingen, en
+  `src/bundle/manifest.test.ts` faalt op een tag of handleiding in een skill die niet bestaat.
 
 ## Uitbrengen
 

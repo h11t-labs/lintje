@@ -19,6 +19,8 @@
     "dist-elements",
     "dist-icons",
     "examples",
+    "skills",
+    "CHANGELOG.md",
     "NOTICE.md"
   ],
   "types": "./dist-elements/lintje.d.ts",

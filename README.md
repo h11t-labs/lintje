@@ -23,6 +23,7 @@
   <a href="https://h11t-labs.github.io/lintje/examples/"><strong>Voorbeelden</strong></a> ·
   <a href="https://h11t-labs.github.io/lintje/examples/styleguide/"><strong>Stijlgids</strong></a> ·
   <a href="#gebruiken"><strong>Gebruiken</strong></a> ·
+  <a href="#met-een-ai-assistent"><strong>Met een AI-assistent</strong></a> ·
   <a href="#lintje-slides-en-zensical"><strong>Slides en Zensical</strong></a>
 </p>
 
@@ -179,6 +180,8 @@ Verder lezen:
 
 - [Thema's](docs/guides/theming.md): het thema van je organisatie, licht of donker, en oud of
   nieuw.
+- [Welke pagina maak je?](docs/guides/pages.md): per soort pagina — register, detailpagina, taak,
+  dashboard — de opbouw, en wat voor elke pagina geldt.
 - [De indeling van een pagina](docs/guides/start.md#de-indeling-van-een-pagina): het grid van 12
   kolommen, `span` en `span-mobile`, en wat er op een telefoon verandert.
 - [Eigen iconen](docs/guides/icons.md), [een dashboard](docs/guides/dashboard.md),
@@ -187,8 +190,24 @@ Verder lezen:
 - De [stijlgids](https://h11t-labs.github.io/lintje/) (in deze repository
   [`examples/styleguide/`](examples/styleguide/)): per element zijn voorbeelden, hun code en wat
   je kunt instellen — attributen, eigenschappen, events en de plekken voor eigen inhoud.
-- [`skills/lintje/`](skills/lintje/SKILL.md): bouw je met een AI-assistent, dan helpt deze skill
-  hem de elementen en de tokens op te zoeken en je eigen CSS te controleren.
+
+### Met een AI-assistent
+
+Bouw je met Claude Code, Codex, Cursor of een andere assistent, geef hem dan de skills van Lintje.
+Dat zijn instructies die hij leest als je vraag erbij past. In de map van je applicatie:
+
+```bash
+npx lintje skills
+```
+
+| Skill | Wat je assistent ermee doet |
+|---|---|
+| [`lintje`](skills/lintje/SKILL.md) | een pagina bouwen of wijzigen: de soort pagina kiezen, de elementen opzoeken en het resultaat controleren. Ook je code bijwerken na een nieuwe versie |
+| [`lintje-review`](skills/lintje-review/SKILL.md) | een pagina nakijken zonder haar te wijzigen, ook in donker, op een telefoon en met het toetsenbord |
+| [`lintje-migrate`](skills/lintje-migrate/SKILL.md) | een bestaande applicatie overzetten, pagina voor pagina |
+
+Draai het commando opnieuw na elke nieuwe versie. Installeren als plugin of met `npx skills`, en de
+controle van de tags en je eigen CSS in je CI, staan in de [handleiding](docs/guides/skills.md).
 
 ## Lintje, Slides en Zensical
 

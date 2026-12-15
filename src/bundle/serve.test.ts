@@ -3,7 +3,14 @@
  * leaves out. The command is tested as a reader runs it: from another folder, over HTTP.
  */
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process'
-import { readdirSync, readFileSync } from 'node:fs'
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  writeFileSync,
+} from 'node:fs'
 import { get, type IncomingMessage } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
@@ -91,6 +98,8 @@ describe('npx lintje', () => {
     [['unknown']],
     [['examples', '--port', 'x']],
     [['examples', '--host=']],
+    [['skills', 'lintje']],
+    [['skills', '--port', '1']],
   ])('answers %j with how to call it', (args) => {
     const { status, stderr } = spawnSync(process.execPath, [BIN, ...args], ONCE)
     expect(status).toBe(2)
@@ -105,13 +114,45 @@ describe('npx lintje', () => {
   })
 })
 
+describe('npx lintje skills', () => {
+  const install = (...folders: string[]) => {
+    const cwd = mkdtempSync(join(tmpdir(), 'lintje-skills-'))
+    for (const folder of folders) mkdirSync(join(cwd, folder), { recursive: true })
+    return { cwd, run: () => spawnSync(process.execPath, [BIN, 'skills'], { ...ONCE, cwd }) }
+  }
+  const skills = readdirSync('skills')
+
+  it('puts every skill in the folder of the assistant the project uses', () => {
+    const { cwd, run } = install('.claude')
+    expect(run().status).toBe(0)
+    expect(readdirSync(join(cwd, '.claude/skills')).sort()).toEqual(skills)
+    expect(existsSync(join(cwd, '.agents'))).toBe(false)
+  })
+
+  it('serves both folders in a project without one', () => {
+    const { cwd, run } = install()
+    run()
+    for (const folder of ['.claude', '.agents'])
+      expect(existsSync(join(cwd, folder, 'skills/lintje/SKILL.md'))).toBe(true)
+  })
+
+  it('replaces its own folder whole, and leaves the skills of others', () => {
+    const { cwd, run } = install('.claude/skills/lintje', '.claude/skills/other')
+    writeFileSync(join(cwd, '.claude/skills/lintje/gone.md'), '')
+    writeFileSync(join(cwd, '.claude/skills/other/SKILL.md'), '')
+    run()
+    expect(existsSync(join(cwd, '.claude/skills/lintje/gone.md'))).toBe(false)
+    expect(existsSync(join(cwd, '.claude/skills/other/SKILL.md'))).toBe(true)
+  })
+})
+
 describe('the examples in the package', () => {
   const files = readdirSync('examples', { recursive: true, encoding: 'utf8' })
     .map((file) => file.replaceAll('\\', '/'))
     .filter((file) => /\.(html|js)$/.test(file))
 
-  it('carries them, with the command', () => {
-    expect(PACKAGE.files).toEqual(expect.arrayContaining(['examples', 'bin']))
+  it('carries them, with the command and the skills', () => {
+    expect(PACKAGE.files).toEqual(expect.arrayContaining(['examples', 'bin', 'skills']))
   })
 
   // By name, not by resolving: markup in a module is relative to the page that draws it.

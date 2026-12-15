@@ -1,14 +1,16 @@
 #!/usr/bin/env node
 /**
  * Serves the style guide and the examples from this package, or from this repository
- * (`npm run dev`): the pages belong to the version they came with. Plain Node, no dependencies.
+ * (`npm run dev`), and puts its agent skills in a project: all belong to the version they came
+ * with. Plain Node, no dependencies.
  *
  *   npx lintje styleguide
  *   npx lintje examples [--port 5180] [--host 127.0.0.1]
+ *   npx lintje skills
  *
  * Every response says `no-store`, so a page always loads the latest `dist-elements/` build.
  */
-import { createReadStream, existsSync, statSync } from 'node:fs'
+import { cpSync, createReadStream, existsSync, readdirSync, rmSync, statSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { connect, isIPv6 } from 'node:net'
 import { networkInterfaces } from 'node:os'
@@ -21,6 +23,8 @@ const ROOT = fileURLToPath(new URL('..', import.meta.url))
 const PAGES = { styleguide: '/examples/styleguide/', examples: '/examples/' }
 // What a page loads, and nothing else: in the repository the root also holds `.git`.
 const SERVED = /^\/(examples|dist-elements|dist-icons)\//
+// Claude Code reads its own folder, most other assistants the shared one.
+const ASSISTANTS = ['.claude', '.agents']
 const PORT = 5180
 const TRIES = 20
 const TYPES = {
@@ -46,6 +50,7 @@ function options() {
     })
     const [name, ...rest] = positionals
     const { port, host } = values
+    if (name === 'skills' && !rest.length && process.argv.length === 3) return { skills: true }
     const known = Object.hasOwn(PAGES, name ?? '') && !rest.length
     const valid = port === undefined || (/^\d+$/.test(port) && Number(port) < 65_536)
     // An empty host, an unset variable in a script, would open the server to the whole network.
@@ -53,7 +58,28 @@ function options() {
   } catch {
     // An unknown option gets the usage line too.
   }
-  return fail('npx lintje <styleguide|examples> [--port <n>] [--host <address>]', 2)
+  return fail(
+    'npx lintje <styleguide|examples> [--port <n>] [--host <address>], of npx lintje skills',
+    2,
+  )
+}
+
+/**
+ * Copies the skills into the project's assistant folders: those it has, or else both. Each folder
+ * of ours is replaced whole, so a file that a new version drops does not stay behind; a link to
+ * the package, from another installer, is removed as a link.
+ */
+function installSkills() {
+  const present = ASSISTANTS.filter((folder) => existsSync(folder))
+  for (const folder of present.length ? present : ASSISTANTS) {
+    for (const name of readdirSync(join(ROOT, 'skills'))) {
+      const target = join(folder, 'skills', name)
+      rmSync(target, { recursive: true, force: true })
+      cpSync(join(ROOT, 'skills', name), target, { recursive: true })
+      console.log(target)
+    }
+  }
+  console.log('Geïnstalleerd. Draai dit opnieuw na een nieuwe versie van Lintje.')
 }
 
 /** The file a request names, `{ redirect }` for a folder without its slash, or nothing. */
@@ -155,7 +181,11 @@ function hostsOf(host) {
   return ['localhost', ...network.map(({ address }) => address)]
 }
 
-const { page, port, host } = options()
+const { skills, page, port, host } = options()
+if (skills) {
+  installSkills()
+  process.exit()
+}
 if (!existsSync(join(ROOT, 'dist-elements/lintje.js'))) {
   console.error('dist-elements/ ontbreekt; bouw de elementen eerst met npm run build:elements.')
 }
