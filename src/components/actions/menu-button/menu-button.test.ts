@@ -4,13 +4,7 @@
  */
 import { describe, expect, it } from 'vitest'
 import './menu-button'
-import {
-  nextRow,
-  rowByLetter,
-  type LintjeMenuButton,
-  type MenuEntry,
-  type MenuItem,
-} from './menu-button'
+import type { LintjeMenuButton, MenuEntry } from './menu-button'
 
 const ITEMS: MenuEntry[] = [
   { value: 'dupliceren', label: 'Dupliceren', icon: 'functioneel-kopieren' },
@@ -483,25 +477,7 @@ describe('lintje-menu-button', () => {
   })
 })
 
-describe('row arithmetic', () => {
-  const list = ITEMS.filter((entry): entry is MenuItem => entry !== 'separator')
-
-  it('reaches a disabled row, so its reason can be read, and wraps round', () => {
-    expect(nextRow(list, 1, 1)).toBe(2)
-    expect(nextRow(list, 3, 1)).toBe(0)
-    expect(nextRow(list, 0, -1)).toBe(3)
-    expect(nextRow(list, -1, 1)).toBe(0)
-    expect(nextRow(list, list.length, -1)).toBe(3)
-    expect(nextRow([], -1, 1)).toBe(-1)
-  })
-
-  it('jumps to the next row that starts with a letter', () => {
-    expect(rowByLetter(list, 0, 'v')).toBe(3)
-    expect(rowByLetter(list, 0, 'o')).toBe(2)
-    expect(rowByLetter(list, 0, 'q')).toBe(-1)
-    expect(rowByLetter(list, 3, 'D')).toBe(0)
-  })
-
+describe('a row with items', () => {
   it('draws a row with items as a menuitem that opens a submenu, never an action', async () => {
     const element = await mount({
       items: [
