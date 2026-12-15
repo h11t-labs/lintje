@@ -284,4 +284,5 @@ houdt zich aan dezelfde regels:
 ## De complete voorbeelden
 
 [`../../examples/`](../../examples/README.md) bevat applicaties gebouwd met script, elk een gewone
-pagina met fictieve data.
+pagina met fictieve data. Het npm-pakket brengt ze mee, in `node_modules/lintje/examples/`:
+`npx lintje examples` draait ze op je eigen computer, en `npx lintje styleguide` de stijlgids.

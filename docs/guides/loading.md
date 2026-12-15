@@ -8,7 +8,9 @@ Het npm-pakket `lintje` (`npm install lintje`) bevat dezelfde map, met een naam 
 `lintje` is `lintje.js`, `lintje/core` is `core.js`, `lintje/<category>` een categorie,
 `lintje/tag/<name>` één tag, en `lintje/tokens.css`, `/fonts.css`, `/prose.css` en `/icons/<name>.svg` de
 bestanden ernaast. Het heeft geen verplichte afhankelijkheden: Lit, Leaflet, dagre en d3-force zitten in de bestanden. `lit` 3 is een optionele
-`peerDependency`, alleen voor de typen van de geërfde leden van een element.
+`peerDependency`, alleen voor de typen van de geërfde leden van een element. Ook de stijlgids en de
+voorbeelden zitten erin (`npx lintje styleguide`, `npx lintje examples`); je pagina laadt daar niets
+van.
 
 ## Twee manieren van laden, en een pagina kiest er één
 

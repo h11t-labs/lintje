@@ -7,8 +7,7 @@
     <!--
       The start page: what Lintje is, a card per category of the style guide and one per example
       application. Like every example it consumes the design system and adds nothing to it — the
-      only scripts are the built bundle and the module below, so any static server rooted at the
-      repository will do.
+      only scripts are the built bundle and the module below. `npx lintje examples` opens it.
 
       The shell's "Weergave" holds every setting — light or dark, where the menu stands and the
       theme — and each one lives in the URL (`?mode=`, `?menu=`, `?layout=`, `?theme=`). The
@@ -16,7 +15,7 @@
       the way this one does.
     -->
     <link rel="icon" type="image/svg+xml" href="favicon.svg" />
-    <link rel="stylesheet" href="../src/tokens/fonts.css" />
+    <link rel="stylesheet" href="../dist-elements/fonts.css" />
     <link rel="stylesheet" href="../dist-elements/tokens.css" />
     <style>
       /* Layout only: every visual pattern on this page is an element's own. */

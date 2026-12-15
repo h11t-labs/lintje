@@ -222,8 +222,10 @@ export class LintjeUserMenu extends LintjeElement {
         this.focusRow(-1, rows.length)
         return
       case 'Tab':
-        // Tab goes on from the trigger, past the menu that stands after it.
-        if (!event.shiftKey) this.trigger?.focus()
+        // Tab goes on from the trigger, past the menu that stands after it; Shift+Tab lands on the
+        // trigger itself, before the closing menu takes the focused row with it.
+        if (event.shiftKey) event.preventDefault()
+        this.trigger?.focus()
         this.hide(false)
         return
       case ' ': {

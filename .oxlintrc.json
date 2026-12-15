@@ -53,6 +53,7 @@
         "argsIgnorePattern": "^_"
       }
     ],
+    "no-unused-private-class-members": "off",
     "unicorn/consistent-function-scoping": "off",
     "unicorn/no-array-sort": "off",
     "unicorn/no-array-reverse": "off",

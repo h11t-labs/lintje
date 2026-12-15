@@ -12,11 +12,9 @@
       report is registered in three steps (Melding → Opvolging → Controleren en versturen) and
       lands in the table. The page plays the server. No framework, no bundler: the only scripts
       are the built files this page uses — three categories and a handful of tags, not the whole
-      bundle — and `app.js`, so any static server rooted at the repository will do:
+      bundle — and `app.js`:
 
-        (npm run build:elements)
-        npm run dev    # or: python3 -m http.server --protocol HTTP/1.1, at the repo root
-        open http://localhost:5180/examples/meldingen/
+        npx lintje examples    # in the repository: npm run build:elements, then npm run dev
 
       The URL holds what can be shared: `?tab=open`, `?pagina=nieuw&stap=1|2|3`,
       `?theme=<name>` and `?mode=dark`. The draft never goes into the URL:
@@ -24,7 +22,7 @@
       at the top of `app.js`.
     -->
     <link rel="icon" type="image/svg+xml" href="../favicon.svg" />
-    <link rel="stylesheet" href="../../src/tokens/fonts.css" />
+    <link rel="stylesheet" href="../../dist-elements/fonts.css" />
     <link rel="stylesheet" href="../../dist-elements/tokens.css" />
     <style>
       [hidden] {

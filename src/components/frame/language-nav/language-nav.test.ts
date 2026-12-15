@@ -66,6 +66,25 @@ describe('lintje-language-nav', () => {
     expect(root.activeElement).toBe(rows[2])
   })
 
+  it('puts Shift+Tab on the button itself, before the closing list takes its row away', async () => {
+    const element = await mount()
+    element.open = true
+    await element.updateComplete
+    const root = element.shadowRoot!
+    const row = root.querySelector<HTMLElement>('.lintje-language-nav__row')!
+    row.focus()
+    const tab = new KeyboardEvent('keydown', {
+      key: 'Tab',
+      shiftKey: true,
+      bubbles: true,
+      cancelable: true,
+    })
+    row.dispatchEvent(tab)
+    expect(tab.defaultPrevented).toBe(true)
+    expect(root.activeElement).toBe(root.querySelector('.lintje-language-nav__button'))
+    expect(element.open).toBe(false)
+  })
+
   it('tells the choice, follows the link as lintje-navigate, and closes', async () => {
     const element = await mount()
     element.open = true

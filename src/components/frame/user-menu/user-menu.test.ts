@@ -154,6 +154,23 @@ describe('lintje-user-menu', () => {
     expect(root.activeElement?.getAttribute('aria-label')).toBe('Afmelden')
   })
 
+  it('puts Shift+Tab on the trigger itself, before the closing menu takes its row away', async () => {
+    const element = await mount({ open: true })
+    const root = element.shadowRoot!
+    const row = root.querySelector<HTMLElement>('.lintje-menu__row')!
+    row.focus()
+    const tab = new KeyboardEvent('keydown', {
+      key: 'Tab',
+      shiftKey: true,
+      bubbles: true,
+      cancelable: true,
+    })
+    row.dispatchEvent(tab)
+    expect(tab.defaultPrevented).toBe(true)
+    expect(root.activeElement).toBe(trigger(element))
+    expect(element.open).toBe(false)
+  })
+
   it('asks to log out without logout-action, and posts a form with the token with it', async () => {
     const asking = await mount({ open: true })
     let logouts = 0
