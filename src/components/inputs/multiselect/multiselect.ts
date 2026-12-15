@@ -2,6 +2,9 @@
  * `<lintje-multiselect>` — several values in one field: chips in the field, a search and a
  * checkbox list in the popover.
  *
+ * As many chips as fit stand whole in the field, at least one; a tooltip names the rest: over
+ * "+n" under the pointer, under the field on keyboard focus.
+ *
  * The list stands in `lintje-popover`, as in the combobox and the tag input. Escape and Tab out
  * of the element close only the popover; a press outside closes it and still reaches what it
  * pressed. Escape in a search with text clears the search first.
@@ -26,8 +29,10 @@ import { MISSING_CHOICE, LintjeInputElement } from '../shared/input'
 import { holdsFocus } from '../../../core/focus'
 import { noResultsText, resultsText } from '../../shared/search-text'
 import { FrameResizeObserver } from '../../shared/frame-resize-observer'
+import { nameTip } from '../../shared/name-tip'
 import '../../overlays/popover/popover'
 import type { LintjePopover } from '../../overlays/popover/popover'
+import type { LintjeTooltip } from '../../overlays/tooltip/tooltip'
 import '../checkbox/checkbox'
 import '../text-input/text-input'
 import type { LintjeTextInput } from '../text-input/text-input'
@@ -37,12 +42,20 @@ import type { FilterOption } from '../../../types'
 
 const VALUE_ID = 'lintje-multiselect-value'
 const SHOWN_ID = 'lintje-multiselect-shown'
+const COUNT_ID = 'lintje-multiselect-count'
 const POPUP_ID = 'lintje-multiselect-popup'
-/** Below this width, in rem, two chips would be cut to a letter each. */
-const NARROW_REM = 18
+/** How many values the tooltip names before it counts the rest: the list itself has them all. */
+const TIP_MAX = 12
 
 function optionLabel(option: FilterOption): string {
   return option.label ?? String(option.value)
+}
+
+function tipText(labels: string[]): string {
+  const rest = labels.length - TIP_MAX
+  // One more is as short to name as to count.
+  if (rest <= 1) return labels.join(', ')
+  return `${labels.slice(0, TIP_MAX).join(', ')} en nog ${rest}`
 }
 
 export class LintjeMultiselect extends LintjeInputElement {
@@ -89,9 +102,14 @@ export class LintjeMultiselect extends LintjeInputElement {
   }
 
   #resize = new FrameResizeObserver(() => this.fit())
+  #firstChip: Element | null = null
 
   private get trigger(): HTMLElement | null {
     return this.renderRoot.querySelector<HTMLElement>('.lintje-multiselect__field')
+  }
+
+  private get tip(): LintjeTooltip | null {
+    return this.renderRoot.querySelector<LintjeTooltip>('lintje-tooltip')
   }
 
   /** Closes the popover; the focus it held goes back to the field instead of to the page. */
@@ -117,7 +135,17 @@ export class LintjeMultiselect extends LintjeInputElement {
 
   override connectedCallback(): void {
     super.connectedCallback()
+    this.#observe()
+  }
+
+  /** The first chip too: a font that comes late, or larger text, changes it and not the field. */
+  #observe(): void {
+    this.#resize.disconnect()
     this.#resize.observe(this)
+    this.#firstChip = this.hasUpdated
+      ? this.renderRoot.querySelector('.lintje-multiselect__chip')
+      : null
+    if (this.#firstChip) this.#resize.observe(this.#firstChip)
   }
 
   override disconnectedCallback(): void {
@@ -139,6 +167,9 @@ export class LintjeMultiselect extends LintjeInputElement {
   // Focus moves to the search field only when the popover opens.
   protected override updated(changed: PropertyValues<this>): void {
     this.fit()
+    if (this.renderRoot.querySelector('.lintje-multiselect__chip') !== this.#firstChip) {
+      this.#observe()
+    }
     if (changed.has('open') && this.open) void this.focusSearch()
   }
 
@@ -164,18 +195,72 @@ export class LintjeMultiselect extends LintjeInputElement {
   }
 
   /**
-   * Counts the second chip in when the field is narrow. Measured in script, not with a container
-   * query: size containment would stop a field without a width of its own from taking its
-   * content's. It measures the field with both chips, so the choice never flips back and forth,
-   * and without the arrow box: the new style's right padding holds it, so both sides count the left.
+   * Shows the chips that fit whole, at least one, and counts the others. Only the first chip and
+   * the count take part in the field's own width: more would push a column open and then all fit.
+   * Written straight onto the chips: a render asked for here would draw the element twice.
    */
   private fit(): void {
-    const field = this.trigger
-    if (!field) return
-    field.classList.remove('is-narrow')
-    const content = field.clientWidth - 2 * parseFloat(getComputedStyle(field).paddingLeft)
-    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
-    field.classList.toggle('is-narrow', content <= NARROW_REM * rem)
+    const shown = this.renderRoot.querySelector<HTMLElement>('.lintje-multiselect__shown')
+    if (!shown) return
+    shown.classList.remove('is-whole')
+    shown.style.width = ''
+    const more = shown.querySelector<HTMLElement>('.lintje-multiselect__more')
+    const count = more?.querySelector<HTMLElement>('.lintje-multiselect__overflow')
+    const tip = this.tip
+    if (!more || !count || !tip) return
+    const chips = [...shown.querySelectorAll<HTMLElement>('.lintje-multiselect__chip')]
+    const show = (fitting: number): void =>
+      chips.forEach((chip, index) => (chip.hidden = index >= fitting))
+    // From the style, as the gap is: a `scale` around the field changes a rectangle, not these.
+    const widthOf = (element: HTMLElement): number => parseFloat(getComputedStyle(element).width)
+
+    show(1)
+    more.hidden = false
+    // The widest the count can get.
+    count.textContent = `+${chips.length}`
+    const room = widthOf(shown) + 0.5
+
+    show(chips.length)
+    shown.classList.add('is-whole')
+    const gap = parseFloat(getComputedStyle(shown).columnGap) || 0
+    const countRoom = gap + widthOf(more)
+    const first = widthOf(chips[0]!)
+    let end = first
+    let fitting = 1
+    let measured = 1
+    // Stops at the end of the line: the chips after it need no measuring.
+    while (measured < chips.length && end <= room) {
+      if (end + countRoom <= room) fitting = measured
+      end += gap + widthOf(chips[measured]!)
+      measured += 1
+    }
+    if (end <= room) fitting = chips.length
+    const behind = chips.length - fitting
+    show(fitting)
+    // The only chip may shorten; with more, the field keeps the width it has with one.
+    shown.classList.toggle('is-whole', fitting > 1)
+    if (fitting > 1) shown.style.width = `${first + countRoom}px`
+    more.hidden = behind === 0
+    count.textContent = behind ? `+${behind}` : ''
+    // Silent while the list is open, so one Escape closes the list.
+    tip.text = behind && !this.open ? tipText(this.labels.slice(fitting)) : ''
+  }
+
+  /** The chosen values in words; one without its option shows as itself. */
+  private get labels(): string[] {
+    const options = this.options ?? []
+    return (this.value ?? []).map((value) => {
+      const option = options.find((item) => item.value === value)
+      return option ? optionLabel(option) : value
+    })
+  }
+
+  // The count stands inside the button and never has the focus: the field's keyboard focus opens
+  // its tooltip.
+  private readonly onFieldFocus = (event: FocusEvent): void => {
+    const field = event.currentTarget as HTMLElement
+    if (event.type === 'focus' && field.matches(':focus-visible')) this.tip?.showUnder(field)
+    else this.tip?.hide()
   }
 
   private choose(next: string[]): void {
@@ -197,7 +282,7 @@ export class LintjeMultiselect extends LintjeInputElement {
     this.news = !needle ? '' : count ? resultsText(count) : noResultsText(query)
   }
 
-  /** The field's value in words, for its name: the chips alone say only the first two. */
+  /** The field's value in words, for its name: the chips alone say only those that fit. */
   private valueText(labels: string[]): string {
     return labels.length
       ? `${labels.length} geselecteerd: ${labels.join(', ')}`
@@ -252,13 +337,8 @@ export class LintjeMultiselect extends LintjeInputElement {
     const allSelected = options.length > 0 && chosen === options.length
     const indeterminate = chosen > 0 && !allSelected
 
-    const chips = selected.slice(0, 2)
-    const rest = selected.length - chips.length
-    // A chosen value without its option shows as itself.
-    const labels = selected.map((value) => {
-      const option = options.find((item) => item.value === value)
-      return option ? optionLabel(option) : value
-    })
+    const labels = this.labels
+    const counts = selected.length > 1 && !this.summary
 
     const searchLabel = this.label ? `Zoek in ${this.label.toLocaleLowerCase('nl')}` : 'Zoeken'
 
@@ -274,7 +354,7 @@ export class LintjeMultiselect extends LintjeInputElement {
         aria-expanded=${this.open}
         aria-haspopup="dialog"
         aria-controls=${this.open ? POPUP_ID : nothing}
-        aria-labelledby="${this.labelId} ${SHOWN_ID} ${VALUE_ID}"
+        aria-labelledby=${[this.labelId, SHOWN_ID, ...(counts ? [COUNT_ID] : []), VALUE_ID].join(' ')}
         aria-describedby=${this.describedBy}
         aria-invalid=${this.error ? 'true' : nothing}
         ?disabled=${this.isDisabled}
@@ -284,10 +364,12 @@ export class LintjeMultiselect extends LintjeInputElement {
           else this.open = true
         }}
         @keydown=${this.onFieldKeydown}
+        @focus=${this.onFieldFocus}
+        @blur=${this.onFieldFocus}
       >
         <span id=${VALUE_ID} class="visually-hidden">${this.valueText(labels)}</span>
         <!-- What the button shows is part of its name, so a voice command can use it (WCAG 2.5.3). -->
-        <span id=${SHOWN_ID} class="lintje-multiselect__shown">        ${
+        <span id=${SHOWN_ID} class="lintje-multiselect__shown">${
           this.summary
             ? html`<span class="lintje-multiselect__summary">${this.summary}</span>`
             : nothing
@@ -297,9 +379,9 @@ export class LintjeMultiselect extends LintjeInputElement {
             ? html`<span class="lintje-multiselect__placeholder">${this.placeholder}</span>`
             : nothing
         }
-        ${(this.summary ? [] : chips).map(
+        ${(this.summary ? [] : selected).map(
           (value, index) => html`<span
-            class=${classMap({ 'lintje-multiselect__chip': true, 'lintje-multiselect__chip--second': index === 1 })}
+            class="lintje-multiselect__chip"
           >
             <span class="lintje-multiselect__chip-label">${labels[index]}</span>
             <!-- Mouse shortcut. No button and no role: chips sit inside the trigger button, and
@@ -320,16 +402,12 @@ export class LintjeMultiselect extends LintjeInputElement {
             }
           </span>`,
         )}
+        <!-- The script writes the count and its tooltip. Hidden, with the count named by its id: an
+             open tooltip would change the button's name. The empty title keeps the field's away. -->
         ${
-          rest > 0 && !this.summary
-            ? html`<span class="lintje-multiselect__overflow lintje-multiselect__overflow--wide"
-                >+${rest}</span
-              >`
-            : nothing
-        }${
-          chips.length === 2 && !this.summary
-            ? html`<span class="lintje-multiselect__overflow lintje-multiselect__overflow--narrow"
-                >+${rest + 1}</span
+          counts
+            ? html`<span class="lintje-multiselect__more" aria-hidden="true" title="" hidden
+                >${nameTip('', html`<span id=${COUNT_ID} class="lintje-multiselect__overflow"></span>`)}</span
               >`
             : nothing
         }</span

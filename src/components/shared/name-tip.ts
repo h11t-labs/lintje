@@ -1,4 +1,7 @@
-/** An icon-only control's name as Lintje's tooltip: also on keyboard focus, where a `title` never shows. */
+/**
+ * An icon-only control's name, or what a field's "+n" counts, as Lintje's tooltip: also on
+ * keyboard focus, where a `title` never shows.
+ */
 import { html, type TemplateResult } from 'lit'
 import '../overlays/tooltip/tooltip'
 

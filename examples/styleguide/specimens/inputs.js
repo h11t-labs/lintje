@@ -730,8 +730,16 @@ export default {
           setup: setSelected(SOURCES, ['balie', 'online', 'telefoon']),
         },
         {
+          label: 'Keuzes in een breed veld',
+          note: 'Er staan zoveel chips als er heel passen. Maak het venster smaller: het getal telt de rest.',
+          html: '<lintje-multiselect label="Bron van de aanvraag" style="width: 100%"></lintje-multiselect>',
+          setup: setSelected(SOURCES, ['balie', 'online', 'telefoon', 'post']),
+        },
+        {
           label: 'Keuzes in een smal veld',
-          note: 'Onder 18rem staat er één chip, en telt het getal de rest.',
+          note:
+            'Er staat altijd minstens één chip. Een tooltip noemt de rest: boven het getal als je het ' +
+            'aanwijst, onder het veld bij focus met het toetsenbord.',
           html: '<lintje-multiselect label="Bron van de aanvraag"></lintje-multiselect>',
           setup: setSelected(SOURCES, ['balie', 'online', 'telefoon']),
         },

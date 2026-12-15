@@ -453,6 +453,45 @@ const ROWS: Row[] = [
     },
   },
   {
+    // The count stands inside the field's button: the field's keyboard focus opens its tooltip.
+    name: 'lintje-multiselect (tooltip of the count)',
+    onScroll: 'follows',
+    opens: 'opener',
+    shiftTab: 'stays',
+    pressCloses: 'by browser',
+    async open(stage) {
+      const field = create<Lit & { label: string; options: FilterOption[]; value: string[] }>(
+        'lintje-multiselect',
+        {
+          label: 'Provincies',
+          options: ['Utrecht', 'Gelderland', 'Zeeland'].map((value) => ({ value, label: value })),
+          value: ['Utrecht', 'Gelderland', 'Zeeland'],
+        },
+      )
+      stage.append(field)
+      await field.updateComplete
+      const button = part(field, '.lintje-multiselect__field')
+      // A real Tab: Firefox does not take a focus from script for the keyboard's.
+      const start = create<HTMLButtonElement>('button', { type: 'button', textContent: 'Begin' })
+      // Out of the flow: removing it leaves the field, and the tooltip on it, where they stand.
+      start.style.position = 'fixed'
+      field.before(start)
+      start.focus({ preventScroll: true })
+      await userEvent.keyboard(TAB)
+      start.remove()
+      const tip = field.shadowRoot!.querySelector<Lit>('lintje-tooltip')!
+      const surface = (): Element | null => tip.shadowRoot!.querySelector('.lintje-tooltip')
+      await expect.poll(() => surface()?.textContent?.trim()).toBe('Gelderland, Zeeland')
+      return {
+        anchor: button,
+        surface,
+        returnsTo: null,
+        opener: button,
+        tabsFrom: button,
+      }
+    },
+  },
+  {
     name: 'lintje-toggletip',
     onScroll: 'follows',
     opens: 'opener',

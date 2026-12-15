@@ -182,6 +182,23 @@ describe('lintje-multiselect for a screen reader', () => {
     )
   })
 
+  it('names the count by its own id only where there is one, as its tooltip is hidden', async () => {
+    const element = await mount()
+    const ids = (): string[] => trigger(element).getAttribute('aria-labelledby')!.split(' ')
+    const missing = (): string[] => ids().filter((id) => !element.shadowRoot!.getElementById(id))
+    expect(missing()).toEqual([])
+    element.value = ['laag', 'hoog']
+    await element.updateComplete
+    expect(missing()).toEqual([])
+    const count = element.renderRoot.querySelector('.lintje-multiselect__overflow')!
+    expect(ids()).toContain(count.id)
+    expect(count.closest('[aria-hidden="true"]')).not.toBeNull()
+    element.summary = '2 van 3'
+    await element.updateComplete
+    expect(missing()).toEqual([])
+    expect(element.renderRoot.querySelector('lintje-tooltip')).toBeNull()
+  })
+
   it('says the number of results, or that there is none, and the count after a choice', async () => {
     const element = await mount()
     expect(status(element)).toBe('')

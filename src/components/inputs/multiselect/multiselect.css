@@ -13,7 +13,10 @@
   text-align: left;
   overflow: hidden;
 }
-.lintje-multiselect__shown { display: contents; }
+.lintje-multiselect__shown {
+  flex: 1 1 auto; min-width: 0;
+  display: flex; align-items: center; gap: var(--space-2);
+}
 .lintje-multiselect__field.is-error { border: var(--field-error-border) solid var(--color-error-line); background: var(--color-bg-field-error); }
 .lintje-multiselect__field:disabled {
   border: 1px solid var(--color-border-strong);
@@ -87,6 +90,10 @@
   .lintje-multiselect__chip,
   .lintje-multiselect__summary { white-space: normal; overflow-wrap: anywhere; }
 }
+/* What does not fit is counted. The chips that do keep their natural width, also where the rules
+   above let them wrap; only a chip too wide on its own shortens. */
+:is(.lintje-multiselect__chip, .lintje-multiselect__more)[hidden] { display: none; }
+.lintje-multiselect__field .lintje-multiselect__shown.is-whole .lintje-multiselect__chip { flex: none; white-space: nowrap; }
 /* A disabled chip has no cross: its label keeps room at the end, as the tag input's. */
 .lintje-multiselect__field:disabled .lintje-multiselect__chip { padding-right: var(--space-2); }
 /* A transparent hit area reaches the target height, not sideways: the label opens the list. */
@@ -104,13 +111,8 @@
   position: absolute;
   inset: min(0px, calc((var(--h-chip-field) - var(--h-target)) / 2)) 0;
 }
-.lintje-multiselect__overflow { font: var(--text-small); color: var(--color-text-muted); flex: none; }
-/* Two chips cut to a letter each read worse than one chip and a count: a narrow field counts the
-   second chip in. The script measures the field: a container query would stop a field without a
-   width of its own from taking its content's. */
-.lintje-multiselect__overflow--narrow { display: none; }
-.lintje-multiselect__field.is-narrow :is(.lintje-multiselect__chip--second, .lintje-multiselect__overflow--wide) { display: none; }
-.lintje-multiselect__field.is-narrow .lintje-multiselect__overflow--narrow { display: inline; }
+.lintje-multiselect__more { flex: none; display: flex; }
+.lintje-multiselect__overflow { font: var(--text-small); color: var(--color-text-muted); }
 /* The content of `lintje-popover`. As wide as the field, at least 260 px: a long label wraps
    instead of widening it. A column inside the room the popover has (less its 1 px border), so
    the list shrinks and the search and the footer stay. */

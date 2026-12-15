@@ -46,6 +46,7 @@ import '../../components/tables/person-group/person-group'
 import type { ListItem } from '../../components/tables/list/list'
 import type { DataTableData, FilterColumnData, GraphData } from '../../types'
 import { frames } from '../../core/test-frames'
+import { TAB } from '../../core/test-keys'
 
 type Updating = HTMLElement & { updateComplete: Promise<unknown> }
 
@@ -1302,6 +1303,32 @@ describe('the tooltip that names a button', () => {
       await expect.poll(() => modal.open).toBe(false)
     },
   )
+
+  it('lintje-multiselect (the count): one Escape shuts the tip and the modal around it', async () => {
+    const modal = Object.assign(document.createElement('lintje-modal'), {
+      heading: 'Details',
+    }) as unknown as Layer
+    modal.addEventListener('lintje-close', () => (modal.open = false))
+    const start = Object.assign(document.createElement('button'), { textContent: 'Begin' })
+    const element = Object.assign(document.createElement('lintje-multiselect'), {
+      label: 'Provincies',
+      options: ['Utrecht', 'Gelderland', 'Zeeland'].map((value) => ({ value, label: value })),
+      value: ['Utrecht', 'Gelderland', 'Zeeland'],
+    })
+    element.style.width = '180px'
+    modal.append(start, element)
+    document.body.append(modal)
+    modal.open = true
+    await drawn(() => inside(element, '.lintje-multiselect__field'))
+    // A real Tab: Firefox does not take a focus from script for the keyboard's.
+    start.focus()
+    await userEvent.keyboard(TAB)
+    const tip = (): Element | null | undefined =>
+      inside(element, 'lintje-tooltip')?.shadowRoot?.querySelector('.lintje-tooltip')
+    await expect.poll(() => !!tip()).toBe(true)
+    await userEvent.keyboard('{Escape}')
+    await expect.poll(() => modal.open).toBe(false)
+  })
 })
 
 describe('lintje-filter-column, one layer at a time', () => {
