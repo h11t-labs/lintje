@@ -5,9 +5,11 @@
  */
 import { afterEach, describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
+import { deepActiveElement } from '../../../core/focus'
 import { SHIFT_TAB, TAB } from '../../../core/test-keys'
 import './log-viewer'
 import type { LintjeLogViewer } from './log-viewer'
+import type { LintjeIconButton } from '../../actions/icon-button/icon-button'
 import type { LintjeFind } from '../../inputs/find/find'
 import type { LogEntry, LogViewerData } from '../../../types'
 
@@ -60,12 +62,39 @@ describe('lintje-log-viewer fits its filter row', () => {
     )
   })
 
-  it('stacks the search over the level and one menu where even that does not fit', async () => {
+  it('keeps the level, the search button and one menu on a line where even that does not fit', async () => {
     const element = await mount(500)
     await expect.poll(() => tools(element)).toBe(1)
+    expect(part(element, 'lintje-find')).toBeNull()
+    expect(top(part(element, 'lintje-select'))).toBe(
+      top(part(element, '.lintje-log-viewer__tools')),
+    )
+  })
+
+  it('opens the search under that line, and closes it with its term', async () => {
+    const element = await mount(500)
+    await expect.poll(() => tools(element)).toBe(1)
+    const toggle = part(element, '.lintje-log-viewer__search') as LintjeIconButton
+    expect(toggle.expanded).toBe(false)
+    await userEvent.click(toggle)
+    await expect.poll(() => deepActiveElement()?.tagName).toBe('INPUT')
+    expect(toggle.expanded).toBe(true)
     const find = part(element, 'lintje-find')!.getBoundingClientRect()
     const select = part(element, 'lintje-select')!.getBoundingClientRect()
-    expect(select.top).toBeGreaterThanOrEqual(find.bottom - 1)
+    expect(find.top).toBeGreaterThanOrEqual(select.bottom)
+    expect(find.width).toBeCloseTo(part(element, '.lintje-log-viewer__filters')!.clientWidth, 0)
+
+    const asked: string[] = []
+    element.addEventListener('lintje-log-filter-change', (event) => {
+      const { search } = (event as CustomEvent<{ search: string }>).detail
+      asked.push(search)
+      element.data = { ...element.data!, filter: { search } }
+    })
+    await userEvent.keyboard('rij')
+    await expect.poll(() => asked.at(-1)).toBe('rij')
+    await userEvent.click(toggle)
+    expect(asked.at(-1)).toBe('')
+    await expect.poll(() => part(element, 'lintje-find')).toBeNull()
   })
 
   it('turns back to segments when the tile grows', async () => {
@@ -258,5 +287,76 @@ describe('lintje-log-viewer lifts the row under the pointer', () => {
     await expect.poll(() => getComputedStyle(row).backgroundColor).not.toMatch(/, 0\)$/)
     for (const animation of row.getAnimations()) animation.finish()
     expect(getComputedStyle(row).backgroundColor).not.toBe(ground)
+  })
+})
+
+describe('lintje-log-viewer in a narrow box', () => {
+  const at = (id: string, more: Partial<LogEntry> = {}): LogEntry => ({
+    id,
+    time: '14:03:21.004',
+    message: 'Een bericht dat over meer dan een regel loopt, zo lang is het',
+    ...more,
+  })
+  const rows = (element: Element): HTMLElement[] => [
+    ...element.shadowRoot!.querySelectorAll<HTMLElement>('.lintje-log-viewer__row'),
+  ]
+  const box = (row: Element, name: string): DOMRect =>
+    row.querySelector(`.lintje-log-viewer__${name}`)!.getBoundingClientRect()
+
+  const narrow = async (): Promise<LintjeLogViewer> => {
+    const element = await mount(358)
+    element.data = {
+      ...element.data!,
+      entries: [
+        at('info', { level: 'info' }),
+        at('bare'),
+        at('error', { level: 'error', details: 'stap 1' }),
+        at('source', { level: 'warning', source: 'import' }),
+      ],
+    }
+    await element.updateComplete
+    return element
+  }
+
+  it('sets the time in the margin and every message on one line beside it', async () => {
+    const all = rows(await narrow())
+    const left = box(all[0], 'message').left
+    for (const row of all) {
+      expect(box(row, 'time').right).toBeLessThan(left)
+      expect(box(row, 'message').left).toBeCloseTo(left, 0)
+      expect(row.querySelector<HTMLElement>('time')!.innerText).toBe('14:03:21')
+    }
+  })
+
+  it('shows the level over the text, but only lets info be heard', async () => {
+    const [info, bare, error, source] = rows(await narrow())
+    for (const row of [info, bare]) expect(box(row, 'message').top).toBe(box(row, 'time').top)
+    expect(box(info, 'level-cell').width).toBe(1)
+    expect(info.querySelector('.lintje-log-viewer__level-cell')!.textContent).toContain('Info')
+    expect(box(error, 'level-cell').left).toBeCloseTo(box(error, 'message').left, 0)
+    expect(box(error, 'message').top).toBeGreaterThanOrEqual(box(error, 'level-cell').bottom)
+    expect(box(source, 'source').left).toBeGreaterThan(box(source, 'level-cell').left)
+    expect(box(source, 'source').top).toBe(box(source, 'level-cell').top)
+  })
+
+  it('centres the toggle at the end of the line and opens the details under it', async () => {
+    const element = await narrow()
+    const error = rows(element)[2]
+    const middle = (rect: DOMRect): number => rect.top + rect.height / 2
+    expect(middle(box(error, 'open'))).toBeCloseTo(middle(error.getBoundingClientRect()), 0)
+    expect(box(error, 'open').left).toBeGreaterThanOrEqual(box(error, 'message').right)
+    error.querySelector<HTMLElement>('.lintje-log-viewer__open')!.click()
+    await element.updateComplete
+    expect(box(error, 'details').top).toBeGreaterThanOrEqual(box(error, 'message').bottom)
+    expect(box(error, 'details').left).toBeCloseTo(box(error, 'time').left, 0)
+  })
+
+  it('keeps the milliseconds and the one-line row in a wide box', async () => {
+    const element = await mount(1100)
+    element.data = { ...element.data!, entries: [at('error', { level: 'error' })] }
+    await element.updateComplete
+    const [row] = rows(element)
+    expect(row.querySelector<HTMLElement>('time')!.innerText).toBe('14:03:21.004')
+    expect(box(row, 'message').left).toBeGreaterThan(box(row, 'level-cell').right)
   })
 })

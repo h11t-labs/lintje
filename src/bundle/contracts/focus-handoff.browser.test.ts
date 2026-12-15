@@ -3836,17 +3836,21 @@ describe('the order of the focus trap and of what stands over a drawing', () => 
     await expect.poll(() => active()).toBe(checked())
   })
 
-  it('in the narrow filter row of the log, the search is the first stop', async () => {
+  it('in the narrow filter row of the log, the open search comes after the level and the tools', async () => {
     const box = document.createElement('div')
     box.style.width = '320px'
     document.body.append(box)
     const log = document.createElement('lintje-log-viewer') as unknown as LogElement
-    log.data = { title: 'Import', entries: LINES }
+    log.data = { title: 'Import', entries: LINES, filter: { search: 'import' } }
     box.append(log)
     const row = (): HTMLElement | null => inside(log, '.lintje-log-viewer__filters')
     await expect.poll(() => row()?.classList.contains('is-narrow')).toBe(true)
-    const first = tabbables(row()!)[0]
-    expect(first && standsIn(first, inside(log, 'lintje-find')!)).toBe(true)
+    const stops = tabbables(row()!)
+    const at = (selector: string): number =>
+      stops.findIndex((stop) => standsIn(stop, inside(log, selector)!))
+    expect(at('lintje-select')).toBe(0)
+    expect(at('.lintje-log-viewer__search')).toBe(1)
+    expect(at('lintje-find')).toBe(3)
   })
 
   it('on the map, the layers and the zoom buttons come before the first mark, and Tab from a chosen mark goes into its panel', async () => {

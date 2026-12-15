@@ -10,6 +10,8 @@
 - Op een telefoon staan de knoppen van `lintje-modal` onder elkaar over de volle breedte, het antwoord bovenaan en een download onderaan, zoals in de dialoog en de lade. (#601)
 - `lintje-card` toont bij een status met een toon zonder icoon (bezig, live, neutraal, rustig) een stip. (#601)
 - De regels van `lintje-log-viewer` staan op het oppervlak, zodat de regel onder de aanwijzer en de gekozen regel opvallen. (#601)
+- Een smal `lintje-log-viewer` zet de tijd in de kantlijn, zonder milliseconden, en het bericht ernaast. Alleen een regel die geen gewone info is toont zijn niveau, boven het bericht. Het pijltje voor de details staat aan het eind, in het midden van de regel. Dat geldt ook voor een smalle tegel op een breed scherm. (#601)
+- Zoeken in een smal `lintje-log-viewer` opent met een knop naast het niveau. (#601)
 - Velden in een `lintje-drawer` staan 20 px uit elkaar, zoals in een formulier en een dialoog. (#601)
 - Een chip in `lintje-multiselect` is dezelfde chip als in `lintje-tag-input`, en ook het kruisje van `lintje-attachment` is zo groot. Een bestand met een kruisje is nu even hoog als een bestand zonder. (#601)
 - Het wiskruisje van `lintje-find` ziet eruit als dat van het zoekveld en heet "Wissen" in plaats van "Zoektekst wissen". (#601)

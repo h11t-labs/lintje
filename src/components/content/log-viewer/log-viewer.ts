@@ -119,6 +119,7 @@ export class LintjeLogViewer extends LintjeContentTileElement {
     copied: { state: true },
     failed: { state: true },
     fit: { state: true },
+    searching: { state: true },
   }
 
   /** Log entries, filters, selected line and viewer options (`LogViewerData`). */
@@ -145,6 +146,8 @@ export class LintjeLogViewer extends LintjeContentTileElement {
   /** The last copy failed: the error toast stands until it is closed. */
   protected failed: boolean = false
   protected fit: Fit = 'wide'
+  /** In a narrow row the search opens from its button. */
+  protected searching: boolean = false
 
   readonly #mobile = new MediaController(this)
   #lastTop = 0
@@ -726,7 +729,20 @@ export class LintjeLogViewer extends LintjeContentTileElement {
   /** Three squares at the height of the fields beside them, so the row has one height. */
   private renderTools(raw: boolean): TemplateResult {
     if (this.fit === 'narrow') {
+      // Raw output has no level, so the search keeps its place and needs no button.
       return html`<span class="lintje-log-viewer__tools">
+        ${
+          raw
+            ? nothing
+            : html`<lintje-icon-button
+                class="lintje-log-viewer__search"
+                icon="functioneel-zoek"
+                label="Zoeken in log"
+                variant="flat"
+                .expanded=${this.findOpen}
+                @click=${this.onSearchToggle}
+              ></lintje-icon-button>`
+        }
         <lintje-menu-button
           icon-only
           label="Weergave, kopiëren en meer"
@@ -801,6 +817,23 @@ export class LintjeLogViewer extends LintjeContentTileElement {
       : nothing
   }
 
+  /** A term keeps the field open: the marks in the lines never stand without what they mark. */
+  private get findOpen(): boolean {
+    return this.searching || Boolean(this.filter.search)
+  }
+
+  private readonly onSearchToggle = (): void => {
+    if (this.findOpen) {
+      this.searching = false
+      if (this.filter.search) this.askFilter({ search: '' })
+      return
+    }
+    this.searching = true
+    void this.updateComplete.then(() =>
+      this.renderRoot.querySelector<HTMLElement>('.lintje-log-viewer__find')?.focus(),
+    )
+  }
+
   private renderFilters(raw: boolean): TemplateResult {
     const folded = this.fit !== 'wide'
     const { level, search } = this.filter
@@ -847,12 +880,15 @@ export class LintjeLogViewer extends LintjeContentTileElement {
       .current=${total ? Math.min(this.hit, total) : 0}
       @lintje-change=${(event: CustomEvent<{ value: string }>) => {
         event.stopPropagation()
+        // Emptied from inside, a field that a term held open stays under the reader's hands.
+        this.searching = true
         this.askFilter({ search: event.detail.value })
       }}
       @lintje-find-step=${this.onStep}
     ></lintje-find>`
-    // Narrow, the search stands above the level: first in the source too, so Tab goes as it shows.
-    const narrow = this.fit === 'narrow'
+    // Narrow, the search opens on its own line under the level: last in the source too, so Tab goes
+    // as it shows.
+    const below = this.fit === 'narrow' && !raw
     return html`<div
       class=${classMap({
         'lintje-log-viewer__filters': true,
@@ -860,7 +896,9 @@ export class LintjeLogViewer extends LintjeContentTileElement {
         'is-raw': raw,
       })}
     >
-      ${narrow ? find : nothing}${levels}${narrow ? nothing : find} ${this.renderTools(raw)}
+      ${levels}${below ? nothing : find} ${this.renderTools(raw)}${
+        below && this.findOpen ? find : nothing
+      }
     </div>`
   }
 
@@ -1096,6 +1134,9 @@ export class LintjeLogViewer extends LintjeContentTileElement {
     const first = this.entries.find((line) => line.at)
     const moment = time === 'since' ? (since(entry.at, first?.at) ?? entry.time) : entry.time
     const level = entry.level ? LEVEL_TONE[entry.level] : null
+    // Narrow, the clock leaves its milliseconds out; since the start they are what one reads.
+    const [, clock = moment, fraction = ''] =
+      (time === 'clock' && /^(.*:\d\d)([.,]\d+)$/.exec(moment ?? '')) || []
     return html`<span class="lintje-log-viewer__toggle" role="gridcell">
         ${
           entry.details
@@ -1115,13 +1156,18 @@ export class LintjeLogViewer extends LintjeContentTileElement {
       ${
         columns.time
           ? html`<span class="lintje-log-viewer__time" role="gridcell"
-              >${moment ? html`<time datetime=${entry.at ?? nothing}>${moment}</time>` : nothing}</span
+              >${moment ? html`<time datetime=${entry.at ?? nothing}>${clock}${fraction ? html`<span class="lintje-log-viewer__fraction">${fraction}</span>` : nothing}</time>` : nothing}</span
             >`
           : nothing
       }
       ${
         columns.level
-          ? html`<span class="lintje-log-viewer__level-cell" role="gridcell"
+          ? html`<span
+              class=${classMap({
+                'lintje-log-viewer__level-cell': true,
+                'lintje-log-viewer__level-cell--info': entry.level === 'info',
+              })}
+              role="gridcell"
               >${
                 level && entry.level
                   ? renderBadge({

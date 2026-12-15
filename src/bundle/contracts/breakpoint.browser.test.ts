@@ -594,7 +594,7 @@ function subtitleRow(
 const ROWS: Row[] = [
   {
     tag: 'lintje-log-viewer',
-    marker: 'the level is a select under the search',
+    marker: 'the level is a select beside the search button, without the field',
     mount: () =>
       append(
         create('lintje-log-viewer', {
@@ -609,7 +609,8 @@ const ROWS: Row[] = [
       beside(find(element, 'lintje-segmented'), find(element, 'lintje-find')),
     phone: (element) =>
       shown(element, 'lintje-select') &&
-      below(find(element, 'lintje-find'), find(element, 'lintje-select')),
+      !shown(element, 'lintje-find') &&
+      beside(find(element, 'lintje-select'), find(element, '.lintje-log-viewer__search')),
   },
   {
     tag: 'lintje-find',

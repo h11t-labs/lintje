@@ -746,9 +746,12 @@ De besluiten hieronder gelden voor alle elementen.
   wat het doet, en telt wat er onder bijkwam. Een snelle stroom is geen live-regio: een eigen
   statusregio vat hoogstens eens per vijf seconden samen. Een regel zonder niveau krijgt er geen;
   het element raadt nooit. Leegmaken is alleen het venster, nooit de bron. Zijn filterrij leest
-  haar eigen breedte: eerst klapt het niveau in tot een keuzelijst, pas daarna stapelt de rij en
-  worden de drie knoppen één menu, zodat er nooit één knop alleen op een regel staat. De regels
-  staan op het oppervlak, zodat de regel onder de aanwijzer en de gekozen regel hun vulling tonen.
+  haar eigen breedte: eerst klapt het niveau in tot een keuzelijst, pas daarna worden de drie
+  knoppen één menu en opent zoeken met een knop op een eigen regel. De regels staan op het
+  oppervlak, zodat de regel onder de aanwijzer en de gekozen regel hun vulling tonen. In een smal
+  log staat de tijd in de kantlijn, zonder milliseconden, met het bericht ernaast en het pijltje
+  voor de details in het midden van de regel. "Info" staat er dan niet bij: bijna elke regel is het,
+  en een schermlezer leest het wel voor.
 - **Een paar keuzes die allemaal in beeld blijven, zijn een groep vinkjes**
   (`lintje-checkbox-group`): één label, één hint en één foutregel voor de groep, zoals de
   radiogroep. Een lange lijst om in te zoeken is de multiselect; in de filterkolom een zoekveld
