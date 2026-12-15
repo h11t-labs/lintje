@@ -212,7 +212,15 @@ export class LintjeFilterColumn extends LintjeElement {
           (key) => !sameValue(committed[key], this.values[key]),
         )
         this.#forgetPeriods(moved)
-        if (this.#sheetWasOpen) this.draft = followDraft(this.draft, this.values, committed)
+        if (this.#sheetWasOpen) {
+          const draft = followDraft(this.draft, this.values, committed)
+          // The two dates shown go with the draft, or the sheet shows a period it does not apply.
+          this.#forgetPeriods(
+            moved.filter((key) => sameValue(draft[key], committed[key])),
+            'sheet',
+          )
+          this.draft = draft
+        }
         this.values = committed
       }
       // The results change out of the focus's sight: their count says by how much. The first
@@ -242,9 +250,9 @@ export class LintjeFilterColumn extends LintjeElement {
     return without(entries, (id) => id.startsWith(`${scope}:`))
   }
 
-  /** Drops the column's half-typed periods of these filters. */
-  #forgetPeriods(keys: string[]): void {
-    const ids = keys.map((key) => `column:${key}`)
+  /** Drops the half-typed periods of these filters. */
+  #forgetPeriods(keys: string[], scope: Scope = 'column'): void {
+    const ids = keys.map((key) => `${scope}:${key}`)
     if (!ids.some((id) => id in this.periods)) return
     this.periods = without(this.periods, (id) => ids.includes(id))
   }

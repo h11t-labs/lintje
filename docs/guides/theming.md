@@ -185,16 +185,15 @@ dark.addEventListener('change', apply)
 apply()
 ```
 
-**Op een deel van de pagina** schakelt `data-mode` alleen de elementen van Lintje. Je eigen CSS in dat
-deel houdt de modus van `<html>`, want de kleurtokens krijgen hun waarde op het document. Zet je eigen
-inhoud daarom in een element, zoals `lintje-tile`: wat je in zijn slot zet, krijgt de tokens van dat
-element.
+**Op een deel van de pagina** schakelt `data-mode` alleen de elementen van Lintje helemaal. Gebruik in
+dat deel geen kleurtokens in je eigen CSS: een deel ervan wordt donker (`--color-bg-page`) en een deel
+houdt de waarde van `<html>` (`--color-text-primary`), zodat tekst onleesbaar kan worden. Zet je eigen
+inhoud in een element, zoals `lintje-tile`: wat je in zijn slot zet, erft de kleuren van dat element.
 
 ```html
 <html lang="nl" data-mode="light">
   …
   <section data-mode="dark">
-    <p>Houdt de kleuren van licht.</p>
     <lintje-tile heading="Vandaag"><p>Krijgt de kleuren van donker.</p></lintje-tile>
   </section>
 ```

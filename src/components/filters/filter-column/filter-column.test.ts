@@ -799,6 +799,31 @@ describe('lintje-filter-column: below 768 px', () => {
     expect(sent).toEqual([{ soort: ['ai'], toegang: 'met' }])
   })
 
+  it('drops the open dates of a period the host takes away under the sheet', async () => {
+    const value = { from: '2026-09-19', to: '2026-10-02' }
+    const { element, sent } = await mount([{ ...UPDATED, value }])
+    await phone(element)
+    root(element).querySelector<HTMLElement>('.lintje-filter-column__open')!.click()
+    await element.updateComplete
+    const sheet = root(element).querySelector('lintje-filter-sheet')!
+    const shown = () => ({
+      choice: sheet.querySelector('lintje-radio-group')!.value,
+      dates: Array.from(sheet.querySelectorAll('lintje-date-input'), (field) => field.value),
+    })
+    change(sheet.querySelector('lintje-radio-group')!, 'own')
+    await element.updateComplete
+    expect(shown()).toEqual({ choice: 'own', dates: [value.from, value.to] })
+    element.data = {
+      ...element.data!,
+      filters: [{ ...UPDATED, value: { from: null, to: null } }],
+    }
+    await element.updateComplete
+    expect(shown().choice).toBe('all')
+    expect(shown().dates.filter(Boolean)).toEqual([])
+    sheet.dispatchEvent(new CustomEvent('lintje-filters-apply'))
+    expect(sent).toEqual([])
+  })
+
   it("lets a long list's names wrap in the sheet, which scrolls", async () => {
     const { element } = await mount([OWNER])
     await phone(element)
