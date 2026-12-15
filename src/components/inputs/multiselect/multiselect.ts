@@ -358,8 +358,6 @@ export class LintjeMultiselect extends LintjeInputElement {
               role="dialog"
               aria-label=${this.label || this.placeholder}
             >
-              <!-- The field's clear (its cross, Escape) sends nothing for text it never
-                   committed: its value is read after a key and a press too. -->
               <div class="lintje-multiselect__search">
                 <lintje-text-input
                   class="lintje-multiselect__search-input"
@@ -370,8 +368,6 @@ export class LintjeMultiselect extends LintjeInputElement {
                   placeholder=${searchLabel}
                   .value=${this.query}
                   @input=${this.onSearch}
-                  @keyup=${this.onSearch}
-                  @click=${this.onSearch}
                   @lintje-change=${this.onSearch}
                 ></lintje-text-input>
               </div>

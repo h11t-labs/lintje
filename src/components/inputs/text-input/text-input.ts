@@ -10,7 +10,8 @@
  *
  * Events: `lintje-change` `{ value: string }`, `lintje-values-change` `{ [name]: value }` (with a
  * `name`), `lintje-reset` (the reset link was pressed), `lintje-action` `{ value }` (the button was
- * pressed, after the typed text was committed).
+ * pressed, after the typed text was committed). The browser's own `input` event comes with every
+ * key and with a clear (the cross, Escape in a search), for a host that follows the typing.
  */
 import {
   html,
@@ -138,13 +139,19 @@ export class LintjeTextInput extends LintjeFormInputElement {
     }
   }
 
-  // Sends nothing when the text was never committed: it was never the host's value.
+  // The `input` event tells who follows the typing. The commit sends nothing when the text was
+  // never committed: it was never the host's value.
   private clear(): void {
     if (this.readonly) return
+    const control = this.nativeControl as HTMLInputElement | null
+    if (control) {
+      control.value = ''
+      control.dispatchEvent(new Event('input', { bubbles: true, composed: true }))
+    }
     this.typing.cancel()
     this.value = ''
     this.send('')
-    this.nativeControl?.focus()
+    control?.focus()
   }
 
   private reveal(): void {
