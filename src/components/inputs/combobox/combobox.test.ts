@@ -374,6 +374,13 @@ describe('an icon before the label', () => {
     await element.updateComplete
     expect(field(element).value).toBe('z')
     expect(chosenIcon(element)).toBeNull()
+    // The host clears the value and puts it back, as an undo does.
+    element.value = null
+    await element.updateComplete
+    element.value = 'p:1'
+    await element.updateComplete
+    expect(field(element).value).toBe('J. Jansen (1989)')
+    expect(chosenIcon(element)).not.toBeNull()
   })
 })
 

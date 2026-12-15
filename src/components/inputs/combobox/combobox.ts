@@ -106,7 +106,7 @@ export class LintjeCombobox extends LintjeInputElement {
     super.willUpdate(changed)
     if (changed.has('options') && this.remote) this.loading = false
     if (this.isDisabled) this.open = false
-    this.remembered = this.chosenOption
+    this.remembered = this.chosenOption ?? this.remembered
     const count = this.visible.length
     if (this.active >= count) this.active = count - 1
   }

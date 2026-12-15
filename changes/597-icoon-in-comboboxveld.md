@@ -5,6 +5,6 @@
 
 ### Opgelost
 
-- `lintje-combobox` houdt het label van de waarde als een zoekopdracht (`remote`) de opties vervangt,
-  ook als de applicatie die waarde zelf had gezet, en toont bij een onbekende waarde niet meer het label
-  van de vorige keuze. (#597)
+- `lintje-combobox` houdt het label van de waarde als de opties vervangen worden, bijvoorbeeld door een
+  zoekopdracht, ook als de applicatie die waarde zelf had gezet. Bij een onbekende waarde toont het veld
+  niet meer het label van de vorige keuze. (#597)
