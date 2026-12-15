@@ -30,6 +30,13 @@ Het is bekeken in de styleguide, in licht **en** donker, op 1440 **en** 390 px; 
 of een nieuwe toestand heeft zijn specimen, en het schrijft zijn changelogregel in een eigen
 bestand in [`changes/`](changes/), met zijn nummer erachter — ook een kleine fout of een wijziging
 aan de CI (zie [Uitbrengen](#uitbrengen)).
+
+Een pull request hoeft niet bij te zijn met `main` om te mergen. Werk hem alleen bij als GitHub een
+conflict meldt, als hij ver achterloopt, of als er net iets gemerged is dat hetzelfde mechanisme
+raakt. Twee pull requests die los van elkaar slagen, kunnen samen toch falen; daarom draait de CI na
+elke merge ook op `main`. Faalt hij daar, dan gaat het herstel voor: los het op of draai de laatste
+merge terug voordat er iets anders bij komt.
+
 Je hebt Node 20.19+ of 22.12+ nodig.
 
 De projectregels staan in [`AGENTS.md`](AGENTS.md). De naam komt van de AI-assistenten die ze
