@@ -3,17 +3,10 @@
  * leaves out. The command is tested as a reader runs it: from another folder, over HTTP.
  */
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process'
-import {
-  existsSync,
-  mkdirSync,
-  mkdtempSync,
-  readdirSync,
-  readFileSync,
-  writeFileSync,
-} from 'node:fs'
+import { mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { get, type IncomingMessage } from 'node:http'
 import { tmpdir } from 'node:os'
-import { join, resolve } from 'node:path'
+import { delimiter, join, resolve } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 const PACKAGE = JSON.parse(readFileSync('package.json', 'utf8')) as {
@@ -98,8 +91,6 @@ describe('npx lintje', () => {
     [['unknown']],
     [['examples', '--port', 'x']],
     [['examples', '--host=']],
-    [['skills', 'lintje']],
-    [['skills', '--port', '1']],
   ])('answers %j with how to call it', (args) => {
     const { status, stderr } = spawnSync(process.execPath, [BIN, ...args], ONCE)
     expect(status).toBe(2)
@@ -114,48 +105,25 @@ describe('npx lintje', () => {
   })
 })
 
-describe('npx lintje skills', () => {
-  const install = (...folders: string[]) => {
-    const cwd = mkdtempSync(join(tmpdir(), 'lintje-skills-'))
-    for (const folder of folders) mkdirSync(join(cwd, folder), { recursive: true })
-    const home = mkdtempSync(join(tmpdir(), 'lintje-home-'))
-    const env = { ...process.env, HOME: home, USERPROFILE: home }
-    const run = (...flags: string[]) =>
-      spawnSync(process.execPath, [BIN, 'skills', ...flags], { ...ONCE, cwd, env })
-    return { cwd, home, run }
+// A stand-in for `npx`: what the `skills` CLI does with the folder is its own.
+describe.skipIf(process.platform === 'win32')('npx lintje skills', () => {
+  const run = (cwd: string, flags: string[], status = 0) => {
+    const bin = mkdtempSync(join(tmpdir(), 'lintje-npx-'))
+    const script = `#!/bin/sh\necho "$DISABLE_TELEMETRY"\nprintf '%s\\n' "$@"\nexit ${status}\n`
+    writeFileSync(join(bin, 'npx'), script, { mode: 0o755 })
+    const env = { ...process.env, PATH: `${bin}${delimiter}${process.env.PATH}` }
+    const call = spawnSync(process.execPath, [BIN, 'skills', ...flags], { ...ONCE, cwd, env })
+    return { status: call.status, lines: call.stdout.trimEnd().split('\n') }
   }
-  const skills = readdirSync('skills')
 
-  // A colleague may use another assistant than the one whose folder is there.
-  it.each([[], ['--project']])('puts every skill in both folders of the project %s', (...flags) => {
-    const { cwd, home, run } = install('.claude')
-    expect(run(...flags).status).toBe(0)
-    for (const folder of ['.claude', '.agents'])
-      expect(readdirSync(join(cwd, folder, 'skills')).sort()).toEqual(skills)
-    expect(readdirSync(home)).toEqual([])
+  it('gives the CLI the folder of this package, relative, with the options of the reader', () => {
+    const { status, lines } = run(resolve('src'), ['--global', '-a', 'codex'])
+    expect(status).toBe(0)
+    expect(lines).toEqual(['1', 'skills@1', 'add', './..', '--global', '-a', 'codex'])
   })
 
-  it.each(['--global', '-g'])('puts them in the home folder with %s', (flag) => {
-    const { cwd, home, run } = install()
-    expect(run(flag).status).toBe(0)
-    for (const folder of ['.claude', '.agents'])
-      expect(readdirSync(join(home, folder, 'skills')).sort()).toEqual(skills)
-    expect(readdirSync(cwd)).toEqual([])
-  })
-
-  it.each([['--project', '--global'], ['--port', '1'], ['lintje']])('refuses %s', (...flags) => {
-    const { cwd, home, run } = install()
-    expect(run(...flags).status).toBe(2)
-    expect([...readdirSync(cwd), ...readdirSync(home)]).toEqual([])
-  })
-
-  it('replaces its own folder whole, and leaves the skills of others', () => {
-    const { cwd, run } = install('.claude/skills/lintje', '.claude/skills/other')
-    writeFileSync(join(cwd, '.claude/skills/lintje/gone.md'), '')
-    writeFileSync(join(cwd, '.claude/skills/other/SKILL.md'), '')
-    run()
-    expect(existsSync(join(cwd, '.claude/skills/lintje/gone.md'))).toBe(false)
-    expect(existsSync(join(cwd, '.claude/skills/other/SKILL.md'))).toBe(true)
+  it('passes on that the CLI failed', () => {
+    expect(run(tmpdir(), [], 3).status).toBe(3)
   })
 })
 

@@ -34,28 +34,28 @@ nog niet heeft. Heb je Lintje uit npm, dan neem je de skills uit dat pakket:
 npx lintje skills
 ```
 
-Het commando vraagt waar je ze wilt: in dit project of voor al je projecten. In een script geef je het
-antwoord mee; zonder antwoord kiest het daar het project.
+Dit start dezelfde `skills`-CLI, met de bestanden uit `node_modules` in plaats van die van GitHub. Het heeft
+dus alleen npm nodig, of de npm-mirror van je organisatie, en Node 22.20 of nieuwer. Het commando vraagt welke
+skills je wilt, voor welke assistenten, en of ze in dit project komen of voor al je projecten gelden. Je kunt
+het antwoord ook meegeven, met de opties van `npx skills add`:
 
-| keuze | optie | waar ze komen |
-|---|---|---|
-| dit project | `--project` | `.claude/skills/` en `.agents/skills/` in de map waar je staat |
-| al je projecten | `--global` of `-g` | dezelfde twee mappen in je thuismap |
+| optie | wat je kiest |
+|---|---|
+| `--project` of `--global` | alleen dit project, of al je projecten |
+| `-a claude-code` | één assistent; voor meer zet je ze achter elkaar (`-a claude-code codex`) |
+| `-y` | alle skills zonder vragen, voor in een script |
 
-Claude Code leest `.claude`, de meeste andere assistenten lezen `.agents`. Gebruiken je projecten elk een
-andere versie van Lintje, kies dan het project. `npm install lintje` alleen is niet genoeg: een assistent
-zoekt niet in `node_modules`.
-
-**Zonder internet** werkt `npx lintje skills` ook, zolang `lintje` in je project geïnstalleerd is: het
-kopieert uit `node_modules`. De controle, de handleidingen en de voorbeelden zitten in hetzelfde pakket.
-`npx skills add` heeft GitHub nodig.
+Gebruiken je projecten elk een andere versie van Lintje, kies dan het project. `npm install lintje` alleen is
+niet genoeg: een assistent zoekt niet in `node_modules`.
 
 **Draai het opnieuw na elke nieuwe versie van Lintje.** Het commando vervangt zijn eigen mappen en laat
-andere skills staan. Een eigen aanvulling zet je dus in `AGENTS.md` of in een skill van jezelf. Wil je dat
-de skills vanzelf meegaan met elke update, gebruik dan `npx skills sync`: dat legt een koppeling naar
-`node_modules`.
+andere skills staan. Een eigen aanvulling zet je dus in `AGENTS.md` of in een skill van jezelf.
 
-Gebruik je geen npm, dan staan de skills ook in de gebouwde bestanden, in `dist-elements/skills/`.
+De CLI stuurt standaard anonieme gebruiksgegevens naar de maker; `npx lintje skills` zet dat uit. Gebruik je
+`npx skills` zelf, dan doe je dat met `DISABLE_TELEMETRY=1`.
+
+Heb je geen npm of geen nieuwe Node, kopieer dan de mappen uit `dist-elements/skills/` naar `.claude/skills/`
+(Claude Code) of `.agents/skills/` (de meeste andere assistenten).
 
 ## Je code laten controleren zonder assistent
 

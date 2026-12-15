@@ -6,16 +6,16 @@
  *
  *   npx lintje styleguide
  *   npx lintje examples [--port 5180] [--host 127.0.0.1]
- *   npx lintje skills [--project | --global]
+ *   npx lintje skills [options of `skills add`]
  *
  * Every response says `no-store`, so a page always loads the latest `dist-elements/` build.
  */
-import { cpSync, createReadStream, existsSync, readdirSync, rmSync, statSync } from 'node:fs'
+import { spawnSync } from 'node:child_process'
+import { createReadStream, existsSync, statSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { connect, isIPv6 } from 'node:net'
-import { homedir, networkInterfaces } from 'node:os'
-import { extname, join } from 'node:path'
-import { createInterface } from 'node:readline'
+import { networkInterfaces } from 'node:os'
+import { extname, join, relative } from 'node:path'
 import { pipeline } from 'node:stream'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
@@ -24,8 +24,6 @@ const ROOT = fileURLToPath(new URL('..', import.meta.url))
 const PAGES = { styleguide: '/examples/styleguide/', examples: '/examples/' }
 // What a page loads, and nothing else: in the repository the root also holds `.git`.
 const SERVED = /^\/(examples|dist-elements|dist-icons)\//
-// Claude Code reads its own folder, most other assistants the shared one; in a project and at home.
-const ASSISTANTS = ['.claude', '.agents']
 const PORT = 5180
 const TRIES = 20
 const TYPES = {
@@ -45,13 +43,6 @@ function fail(message, status = 1) {
 
 function options() {
   try {
-    if (process.argv[2] === 'skills') {
-      const { values } = parseArgs({
-        args: process.argv.slice(3),
-        options: { project: { type: 'boolean' }, global: { type: 'boolean', short: 'g' } },
-      })
-      if (!(values.project && values.global)) return { skills: true, ...values }
-    }
     const { values, positionals } = parseArgs({
       allowPositionals: true,
       options: { port: { type: 'string' }, host: { type: 'string', default: '127.0.0.1' } },
@@ -66,46 +57,28 @@ function options() {
     // An unknown option gets the usage line too.
   }
   return fail(
-    'npx lintje <styleguide|examples> [--port <n>] [--host <address>], of npx lintje skills [--project|--global]',
+    'npx lintje <styleguide|examples> [--port <n>] [--host <address>], of npx lintje skills',
     2,
   )
 }
 
-/** Asks for the project or the home folder. Without a terminal, as in a script, it is the project. */
-async function askBase() {
-  if (!process.stdin.isTTY || !process.stdout.isTTY) return '.'
-  const prompt = createInterface({ input: process.stdin, output: process.stdout })
-  console.log('Waar wil je de skills?')
-  console.log(`  1  in dit project (${process.cwd()})`)
-  console.log(`  2  voor al je projecten (${homedir()})`)
-  const answer = await new Promise((done) => {
-    prompt.once('close', () => done(undefined))
-    const ask = () =>
-      prompt.question('Kies 1 of 2 [1]: ', (line) =>
-        ['', '1', '2'].includes(line.trim()) ? done(line.trim()) : ask(),
-      )
-    ask()
-  })
-  prompt.close()
-  if (answer === undefined) return fail('\nNiets geïnstalleerd.')
-  return answer === '2' ? homedir() : '.'
-}
-
 /**
- * Copies the skills into the folders of the assistants. Each folder of ours is replaced whole, so a
- * file that a new version drops does not stay behind; a link to the package, from another
- * installer, is removed as a link.
+ * Hands the skills of this package to the `skills` CLI, which asks for the assistants and for the
+ * project or the home folder. The source is a folder, so it needs npm or its mirror and no GitHub.
  */
-function installSkills(base) {
-  for (const folder of ASSISTANTS) {
-    for (const name of readdirSync(join(ROOT, 'skills'))) {
-      const target = join(base, folder, 'skills', name)
-      rmSync(target, { recursive: true, force: true })
-      cpSync(join(ROOT, 'skills', name), target, { recursive: true })
-      console.log(target)
-    }
-  }
-  console.log('Geïnstalleerd. Draai dit opnieuw na een nieuwe versie van Lintje.')
+function installSkills(options) {
+  // Relative, because the CLI writes it to a lockfile that the project commits.
+  const source = `./${relative(process.cwd(), ROOT).replaceAll('\\', '/')}`
+  // On Windows `npx` is a script, which only a shell starts, and that splits a path on its spaces.
+  const shell = process.platform === 'win32'
+  const args = ['skills@1', 'add', shell ? `"${source}"` : source, ...options]
+  const { status, error } = spawnSync('npx', args, {
+    stdio: 'inherit',
+    shell,
+    env: { DISABLE_TELEMETRY: '1', ...process.env },
+  })
+  if (error) fail(`npx start niet: ${error.message}`)
+  process.exit(status ?? 1)
 }
 
 /** The file a request names, `{ redirect }` for a folder without its slash, or nothing. */
@@ -207,11 +180,8 @@ function hostsOf(host) {
   return ['localhost', ...network.map(({ address }) => address)]
 }
 
-const { skills, project, global, page, port, host } = options()
-if (skills) {
-  installSkills(project ? '.' : global ? homedir() : await askBase())
-  process.exit()
-}
+if (process.argv[2] === 'skills') installSkills(process.argv.slice(3))
+const { page, port, host } = options()
 if (!existsSync(join(ROOT, 'dist-elements/lintje.js'))) {
   console.error('dist-elements/ ontbreekt; bouw de elementen eerst met npm run build:elements.')
 }

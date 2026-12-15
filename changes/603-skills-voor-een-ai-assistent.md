@@ -1,10 +1,9 @@
 ### Toegevoegd
 
 - Drie skills voor een AI-assistent, te installeren met `npx skills add h11t-labs/lintje`, of met
-  `npx lintje skills` in de versie van je pakket: die vraagt of je ze in dit project wilt of voor al je
-  projecten (`--project`, `--global`), en werkt ook zonder internet. `lintje` bouwt een pagina en werkt je
-  code bij na een nieuwe versie, `lintje-review` kijkt een pagina na zonder haar te wijzigen en
-  `lintje-migrate` zet een bestaande applicatie over. (#603)
+  `npx lintje skills` in de versie van je pakket, zonder GitHub nodig te hebben. `lintje` bouwt een
+  pagina en werkt je code bij na een nieuwe versie, `lintje-review` kijkt een pagina na zonder haar te
+  wijzigen en `lintje-migrate` zet een bestaande applicatie over. (#603)
 - Twee handleidingen: `pages.md` (welke soort pagina maak je, en hoe is die opgebouwd) en `skills.md`
   (werken met een AI-assistent). (#603)
 
