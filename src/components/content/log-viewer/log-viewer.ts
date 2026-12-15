@@ -872,8 +872,14 @@ export class LintjeLogViewer extends LintjeContentTileElement {
               this.askFilter({ level: event.detail.value as LogLevel | 'all' })
             }}
           ></lintje-segmented>`
+    // Narrow, the search opens on its own line under the level: last in the source too, so Tab goes
+    // as it shows.
+    const below = this.fit === 'narrow' && !raw
+    // Hidden, not gone: WebKit leaves the media queries of an element that is not on the page as they
+    // were, so a field drawn anew in a wide row would keep the phone's form.
     const find = html`<lintje-find
       class="lintje-log-viewer__find"
+      ?hidden=${below && !this.findOpen}
       label="Zoeken in log"
       .value=${search}
       .total=${this.term ? total : null}
@@ -886,9 +892,6 @@ export class LintjeLogViewer extends LintjeContentTileElement {
       }}
       @lintje-find-step=${this.onStep}
     ></lintje-find>`
-    // Narrow, the search opens on its own line under the level: last in the source too, so Tab goes
-    // as it shows.
-    const below = this.fit === 'narrow' && !raw
     return html`<div
       class=${classMap({
         'lintje-log-viewer__filters': true,
@@ -896,9 +899,7 @@ export class LintjeLogViewer extends LintjeContentTileElement {
         'is-raw': raw,
       })}
     >
-      ${levels}${below ? nothing : find} ${this.renderTools(raw)}${
-        below && this.findOpen ? find : nothing
-      }
+      ${levels}${below ? nothing : find} ${this.renderTools(raw)}${below ? find : nothing}
     </div>`
   }
 

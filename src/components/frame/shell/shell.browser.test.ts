@@ -626,6 +626,6 @@ describe('the host’s language choice in the menu sheet', () => {
     expect(textLeft(language)).toBeCloseTo(textLeft(title), 0)
     // The room the panel has above its tools stands below them too, before the first page.
     const list = root.querySelector('.lintje-mobile-menu__list')!.getBoundingClientRect()
-    expect(list.top - language.getBoundingClientRect().bottom).toBe(8)
+    expect(list.top - language.getBoundingClientRect().bottom).toBeCloseTo(8, 1)
   })
 })

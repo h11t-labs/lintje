@@ -65,7 +65,7 @@ describe('lintje-log-viewer fits its filter row', () => {
   it('keeps the level, the search button and one menu on a line where even that does not fit', async () => {
     const element = await mount(500)
     await expect.poll(() => tools(element)).toBe(1)
-    expect(part(element, 'lintje-find')).toBeNull()
+    expect(part(element, 'lintje-find')!.checkVisibility()).toBe(false)
     expect(top(part(element, 'lintje-select'))).toBe(
       top(part(element, '.lintje-log-viewer__tools')),
     )
@@ -94,7 +94,7 @@ describe('lintje-log-viewer fits its filter row', () => {
     await expect.poll(() => asked.at(-1)).toBe('rij')
     await userEvent.click(toggle)
     expect(asked.at(-1)).toBe('')
-    await expect.poll(() => part(element, 'lintje-find')).toBeNull()
+    await expect.poll(() => part(element, 'lintje-find')!.checkVisibility()).toBe(false)
   })
 
   it('turns back to segments when the tile grows', async () => {
