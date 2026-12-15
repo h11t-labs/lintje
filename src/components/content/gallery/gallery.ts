@@ -5,7 +5,8 @@
  * Which picture stands is the element's; every change is reported, and read out as "Afbeelding 2
  * van 4: <alt>".
  *
- * Events: `lintje-gallery-change` `{ index }`.
+ * Events: `lintje-gallery-change` `{ value }` (the chosen picture, from 0; `index` carries the same
+ * until 1.0.0, deprecated).
  */
 import { html, nothing, type PropertyDeclarations, type TemplateResult } from 'lit'
 import { classMap } from 'lit/directives/class-map.js'
@@ -52,7 +53,7 @@ export class LintjeGallery extends LintjeElement {
     const what = item?.alt || item?.caption
     const place = `Afbeelding ${index + 1} van ${this.items.length}`
     this.spoken = what ? `${place}: ${what}` : place
-    this.emit('lintje-gallery-change', { index })
+    this.emit('lintje-gallery-change', { value: index, index })
   }
 
   protected override render(): TemplateResult | typeof nothing {

@@ -108,7 +108,7 @@ async function openSubmenu(stage) {
 }
 
 const OPTIONS = [
-  { value: 'ondertiteling', label: 'Ondertiteling', checked: true, hint: 'C' },
+  { value: 'ondertiteling', label: 'Ondertiteling', checked: true, keys: ['C'] },
   'separator',
   { heading: 'Afspeelsnelheid' },
   { value: '1', label: '1×', checked: false, radio: true },

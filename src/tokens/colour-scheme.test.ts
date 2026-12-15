@@ -1490,30 +1490,7 @@ describe('a mark on a surface other than the plain one', () => {
       ],
       [`${C}/charts/kpi/kpi.css`, '.lintje-trend__glyph--bad', 'color', '--color-error-line'],
       [`${C}/charts/kpi/kpi.css`, '.lintje-trend__glyph--good', 'color', '--color-success-line'],
-      [
-        `${C}/inputs/shared/input.css`,
-        '.lintje-label__dot',
-        'background',
-        '--color-attention-line',
-      ],
-      [
-        `${C}/inputs/field/field.css`,
-        '.lintje-filter-field__dot',
-        'background',
-        '--color-attention-line',
-      ],
-      [
-        `${C}/filters/filter-zone/filter-zone.css`,
-        '.lintje-filter-bar__dot',
-        'background',
-        '--color-attention-line',
-      ],
-      [
-        `${C}/filters/filter-zone/filter-zone.css`,
-        '.lintje-summary-bar__dot',
-        'background',
-        '--color-attention-line',
-      ],
+      ['src/tokens/base.css', '.changed-dot', 'background', '--color-attention-line'],
       [
         `${C}/content/log-viewer/log-viewer.css`,
         '.lintje-log-viewer__row.is-selected',

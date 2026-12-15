@@ -130,9 +130,9 @@ function rangePart(start: boolean, end: boolean, inside: boolean): string {
 export class LintjeDateRange extends LintjeInputElement {
   static override styles = [
     iconStyles,
+    shadowCss(inputCss),
     shadowCss(monthGridCss),
     shadowCss(pickerCss),
-    shadowCss(inputCss),
   ]
 
   static override properties: PropertyDeclarations = {

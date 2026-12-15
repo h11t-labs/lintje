@@ -1,7 +1,4 @@
-/* The select. Its width is the host's, set from outside by tag. */
-:host { --lintje-field-border: 1px; --lintje-field-error-border: var(--field-error-border); }
-
-/* --- */
+/* The select. Its width is the host's, set by tag in `input.css`. */
 
 .lintje-select { position: relative; display: flex; align-items: center; }
 .lintje-select__control {

@@ -27,7 +27,7 @@
 .lintje-sankey:focus-visible .lintje-sankey__label--control.is-current { filter: none; }
 .lintje-sankey__label--control:focus-visible .lintje-sankey__label-box,
 .lintje-sankey:focus-visible .lintje-sankey__label--control.is-current .lintje-sankey__label-box {
-  stroke: var(--color-focus);
+  stroke: var(--lintje-focus, var(--color-focus));
   stroke-width: var(--focus-width);
 }
 .lintje-sankey__name { font: var(--text-small); fill: var(--color-text-primary); }

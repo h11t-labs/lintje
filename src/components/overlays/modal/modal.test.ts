@@ -5,7 +5,7 @@
  * trap wraps, it prevents the default and moves the focus itself; in the middle
  * it leaves the step to the browser.
  */
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import './modal'
 import type { LintjeModal } from './modal'
 import { deepActiveElement, tabbables } from '../../../core/focus'
@@ -66,20 +66,45 @@ const lastButton = (): HTMLElement => {
 }
 
 describe('lintje-modal', () => {
+  it('without a heading: named "Venster", no empty heading, and a warning', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    opener = document.createElement('button')
+    try {
+      modal = Object.assign(document.createElement('lintje-modal'), { open: true })
+      document.body.append(modal)
+      await modal.updateComplete
+      const dialog = modal.shadowRoot!.querySelector('[role="dialog"]')!
+      expect(dialog.getAttribute('aria-label')).toBe('Venster')
+      expect(dialog.hasAttribute('aria-labelledby')).toBe(false)
+      expect(modal.shadowRoot!.querySelector('h2')).toBeNull()
+      expect(warn).toHaveBeenCalledOnce()
+    } finally {
+      warn.mockRestore()
+    }
+  })
+
+  it('is named by its heading', async () => {
+    await open()
+    const root = modal.shadowRoot!
+    const dialog = root.querySelector('[role="dialog"]')!
+    expect(dialog.hasAttribute('aria-label')).toBe(false)
+    expect(root.getElementById(dialog.getAttribute('aria-labelledby')!)!.textContent).toBe(
+      'Aanvragen per uur',
+    )
+  })
+
   it('has no download buttons and no footer unless it is given them', async () => {
     opener = document.createElement('button')
     document.body.append(opener)
-    modal = Object.assign(document.createElement('lintje-modal'), { open: true })
+    modal = Object.assign(document.createElement('lintje-modal'), {
+      heading: 'Over deze cijfers',
+      open: true,
+    })
     modal.innerHTML = '<p>Over deze cijfers</p>'
     document.body.append(modal)
     await modal.updateComplete
     expect(modal.shadowRoot!.querySelectorAll('lintje-button')).toHaveLength(0)
     expect(modal.shadowRoot!.querySelector<HTMLElement>('.lintje-modal__footer')!.hidden).toBe(true)
-    expect(modal.shadowRoot!.querySelector('[role="dialog"]')!.getAttribute('aria-label')).toBe(
-      'Venster',
-    )
-    // Without a title there is no empty heading.
-    expect(modal.shadowRoot!.querySelector('h2')).toBeNull()
   })
 
   it('draws its title as a heading, and names each download by its word first', async () => {

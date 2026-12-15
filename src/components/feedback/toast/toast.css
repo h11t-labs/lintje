@@ -143,10 +143,6 @@
     opacity calc(var(--dur-toast-move) * 0.12) var(--ease-fade);
 }
 .lintje-toast__more { text-align: left; }
-.lintje-toast__more:focus-visible {
-  outline-offset: var(--focus-inset);
-  box-shadow: inset 0 0 0 var(--focus-offset) var(--lintje-focus-inner, var(--color-focus-inner));
-}
 .lintje-toast__foot { background: var(--color-bg-surface); box-shadow: var(--shadow-popover); }
 .lintje-toast__fold { position: relative; display: flex; align-items: center; gap: var(--space-2); height: 100%; font: inherit; color: inherit; }
 .lintje-toast__label { font-weight: 700; }

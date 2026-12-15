@@ -138,6 +138,9 @@ export class LintjeModal extends LintjeElement {
   }
 
   #open(): void {
+    if (import.meta.env?.DEV && !this.heading.trim()) {
+      console.warn(`<lintje-modal> has no heading; its dialog is named "${FALLBACK_NAME}".`)
+    }
     const dialog = this.renderRoot.querySelector<HTMLElement>('.lintje-modal')
     if (!dialog) return
     this.#hold.hold(dialog, {
@@ -165,6 +168,7 @@ export class LintjeModal extends LintjeElement {
 
   protected override render(): TemplateResult | typeof nothing {
     if (!this.open) return nothing
+    const named = this.heading.trim() !== ''
     return html`<div
       class="lintje-modal__scrim"
       @pointerdown=${this.#scrim.onPointerDown}
@@ -177,14 +181,15 @@ export class LintjeModal extends LintjeElement {
         class="lintje-modal"
         role="dialog"
         aria-modal="true"
-        aria-label=${this.heading.trim() || FALLBACK_NAME}
+        aria-labelledby=${named ? 'lintje-modal-title' : nothing}
+        aria-label=${named ? nothing : FALLBACK_NAME}
         tabindex="-1"
       >
         <header class="lintje-modal__header">
           <div class="lintje-modal__heading">
             ${
-              this.heading.trim()
-                ? html`<h2 class="lintje-modal__title">${this.heading}</h2>`
+              named
+                ? html`<h2 id="lintje-modal-title" class="lintje-modal__title">${this.heading}</h2>`
                 : nothing
             }
             ${

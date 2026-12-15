@@ -69,8 +69,8 @@
 .lintje-toggle-group__option--text {
   width: auto;
   padding: 0 var(--space-3);
-  font-size: 0.875rem;
-  font-weight: 700;
+  font-size: var(--label-size);
+  font-weight: var(--label-weight);
   white-space: nowrap;
 }
 .lintje-toggle-group__option:hover { background: var(--color-bg-subtle); }

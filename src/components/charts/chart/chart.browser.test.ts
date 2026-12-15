@@ -465,6 +465,19 @@ describe.runIf(server.browser === 'chromium')('a clickable mark', () => {
   })
 })
 
+// A surface in another colour sets the ring for what stands on it (`--lintje-focus`).
+describe('the ring of a mark', () => {
+  it('takes the colour its surface gives the focus', async () => {
+    const tile = await mount()
+    const floods = [...tile.shadowRoot!.querySelectorAll('.lintje-chart__focus-ring')]
+    const colours = (): string[] => floods.map((flood) => getComputedStyle(flood).floodColor)
+    expect(floods).toHaveLength(2)
+    expect(new Set(colours())).toEqual(new Set([colourIn(tile, '--color-focus')]))
+    tile.style.setProperty('--lintje-focus', 'rgb(1, 2, 3)')
+    expect(new Set(colours())).toEqual(new Set(['rgb(1, 2, 3)']))
+  })
+})
+
 describe('the image of a chart', () => {
   async function place(data: LintjeChart['data'], width: number): Promise<LintjeChart> {
     const tile = document.createElement('lintje-chart')

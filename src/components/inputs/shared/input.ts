@@ -363,7 +363,7 @@ export abstract class LintjeInputElement extends LintjeGridItemElement {
     }
     const classes = classMap({ 'lintje-label': true, 'is-modified': this.modified })
     const dot = this.modified
-      ? html`<span class="lintje-label__dot"><span class="visually-hidden">${MODIFIED}</span></span>`
+      ? html`<span class="lintje-label__dot changed-dot"><span class="visually-hidden">${MODIFIED}</span></span>`
       : nothing
     const suffix = this.renderLabelSuffix()
     return forId

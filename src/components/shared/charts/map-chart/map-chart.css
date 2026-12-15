@@ -7,10 +7,10 @@
 /* The overlays draw compact, like the buttons of a bar; on a phone at the touch floor. */
 .lintje-map-chart {
   position: relative;
-  --map-overlay-h: var(--h-button-chrome); --map-overlay-line: 1px;
-  --lintje-zoom-size: var(--map-overlay-h); --lintje-zoom-line: var(--map-overlay-line);
+  --lintje-map-overlay-h: var(--h-button-chrome); --lintje-map-overlay-line: 1px;
+  --lintje-zoom-size: var(--lintje-map-overlay-h); --lintje-zoom-line: var(--lintje-map-overlay-line);
 }
-.lintje-map-chart.is-phone { --map-overlay-h: var(--h-touch); }
+.lintje-map-chart.is-phone { --lintje-map-overlay-h: var(--h-touch); }
 
 .lintje-map-chart__area {
   position: relative;
@@ -144,7 +144,7 @@
 .lintje-map-chart__polygon-ring { fill: none; stroke: none; vector-effect: non-scaling-stroke; }
 .lintje-map-chart__polygon:focus-visible { outline: none; }
 :is(.lintje-map-chart__polygon:focus-visible, .lintje-map-chart__focus .lintje-map-chart__polygon.is-focused) .lintje-map-chart__polygon-ring {
-  stroke: var(--color-focus);
+  stroke: var(--lintje-focus, var(--color-focus));
   stroke-width: calc(var(--focus-width) * 2 + 2px);
 }
 :is(.lintje-map-chart__polygon:focus-visible, .lintje-map-chart__focus .lintje-map-chart__polygon.is-focused) .lintje-map-chart__polygon-shape {
@@ -182,7 +182,7 @@
    and gets the ring of every mark: 3 px outside a 1 px gap in the surface, along both sides. */
 :is(.lintje-map-chart__flow:focus-visible, .lintje-map-chart__focus .lintje-map-chart__flow) { opacity: 1; }
 :is(.lintje-map-chart__flow:focus-visible, .lintje-map-chart__focus .lintje-map-chart__flow) .lintje-map-chart__flow-ring {
-  stroke: var(--color-focus);
+  stroke: var(--lintje-focus, var(--color-focus));
   stroke-width: calc(var(--lintje-flow-width) + var(--focus-width) * 2 + 2px);
 }
 :is(.lintje-map-chart__flow:focus-visible, .lintje-map-chart__focus .lintje-map-chart__flow) .lintje-map-chart__flow-gap {
@@ -250,7 +250,7 @@
    focused, or the ring would show through it. */
 .lintje-map-chart__point-ring { fill: none; stroke: none; vector-effect: non-scaling-stroke; }
 :is(.lintje-map-chart__point:focus-visible, .lintje-map-chart__focus .lintje-map-chart__point) .lintje-map-chart__point-ring {
-  stroke: var(--color-focus);
+  stroke: var(--lintje-focus, var(--color-focus));
   stroke-width: calc(var(--focus-width) * 2 + 2px);
 }
 :is(.lintje-map-chart__point:focus-visible, .lintje-map-chart__focus .lintje-map-chart__point) .lintje-map-chart__point-shape {
@@ -335,12 +335,12 @@
    the row; across it a transparent hit area reaches `--h-target`. */
 .lintje-map-chart__layer {
   position: relative;
-  height: var(--map-overlay-h); padding: 0 var(--space-3);
+  height: var(--lintje-map-overlay-h); padding: 0 var(--space-3);
   font: var(--text-small);
   background: var(--color-bg-surface);
   color: var(--color-text-primary);
-  border: var(--map-overlay-line) solid var(--color-border-strong);
-  margin-left: calc(var(--map-overlay-line) * -1);
+  border: var(--lintje-map-overlay-line) solid var(--color-border-strong);
+  margin-left: calc(var(--lintje-map-overlay-line) * -1);
   cursor: pointer;
   transition: background var(--dur-hover) var(--ease-in-motion);
 }
@@ -458,7 +458,7 @@
 .lintje-map-chart--basemap.is-phone .lintje-map-chart__scale-bar { bottom: calc(var(--space-2) + var(--space-10)); }
 .lintje-map-chart--basemap.is-phone .lintje-map-chart__hint {
   bottom: calc(var(--space-2) + var(--space-10) + var(--space-8));
-  max-width: calc(100% - 2 * (var(--map-overlay-h) + 2 * var(--space-2)));
+  max-width: calc(100% - 2 * (var(--lintje-map-overlay-h) + 2 * var(--space-2)));
 }
 .lintje-map-chart--basemap .lintje-map-chart__selection--below { bottom: auto; }
 

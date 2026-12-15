@@ -179,7 +179,7 @@ function renderAreaOverview(
   const container = leaflet.map?.getContainer()
   if (!world || world.whole || !container) return nothing
   const size = overviewSize(world.box)
-  const control = lengthPx(container, '--map-overlay-h', 40)
+  const control = lengthPx(container, '--lintje-map-overlay-h', 40)
   const over = chrome.scale ? 'lintje-map-chart__overview--over-scale' : ''
   const fits = overviewFits(size, {
     area: world.size,

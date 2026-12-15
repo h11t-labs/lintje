@@ -134,7 +134,7 @@ Een *toestand* is iets wat je bewaart en terugzet op het element (en in de URL m
 | `lintje-tile-download` | `lintje-data-table` (met `paging: 'host'` en `download`): jij maakt het bestand | actie |
 | `lintje-date-change` | `lintje-date-stepper` | toestand |
 | `lintje-zoom-change`, `lintje-download` | `lintje-document-viewer` | toestand, actie |
-| `lintje-gallery-change` | `lintje-gallery` | toestand |
+| `lintje-gallery-change` | `lintje-gallery`: `{ value }`, de gekozen afbeelding vanaf 0 (`index` draagt hetzelfde, is verouderd en vervalt in 1.0.0) | toestand |
 | `lintje-split-change`, `lintje-pane-change` | `lintje-split-pane` | toestand |
 | `lintje-time-change`, `lintje-play`, `lintje-pause` | `lintje-audio-player`, `lintje-video-player` | toestand |
 | `lintje-seek` | `lintje-audio-player`, `lintje-video-player`, `lintje-transcript` | actie |
@@ -145,7 +145,7 @@ Een *toestand* is iets wat je bewaart en terugzet op het element (en in de URL m
 | `lintje-jobs-empty` | `lintje-job-list`: de laatste taak ging met de focus erin; annuleer het en zet de focus zelf op een zichtbaar doel | actie |
 | `lintje-stop` | `lintje-streaming-text` | actie |
 | `lintje-log-filter-change`, `lintje-log-select`, `lintje-log-action`, `lintje-log-retry` | `lintje-log-viewer` (`lintje-log-action` en `lintje-log-retry` zijn verouderd en vervallen in 1.0.0: luister naar `lintje-action` en `lintje-retry`) | toestand, toestand, actie, actie |
-| `lintje-text-change`, `lintje-languages-swap` | `lintje-translator` | toestand, actie |
+| `lintje-text-change`, `lintje-languages-swap` | `lintje-translator`: `{ value }`, de brontekst (`text` draagt hetzelfde, is verouderd en vervalt in 1.0.0) | toestand, actie |
 | `lintje-segment-edit`, `lintje-segment-save`, `lintje-segment-cancel`, `lintje-segment-speaker`, `lintje-speaker-new`, `lintje-speaker-rename` | `lintje-transcript` | actie |
 | `lintje-action` | `lintje-menu-button`, `lintje-user-menu`, `lintje-app-search`, `lintje-sub-nav`, `lintje-shell`, `lintje-text-input`, `lintje-log-viewer`, `lintje-toast` (zonder inhoud) | actie |
 | `lintje-language-change` | `lintje-language-nav` | toestand |

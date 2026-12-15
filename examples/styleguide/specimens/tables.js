@@ -1789,6 +1789,19 @@ export default {
             for (const list of stage.querySelectorAll('lintje-description-list')) list.items = DETAILS
           },
         },
+        {
+          label: 'Met de overige tonen',
+          note: 'Een aandachtspunt draagt zijn glyph; wat nu loopt, wat nog niet begon en wat voorbij is, dragen de statusstip.',
+          html: '<lintje-description-list></lintje-description-list>',
+          setup(stage) {
+            stage.querySelector('lintje-description-list').items = [
+              { label: 'Opslag', value: 'Bijna vol', tone: 'attention' },
+              { label: 'Opname', value: 'Loopt sinds 10:02', tone: 'live' },
+              { label: 'Beoordeling', value: 'Nog niet begonnen', tone: 'neutral' },
+              { label: 'Bezwaartermijn', value: 'Voorbij', tone: 'subtle' },
+            ]
+          },
+        },
       ],
     },
     {
@@ -1870,6 +1883,17 @@ export default {
               { label: 'Upload', value: 'Bezig', detail: '3 van 5 bestanden', tone: 'busy' },
             ]
             stage.querySelector('lintje-cells').addEventListener('lintje-navigate', (event) => event.preventDefault())
+          },
+        },
+        {
+          label: 'Nog niet begonnen en voorbij',
+          note: 'Met `neutral` en `subtle` krijgt het vlak geen vulling en draagt de waarde de statusstip.',
+          html: '<lintje-cells columns="2"></lintje-cells>',
+          setup(stage) {
+            stage.querySelector('lintje-cells').items = [
+              { label: 'Beoordeling', value: 'Nog niet begonnen', tone: 'neutral' },
+              { label: 'Bezwaartermijn', value: 'Voorbij', detail: 'sinds 1 oktober', tone: 'subtle' },
+            ]
           },
         },
       ],

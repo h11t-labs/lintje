@@ -223,6 +223,7 @@ export class LintjeKpi extends LintjeGridItemElement {
   #figureParts: Element[] = []
   #signature = ''
   #observer: IntersectionObserver | null = null
+  #emptyBox: ResizeObserver | null = null
   #frame = 0
   #played = false
   #inView = false
@@ -248,6 +249,12 @@ export class LintjeKpi extends LintjeGridItemElement {
     }
     this.#observer = new IntersectionObserver(
       ([entry]) => {
+        // A box of no area counts as wholly inside: a KPI in it would count unseen.
+        const { width, height } = entry.boundingClientRect
+        if (width === 0 || height === 0) {
+          this.watchEmptyBox()
+          return
+        }
         const viewport = entry.rootBounds?.height ?? window.innerHeight
         if (
           entry.intersectionRatio >= VISIBLE_SHARE ||
@@ -264,8 +271,25 @@ export class LintjeKpi extends LintjeGridItemElement {
     this.#observer.observe(this)
   }
 
+  /** A box that gets its size in view crosses no threshold: observed again, it is reported anew. */
+  private watchEmptyBox(): void {
+    if (this.#emptyBox || typeof ResizeObserver === 'undefined') return
+    this.#emptyBox = new ResizeObserver(() => {
+      const { width, height } = this.getBoundingClientRect()
+      if (width === 0 || height === 0) return
+      this.#emptyBox?.disconnect()
+      this.#emptyBox = null
+      if (this.#inView) return
+      this.#observer?.unobserve(this)
+      this.#observer?.observe(this)
+    })
+    this.#emptyBox.observe(this)
+  }
+
   override disconnectedCallback(): void {
     this.#observer?.disconnect()
+    this.#emptyBox?.disconnect()
+    this.#emptyBox = null
     this.#offPrint?.()
     this.#resize?.disconnect()
     this.#resize = null

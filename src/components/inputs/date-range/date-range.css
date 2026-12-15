@@ -41,7 +41,7 @@
   border: 1px solid var(--color-border-default);
   border-radius: var(--radius-control);
   background: var(--color-bg-subtle);
-  font-size: 0.875rem; color: var(--color-text-primary);
+  font-size: var(--label-size); color: var(--color-text-primary);
   transition: border-color var(--dur-hover) var(--ease-in-motion);
 }
 /* A transparent hit area, above and below only, reaches the height of an option. */

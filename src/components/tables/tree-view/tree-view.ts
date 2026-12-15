@@ -319,7 +319,7 @@ export class LintjeTreeView extends LintjeElement {
     const glyph = tone === 'attention' ? undefined : TONE_ICON[tone]
     const kind = glyph ? tone : 'attention'
     return html`<span class="lintje-tree__status lintje-tree__status--${kind}" title=${label}
-      >${glyph ? renderIcon(glyph, { size: 16 }) : nothing}<span
+      >${glyph ? renderIcon(glyph, { size: 16 }) : html`<span class="changed-dot"></span>`}<span
         class="visually-hidden"
         >${label}</span
       ></span

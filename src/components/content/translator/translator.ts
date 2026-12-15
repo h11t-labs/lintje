@@ -9,7 +9,8 @@
  * screen reader reads it in its own language. After a swap a status region says so, with the
  * languages the host's choices then show.
  *
- * Events: `lintje-text-change` `{ text }` (the source text), `lintje-languages-swap`.
+ * Events: `lintje-text-change` `{ value }` (the source text; `text` carries the same until 1.0.0,
+ * deprecated), `lintje-languages-swap`.
  */
 import { html, nothing, type PropertyDeclarations, type TemplateResult } from 'lit'
 import { LintjeElement, define } from '../../../core/element'
@@ -81,13 +82,13 @@ export class LintjeTranslator extends LintjeElement {
   private onText(event: CustomEvent<{ value: string }>): void {
     event.stopPropagation()
     this.value = event.detail.value ?? ''
-    this.emit('lintje-text-change', { text: this.value })
+    this.emit('lintje-text-change', { value: this.value, text: this.value })
   }
 
   // The clear button goes with the text, so the focus moves to the field it emptied.
   private clear(): void {
     this.value = ''
-    this.emit('lintje-text-change', { text: '' })
+    this.emit('lintje-text-change', { value: '', text: '' })
     void this.updateComplete.then(() => this.field?.focus())
   }
 

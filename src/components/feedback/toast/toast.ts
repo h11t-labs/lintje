@@ -757,7 +757,7 @@ export class LintjeToast extends LintjeElement {
       .join(', ')
     return html`<button
         type="button"
-        class=${classMap({ 'lintje-toast__more': true, 'is-off': !folding })}
+        class=${classMap({ 'lintje-toast__more': true, 'focus-inset': true, 'is-off': !folding })}
         aria-expanded="false"
         ?inert=${!folding}
         @click=${() => this.#setUnfolded(true)}

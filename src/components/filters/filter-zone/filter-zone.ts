@@ -450,7 +450,7 @@ export class LintjeFilterZone extends LintjeElement {
           ${
             this.modified > 0
               ? html`<span class="lintje-filter-bar__counter">
-                  <span class="lintje-filter-bar__dot"></span>
+                  <span class="lintje-filter-bar__dot changed-dot"></span>
                   ${this.modified} van ${this.total} afwijkend
                 </span>
                 ${this.renderReset('lintje-filter-bar__reset', 'Standaard herstellen')}`
@@ -485,7 +485,7 @@ export class LintjeFilterZone extends LintjeElement {
         ${
           this.modified > 0
             ? html`<span class="lintje-summary-bar__counter">
-                <span class="lintje-summary-bar__dot"></span>
+                <span class="lintje-summary-bar__dot changed-dot"></span>
                 ${this.modified} afwijkend
               </span>
               ${this.renderReset('lintje-summary-bar__reset', 'Standaard herstellen')}`

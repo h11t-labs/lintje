@@ -137,7 +137,7 @@
   outline: none;
   filter: var(--lintje-focus-ring);
 }
-.lintje-chart__focus-ring { flood-color: var(--color-focus); }
+.lintje-chart__focus-ring { flood-color: var(--lintje-focus, var(--color-focus)); }
 /* The new style's ring is 2 px: its third pixel is not drawn. */
 [data-style-version='new'] .lintje-chart__focus-ring--wide { flood-opacity: 0; }
 .lintje-chart__focus-gap { flood-color: var(--color-bg-surface); }
@@ -187,7 +187,7 @@
    wide enough to hold the earlier moment's ring under it too. */
 .lintje-dumbbell__focus {
   fill: none;
-  stroke: var(--color-focus);
+  stroke: var(--lintje-focus, var(--color-focus));
   stroke-width: var(--focus-width);
   visibility: hidden;
   pointer-events: none;
@@ -497,7 +497,7 @@
 /* On a forecast the point is open: the surface inside a ring in the series' colour (`color`). */
 .lintje-chart__hover-point--forecast { fill: var(--color-bg-surface); stroke: currentColor; }
 /* The point the keyboard stands on. */
-.lintje-chart__focus-point { fill: none; stroke: var(--color-focus); stroke-width: var(--focus-width); pointer-events: none; }
+.lintje-chart__focus-point { fill: none; stroke: var(--lintje-focus, var(--color-focus)); stroke-width: var(--focus-width); pointer-events: none; }
 /* The edge of a light-coloured hover point (`lineCasing`), over its ring. */
 .lintje-chart__hover-casing { fill: none; stroke-width: 1; pointer-events: none; }
 

@@ -70,7 +70,7 @@
 .lintje-multiselect__chip {
   align-items: flex-start;
   flex: 0 1 auto; min-width: 0; min-height: var(--h-chip-field);
-  font-size: 0.875rem; white-space: nowrap;
+  font-size: var(--label-size); white-space: nowrap;
 }
 /* One line stands in the middle of the chip; a wrapped one grows it, the × on its first line. */
 .lintje-multiselect__chip-label {

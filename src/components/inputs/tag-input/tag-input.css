@@ -41,7 +41,7 @@
 .lintje-tag-input__chip {
   min-width: 0;
   min-height: 0; height: var(--h-chip-field);
-  font-size: 0.875rem; white-space: nowrap;
+  font-size: var(--label-size); white-space: nowrap;
 }
 .lintje-tag-input.is-disabled .lintje-tag-input__chip { padding-right: var(--space-2); }
 /* A word typed twice flashes its chip, beside the words in the foot that say so. */

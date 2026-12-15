@@ -60,6 +60,18 @@ input, select, textarea { font: inherit; color: inherit; }
   border: 0;
 }
 
+/* The dot of what the reader changed, on a field, a filter bar, a form or a tree's row: words
+   beside it say so too. In forced colours the fill goes, so it keeps its drawing in CanvasText. */
+.changed-dot {
+  flex: none;
+  width: 6px; height: 6px;
+  border-radius: var(--radius-round);
+  background: var(--color-attention-line);
+}
+@media (forced-colors: active) {
+  .changed-dot { forced-color-adjust: none; background: CanvasText; }
+}
+
 /* A label that turns bold when chosen keeps its bold width free, so choosing moves nothing: a
    hidden bold copy from `data-text` sets the width. No reader hears the copy. */
 .bold-room { display: inline-flex; flex-direction: column; }

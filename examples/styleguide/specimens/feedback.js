@@ -717,6 +717,11 @@ export default {
           note: 'Elke toon licht in zijn eigen lijnkleur; `busy` en geen toon in de accentkleur.',
           html: '<div class="guide__row"><lintje-level-meter steps="4" level="0.75" tone="info" name="Bronnen" word="Bijna compleet"></lintje-level-meter><lintje-level-meter steps="4" level="0.5" tone="neutral" name="Bronnen" word="Half"></lintje-level-meter><lintje-level-meter steps="4" level="0.5" name="Bronnen" word="Half"></lintje-level-meter></div>',
         },
+        {
+          label: 'In stappen met de overige tonen',
+          note: '`attention` heeft de lijnkleur van `warning`; `live` is rood en `subtle` grijs.',
+          html: '<div class="guide__row"><lintje-level-meter steps="4" level="0.5" tone="attention" name="Opslag" word="Bijna vol"></lintje-level-meter><lintje-level-meter steps="4" level="0.75" tone="live" name="Opname" word="Luid"></lintje-level-meter><lintje-level-meter steps="4" level="0.25" tone="subtle" name="Opname" word="Voorbij"></lintje-level-meter></div>',
+        },
       ],
     },
   ],

@@ -1,13 +1,15 @@
 /**
- * Drawing in (`data-in-view`): a chart draws in once it stands in view with a size, also when
- * its box gets that size while it already stands in view, as in a tab panel that renders late.
+ * Drawing in (`data-in-view`): a chart draws in, and a KPI counts up, once it stands in view with
+ * a size, also when its box gets that size while it already stands in view, as in a tab panel that
+ * renders late.
  */
-import { afterEach, expect, it } from 'vitest'
+import { afterEach, expect, it, vi } from 'vitest'
 import '../../components/charts/chart/chart'
+import '../../components/charts/kpi/kpi'
 import '../../components/map/map/map'
 import type { ChartData, MapData } from '../../types'
 
-type Mountable = HTMLElement & { data: unknown; updateComplete: Promise<unknown> }
+type Mountable = HTMLElement & { updateComplete: Promise<unknown> }
 
 const BAR: ChartData = {
   title: 'Aanvragen',
@@ -29,18 +31,39 @@ const ROUTE: MapData = {
 }
 
 // The map as in the report: `plain`, with its own height.
-const ROWS: { tag: string; data: unknown; attributes?: Record<string, string> }[] = [
-  { tag: 'lintje-chart', data: BAR },
+const ROWS: {
+  tag: string
+  properties: Record<string, unknown>
+  attributes?: Record<string, string>
+  /** Whether it has drawn in, where `data-in-view` does not say it. */
+  drawn?: (root: ShadowRoot) => boolean
+}[] = [
+  { tag: 'lintje-chart', properties: { data: BAR } },
   {
     tag: 'lintje-map',
-    data: ROUTE,
+    properties: { data: ROUTE },
     attributes: { plain: '', style: 'display: block; height: 384px' },
+  },
+  {
+    tag: 'lintje-kpi',
+    properties: { label: 'Aanvragen', value: '1.284' },
+    // The figure it counts with lies over the final one until the count is done.
+    drawn: (root) => root.querySelector('.lintje-kpi__count-live') === null,
   },
 ]
 
 afterEach(() => {
   document.body.replaceChildren()
+  vi.restoreAllMocks()
 })
+
+/** The browser of the tests asks for reduced motion, and without motion a KPI does not count. */
+function allowMotion(): void {
+  const real = window.matchMedia.bind(window)
+  vi.spyOn(window, 'matchMedia').mockImplementation((query) =>
+    real(query.includes('prefers-reduced-motion') ? 'not all' : query),
+  )
+}
 
 /** Whether `node` or a shadow root under it holds an element that has drawn in. */
 function drawnIn(node: ShadowRoot): boolean {
@@ -59,19 +82,20 @@ const frames = (count: number): Promise<void> =>
 
 it.each(ROWS)(
   '$tag draws in when its box gets its width in view',
-  async ({ tag, data, attributes = {} }) => {
+  async ({ tag, properties, attributes = {}, drawn = drawnIn }) => {
+    allowMotion()
     const box = document.createElement('div')
     box.style.width = '0'
     const element = document.createElement(tag) as Mountable
     for (const [name, value] of Object.entries(attributes)) element.setAttribute(name, value)
-    element.data = data
+    Object.assign(element, properties)
     box.append(element)
     document.body.append(box)
     await element.updateComplete
     await frames(4)
-    expect(drawnIn(element.shadowRoot!)).toBe(false)
+    expect(drawn(element.shadowRoot!)).toBe(false)
 
     box.style.width = '800px'
-    await expect.poll(() => drawnIn(element.shadowRoot!)).toBe(true)
+    await expect.poll(() => drawn(element.shadowRoot!)).toBe(true)
   },
 )

@@ -215,7 +215,7 @@ export class LintjeFormActions extends LintjeElement {
     const time = clockTime(this.savedAt)
     switch (this.state) {
       case 'dirty':
-        return html`<span class="lintje-form-actions__dot" aria-hidden="true"></span>${DIRTY}`
+        return html`<span class="lintje-form-actions__dot changed-dot" aria-hidden="true"></span>${DIRTY}`
       case 'busy':
         return html`${BUSY}`
       case 'saved':

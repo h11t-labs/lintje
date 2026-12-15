@@ -51,10 +51,6 @@
   display: flex; align-items: center; gap: var(--space-2);
   font: var(--text-small); color: var(--color-text-primary);
 }
-.lintje-filter-bar__dot {
-  width: 6px; height: 6px; border-radius: var(--radius-round);
-  background: var(--color-attention-line); flex: none;
-}
 /* The resets and the toggle are drawn by the button's classes (`button.css`). */
 .lintje-filter-bar__reset,
 .lintje-summary-bar__reset { flex: none; }
@@ -187,10 +183,6 @@
   display: flex; align-items: center; gap: var(--space-2);
   font: var(--text-small); color: var(--color-text-muted); flex: none;
 }
-.lintje-summary-bar__dot {
-  width: 6px; height: 6px; border-radius: var(--radius-round);
-  background: var(--color-attention-line); flex: none;
-}
 /* Too narrow for the sentence beside the count and the reset: those two take a second line
    under it, and the toggle stays last on the first. */
 @media screen {
@@ -286,10 +278,7 @@
   .lintje-summary-bar { padding-inline: 0; }
 }
 
-/* Forced colours drop the fill and the inset shadow, so the row takes a real border. The dot
-   keeps its drawing in CanvasText, as the field's does. */
+/* Forced colours drop the fill and the inset shadow, so the row takes a real border. */
 @media (forced-colors: active) {
   .lintje-filter-bar__header { border-bottom: 1px solid CanvasText; }
-  .lintje-filter-bar__dot,
-  .lintje-summary-bar__dot { forced-color-adjust: none; background: CanvasText; }
 }

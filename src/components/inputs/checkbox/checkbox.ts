@@ -103,7 +103,7 @@ export class LintjeCheckbox extends LintjeInputElement {
         >
         ${
           this.modified && !this.hideLabel
-            ? html`<span class="lintje-label__dot"><span class="visually-hidden">afwijkend van standaard</span></span>`
+            ? html`<span class="lintje-label__dot changed-dot"><span class="visually-hidden">afwijkend van standaard</span></span>`
             : nothing
         }
         ${renderChoiceCount(this.count)}

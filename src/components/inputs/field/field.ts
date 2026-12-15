@@ -51,7 +51,7 @@ export class LintjeField extends LintjeElement {
         ${this.label}
         ${
           this.modified
-            ? html`<span class="lintje-filter-field__dot" aria-hidden="true"></span
+            ? html`<span class="lintje-filter-field__dot changed-dot" aria-hidden="true"></span
                 ><span class="visually-hidden">afwijkend van standaard</span>`
             : nothing
         }

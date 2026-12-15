@@ -78,8 +78,8 @@
 .lintje-nav__pin--text {
   width: auto;
   padding: 0 var(--space-2);
-  font-size: 0.875rem;
-  font-weight: 700;
+  font-size: var(--label-size);
+  font-weight: var(--label-weight);
   white-space: nowrap;
 }
 /* The word is the same in both states, so the fill says which, as the current row's does. */

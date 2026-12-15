@@ -52,7 +52,7 @@
   display: flex; align-items: center; justify-content: center;
   background: transparent;
   color: var(--color-text-primary);
-  font-size: 0.875rem;
+  font-size: var(--label-size);
   font-variant-numeric: tabular-nums;
   /* What a button had: a day is pressed, not read. */
   cursor: pointer;

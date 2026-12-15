@@ -43,6 +43,14 @@ const removeButton = (item: LintjeRepeaterRow) =>
 const addButton = (element: LintjeRepeater) => element.shadowRoot!.querySelector('lintje-button')!
 
 describe('lintje-repeater', () => {
+  it('takes `removable` of a row as a property only: an attribute could not turn it off', () => {
+    const item = row('J. de Vries')
+    expect(
+      (item.constructor as typeof HTMLElement & { observedAttributes: string[] })
+        .observedAttributes,
+    ).not.toContain('removable')
+  })
+
   it('still takes its heading from the old `legend`, and `heading` wins', async () => {
     const element = await mount([], { heading: '' })
     element.setAttribute('legend', 'Contactpersonen')

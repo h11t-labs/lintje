@@ -271,6 +271,13 @@ function mapSetup(map, extra = {}) {
   }
 }
 
+/** Runs `then` with a part of the map once it is drawn: its surface stands a few frames later. */
+function whenDrawn(tile, selector, then, frames = 120) {
+  const part = tile.shadowRoot?.querySelector(selector)
+  if (part) then(part)
+  else if (frames) requestAnimationFrame(() => whenDrawn(tile, selector, then, frames - 1))
+}
+
 // Development only; in production this is the organization's own GeoServer, and a host reads
 // these values from its own configuration. The dark basemap is another layer of the same service.
 const DEMO_BASEMAP = {
@@ -430,6 +437,30 @@ export default {
               selectedId: points.data.values[0].id,
               title: `${points.title} · lange bronvermelding`,
             })(stage)
+          },
+        },
+        {
+          label: 'Tekengereedschap actief',
+          note: 'De lasso staat aan: zijn knop is primair, de aanwijzer een kruis, en onderin de kaart staat hoe je tekent. Met de focus in de kaart zet Enter een hoek op het kruis in het midden. Escape legt hem neer.',
+          html: MAP_TILE,
+          setup(stage) {
+            mapSetup(MAPS.find((map) => map.id === 'map-points'), { title: 'Kaart · tekengereedschap actief' })(stage)
+            const tile = stage.querySelector('lintje-map')
+            tile.data = { ...tile.data, controls: { lasso: true } }
+            whenDrawn(tile, '.lintje-map-chart__tool', (button) => button.click())
+          },
+        },
+        {
+          label: 'Punt met focus',
+          note: 'De focusring om het punt, met de tooltip meteen. Tab gaat naar het volgende punt, Enter kiest het.',
+          html: MAP_TILE,
+          setup(stage) {
+            const points = MAPS.find((map) => map.id === 'map-points')
+            mapSetup(points, { title: 'Kaart · punt met focus' })(stage)
+            whenDrawn(stage.querySelector('lintje-map'), `[data-mark-id="${points.data.values[0].id}"]`, (mark) => {
+              // Only where nothing else holds the focus: a reader on the page keeps theirs.
+              if (document.activeElement === document.body) mark.focus({ preventScroll: true })
+            })
           },
         },
       ],

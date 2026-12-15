@@ -21,10 +21,9 @@
 :host(lintje-toggle) {
   display: block;
   min-width: 0;
-  /* A field's edge and its error edge: what sits inside the box steps in by them, not by space. */
-  --lintje-field-border: 1px;
-  --lintje-field-error-border: var(--field-error-border);
 }
+/* A field's edge and its error edge: what sits inside the box steps in by them, not by space. */
+:host { --lintje-field-border: 1px; --lintje-field-error-border: var(--field-error-border); }
 /* `min-width: auto`: the select and the date range stop at their content's width in a narrow
    row. The segmented control shrinks with its room, also as a flex or grid item, so it measures
    that room and stands as a column where its row does not fit. */
@@ -110,9 +109,7 @@
 .lintje-label.is-modified { color: var(--color-accent-text); }
 .lintje-label__dot {
   position: relative;
-  width: 6px; height: 6px; border-radius: var(--radius-round);
-  background: var(--color-attention-line);
-  flex: none; align-self: center;
+  align-self: center;
 }
 :host(:disabled) .lintje-label { color: var(--color-text-disabled); }
 .lintje-label__optional { font-weight: 400; color: var(--color-text-muted); }
@@ -432,11 +429,9 @@
 .lintje-choice__input:disabled ~ .lintje-choice__switch { background: var(--color-border-default); box-shadow: none; }
 
 /* --- Forced colours ------------------------------------------------------- */
-/* Fills and box-shadows are dropped: the dot, pill and knob keep their drawing in system
+/* Fills and box-shadows are dropped: the pill and knob keep their drawing in system
    colours. The pill takes a 1 px border and gives up 1 px of its inset, so the knob's travel stays. */
 @media (forced-colors: active) {
-  .lintje-label__dot { forced-color-adjust: none; background: CanvasText; }
-
   .lintje-choice__input:focus-visible ~ .lintje-choice__box,
   .lintje-choice__input:focus-visible ~ .lintje-choice__radio,
   .lintje-choice__input:focus-visible ~ .lintje-choice__switch { outline-color: Highlight; }

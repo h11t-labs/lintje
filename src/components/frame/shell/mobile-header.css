@@ -70,8 +70,8 @@
   color: var(--color-nav-text);
   border: 1px solid var(--color-nav-line);
   border-radius: var(--radius-control);
-  font-size: 0.875rem;
-  font-weight: 700;
+  font-size: var(--label-size);
+  font-weight: var(--label-weight);
   display: flex; align-items: center; justify-content: center; gap: var(--space-2);
   /* Square when only the glyph shows (`headerCompact`). */
   min-width: var(--h-touch);

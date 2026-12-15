@@ -45,7 +45,7 @@ describe('lintje-gallery', () => {
     )
     thumbs[2]!.click()
     await element.updateComplete
-    expect(heard).toEqual([{ index: 2 }])
+    expect(heard).toEqual([{ value: 2, index: 2 }])
     expect(root.querySelector('.lintje-gallery__image')!.getAttribute('src')).toBe('c.png')
     expect(root.querySelector('figcaption')).toBeNull()
   })

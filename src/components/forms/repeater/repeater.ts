@@ -57,7 +57,7 @@ export class LintjeRepeaterRow extends LintjeElement {
   static override properties: PropertyDeclarations = {
     index: { type: Number, reflect: true },
     label: { type: String },
-    removable: { type: Boolean },
+    removable: { attribute: false },
     disabled: { type: Boolean, reflect: true },
   }
 

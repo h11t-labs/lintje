@@ -275,7 +275,7 @@ describe('lintje-menu-button', () => {
     const element = await mount({
       open: true,
       items: [
-        { value: 'ondertiteling', label: 'Ondertiteling', checked: false, hint: 'C' },
+        { value: 'ondertiteling', label: 'Ondertiteling', checked: false, keys: ['C'] },
         'separator',
         { heading: 'Afspeelsnelheid' },
         { value: '1', label: '1×', checked: true, radio: true },
