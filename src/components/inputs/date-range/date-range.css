@@ -61,5 +61,8 @@
 }
 .lintje-date-range__actions { display: flex; gap: var(--space-2); justify-content: flex-end; }
 
-/* On paper the field keeps the chosen range; the calendar icon goes. */
-@media print { .lintje-date-range__icon { display: none; } }
+/* On paper the field keeps the chosen range; the calendar icon and the presets go. */
+@media print {
+  .lintje-date-range__icon,
+  .lintje-date-range__presets { display: none; }
+}

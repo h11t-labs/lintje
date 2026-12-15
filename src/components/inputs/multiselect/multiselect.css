@@ -65,23 +65,18 @@
   color: var(--color-text-placeholder); font-size: 1rem;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
+/* The shared chip (`chip.css`), at the height of a chip inside a field. The label shortens with an
+   ellipsis, the cross and counter never shrink; the whole selection is in the field's `title`. */
 .lintje-multiselect__chip {
-  display: inline-flex; align-items: flex-start; gap: var(--space-2);
-  min-height: var(--h-chip-field);
-  padding: 0 0 0 var(--space-2);
-  --lintje-multiselect-chip-border: 1px;
-  background: var(--color-bg-subtle);
-  border: var(--lintje-multiselect-chip-border) solid var(--color-border-default);
-  border-radius: var(--radius-control);
+  align-items: flex-start;
+  flex: 0 1 auto; min-width: 0; min-height: var(--h-chip-field);
   font-size: 0.875rem; white-space: nowrap;
-  /* The label shortens with an ellipsis, the cross and counter never shrink; the whole
-     selection is in the field's `title`. */
-  flex: 0 1 auto; min-width: 0;
 }
 /* One line stands in the middle of the chip; a wrapped one grows it, the × on its first line. */
 .lintje-multiselect__chip-label {
   overflow: hidden; text-overflow: ellipsis; min-width: 2ch;
-  padding-block: calc((var(--h-chip-field) - 2 * var(--lintje-multiselect-chip-border) - 1lh) / 2);
+  --lintje-chip-lines: 2px; /* the chip's own border, above and below */
+  padding-block: calc((var(--h-chip-field) - var(--lintje-chip-lines) - 1lh) / 2);
 }
 /* The field's `title` needs a pointer: under the keyboard's focus, without hover and below 768 px
    the chips and the summary wrap whole. */
@@ -95,22 +90,9 @@
 :is(.lintje-multiselect__chip, .lintje-multiselect__more)[hidden] { display: none; }
 .lintje-multiselect__field .lintje-multiselect__shown.is-whole .lintje-multiselect__chip { flex: none; white-space: nowrap; }
 /* A disabled chip has no cross: its label keeps room at the end, as the tag input's. */
-.lintje-multiselect__field:disabled .lintje-multiselect__chip { padding-right: var(--space-2); }
-/* A transparent hit area reaches the target height, not sideways: the label opens the list. */
-.lintje-multiselect__chip-remove {
-  position: relative;
-  flex: none;
-  width: var(--space-6); height: calc(var(--h-chip-field) - 2px);
-  display: flex; align-items: center; justify-content: center;
-  cursor: pointer; color: var(--color-text-muted);
-  transition: color var(--dur-hover) var(--ease-in-motion);
-}
-.lintje-multiselect__chip-remove:hover { color: var(--color-text-primary); }
-.lintje-multiselect__chip-remove::after {
-  content: '';
-  position: absolute;
-  inset: min(0px, calc((var(--h-chip-field) - var(--h-target)) / 2)) 0;
-}
+.lintje-multiselect__field:disabled .lintje-multiselect__chip { padding-right: var(--space-2); color: var(--color-text-disabled); }
+/* The shared cross, as high as the chip's inside: it is no button, so it shows the pointer itself. */
+.lintje-multiselect__chip-remove { height: calc(var(--h-chip-field) - 2px); cursor: pointer; }
 .lintje-multiselect__more { flex: none; display: flex; }
 .lintje-multiselect__overflow { font: var(--text-small); color: var(--color-text-muted); }
 /* The content of `lintje-popover`. As wide as the field, at least 260 px: a long label wraps
@@ -148,3 +130,6 @@
   min-height: var(--h-target);
   color: var(--color-link); font-weight: 700; text-decoration: underline;
 }
+
+/* On paper the chips stay, their crosses go. */
+@media print { .lintje-multiselect__chip-remove { display: none; } }

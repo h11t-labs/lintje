@@ -584,3 +584,48 @@ describe('the landmarks', () => {
     },
   )
 })
+
+describe('the pin without its icon file', () => {
+  it('shows in its fill whether the menu is pinned', async () => {
+    const pin = document.createElement('button')
+    pin.className = 'lintje-nav__pin lintje-nav__pin--text'
+    const shell = await mount()
+    shell.shadowRoot!.append(pin)
+    const fill = (pinned: boolean): string => {
+      pin.setAttribute('aria-pressed', String(pinned))
+      for (const animation of pin.getAnimations()) animation.finish()
+      return getComputedStyle(pin).backgroundColor
+    }
+    expect(fill(true)).not.toBe(fill(false))
+  })
+})
+
+describe('the host’s language choice in the menu sheet', () => {
+  it('starts on the edge of the sheet’s title, clear of the first page', async () => {
+    await page.viewport(390, 800)
+    const shell = await mount()
+    const language = Object.assign(document.createElement('span'), {
+      slot: 'end',
+      textContent: 'Nederlands',
+    })
+    language.style.paddingInline = 'var(--space-2)'
+    shell.append(language)
+    const root = shell.shadowRoot!
+    await expect
+      .poll(() => root.querySelector('.lintje-mobile-header__button--menu'))
+      .not.toBeNull()
+    root.querySelector<HTMLElement>('.lintje-mobile-header__button--menu')!.click()
+    await expect.poll(() => root.querySelector('.lintje-mobile-menu__tools')).not.toBeNull()
+    await frames()
+    const textLeft = (node: Node): number => {
+      const range = document.createRange()
+      range.selectNodeContents(node)
+      return range.getBoundingClientRect().left
+    }
+    const title = root.querySelector('.lintje-mobile-menu__head .lintje-sheet__title')!
+    expect(textLeft(language)).toBeCloseTo(textLeft(title), 0)
+    // The room the panel has above its tools stands below them too, before the first page.
+    const list = root.querySelector('.lintje-mobile-menu__list')!.getBoundingClientRect()
+    expect(list.top - language.getBoundingClientRect().bottom).toBeCloseTo(8, 1)
+  })
+})

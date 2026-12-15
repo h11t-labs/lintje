@@ -73,10 +73,20 @@ describe('lintje-multiselect popover', () => {
     )
   })
 
-  it('pads a chip on the spacing scale', () => {
-    expect(multiselectCss).toMatch(
-      /\.lintje-multiselect__chip\s*\{[^}]*padding: 0 0 0 var\(--space-2\);/,
-    )
+  it('leaves the box of a chip to the shared chip', () => {
+    const own = /\.lintje-multiselect__chip\s*\{([^}]*)\}/.exec(multiselectCss)![1]
+    expect(own).not.toMatch(/padding|background|border/)
+  })
+
+  it('draws a chip and its cross as the shared ones', async () => {
+    const element = await mount()
+    element.value = ['laag']
+    await element.updateComplete
+    const chip = element.renderRoot.querySelector('.lintje-multiselect__chip')!
+    expect(chip.classList.contains('lintje-chip')).toBe(true)
+    expect(
+      chip.querySelector('.lintje-chip__clear svg, .lintje-chip__clear .lintje-icon'),
+    ).not.toBeNull()
   })
 
   it('draws a row for every option, under the select-all row', async () => {

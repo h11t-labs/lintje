@@ -26,6 +26,7 @@ import { shadowCss } from '../../../core/styles'
 import { iconStyles, renderIcon } from '../../../icons/render'
 import '../../actions/button/button'
 import { addonDescribedBy, renderAddon } from '../shared/addon'
+import { nameTip } from '../../shared/name-tip'
 import { renderFieldFoot } from '../shared/field-foot'
 import { LintjeFormInputElement } from '../shared/input'
 import inputCss from '../shared/input.css?inline'
@@ -249,7 +250,9 @@ export class LintjeTextInput extends LintjeFormInputElement {
             />
             ${
               clearable
-                ? html`<button
+                ? nameTip(
+                    'Wissen',
+                    html`<button
                   type="button"
                   class="lintje-text-input__clear"
                   aria-label="Wissen"
@@ -257,7 +260,11 @@ export class LintjeTextInput extends LintjeFormInputElement {
                   @click=${this.clear}
                 >
                   ${renderIcon('functioneel-kruis', { size: 16 })}
-                </button>`
+                </button>`,
+                    {
+                      className: 'lintje-text-input__tip',
+                    },
+                  )
                 : nothing
             }
           </div>

@@ -157,6 +157,11 @@ export type ChartSpec =
       /** A `value` of null = no data, never 0 (rule 15): its row is hatched. */
       rows: { label: string; value: number | null }[]
       target?: number
+      /**
+       * The name of the goal, before its percentage beside the line and in the legend, and in the
+       * tooltip and the CSV; default "doel". A word, as `targetLabel` of a KPI's gauge.
+       */
+      targetLabel?: string
       /** The variable's colour; every bar takes it, whatever the goal. Default sky blue. */
       color?: ChartColor
     }

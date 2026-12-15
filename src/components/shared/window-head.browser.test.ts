@@ -1,13 +1,14 @@
 /**
- * The title the windows share: one colour in the dialog and the modal, in both house styles,
- * light and dark.
+ * What the windows share: one colour of the title in the dialog and the modal, in both house
+ * styles, light and dark, and the gap of a form between the fields in the dialog and the drawer.
  */
 import { afterEach, describe, expect, it } from 'vitest'
 import '../overlays/dialog/dialog'
+import '../overlays/drawer/drawer'
 import '../overlays/modal/modal'
 import { frames } from '../../core/test-frames'
 
-type Window = HTMLElement & { open: boolean; updateComplete: Promise<unknown> }
+type Window = HTMLElement & { open: boolean; heading: string; updateComplete: Promise<unknown> }
 
 async function mount(tag: string, props: Partial<Window> = {}): Promise<Window> {
   const element = Object.assign(document.createElement(tag) as Window, {
@@ -55,5 +56,23 @@ describe('the title of a window', () => {
     expect(colour).toBe(
       token(modal, style === 'new' ? '--color-accent-text' : '--color-text-primary'),
     )
+  })
+})
+
+describe('the fields in a window', () => {
+  it.each(['lintje-dialog', 'lintje-drawer'])('stand a form’s gap apart in %s', async (tag) => {
+    const element = document.createElement(tag) as Window
+    element.heading = 'Aanvraag'
+    for (const height of ['40px', '48px']) {
+      const field = document.createElement('div')
+      field.style.height = height
+      element.append(field)
+    }
+    document.body.append(element)
+    element.open = true
+    await element.updateComplete
+    await frames()
+    const [first, second] = [...element.children].map((field) => field.getBoundingClientRect())
+    expect(second.top - first.bottom).toBe(20)
   })
 })

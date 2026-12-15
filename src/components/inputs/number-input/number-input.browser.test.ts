@@ -19,6 +19,32 @@ async function placing(tag: string, props: object = {}): Promise<[string, string
   return [style.textAlign, style.paddingLeft]
 }
 
+describe('the steps of lintje-number-input', () => {
+  it.each(['', 'Klopt niet'])('fill the ends of the frame, with the error "%s"', async (error) => {
+    const element = document.createElement('lintje-number-input')
+    Object.assign(element, { label: 'Aantal', value: 5, error })
+    // A host may set the height a field takes: the tips around the steps pass it on.
+    element.style.setProperty('--h-control', '40px')
+    document.body.append(element)
+    await element.updateComplete
+    const root = element.shadowRoot!
+    const frame = root.querySelector('.lintje-number-input')!
+    const border = parseFloat(getComputedStyle(frame).borderTopWidth)
+    const outer = frame.getBoundingClientRect()
+    const [down, up] = [...root.querySelectorAll('.lintje-number-input__step')].map((step) =>
+      step.getBoundingClientRect(),
+    )
+    for (const step of [down, up]) {
+      expect([step.width, step.top - outer.top, outer.bottom - step.bottom]).toEqual([
+        40,
+        border,
+        border,
+      ])
+    }
+    expect([down.left - outer.left, outer.right - up.right]).toEqual([border, border])
+  })
+})
+
 describe('the value of lintje-number-input', () => {
   it('is centred between the buttons', async () => {
     expect((await placing('lintje-number-input', { value: 5 }))[0]).toBe('center')

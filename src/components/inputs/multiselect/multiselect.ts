@@ -37,6 +37,7 @@ import '../checkbox/checkbox'
 import '../text-input/text-input'
 import type { LintjeTextInput } from '../text-input/text-input'
 import inputCss from '../shared/input.css?inline'
+import chipCss from '../../shared/chip.css?inline'
 import multiselectCss from './multiselect.css?inline'
 import type { FilterOption } from '../../../types'
 
@@ -63,7 +64,12 @@ export class LintjeMultiselect extends LintjeInputElement {
     return MISSING_CHOICE
   }
 
-  static override styles = [iconStyles, shadowCss(inputCss), shadowCss(multiselectCss)]
+  static override styles = [
+    iconStyles,
+    shadowCss(inputCss),
+    shadowCss(chipCss),
+    shadowCss(multiselectCss),
+  ]
 
   static override properties: PropertyDeclarations = {
     placeholder: { type: String },
@@ -381,7 +387,7 @@ export class LintjeMultiselect extends LintjeInputElement {
         }
         ${(this.summary ? [] : selected).map(
           (value, index) => html`<span
-            class="lintje-multiselect__chip"
+            class="lintje-chip lintje-multiselect__chip"
           >
             <span class="lintje-multiselect__chip-label">${labels[index]}</span>
             <!-- Mouse shortcut. No button and no role: chips sit inside the trigger button, and
@@ -392,7 +398,7 @@ export class LintjeMultiselect extends LintjeInputElement {
                 ? nothing
                 : html`<span
                     aria-hidden="true"
-                    class="lintje-multiselect__chip-remove"
+                    class="lintje-chip__clear lintje-multiselect__chip-remove"
                     @click=${(event: Event) => {
                       event.stopPropagation()
                       this.toggleOption(value)

@@ -184,7 +184,7 @@ describe('lintje-attachment', () => {
     const area = css.slice(css.indexOf('.lintje-attachment__action::after'))
     expect(area).toMatch(/^[^}]*inset-inline: calc\(var\(--space-2\) \/ -2\)/)
     expect(area).toMatch(
-      /^[^}]*inset-block: min\(0px, calc\(\(var\(--space-6\) - var\(--h-target\)\) \/ 2\)\)/,
+      /^[^}]*inset-block: min\(0px, calc\(\(var\(--h-chip-field\) - var\(--h-target\)\) \/ 2\)\)/,
     )
   })
 

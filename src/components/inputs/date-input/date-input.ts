@@ -23,6 +23,7 @@ import { standsIn } from '../../../core/focus'
 import { shadowCss } from '../../../core/styles'
 import { iconStyles, renderIcon } from '../../../icons/render'
 import { LintjeInputElement } from '../shared/input'
+import { nameTip } from '../../shared/name-tip'
 import '../../overlays/popover/popover'
 import inputCss from '../shared/input.css?inline'
 import monthGridCss from '../../shared/month-grid.css?inline'
@@ -281,7 +282,10 @@ export class LintjeDateInput extends LintjeInputElement {
           @change=${this.onChange}
           @keydown=${this.onFieldKeydown}
         />
-        <button
+        ${nameTip(
+          // Quiet while its own layer is open.
+          this.open ? '' : 'Kalender openen',
+          html`<button
           type="button"
           class="lintje-date-input__toggle lintje-field__toggle"
           aria-label="Kalender openen"
@@ -292,7 +296,9 @@ export class LintjeDateInput extends LintjeInputElement {
           @click=${this.toggle}
         >
           ${renderIcon('functioneel-kalender', { size: 16 })}
-        </button>
+        </button>`,
+          { className: 'lintje-field__toggle-tip' },
+        )}
       </div>
       <lintje-popover
         id=${POPUP_ID}

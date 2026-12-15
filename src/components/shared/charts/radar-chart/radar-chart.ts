@@ -15,6 +15,7 @@ import { markPath, SERIES_KEYS, isSeriesKey, type SeriesKey } from '../shared/se
 import {
   drawingRole,
   NO_DATA_KEY,
+  renderHatch,
   renderLegend,
   THRESHOLD_KEY,
   type LegendItem,
@@ -300,10 +301,7 @@ export function renderRadarChart(spec: RadarSpec, options: ChartOptions): Templa
              @keydown=${keys.keydown} @focus=${keys.focus} @blur=${keys.blur}>
           <desc id="${controller.id}-desc">${description}</desc>
           <defs>
-            <pattern id="hatch-${controller.id}" width="6" height="6" patternUnits="userSpaceOnUse"
-                     patternTransform="rotate(45)">
-              <line x1="0" y1="0" x2="0" y2="6" stroke="var(--color-chart-hatch)" stroke-width="2" />
-            </pattern>
+            ${renderHatch(`hatch-${controller.id}`)}
           </defs>
           ${body}
         </svg>

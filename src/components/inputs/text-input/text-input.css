@@ -29,6 +29,8 @@
 .lintje-text-input--clearable .lintje-text-input__control {
   padding-right: calc(var(--h-icon-button) + var(--space-1));
 }
+/* The name tip takes no box: the cross keeps its place in the field. */
+.lintje-text-input__tip { display: contents; }
 /* The hit area reaches the target height above and below only: sideways it would cover the text. */
 .lintje-text-input__clear {
   position: absolute; right: var(--space-1);

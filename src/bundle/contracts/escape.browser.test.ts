@@ -1387,3 +1387,48 @@ describe('lintje-filter-column, one layer at a time', () => {
     await expect.poll(() => column.sheetOpen, { message: 'after Escape 2' }).toBe(false)
   })
 })
+
+/** The tip stands on a button in the layer or on the one that opens it: it never takes the press. */
+describe('the name tip of a field’s button', () => {
+  const showing = (root: Element): string[] =>
+    [...root.shadowRoot!.querySelectorAll('lintje-tooltip')]
+      .map((tip) => tip.shadowRoot!.querySelector('.lintje-tooltip')?.textContent ?? '')
+      .filter(Boolean)
+
+  for (const [tag, toggle] of [
+    ['lintje-date-input', '.lintje-date-input__toggle'],
+    ['lintje-date-stepper', '.lintje-date-stepper__date'],
+  ]) {
+    it(`${tag}: one Escape on a month arrow closes the calendar and its tip`, async () => {
+      const element = await mount<Updating & { open: boolean }>(tag, { label: 'Datum' })
+      inside(element, toggle)!.focus()
+      await userEvent.keyboard('{Enter}')
+      await expect.poll(() => element.open).toBe(true)
+      await expect.poll(() => active()?.classList.contains('lintje-month-grid__day')).toBe(true)
+      expect(showing(element), 'quiet while its own layer is open').toEqual([])
+      await userEvent.keyboard('{Shift>}' + TAB + '{/Shift}')
+      await expect.poll(() => showing(element)).toEqual(['Volgende maand'])
+      await userEvent.keyboard('{Escape}')
+      await expect.poll(() => element.open).toBe(false)
+      await expect.poll(active).toBe(inside(element, toggle))
+      expect(showing(element)).toEqual([])
+    })
+  }
+
+  for (const [tag, name] of [
+    ['lintje-date-input', 'Kalender openen'],
+    ['lintje-time-input', 'Tijden openen'],
+  ]) {
+    it(`${tag}: the keyboard’s focus shows the name of its button, opening it hides it`, async () => {
+      const element = await mount<Updating & { open: boolean }>(tag, { label: 'Moment' })
+      inside(element, 'input')!.focus()
+      await userEvent.keyboard(TAB)
+      await expect.poll(() => showing(element)).toEqual([name])
+      await userEvent.keyboard('{Enter}')
+      await expect.poll(() => element.open).toBe(true)
+      await expect.poll(() => showing(element)).toEqual([])
+      await userEvent.keyboard('{Escape}')
+      await expect.poll(() => element.open).toBe(false)
+    })
+  }
+})

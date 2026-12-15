@@ -39,10 +39,6 @@
   .lintje-announcement__lead { flex: 1; }
   .lintje-announcement__action::slotted(*) { align-self: center; flex: none; margin-left: 0; }
 }
-/* On a phone the padding stays at the narrow step, also where the announcement runs full width. */
-@media screen and (max-width: 767px) {
-  .lintje-announcement__inner { padding: var(--space-3); }
-}
 
 /* The margin pulls the button's middle in line with the icon box. */
 .lintje-announcement__close {

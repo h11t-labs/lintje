@@ -470,3 +470,14 @@ describe('the calendar when the field is turned off', () => {
     },
   )
 })
+
+describe('the calendar button’s name', () => {
+  it('stands in Lintje’s tooltip, quiet while the calendar is open', async () => {
+    const element = await mount()
+    const tip = () => toggle(element).closest('lintje-tooltip')?.getAttribute('text')
+    expect(tip()).toBe('Kalender openen')
+    toggle(element).click()
+    await element.updateComplete
+    expect(tip()).toBe('')
+  })
+})

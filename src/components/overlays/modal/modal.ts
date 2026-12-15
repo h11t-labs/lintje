@@ -16,6 +16,8 @@ import { iconStyles, renderIcon } from '../../../icons/render'
 import '../../actions/button/button'
 import '../../actions/icon-button/icon-button'
 import { focusTarget } from '../../../core/focus'
+import { MediaController, MOBILE } from '../../../core/media'
+import { AttributeHold } from '../../shared/controls'
 import { DialogHold, ScrimClick } from '../../shared/dialog'
 import modalCss from './modal.css?inline'
 import bandResetCss from '../../shared/band-reset.css?inline'
@@ -62,6 +64,7 @@ export class LintjeModal extends LintjeElement {
   private onActionsSlotChange(event: Event): void {
     this.actionsSlotted =
       (event.target as HTMLSlotElement).assignedElements({ flatten: true }).length > 0
+    this.#holdButtons()
   }
 
   private onFooterSlotChange(event: Event): void {
@@ -71,6 +74,8 @@ export class LintjeModal extends LintjeElement {
     )
   }
 
+  readonly #mobile = new MediaController(this, MOBILE)
+  readonly #block = new AttributeHold('block')
   readonly #hold = new DialogHold(() => this.close('escape'))
   readonly #scrim = new ScrimClick()
   #bodySize: ResizeObserver | null = null
@@ -83,7 +88,17 @@ export class LintjeModal extends LintjeElement {
   protected override updated(): void {
     if (this.open && !this.#hold.held) this.#open()
     else if (!this.open && this.#hold.held) this.#release()
-    if (this.open) this.#fit()
+    if (!this.open) return
+    this.#holdButtons()
+    this.#fit()
+  }
+
+  /** On a phone the host's actions stand full width, as the small dialog's. */
+  #holdButtons(): void {
+    if (!this.open) return
+    const buttons = this.querySelectorAll<HTMLElement>(':scope > [slot="actions"]')
+    if (this.#mobile.matches) this.#block.apply(buttons, true)
+    else this.#block.release()
   }
 
   /**
@@ -144,6 +159,7 @@ export class LintjeModal extends LintjeElement {
     if (!this.#hold.held) return
     this.#bodySize?.disconnect()
     this.#bodySize = null
+    this.#block.release()
     this.#hold.release()
   }
 
@@ -200,6 +216,8 @@ export class LintjeModal extends LintjeElement {
                 ${
                   this.csv
                     ? html`<lintje-button
+                      class="lintje-modal__download"
+                      ?block=${this.#mobile.matches}
                       variant="tertiary"
                       size="compact"
                       icon="functioneel-downloaden"
@@ -212,6 +230,8 @@ export class LintjeModal extends LintjeElement {
                 ${
                   this.png
                     ? html`<lintje-button
+                      class="lintje-modal__download"
+                      ?block=${this.#mobile.matches}
                       variant="tertiary"
                       size="compact"
                       icon="functioneel-downloaden"

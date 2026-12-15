@@ -3,6 +3,6 @@
 :host([hidden]) { display: none; }
 /* Around an icon-only control (`nameTip`): as rigid as the control, never squeezed by its row.
    Its tokens would reset a size the page gave the control's host: it passes that on instead. */
-:host(.lintje-name-tip) { flex: none; --h-icon-button: inherit; }
+:host(.lintje-name-tip) { flex: none; --h-icon-button: inherit; --h-control: inherit; }
 
 /* ------------------------------------------------------------------------ */

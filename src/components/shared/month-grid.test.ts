@@ -63,6 +63,16 @@ describe('the month grid', () => {
     )
   })
 
+  it('names the month arrows in Lintje’s tooltip, in both calendars', async () => {
+    for await (const root of calendars()) {
+      const arrows = [...root.querySelectorAll('.lintje-month-head__nav')]
+      expect(arrows.map((arrow) => arrow.closest('lintje-tooltip')?.getAttribute('text'))).toEqual([
+        'Vorige maand',
+        'Volgende maand',
+      ])
+    }
+  })
+
   it('is drawn by neither element itself', () => {
     for (const path of ['inputs/date-input/date-input.css', 'inputs/date-range/date-range.css'])
       expect(css(path)).not.toMatch(/__(day|weekday|grid)\b|is-today|is-in-range/)

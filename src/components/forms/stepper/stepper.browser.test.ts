@@ -119,3 +119,23 @@ describe('lintje-stepper on a phone', () => {
     expect(seen).toEqual(['#adres'])
   })
 })
+
+describe('a step name over more lines in the column', () => {
+  it('keeps its first line level with the marker', async () => {
+    const element = await mount('240px', 'vertical')
+    element.steps = [
+      { label: 'Gegevens van de aanvrager en de gemachtigde controleren', state: 'current' },
+      { label: 'Versturen', state: 'next' },
+    ]
+    await element.updateComplete
+    await frames()
+    const root = element.shadowRoot!
+    const marker = root.querySelector('.lintje-stepper__marker')!.getBoundingClientRect()
+    const range = document.createRange()
+    range.selectNodeContents(root.querySelector('.lintje-stepper__name')!)
+    const lines = [...range.getClientRects()]
+    expect(lines.at(-1)!.top).toBeGreaterThan(lines[0].bottom - 4)
+    const middle = (box: DOMRect): number => (box.top + box.bottom) / 2
+    expect(Math.abs(middle(marker) - middle(lines[0]))).toBeLessThanOrEqual(2)
+  })
+})

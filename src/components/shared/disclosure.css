@@ -87,7 +87,7 @@
   .lintje-disclosure__chevron { display: none; }
 }
 /* Leading: the chevron first, the title after it, and the content in line with the title. */
-.lintje-disclosure--leading .lintje-disclosure__header { justify-content: flex-start; align-items: flex-start; padding-top: var(--space-3); }
+.lintje-disclosure--leading .lintje-disclosure__header { justify-content: flex-start; align-items: flex-start; padding-block: var(--space-3); }
 /* In line with the title's first line, not between title and subtitle; closed it points at the
    title, open down at the content. */
 .lintje-disclosure--leading .lintje-disclosure__chevron { margin-top: calc((1lh - 16px) / 2); transform: rotate(-90deg); }

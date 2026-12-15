@@ -99,14 +99,17 @@
 /* On the menu's own fill: its ink, not the page's muted grey. */
 .lintje-mobile-menu__head .lintje-mobile-menu__close { color: var(--color-nav-text); }
 .lintje-mobile-menu__tools { padding-top: var(--space-2); }
-/* What the host puts in `end` (the language choice) starts where the rows' words start; it
-   brings its own inner padding of one step. */
+/* What the host puts in `end` (the language choice) starts on the sheet title's edge, as the
+   rows do; it brings its own inner padding of one step. */
 .lintje-mobile-menu__tools > slot[name='end'] {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  padding-inline-start: calc(var(--nav-edge) + var(--space-5) - var(--space-2));
+  padding-inline-start: calc(var(--space-4) - var(--space-2));
 }
+/* As much room under it as above it: the current page's fill may start right below. On the content,
+   so a menu without any takes no extra room. */
+.lintje-mobile-menu__tools > slot[name='end']::slotted(*) { margin-block-end: var(--space-2); }
 .lintje-mobile-menu__list { padding-bottom: var(--space-4); }
 .lintje-mobile-menu__about { padding-bottom: var(--space-4); }
 .lintje-mobile-menu__heading {

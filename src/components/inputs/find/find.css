@@ -86,9 +86,15 @@
 /* Previous and next touch: as a segmented control, only their outer corners are round. */
 .lintje-find__button--previous { border-radius: var(--radius-control) 0 0 var(--radius-control); }
 .lintje-find__button--next { border-radius: 0 var(--radius-control) var(--radius-control) 0; }
-.lintje-find__button--clear { border-radius: var(--radius-control); }
 .lintje-find__button:hover:not([aria-disabled='true']) { background: var(--color-bg-subtle); }
 .lintje-find__button:active:not([aria-disabled='true']) { background: var(--color-action-tertiary-pressed); }
+/* The cross is the search field's: muted, darker under the pointer, without a fill. */
+.lintje-find__button--clear {
+  border-radius: var(--radius-control);
+  color: var(--color-text-muted);
+  transition: color var(--dur-hover) var(--ease-in-motion);
+}
+.lintje-find__button--clear:is(:hover, :active):not([aria-disabled='true']) { background: none; color: var(--color-text-primary); }
 /* Up and down only: previous and next touch each other. */
 .lintje-find__button::after {
   content: '';

@@ -594,7 +594,7 @@ function subtitleRow(
 const ROWS: Row[] = [
   {
     tag: 'lintje-log-viewer',
-    marker: 'the level is a select under the search',
+    marker: 'the level is a select beside the search button, without the field',
     mount: () =>
       append(
         create('lintje-log-viewer', {
@@ -609,7 +609,8 @@ const ROWS: Row[] = [
       beside(find(element, 'lintje-segmented'), find(element, 'lintje-find')),
     phone: (element) =>
       shown(element, 'lintje-select') &&
-      below(find(element, 'lintje-find'), find(element, 'lintje-select')),
+      !shown(element, 'lintje-find') &&
+      beside(find(element, 'lintje-select'), find(element, '.lintje-log-viewer__search')),
   },
   {
     tag: 'lintje-find',
@@ -1914,6 +1915,34 @@ const ROWS: Row[] = [
         Math.abs(dialog.height - window.innerHeight) < 1 &&
         Math.abs(dialog.width - window.innerWidth) < 1
       )
+    },
+  },
+  {
+    tag: 'lintje-modal',
+    marker: 'the actions stand under each other, the answer on top and a download at the bottom',
+    mount: async () => {
+      const element = create('lintje-modal', { open: true, heading: 'Vergroot', csv: true })
+      element.innerHTML = `<p>De grafiek, vergroot.</p>
+        <lintje-button slot="actions" variant="secondary">Sluiten</lintje-button>
+        <lintje-button slot="actions" variant="primary">Toevoegen</lintje-button>`
+      return append(element)
+    },
+    wide: (element) => {
+      const answer = find(element, '[variant="primary"]')
+      const shut = find(element, '[variant="secondary"]')
+      return seen(answer) && level(answer, shut) && box(shut).right <= box(answer).left + 1
+    },
+    // As wide as the footer's content box, as in a dialog.
+    phone: (element) => {
+      const answer = find(element, '[variant="primary"]')
+      const shut = find(element, '[variant="secondary"]')
+      const csv = find(element, '[variant="tertiary"]')
+      const footer = find(element, '.lintje-modal__footer')
+      if (!footer || !below(answer, shut) || !below(shut, csv)) return false
+      const style = getComputedStyle(footer)
+      const room =
+        box(footer).width - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)
+      return [answer, shut, csv].every((button) => Math.abs(box(button).width - room) < 1)
     },
   },
   {

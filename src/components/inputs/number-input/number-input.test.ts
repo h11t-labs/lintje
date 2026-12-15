@@ -242,3 +242,12 @@ describe('Enter on a refused number', () => {
     expect(submits).toBe(1)
   })
 })
+
+describe('the steps’ names', () => {
+  it('stand in Lintje’s tooltip', async () => {
+    const element = await mount({ value: 3 })
+    expect(
+      steps(element).map((step) => step.closest('lintje-tooltip')?.getAttribute('text')),
+    ).toEqual(['Verlagen', 'Verhogen'])
+  })
+})

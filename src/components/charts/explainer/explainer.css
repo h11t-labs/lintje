@@ -12,8 +12,12 @@
   background: var(--color-bg-surface);
   border: 1px solid var(--color-border-default);
   border-radius: var(--radius);
-  padding: var(--tile-pad-y) var(--tile-pad-x);
+  padding: var(--space-2) var(--tile-pad-x);
 }
+/* The header's own height gives a title of one line its room. A longer one keeps a tile's padding
+   above it, as the content does below it. */
+.lintje-explainer .lintje-disclosure__header { padding-block: calc(var(--tile-pad-y) - var(--space-2)); }
+.lintje-explainer .lintje-disclosure__content { padding-bottom: calc(var(--tile-pad-y) - var(--space-2)); }
 .lintje-explainer__list {
   display: grid;
   margin: 0;

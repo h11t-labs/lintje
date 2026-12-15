@@ -44,6 +44,7 @@
   --color-nav-hover-text: var(--color-text-primary);
   --color-focus-on-theme: var(--color-focus);
   --color-focus-on-theme-inner: var(--color-focus-inner);
+  --lintje-icon-button-ink: var(--color-nav-text);
   --lintje-tool-height: var(--h-button-chrome);
 }
 

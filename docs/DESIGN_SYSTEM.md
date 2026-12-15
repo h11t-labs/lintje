@@ -694,7 +694,9 @@ De besluiten hieronder gelden voor alle elementen.
   woord in de primaire kleur, zonder kader, voor de derde actie in een rij (annuleren, wissen, de
   weg terug) en het gereedschap in een balk. Annuleren weegt naar wat het venster vraagt: een
   dialoog stelt een vraag met twee antwoorden, dus daar is Annuleren secundair naast de hoofdknop;
-  in een formulier of een lade is het de weg terug, en tertiair. Ingedrukt is elke knop een stap
+  in een formulier of een lade is het de weg terug, en tertiair. Een platte icoonknop, ook de pijl
+  bij een dag of een maand, is de tertiaire knop zonder woord en heeft dezelfde kleur, behalve in
+  een balk waarvan al het gereedschap de tekstkleur heeft. Ingedrukt is elke knop een stap
   voorbij zijn hover. Op een themavulling (de band van een hero of van een paginakop) tekent elke
   knop zichzelf vanzelf omgekeerd, via de overervende `--lintje-button-*`-hooks die het vlak zet:
   primair wit met het woord in de primaire kleur, secundair wit omlijnd, tertiair een wit woord.
@@ -744,8 +746,12 @@ De besluiten hieronder gelden voor alle elementen.
   wat het doet, en telt wat er onder bijkwam. Een snelle stroom is geen live-regio: een eigen
   statusregio vat hoogstens eens per vijf seconden samen. Een regel zonder niveau krijgt er geen;
   het element raadt nooit. Leegmaken is alleen het venster, nooit de bron. Zijn filterrij leest
-  haar eigen breedte: eerst klapt het niveau in tot een keuzelijst, pas daarna stapelt de rij en
-  worden de drie knoppen één menu, zodat er nooit één knop alleen op een regel staat.
+  haar eigen breedte: eerst klapt het niveau in tot een keuzelijst, pas daarna worden de drie
+  knoppen één menu en opent zoeken met een knop op een eigen regel. De regels staan op het
+  oppervlak, zodat de regel onder de aanwijzer en de gekozen regel hun vulling tonen. In een smal
+  log staat de tijd in de kantlijn, zonder milliseconden, met het bericht ernaast en het pijltje
+  voor de details in het midden van de regel. "Info" staat er dan niet bij: bijna elke regel is het,
+  en een schermlezer leest het wel voor.
 - **Een paar keuzes die allemaal in beeld blijven, zijn een groep vinkjes**
   (`lintje-checkbox-group`): één label, één hint en één foutregel voor de groep, zoals de
   radiogroep. Een lange lijst om in te zoeken is de multiselect; in de filterkolom een zoekveld
@@ -983,7 +989,8 @@ De besluiten hieronder gelden voor alle elementen.
 - **Twee vensters: een groot voor inhoud, een klein voor een vraag of een kort formulier.**
   `lintje-modal` toont inhoud, zoals een vergrote tegel of een tekst, en is zo hoog als die
   inhoud, ten hoogste het venster: een grafiek die de ruimte vult, maakt hem vol, een halter of
-  een korte tabel een lagere. `lintje-dialog` stelt een
+  een korte tabel een lagere. Op een telefoon staan zijn knoppen als die van de dialoog onder
+  elkaar, het antwoord bovenaan en een download onderaan. `lintje-dialog` stelt een
   vraag of vraagt een paar velden, in één kader zonder lijnen tussen kop, inhoud en knoppen. Een
   vraag die een antwoord nodig heeft, is een `alert`: geen sluitknop, de focus op de veilige knop
   (`autofocus`), en het antwoord als laatste knop, zodat het op een telefoon bovenaan staat.
@@ -1442,7 +1449,10 @@ vragen en zegt ook wanneer een andere beter past; die keuze staat bij de soorten
   dun en gestreept in de nadrukkleur, ook de norm van het spinnendiagram en de halter. In de legenda
   heet een norm "Norm" met zijn waarde, en buiten de halter met zijn eenheid, en het doel van
   voortgang tegen een doel "Doel" met zijn percentage, zodat de legenda het getal ook noemt als de
-  lijn uit staat. Elke reeks en elke referentielijn (drempel, doel, mediaan) is een schakelaar; een
+  lijn uit staat. Geeft de host de lijn een eigen naam, dan staat die overal zoals hij haar
+  schrijft. De tooltip noemt de norm of het doel onder de waarden, met het streepje van de legenda.
+  De halter geeft daar het verschil met de norm. Een histogram noemt hem niet: zijn norm staat op
+  de as van de klassen, en de tooltip geeft aantallen. Elke reeks en elke referentielijn (drempel, doel, mediaan) is een schakelaar; een
   sleutel als "Geen gegevens" niet, en één reeks zonder referentielijn ernaast ook niet, want
   uitgezet laat ze een lege grafiek achter. Een grafiek in rijen zonder reeksnaam, zoals horizontale
   staven en voortgang tegen een doel, heeft alleen die schakelaar. Een raming en haar marge zijn
@@ -1888,7 +1898,8 @@ staand of liggend; Lintje zet geen paginaformaat.
   `screen and (max-width: 767px)`.
 - **Bediening verdwijnt; wat gekozen is, blijft.** Knoppen, menu's, het vraagvak, de actiebalk,
   zoomen, sorteren en bladeren drukken niet af; ook de knopjes in een veld niet (min en plus, de
-  kalender- en klokknop, wissen, terugzetten, het kruisje op een chip), terwijl het veld met zijn
+  kalender- en klokknop, wissen, terugzetten, het kruisje op een chip, de pijlen
+  bij een dag of een maand, de voorkeuzes van een periode), terwijl het veld met zijn
   waarde blijft staan; de "Je ziet"-zin, de gekozen tab, de filters van
   een tabelkolom en het aantal rijen wel. Wat dichtgeklapt is, staat open.
 - **Niets beweegt.** Elk teken staat in zijn eindtoestand, ook wat nog niet in beeld kwam; een

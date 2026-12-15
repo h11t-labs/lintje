@@ -23,6 +23,7 @@ import { standsIn } from '../../../core/focus'
 import { shadowCss } from '../../../core/styles'
 import { iconStyles, renderIcon } from '../../../icons/render'
 import { LintjeInputElement } from '../shared/input'
+import { nameTip } from '../../shared/name-tip'
 import '../../overlays/popover/popover'
 import inputCss from '../shared/input.css?inline'
 import timeInputCss from './time-input.css?inline'
@@ -304,7 +305,10 @@ export class LintjeTimeInput extends LintjeInputElement {
           @change=${this.onChange}
           @keydown=${this.onKeydown}
         />
-        <button
+        ${nameTip(
+          // Quiet while its own layer is open.
+          this.open ? '' : 'Tijden openen',
+          html`<button
           type="button"
           class="lintje-time-input__toggle lintje-field__toggle"
           aria-label="Tijden openen"
@@ -315,7 +319,9 @@ export class LintjeTimeInput extends LintjeInputElement {
           @click=${this.toggle}
         >
           ${renderIcon('functioneel-klok', { size: 16 })}
-        </button>
+        </button>`,
+          { className: 'lintje-field__toggle-tip' },
+        )}
       </div>
       <lintje-popover
         ?open=${this.open && !this.isDisabled && !this.readonly}

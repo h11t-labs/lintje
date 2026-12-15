@@ -996,3 +996,135 @@ describe('bars without their name', () => {
     expect(state(tile)).toEqual({ missing: 0, said: 0, attribute: false })
   })
 })
+
+describe('a chosen source of a sankey on a phone', () => {
+  afterEach(async () => {
+    delete document.documentElement.dataset.styleVersion
+    await page.viewport(1440, 900)
+    await expect.poll(() => window.innerWidth).toBe(1440)
+  })
+
+  for (const style of ['classic', 'new']) {
+    it(`keeps its line inside the focus ring, ${style}`, async () => {
+      if (style === 'new') document.documentElement.dataset.styleVersion = 'new'
+      const tile = document.createElement('lintje-chart')
+      tile.data = {
+        title: 'Aanvragen',
+        description: 'Van ingediend naar besluit.',
+        selectedId: 'web',
+        chart: {
+          kind: 'sankey',
+          label: 'Aanvragen',
+          steps: [
+            {
+              label: 'Ingediend',
+              nodes: [
+                { id: 'web', label: 'Website', href: '?via=web' },
+                { id: 'balie', label: 'Balie', href: '?via=balie' },
+              ],
+            },
+            { label: 'Besluit', nodes: [{ id: 'ja', label: 'Toegekend' }] },
+          ],
+          flows: [
+            { from: 'web', to: 'ja', value: 70 },
+            { from: 'balie', to: 'ja', value: 30 },
+          ],
+        },
+      }
+      document.body.append(tile)
+      await tile.updateComplete
+      await page.viewport(390, 844)
+      await expect.poll(() => window.innerWidth).toBe(390)
+      const heads = () => [
+        ...tile.shadowRoot!.querySelectorAll<HTMLElement>('.lintje-sankey__source-head'),
+      ]
+      await expect.poll(() => heads().length).toBe(2)
+      const line = (head: Element) => getComputedStyle(head, '::after').borderTopWidth
+      const reach = (head: Element) => -Number.parseFloat(getComputedStyle(head, '::after').top)
+      const ring = () => Number.parseFloat(getComputedStyle(heads()[0]).outlineOffset)
+      expect(line(heads()[0])).toBe('2px')
+      expect(reach(heads()[0])).toBe(4)
+      await tabTo(tile, () => heads()[0])
+      expect(tile.shadowRoot!.activeElement).toBe(heads()[0])
+      expect(getComputedStyle(heads()[0]).outlineColor).toBe(colourIn(tile, '--color-focus'))
+      expect(line(heads()[0])).toBe('2px')
+      expect(ring()).toBeGreaterThan(reach(heads()[0]))
+      // The other one has the ring and no line.
+      await userEvent.keyboard(TAB)
+      expect(tile.shadowRoot!.activeElement).toBe(heads()[1])
+      expect(getComputedStyle(heads()[1], '::after').content).toBe('none')
+    })
+  }
+})
+
+describe('a tile that loads again', () => {
+  afterEach(async () => {
+    delete document.documentElement.dataset.styleVersion
+    await page.viewport(1440, 900)
+    await expect.poll(() => window.innerWidth).toBe(1440)
+  })
+
+  const labels = ['ma', 'di', 'wo']
+  const charts: Record<string, ChartSpec> = {
+    line: { kind: 'line', labels, series: [{ label: 'Aanvragen', values: [3, 5, 4] }] },
+    radar: {
+      kind: 'radar',
+      axes: ['Tijdig', 'Volledig', 'Juist', 'Bereikbaar', 'Helder'],
+      max: 10,
+      series: [{ label: 'Nu', values: [7, 8, 6, 5, 7] }],
+    },
+    'horizontal-bar': {
+      kind: 'horizontal-bar',
+      rows: labels.map((label, i) => ({ label, value: i + 2 })),
+      threshold: 3,
+    },
+    heatmap: {
+      kind: 'heatmap',
+      columnLabels: labels,
+      rowLabels: ['a', 'b'],
+      values: [labels.map((_, i) => i), labels.map((_, i) => i)],
+    },
+  }
+
+  for (const style of ['classic', 'new']) {
+    for (const [kind, chart] of Object.entries(charts)) {
+      it(`keeps its height under a title over two lines, ${kind}, ${style}`, async () => {
+        if (style === 'new') document.documentElement.dataset.styleVersion = 'new'
+        await page.viewport(390, 844)
+        await expect.poll(() => window.innerWidth).toBe(390)
+        const tile = document.createElement('lintje-chart')
+        const title = () =>
+          tile
+            .shadowRoot!.querySelector('lintje-tile')!
+            .shadowRoot!.querySelector('.lintje-tile__title')!
+        const height = () => tile.getBoundingClientRect().height
+        tile.style.display = 'block'
+        tile.data = { title: 'Aanvragen per loket', description: 'Aanvragen.', chart }
+        document.body.append(tile)
+        await tile.updateComplete
+        await document.fonts.ready
+        await frames(3)
+        // Words are added until the title has just wrapped beside its buttons.
+        const line = title().getBoundingClientRect().height
+        for (let i = 0; i < 40 && title().getBoundingClientRect().height < 1.5 * line; i++) {
+          tile.data = { ...tile.data, title: `${tile.data.title} n` }
+          await tile.updateComplete
+          await frames()
+        }
+        expect(title().getBoundingClientRect().height).toBeCloseTo(2 * line, 0)
+        const ready = height()
+        for (const state of ['loading', 'ready', 'loading'] as const) {
+          tile.data = { ...tile.data, state }
+          await tile.updateComplete
+          await frames(2)
+          expect(Math.abs(height() - ready), state).toBeLessThanOrEqual(1)
+        }
+        // The room is the buttons', not a height: a wider tile takes its title back to one line.
+        await page.viewport(760, 844)
+        await expect.poll(() => window.innerWidth).toBe(760)
+        await frames(2)
+        expect(title().getBoundingClientRect().height).toBeCloseTo(line, 0)
+      })
+    }
+  }
+})

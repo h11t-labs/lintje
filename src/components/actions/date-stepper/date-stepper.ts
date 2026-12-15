@@ -37,6 +37,7 @@ import {
   todayIso,
 } from '../../shared/date-format'
 import { LiveMessage } from '../../shared/live-message'
+import { nameTip } from '../../shared/name-tip'
 import { focusGridDay, renderMonthGrid, renderMonthHead } from '../../shared/month-grid'
 
 export class LintjeDateStepper extends LintjeElement {
@@ -159,10 +160,13 @@ export class LintjeDateStepper extends LintjeElement {
 
   private renderStep(count: -1 | 1): TemplateResult {
     const available = this.allows(addDays(this.day, count))
-    return html`<button
+    const name = count < 0 ? 'Vorige dag' : 'Volgende dag'
+    return nameTip(
+      name,
+      html`<button
       type="button"
       class=${classMap({ 'lintje-date-stepper__step': true, 'is-disabled': !available })}
-      aria-label=${count < 0 ? 'Vorige dag' : 'Volgende dag'}
+      aria-label=${name}
       aria-disabled=${available ? nothing : 'true'}
       @click=${() => this.step(count)}
     >
@@ -170,7 +174,8 @@ export class LintjeDateStepper extends LintjeElement {
         size: 16,
         flip: count < 0 ? 'horizontal' : undefined,
       })}
-    </button>`
+    </button>`,
+    )
   }
 
   private renderCalendar(): TemplateResult {

@@ -18,6 +18,7 @@ import {
   drawingRole,
   focusRingStyle,
   renderFocusRing,
+  renderHatch,
   renderLegend,
   NO_DATA_KEY,
   THRESHOLD_KEY,
@@ -32,15 +33,6 @@ const NO_DATA = 'geen gegevens'
 const BAR_HEIGHT = 16
 /** Between a bar's end and its figure. */
 const FIGURE_GAP = 6
-
-/**
- * The hatching of a missing row, as the plotted charts draw it; these drawings have no frame to
- * bring it.
- */
-export const renderRowHatch = (id: string) =>
-  svg`<pattern id="hatch-${id}" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-    <line x1="0" y1="0" x2="0" y2="6" stroke="var(--color-chart-hatch)" stroke-width="2" />
-  </pattern>`
 
 /** A missing value is no bar of length 0: the row is hatched over the plot (rule 15). */
 export const renderRowGap = (id: string, x: number, y: number, width: number) =>
@@ -125,7 +117,14 @@ export function renderHorizontalBarChart(
       rows: [
         { label: 'Waarde', value: withUnit(row.value), color: above ? aboveThresholdColor : color },
         ...(threshold != null && !normOff
-          ? [{ label: 'Norm', value: withUnit(threshold), color: 'var(--color-chart-emphasis)' }]
+          ? [
+              {
+                label: thresholdLabel ?? 'Norm',
+                value: withUnit(threshold),
+                color: 'var(--color-chart-emphasis)',
+                marker: 'dashed' as const,
+              },
+            ]
           : []),
       ],
     }
@@ -151,7 +150,7 @@ export function renderHorizontalBarChart(
            ${styleProps({ height: `${height}px`, ...focusRingStyle(id) })}
            tabindex="0" @keydown=${keys.keydown} @focus=${keys.focus} @blur=${keys.blur}>
         <desc id="${id}-desc">${description}</desc>
-        <defs>${renderFocusRing(id)}${missing ? renderRowHatch(id) : nothing}</defs>
+        <defs>${renderFocusRing(id)}${missing ? renderHatch(`hatch-${id}`) : nothing}</defs>
         ${
           threshold != null
             ? svg`

@@ -129,7 +129,7 @@ function renderWidths(drawing: MapDrawing): TemplateResult {
 
 /**
  * A layer of points whose figure is no size, or a route, whose stops have none, has no size to
- * explain: no key, no rule before its series.
+ * explain: no key before its series.
  */
 function sizeless(drawing: MapDrawing): boolean {
   return (drawing.variant === 'points' && drawing.size?.by === 'none') || figureless(drawing)
@@ -202,11 +202,7 @@ export function renderMapLegend(options: MapLegendOptions): TemplateResult {
           </button>
           <div class="lintje-map-legend__keys ${off ? 'is-off' : ''}">
             ${renderKey(drawing, expanded)}
-            ${
-              items.length > 0
-                ? html`${sizeless(drawing) ? nothing : html`<span class="lintje-map-legend__rule" aria-hidden="true"></span>`}${renderLegend({ items, onToggle: options.onSeries })}`
-                : nothing
-            }
+            ${items.length > 0 ? renderLegend({ items, onToggle: options.onSeries }) : nothing}
           </div>
         `
       })}

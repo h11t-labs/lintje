@@ -504,7 +504,8 @@
   cursor: pointer;
 }
 /* The 48 px target upwards and downwards, under the switches: a drawn neighbour wins a tap. */
-.lintje-map-legend__layer::after {
+.lintje-map-legend__layer::after,
+.lintje-map-legend__more::after {
   content: '';
   position: absolute;
   inset: min(0px, calc((100% - var(--h-target)) / 2)) 0;
@@ -534,10 +535,16 @@
 /* Off: the name is struck through at full contrast and the key behind it steps back; its series
    read as off too (chart.css). `aria-pressed` and the box carry the state. */
 .lintje-map-legend__layer.is-off .lintje-map-legend__name { text-decoration: line-through; }
+/* The divider is the leading edge of the series. The row starts a divider's room to the left and
+   is cut off there, so at the start of a line the edge falls away; the cut stays clear of the
+   focus ring of the first switch. */
 .lintje-map-legend__keys {
+  --lintje-legend-divider: calc(1px + var(--space-4));
   display: flex; flex-wrap: wrap; align-items: center;
   gap: var(--space-2) var(--space-4);
   min-height: var(--h-target-text);
+  margin-left: calc(-1 * var(--lintje-legend-divider));
+  clip-path: inset(-100vmax -100vmax -100vmax var(--space-1));
 }
 /* A layer switched off fades the drawing of its key, never its figures: they keep 4.5:1. */
 .lintje-map-legend__keys.is-off > .lintje-map-legend__key :is(
@@ -552,11 +559,16 @@
   display: flex; align-items: center; gap: var(--space-2);
   align-self: flex-start;
   min-height: var(--h-target-text);
+  margin-left: var(--lintje-legend-divider);
 }
 .lintje-map-legend__figure { font: var(--text-axis); color: var(--color-text-secondary); white-space: nowrap; font-variant-numeric: tabular-nums; }
-.lintje-map-legend__rule { width: 1px; align-self: stretch; min-height: 16px; background: var(--color-border-default); }
-.lintje-map-legend__keys > .lintje-legend { flex: 1 1 0; min-width: min(100%, 12rem); }
-.lintje-map-legend.is-phone .lintje-map-legend__rule { display: none; }
+.lintje-map-legend__keys > .lintje-legend {
+  flex: 1 1 0;
+  align-self: stretch; align-content: center;
+  min-width: min(100%, 12rem + var(--lintje-legend-divider));
+  padding-left: var(--space-4);
+  border-left: 1px solid var(--color-border-default);
+}
 .lintje-map-legend.is-phone .lintje-map-legend__keys > .lintje-legend { flex-basis: 100%; }
 /* The classes: five steps between 0 and the max, the lightest edged so it shows on the surface;
    in the modal each with its range, as the heatmap lists them. */
@@ -571,6 +583,7 @@
 .lintje-map-legend__wedge path { fill: var(--color-chart-default); }
 /* The rest of a long legend folds under a line that opens it. */
 .lintje-map-legend__more {
+  position: relative;
   grid-column: 2;
   display: flex; align-items: center; gap: var(--space-1);
   min-height: var(--h-target-text);

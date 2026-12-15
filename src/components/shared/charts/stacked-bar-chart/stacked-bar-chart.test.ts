@@ -405,6 +405,58 @@ describe('the row charts’ legend', () => {
     expect(tooltipLabels(host)).not.toContain('Norm')
   })
 
+  /** The tooltip's reference row after Home: its words, and whether its key is the dashed line. */
+  const referenceRow = (host: Element) => {
+    tooltipLabels(host)
+    const row = [...host.querySelectorAll('.lintje-chart-tooltip__row')].at(-1)!
+    return {
+      text: row.textContent?.replace(/\s+/g, ' ').trim(),
+      dashed: row.querySelector('.lintje-chart-tooltip__marker--dashed') != null,
+    }
+  }
+
+  it('draws the norm and the goal in the tooltip as the legend does, dashed', () => {
+    const norm = draw({ kind: 'horizontal-bar', rows: ROWS, threshold: 10 })
+    expect(referenceRow(norm)).toEqual({ text: 'Norm 10', dashed: true })
+    const goal = draw({ kind: 'target-progress', rows: ROWS })
+    expect(referenceRow(goal)).toEqual({ text: 'Doel 100%', dashed: true })
+  })
+
+  it('names the norm in the tooltip of horizontal bars and two axes as the host does', () => {
+    const bars = draw({
+      kind: 'horizontal-bar',
+      rows: ROWS,
+      threshold: 10,
+      thresholdLabel: 'termijn',
+    })
+    expect(referenceRow(bars)).toEqual({ text: 'termijn 10', dashed: true })
+    const axes = {
+      kind: 'dual-axis' as const,
+      labels: ['ma', 'di'],
+      left: { label: 'Aanvragen', values: [10, 20] },
+      right: { label: 'Doorlooptijd', values: [3, 4], unit: 'min' },
+      threshold: 7.5,
+    }
+    expect(referenceRow(draw(axes))).toEqual({ text: 'Norm 7,5 min', dashed: true })
+    const named = draw({ ...axes, thresholdLabel: 'streeftijd' })
+    expect(referenceRow(named)).toEqual({ text: 'streeftijd 7,5 min', dashed: true })
+    legendButtons(named).at(-1)!.click()
+    expect(tooltipLabels(named)).toEqual(['Aanvragen', 'Doorlooptijd'])
+  })
+
+  it('names the target-progress goal as the host does, in the line, the legend and the tooltip', () => {
+    const host = draw({
+      kind: 'target-progress',
+      rows: ROWS,
+      target: 90,
+      targetLabel: 'streefwaarde',
+    })
+    const line = host.querySelector('line.lintje-chart__threshold')!
+    expect(line.nextElementSibling?.textContent?.trim()).toBe('streefwaarde 90%')
+    expect(legendButtons(host)[0].textContent?.trim()).toBe('streefwaarde 90%')
+    expect(referenceRow(host).text).toBe('streefwaarde 90%')
+  })
+
   it('has no legend for horizontal bars without a norm', () => {
     const host = draw({ kind: 'horizontal-bar', rows: ROWS })
     expect(host.querySelector('.lintje-legend')).toBeNull()

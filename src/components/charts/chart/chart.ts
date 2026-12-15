@@ -215,7 +215,7 @@ function csvRows(chart: ChartSpec): CsvCell[][] {
     }
     case 'target-progress':
       return [
-        ['', 'Voortgang (%)', 'Doel (%)'],
+        ['', 'Voortgang (%)', `${chart.targetLabel ?? 'Doel'} (%)`],
         ...chart.rows.map((row) => [row.label, row.value, chart.target ?? 100]),
       ]
     case 'grouped-bar':
@@ -571,6 +571,7 @@ export class LintjeChart extends LintjeContentTileElement {
             ? html`<lintje-announcement slot="notice" .data=${data.notice}></lintje-announcement>`
             : nothing
         }
+        ${ready ? nothing : this.actionsRoom()}
         ${this.content()}
       </lintje-tile>
 
@@ -586,6 +587,17 @@ export class LintjeChart extends LintjeContentTileElement {
           png: () => this.png(),
         },
       )}`
+  }
+
+  /**
+   * The room of the buttons a tile that is not ready leaves out, so its title and subtitle break
+   * where they did and the tile keeps its height.
+   */
+  private actionsRoom(): TemplateResult[] {
+    const buttons = [this.expandable, this.downloadName !== null].filter(Boolean)
+    return buttons.map(
+      () => html`<span slot="actions" class="lintje-chart__action-room" aria-hidden="true"></span>`,
+    )
   }
 
   /** The drawing, or the skeleton in its shape for the tile's `loading` slot; empty and error are the tile's. */

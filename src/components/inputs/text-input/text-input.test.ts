@@ -206,6 +206,10 @@ describe('lintje-text-input type="search"', () => {
     control(element).dispatchEvent(new Event('change'))
     await element.updateComplete
     expect(element.renderRoot.querySelector('.lintje-text-input__clear')).not.toBeNull()
+    expect(
+      element.renderRoot.querySelector('.lintje-text-input__clear')!.closest('lintje-tooltip')!
+        .text,
+    ).toBe('Wissen')
     control(element).dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
     await element.updateComplete
     expect(element.value).toBe('')

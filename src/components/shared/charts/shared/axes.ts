@@ -225,6 +225,19 @@ export function drawingRole(interactive: boolean | undefined): 'group' | 'img' {
 }
 
 /**
+ * The hatch of what is missing (rule 15), the one pattern every chart and the map fill with. The
+ * map names it by a class, and turns and scales it back with its zoom.
+ */
+export function renderHatch(patternId: string, className?: string): SVGTemplateResult {
+  return svg`
+    <pattern id=${patternId} class=${className ?? nothing} width="6" height="6"
+             patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <line x1="0" y1="0" x2="0" y2="6" stroke="var(--color-chart-hatch)" stroke-width="2" />
+    </pattern>
+  `
+}
+
+/**
  * The focus ring of a mark: `--focus-width` of `--color-focus` outside a 1 px gap in the
  * surface, so it stands apart from an orange mark too. A filter, as an outline does not follow a
  * slice; the drawing hands its id to the CSS as `--lintje-focus-ring` (`focusRingStyle`). Any
@@ -348,9 +361,7 @@ export function renderChartFrame(
       >
         <desc id="${id}-desc">${description}</desc>
         <defs>
-          <pattern id="hatch-${id}" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-            <line x1="0" y1="0" x2="0" y2="6" stroke="var(--color-chart-hatch)" stroke-width="2" />
-          </pattern>
+          ${renderHatch(`hatch-${id}`)}
           ${renderFocusRing(id)}
           ${defs}
         </defs>
