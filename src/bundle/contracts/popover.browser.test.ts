@@ -460,15 +460,14 @@ const ROWS: Row[] = [
     shiftTab: 'stays',
     pressCloses: 'by browser',
     async open(stage) {
-      const field = create<
-        Lit & { label: string; hideLabel: boolean; options: FilterOption[]; value: string[] }
-      >('lintje-multiselect', {
-        label: 'Provincies',
-        // Nothing above the field: the bubble then reaches past the scrolling box.
-        hideLabel: true,
-        options: ['Utrecht', 'Gelderland', 'Zeeland'].map((value) => ({ value, label: value })),
-        value: ['Utrecht', 'Gelderland', 'Zeeland'],
-      })
+      const field = create<Lit & { label: string; options: FilterOption[]; value: string[] }>(
+        'lintje-multiselect',
+        {
+          label: 'Provincies',
+          options: ['Utrecht', 'Gelderland', 'Zeeland'].map((value) => ({ value, label: value })),
+          value: ['Utrecht', 'Gelderland', 'Zeeland'],
+        },
+      )
       stage.append(field)
       await field.updateComplete
       const button = part(field, '.lintje-multiselect__field')
@@ -484,7 +483,7 @@ const ROWS: Row[] = [
       const surface = (): Element | null => tip.shadowRoot!.querySelector('.lintje-tooltip')
       await expect.poll(() => surface()?.textContent?.trim()).toBe('Gelderland, Zeeland')
       return {
-        anchor: part(field, '.lintje-multiselect__overflow'),
+        anchor: button,
         surface,
         returnsTo: null,
         opener: button,

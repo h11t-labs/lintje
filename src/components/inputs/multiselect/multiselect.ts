@@ -2,8 +2,8 @@
  * `<lintje-multiselect>` — several values in one field: chips in the field, a search and a
  * checkbox list in the popover.
  *
- * As many chips as fit stand whole in the field, at least one; a tooltip on "+n" names the rest,
- * under the pointer and on keyboard focus.
+ * As many chips as fit stand whole in the field, at least one; a tooltip names the rest: over
+ * "+n" under the pointer, under the field on keyboard focus.
  *
  * The list stands in `lintje-popover`, as in the combobox and the tag input. Escape and Tab out
  * of the element close only the popover; a press outside closes it and still reaches what it
@@ -258,12 +258,9 @@ export class LintjeMultiselect extends LintjeInputElement {
   // The count stands inside the button and never has the focus: the field's keyboard focus opens
   // its tooltip.
   private readonly onFieldFocus = (event: FocusEvent): void => {
-    const tip = this.tip
-    if (!tip) return
-    tip.open =
-      event.type === 'focus' &&
-      tip.text !== '' &&
-      (event.currentTarget as HTMLElement).matches(':focus-visible')
+    const field = event.currentTarget as HTMLElement
+    if (event.type === 'focus' && field.matches(':focus-visible')) this.tip?.showUnder(field)
+    else this.tip?.hide()
   }
 
   private choose(next: string[]): void {

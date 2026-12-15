@@ -681,8 +681,9 @@ De besluiten hieronder gelden voor alle elementen.
   tooltip, zodat één Escape die laag sluit.
 - **Chips op één regel staan er heel, zoveel als er passen; de rest telt "+n".** In de filterkolom
   is "+n" een knop die de rest als lijst opent. In de meerkeuze opent het veld zelf de lijst, dus
-  noemt daar de tooltip van Lintje de rest, ook bij focus met het toetsenbord. Er staat altijd
-  minstens één chip in het veld; alleen die ene kort af als hij te breed is.
+  noemt daar de tooltip van Lintje de rest: boven "+n" onder de aanwijzer, en onder het veld bij
+  focus met het toetsenbord, zodat het label leesbaar blijft. Er staat altijd minstens één chip in
+  het veld; alleen die ene kort af als hij te breed is.
 - **Een opname die nu loopt, is de live-badge**: de foutvulling met een stip voor het woord, het
   enige rood dat geen fout is.
 - **Wat op het punt staat te gebeuren, is een rij vakken** (`lintje-cells`): één vak per

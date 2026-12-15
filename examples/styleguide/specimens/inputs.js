@@ -723,8 +723,8 @@ export default {
         {
           label: 'Keuzes in een smal veld',
           note:
-            'Er staat altijd minstens één chip. De tooltip van het getal noemt de rest, onder de ' +
-            'aanwijzer en bij focus met het toetsenbord.',
+            'Er staat altijd minstens één chip. Een tooltip noemt de rest: boven het getal als je het ' +
+            'aanwijst, onder het veld bij focus met het toetsenbord.',
           html: '<lintje-multiselect label="Bron van de aanvraag"></lintje-multiselect>',
           setup: setSelected(SOURCES, ['balie', 'online', 'telefoon']),
         },

@@ -1135,15 +1135,25 @@ describe('a multi-select fits what it shows', () => {
 
   it('names what the count hides in a tooltip, under the pointer and the keyboard', async () => {
     const element = await append(multiselect({}))
+    // Room over the field, or the bubble turns under it for the pointer too.
+    element.style.marginTop = '120px'
     await expect.poll(() => count(element)).toBe('+2')
     const counter = all(element.shadowRoot!, '.lintje-multiselect__overflow').find(drawn)!
     await userEvent.hover(counter)
     await expect.poll(() => tip(element)).toBe('Gelderland, Zeeland')
+    await expect
+      .poll(() => all(element.shadowRoot!, '.lintje-tooltip')[0]!.getBoundingClientRect().bottom)
+      .toBeLessThan(counter.getBoundingClientRect().top)
     await userEvent.unhover(counter)
     await expect.poll(() => tip(element)).toBeUndefined()
 
     await tabInto(element)
     await expect.poll(() => tip(element)).toBe('Gelderland, Zeeland')
+    // Under the field: over the count it would cover the label.
+    const field = inShadow(element, '.lintje-multiselect__field').getBoundingClientRect()
+    await expect
+      .poll(() => all(element.shadowRoot!, '.lintje-tooltip')[0]!.getBoundingClientRect().top)
+      .toBeGreaterThan(field.bottom)
     await userEvent.keyboard('{Enter}')
     // Silent while the list is open.
     await expect.poll(() => tip(element)).toBeUndefined()
