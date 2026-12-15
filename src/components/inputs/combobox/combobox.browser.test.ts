@@ -4,6 +4,7 @@ import { cdp, server, userEvent } from 'vitest/browser'
 import './combobox'
 import type { LintjeCombobox } from './combobox'
 import type { FilterOption } from '../../../types'
+import { putIcons } from '../../../icons/loader'
 
 const ZALEN: FilterOption[] = [
   { value: 'v1', label: 'Vergaderzaal 1' },
@@ -113,6 +114,40 @@ describe('lintje-combobox points at its highlighted row across the popover’s s
       const row = nodes.find((node) => node.backendDOMNodeId === related)
       expect(row?.role?.value).toBe('option')
       expect(row?.name?.value).toBe('Vergaderzaal 2')
+    },
+  )
+})
+
+describe('the chosen option’s icon in the field', () => {
+  it.each([
+    ['at rest', {}],
+    ['stacked', { stacked: true }],
+    ['in error', { error: 'Kies een zaal' }],
+  ])(
+    'stands in the middle of the field, where the text of a field without one starts: %s',
+    async (_, props) => {
+      putIcons([
+        ['test-zaal', { viewBox: '0 0 24 24', attributes: {}, body: '<path d="M0 0h24v24H0z"/>' }],
+      ])
+      const element = await mount()
+      Object.assign(element, props)
+      const textStart = (): number => {
+        const style = getComputedStyle(field(element))
+        const { left } = field(element).getBoundingClientRect()
+        return left + parseFloat(style.borderLeftWidth) + parseFloat(style.paddingLeft)
+      }
+      await element.updateComplete
+      const bare = textStart()
+      element.options = [{ ...ZALEN[0], icon: 'test-zaal' }]
+      element.value = 'v1'
+      await element.updateComplete
+      const icon = element
+        .shadowRoot!.querySelector('.lintje-combobox__icon--chosen svg')!
+        .getBoundingClientRect()
+      const box = field(element).getBoundingClientRect()
+      expect(icon.left).toBeCloseTo(bare, 1)
+      expect(textStart() - icon.right).toBeCloseTo(8, 1)
+      expect(icon.top + icon.height / 2).toBeCloseTo(box.top + box.height / 2, 0)
     },
   )
 })

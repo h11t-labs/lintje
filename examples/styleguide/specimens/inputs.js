@@ -702,6 +702,16 @@ export default {
           },
         },
         {
+          label: 'Gekozen met een icoon',
+          note:
+            'Het icoon van de gekozen optie staat ook in het veld. Tijdens het typen is het weg: ' +
+            'dan staat er een zoekwoord, geen keuze.',
+          html: '<lintje-combobox label="Persoon of plek" value="l:1"></lintje-combobox>',
+          setup(stage) {
+            stage.querySelector('lintje-combobox').options = JANSEN
+          },
+        },
+        {
           label: 'Afwijkend van standaard',
           html: '<lintje-combobox label="Locatie" value="tr" modified></lintje-combobox>',
           setup(stage) {

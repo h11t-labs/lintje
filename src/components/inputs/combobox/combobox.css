@@ -49,6 +49,15 @@
   color: var(--color-text-disabled);
   box-shadow: none;
 }
+/* The chosen option's icon, where the text would start: the text steps in by the icon and the
+   row's gap. The icon stands from the outside of the field's border, the text from its inside. */
+.lintje-combobox__control.has-icon { padding-left: calc(var(--space-4) + 16px + var(--space-2)); }
+.lintje-combobox__icon--chosen {
+  position: absolute; left: calc(var(--lintje-field-border) + var(--space-4));
+  pointer-events: none; color: var(--color-text-primary);
+}
+.lintje-combobox__control.is-error:not(:disabled) ~ .lintje-combobox__icon--chosen { left: calc(var(--lintje-field-error-border) + var(--space-4)); }
+.lintje-combobox__control:disabled ~ .lintje-combobox__icon--chosen { color: var(--color-text-disabled); }
 
 /* A dense list (`--h-option`): at most seven rows in view, then it scrolls. */
 .lintje-combobox__list {

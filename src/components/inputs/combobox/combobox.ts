@@ -20,7 +20,7 @@ import { classMap } from 'lit/directives/class-map.js'
 import { live } from 'lit/directives/live.js'
 import { define } from '../../../core/element'
 import { shadowCss } from '../../../core/styles'
-import { iconStyles, renderIcon } from '../../../icons/render'
+import { iconDraws, iconStyles, renderIcon } from '../../../icons/render'
 import '../../overlays/popover/popover'
 import '../../feedback/spinner/spinner'
 import { MISSING_CHOICE, LintjeInputElement } from '../shared/input'
@@ -84,7 +84,8 @@ export class LintjeCombobox extends LintjeInputElement {
   protected active: number = -1
   protected loading: boolean = false
 
-  private chosenLabel: string = ''
+  /** The chosen option as last seen: a remote search replaces `options` while the value stands. */
+  private remembered?: FilterOption
   private readonly typing = new Debounce(this)
 
   private get visible(): FilterOption[] {
@@ -92,16 +93,20 @@ export class LintjeCombobox extends LintjeInputElement {
     return this.remote ? options : filterOptions(options, this.text ?? '')
   }
 
-  private get chosenText(): string {
-    if (this.value === null || this.value === undefined) return ''
+  private get chosenOption(): FilterOption | undefined {
     const option = (this.options ?? []).find((item) => item.value === this.value)
-    return option?.label ?? (this.chosenLabel || this.value)
+    return option ?? (this.remembered?.value === this.value ? this.remembered : undefined)
+  }
+
+  private get chosenText(): string {
+    return this.chosenOption?.label ?? this.value ?? ''
   }
 
   protected override willUpdate(changed: PropertyValues<this>): void {
     super.willUpdate(changed)
     if (changed.has('options') && this.remote) this.loading = false
     if (this.isDisabled) this.open = false
+    this.remembered = this.chosenOption ?? this.remembered
     const count = this.visible.length
     if (this.active >= count) this.active = count - 1
   }
@@ -116,7 +121,7 @@ export class LintjeCombobox extends LintjeInputElement {
   private choose(option: FilterOption): void {
     this.typing.cancel()
     this.value = option.value
-    this.chosenLabel = option.label
+    this.remembered = option
     this.text = null
     this.open = false
     this.active = -1
@@ -185,7 +190,6 @@ export class LintjeCombobox extends LintjeInputElement {
     if (this.text !== null && this.text.trim() === '' && this.value !== null) {
       this.typing.cancel()
       this.value = null
-      this.chosenLabel = ''
       this.commit(null)
     }
     this.restore()
@@ -249,6 +253,8 @@ export class LintjeCombobox extends LintjeInputElement {
     const open = this.open && !this.isDisabled
     const listed = open && !this.loading && this.visible.length > 0
     const count = open && !this.loading ? resultsText(this.visible.length) : ''
+    // Typed text is a search, not a choice yet, so it carries no icon.
+    const icon = this.text === null ? this.chosenOption?.icon : undefined
     return html`<div class="lintje-field">
       ${this.renderLabel(this.controlId)}
       ${this.renderMessages()}
@@ -256,7 +262,11 @@ export class LintjeCombobox extends LintjeInputElement {
         <input
           type="text"
           id=${this.controlId}
-          class=${classMap({ 'lintje-combobox__control': true, 'is-error': Boolean(this.error) })}
+          class=${classMap({
+            'lintje-combobox__control': true,
+            'has-icon': iconDraws(icon),
+            'is-error': Boolean(this.error),
+          })}
           .value=${live(this.text ?? this.chosenText)}
           placeholder=${this.placeholder || nothing}
           autocomplete="off"
@@ -283,6 +293,13 @@ export class LintjeCombobox extends LintjeInputElement {
             rotate: open ? 180 : undefined,
           })}</span
         >
+        ${
+          icon
+            ? html`<span class="lintje-combobox__icon lintje-combobox__icon--chosen" aria-hidden="true"
+                >${renderIcon(icon, { size: 16 })}</span
+              >`
+            : nothing
+        }
       </div>
       <!-- A press in the list, on an option or beside one, keeps the focus in the field. -->
       <lintje-popover
