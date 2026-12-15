@@ -122,8 +122,10 @@ export class LintjeLanguageNav extends LintjeElement {
         return
       }
       case 'Tab':
-        // Tab goes on from the button, past the list that stands after it.
-        if (!event.shiftKey) this.trigger?.focus()
+        // Tab goes on from the button, past the list that stands after it; Shift+Tab lands on the
+        // button itself, before the closing list takes the focused row with it.
+        if (event.shiftKey) event.preventDefault()
+        this.trigger?.focus()
         this.hide(false)
         return
       default:
