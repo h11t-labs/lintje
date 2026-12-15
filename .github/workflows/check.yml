@@ -4,7 +4,7 @@ on:
 jobs:
   probe:
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 45
     container:
       image: mcr.microsoft.com/playwright:v${{ matrix.pw }}-noble
       options: --user 1001 --ipc=host
@@ -12,7 +12,7 @@ jobs:
       fail-fast: false
       matrix:
         pw: ['1.65.1', '1.66.0']
-        n: [1, 2, 3, 4]
+        n: [1, 2, 3, 4, 5]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -20,12 +20,12 @@ jobs:
       - run: npm ci
       - run: npm i --no-save playwright@${{ matrix.pw }} && npm ls playwright
       - shell: bash
-        env: { LINTJE_BROWSERS: webkit, PROBE_LIMIT: 200 }
+        env: { LINTJE_BROWSERS: webkit, PROBE_LIMIT: 200, VITE_MAPS: "${{ matrix.n > 3 && '1' || '' }}", FILES: "${{ matrix.n > 3 && 'styleguide/' || '' }}" }
         run: |
           set +e
-          for i in $(seq 1 7); do
-            [ $SECONDS -gt 900 ] && break
+          for i in $(seq 1 9); do
+            [ $SECONDS -gt 1500 ] && break
             echo "##### run $i"
-            timeout -k 5 900 npx vitest run --project 'browser*' --reporter=./probe-reporter.mjs styleguide/ || echo "exit $?"
+            timeout -k 5 900 npx vitest run --project 'browser*' --reporter=./probe-reporter.mjs $FILES || echo "exit $?"
             pkill -9 -f WPE; pkill -9 -f MiniBrowser; sleep 1
           done; true

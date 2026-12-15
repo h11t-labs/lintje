@@ -10,6 +10,7 @@ import '../tokens/themes.css'
 import '../tokens/tokens.css'
 import { setIconSource } from '../icons/loader'
 import { guardEventDetails } from './event-guard'
+import { frame } from './probe-frame'
 
 setIconSource({ base: '/dist-icons/' })
 guardEventDetails()
@@ -78,8 +79,8 @@ function check(found: string[]): void {
 
 // The loop is reported after a frame's layout, so what a test changed last shows two frames on.
 async function settle(): Promise<void> {
-  await new Promise(requestAnimationFrame)
-  await new Promise(requestAnimationFrame)
+  await frame(`setup 1 ${expect.getState().currentTestName}`)
+  await frame('setup 2')
 }
 
 // One between two tests fails the file, not the next test, which a retry would let pass.
