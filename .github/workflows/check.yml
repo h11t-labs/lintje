@@ -4,7 +4,7 @@ on:
 jobs:
   probe:
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 40
     container:
       image: mcr.microsoft.com/playwright:v${{ matrix.pw }}-noble
       options: --user 1001 --ipc=host
@@ -24,8 +24,8 @@ jobs:
         run: |
           set +e
           for i in $(seq 1 7); do
-            [ $SECONDS -gt 960 ] && break
+            [ $SECONDS -gt 1600 ] && break
             echo "##### run $i"
-            timeout -k 5 400 npx vitest run --project 'browser*' --reporter=./probe-reporter.mjs styleguide/ || echo "exit $?"
+            timeout -k 5 400 npx vitest run --project 'browser*' --reporter=./probe-reporter.mjs || echo "exit $?"
             pkill -9 -f WPE; pkill -9 -f MiniBrowser; sleep 1
           done; true
