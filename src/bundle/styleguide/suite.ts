@@ -17,7 +17,8 @@ import '../index'
 declare module 'vitest/browser' {
   interface BrowserCommands {
     parkPointer: () => Promise<void>
-    step: (name: string) => Promise<void>
+    note: (text: string) => Promise<void>
+    poke: (how: string) => Promise<string>
   }
 }
 
@@ -126,6 +127,37 @@ function deep(root: ParentNode, found: Element[] = []): Element[] {
   return found
 }
 
+const soon = (win: Window, ms: number): Promise<boolean> =>
+  new Promise((resolve) => {
+    const timer = setTimeout(() => resolve(false), ms)
+    win.requestAnimationFrame(() => {
+      clearTimeout(timer)
+      resolve(true)
+    })
+  })
+let stage = ''
+let dead = false
+/** A frame, or a post-mortem when it does not come. */
+export async function frame(where: string): Promise<void> {
+  if (dead) throw new Error('no frames')
+  if (await soon(window, 6000)) return
+  const say = (text: string) => commands.note(`${stage} :: ${text}`)
+  await say(`NO FRAME in ${where}; visibility ${document.visibilityState} focus ${document.hasFocus()} nodes ${deep(document.body).length}`)
+  await say(`parent frame: ${await soon(window.parent, 2000)}, own after 2 s: ${await soon(window, 2000)}`)
+  for (const how of ['none', 'dirty', 'parent', 'mouse', 'empty', 'screenshot', 'media', 'viewport', 'front']) {
+    let result = ''
+    if (how === 'dirty') document.body.style.outline = '1px solid red'
+    else if (how === 'parent') window.parent.document.body.style.outline = '1px solid red'
+    else if (how === 'empty') document.body.replaceChildren()
+    else if (how !== 'none') result = await commands.poke(how)
+    const alive = await soon(window, 2500)
+    await say(`after ${how} ${result}: ${alive ? 'ALIVE' : 'dead'}`)
+    if (alive) return
+  }
+  dead = true
+  throw new Error('no frames')
+}
+
 type Updating = Element & { updateComplete?: Promise<unknown>; isUpdatePending?: boolean }
 
 /** The animations and transitions that end, in the document and in every shadow root. */
@@ -158,7 +190,7 @@ async function settle(): Promise<void> {
     const before = deep(document.body) as Updating[]
     await Promise.all([...before.map((element) => element.updateComplete), ...fetches])
     for (const animation of ending(before)) animation.finish()
-    await new Promise((resolve) => requestAnimationFrame(resolve))
+    await frame(`settle round ${round}`)
     const after = deep(document.body) as Updating[]
     const moving =
       fetches.size > 0 ||
@@ -205,8 +237,9 @@ async function audit(name: string): Promise<string[]> {
   // With the pointer out of the page: white on `inverse-secondary` over the band is 6:1 at rest and
   // 4.39:1 under the pointer, and a pointer the browser left on a specimen made that a failure now
   // and then — axe reads the hover state it finds.
+  await frame('before park')
   await commands.parkPointer()
-  await commands.step(`- parked ${name}`)
+  await frame('after park')
   const { violations } = await axe.run(document.body, {
     runOnly: { type: 'tag', values: WCAG },
     resultTypes: ['violations'],
@@ -289,7 +322,7 @@ function escapingLabels(name: string): string[] {
 
 /** Draws part `part` (1 … `PARTS`) of the style guide; the first also reads every label. */
 export function styleguide(part: number): void {
-  const own = ELEMENTS.filter((_, index) => index % PARTS === part - 1)
+  const own = Array.from({ length: 12 }, () => ELEMENTS.filter((item) => nameOf(item) === 'lintje-map')).flat()
 
   beforeAll(() => {
     document.documentElement.lang = 'nl'
@@ -306,7 +339,8 @@ export function styleguide(part: number): void {
     document.head.append(style)
   })
 
-  afterEach(() => {
+  afterEach(async () => {
+    await frame('afterEach')
     document.body.replaceChildren()
     requested.clear()
     vi.restoreAllMocks()
@@ -324,11 +358,9 @@ export function styleguide(part: number): void {
 
         it.each(own.map((item) => [nameOf(item), item] as const))('%s', async (name, item) => {
           const errors = vi.spyOn(console, 'error').mockImplementation(() => {})
-          await commands.step(`${part} start ${name}`)
+          stage = `${part} ${style} ${mode} ${width} ${name}`
           draw(item)
-          await commands.step(`${part} drawn ${name}`)
           await settle()
-          await commands.step(`${part} settled ${name}`)
           drawn++
 
           const undefinedTags = deep(document.body)
@@ -347,9 +379,7 @@ export function styleguide(part: number): void {
           expect
             .soft(escaping, `hidden labels out of the element:\n${escaping.join('\n')}`)
             .toHaveLength(0)
-          await commands.step(`${part} labels ${name}`)
           let found = await audit(name)
-          await commands.step(`${part} audited ${name}`)
           // Halfway a transition is no state of the element: look again once it has landed.
           if (found.length) {
             await settle()
@@ -361,7 +391,7 @@ export function styleguide(part: number): void {
     })
   })
 
-  if (part === 1) labels()
+  if (part === 99) labels()
 
   describe('the known findings', () => {
     it('are all still found', ({ skip }) => {

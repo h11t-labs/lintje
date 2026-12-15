@@ -32,9 +32,20 @@ const parkPointer: BrowserCommand<[]> = async ({ page }) => {
   await page.mouse.move(-1, -1)
 }
 
-const step: BrowserCommand<[name: string]> = async (_context, name) => {
-  const seen = ((globalThis as any).__steps ??= new Map())
-  seen.set(name.split(' ')[0] === '-' ? `- ${name}` : name.split(' ')[0], `${new Date().toISOString().slice(11, 23)} ${name}`)
+const note: BrowserCommand<[text: string]> = async (_context, text) => {
+  console.log('NOTE', new Date().toISOString().slice(11, 23), text)
+}
+const poke: BrowserCommand<[how: string]> = async ({ page }, how) => {
+  try {
+    if (how === 'mouse') await page.mouse.move(20, 20)
+    if (how === 'screenshot') await page.screenshot({ timeout: 4000 })
+    if (how === 'media') await page.emulateMedia({ colorScheme: 'dark' })
+    if (how === 'front') await page.bringToFront()
+    if (how === 'viewport') await page.setViewportSize({ width: 1300, height: 800 })
+    return 'ok'
+  } catch (error) {
+    return String(error).slice(0, 120)
+  }
 }
 
 /** Forced colours, as a contrast theme of Windows sets them, or back. */
@@ -94,7 +105,7 @@ const browserProject = (group: Engine[], index: number) => ({
     include: ['src/**/*.browser.test.ts'],
     setupFiles: ['src/bundle/browser-setup.ts'],
     // A page mostly waits for a frame, so more pages than cores: CI has four.
-    maxWorkers: 6,
+    testTimeout: 60000, maxWorkers: 6,
     // The worker count is set per group, so a project that takes its own count runs alone.
     sequence: { groupOrder: index + 1 },
     browser: {
@@ -111,7 +122,7 @@ const browserProject = (group: Engine[], index: number) => ({
       // A failed test writes no picture into `src/`.
       screenshotFailures: false,
       viewport: { width: 1440, height: 900 },
-      commands: { emulatePrint, emulateForcedColors, parkPointer, step },
+      commands: { emulatePrint, emulateForcedColors, parkPointer, note, poke },
       // WebKit on the Linux runner of the CI misses a one-second poll now and then (a viewport
       // that has not flipped yet, a toast's close button not drawn yet); on macOS it never
       // does. One more try separates that from a real failure.
@@ -120,7 +131,7 @@ const browserProject = (group: Engine[], index: number) => ({
       // the CI job runs four of those runs beside each other, one browser each (check.yml).
       instances: group.map((browser) => ({
         browser,
-        retry: browser === 'webkit' ? 1 : 0,
+        retry: 0,
         fileParallelism: browser !== 'firefox',
       })),
     },

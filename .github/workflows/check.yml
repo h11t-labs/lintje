@@ -20,12 +20,12 @@ jobs:
       - run: npm ci
       - run: npm i --no-save playwright@${{ matrix.pw }} && npm ls playwright
       - shell: bash
-        env: { LINTJE_BROWSERS: webkit, PROBE_LIMIT: 75 }
+        env: { LINTJE_BROWSERS: webkit, PROBE_LIMIT: 200 }
         run: |
           set +e
           for i in $(seq 1 7); do
-            [ $SECONDS -gt 1600 ] && break
+            [ $SECONDS -gt 900 ] && break
             echo "##### run $i"
-            timeout -k 5 400 npx vitest run --project 'browser*' --reporter=./probe-reporter.mjs || echo "exit $?"
+            timeout -k 5 900 npx vitest run --project 'browser*' --reporter=./probe-reporter.mjs styleguide/ || echo "exit $?"
             pkill -9 -f WPE; pkill -9 -f MiniBrowser; sleep 1
           done; true
