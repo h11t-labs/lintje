@@ -11,6 +11,80 @@ hernoemen of verwijderen is een brekende wijziging en begint hier met **Brekend:
 
 ## [Unreleased]
 
+## [0.27.0] - 2026-12-15
+
+### Toegevoegd
+
+- `npx lintje styleguide` en `npx lintje examples`: de stijlgids en de voorbeelden zitten in het
+  npm-pakket en draaien op je eigen computer, in de versie die je gebruikt. Hun broncode staat in
+  `node_modules/lintje/examples/`. De download groeit daarmee van 2,5 naar 3,0 MB. (#595)
+- Een voorbeeld van een publieke website, `examples/afspraak/`: een afspraak maken aan het loket, met een hero, de taalkeuze, veelgestelde vragen in een accordeon, vier stappen met de tijdkiezer en een controlestap met "Wijzigen" per antwoord, de fouten samengevat boven het formulier bij meer dan één, een toggletip, een bevestiging met een agendabestand, een QR-code om je aan te melden en een tijdlijn van wat er nu gebeurt, de afspraak verzetten of annuleren, en een 404-pagina. (#553)
+- `hide-status` op `lintje-form` en `lintje-form-actions`: een formulier dat één keer verstuurt en niets bewaart, zoals een aanvraag of een afspraak, toont in de actiebalk niets over opslaan; de knoppen volgen de stand nog. (#553)
+- `caption` op `lintje-qr-code`: een kort nummer groot onder de code, op één regel, om voor te lezen of over te typen als er geen camera is. (#553)
+
+### Gewijzigd
+
+- De CI draait na elke merge ook op `main`, en een pull request hoeft niet meer bij te zijn met `main` om te mergen. `CONTRIBUTING.md` zegt wanneer bijwerken nog nodig is. Aan wat een host ziet verandert hierdoor niets. (#599)
+- `lintje-combobox` toont het `icon` van de gekozen optie ook in het veld, voor de tekst. Tijdens het
+  typen en in een leeg veld staat er geen icoon. (#597)
+- `lintje-multiselect` toont zoveel chips als er heel in het veld passen, in plaats van hoogstens twee.
+  Er staat altijd minstens één chip; alleen die ene kort af als hij te breed is. De tooltip van "+n"
+  noemt de andere waarden als je hem aanwijst, en onder het veld bij focus met het toetsenbord. (#596)
+- De toetsen van een open menu staan op één plek voor `lintje-menu-button`, `lintje-user-menu`,
+  `lintje-language-nav` en het vormmenu van de kaart. Tab gaat nu in elk van de vier naar het
+  volgende bedieningselement, ook in Safari, dat knoppen bij Tab standaard overslaat; dat deed
+  alleen `lintje-menu-button` al. (#594)
+- `value` van een KPI en van een cijfer in `items` mag ook `null` zijn. (#593)
+- De handleiding over modus en thema zegt wat `data-mode` op een deel van de pagina doet. (#593)
+- De ontwikkelafhankelijkheden zijn bij: Vite 8.4.3, Playwright 1.66.0 (het CI-image gaat mee), oxlint 1.98, oxfmt 0.83 en dagre 3.1.5. Dependabot opent voortaan elke week een pull request met de updates van npm en de GitHub Actions. Aan wat een host ziet verandert hierdoor niets. (#591)
+- De iconen in de balk van `lintje-document-viewer` en de drie puntjes van `lintje-video-player` zijn
+  even groot als de iconen ernaast, en de puntjes hebben dezelfde kleur. (#586)
+- Een bijschrift dat in `lintje-cells` onder zijn waarde valt, staat er dichter bij. (#586)
+- `lintje-slot-picker` toont onder 768 px één dag tegelijk: een rij met de dagen, elk met het aantal vrije tijden, kiest welke. Hij opent op de dag van de gekozen tijd, anders op de eerste met een vrije tijd. (#553)
+- `lintje-form` toont bij één fout geen foutsamenvatting meer: de melding staat onder het veld en de focus gaat erheen. De samenvatting komt er vanaf twee fouten, bij een fout van het formulier, of als geen veld in beeld de fout toont. (#553)
+- `lintje-error-summary` zet geen dubbele punt na een label dat op een vraagteken of punt eindigt ("Waarvoor kom je? Kies er een"). (#553)
+
+### Opgelost
+
+- `lintje-number-input` zonder stapknoppen zet zijn waarde links, zoals een tekstveld, ook zonder
+  prefix of eenheid. Met stapknoppen blijft de waarde gecentreerd. (#598)
+- `lintje-combobox` houdt het label van de waarde als de opties vervangen worden, bijvoorbeeld door een
+  zoekopdracht, ook als de applicatie die waarde zelf had gezet. Bij een onbekende waarde toont het veld
+  niet meer het label van de vorige keuze. (#597)
+- Een open tooltip verdwijnt in Firefox ook als zijn element in de pagina verplaatst of eruit gaat. (#596)
+- De focus slaat een `<summary>` en een speler met bediening niet meer over als een menu, een venster
+  of een ander element hem doorgeeft. (#594)
+- Een KPI zonder waarde toont een streep zonder eenheid in plaats van alleen de eenheid, en een
+  schermlezer leest "geen gegevens". (#593)
+- De open filtersheet van `lintje-filter-bar` en `lintje-filter-column` loopt mee als de pagina haar
+  filters verandert, zoals bij Terug. Een keuze die de lezer nog niet heeft toegepast, blijft staan. (#593)
+- Een lange lijst in `lintje-filter-column` toont weer alle opties zodra je de zoektekst wist met het
+  kruisje of met Escape. `lintje-text-input` stuurt bij wissen nu ook een `input`-event, net als bij
+  typen; `lintje-change` verandert niet. (#592)
+- Shift+Tab in het open menu van `lintje-user-menu` en `lintje-language-nav` zet de focus altijd terug op de eigen knop. In Firefox kon hij op een andere knop terechtkomen, omdat het menu al sloot voordat de browser de focus verplaatste. (#591)
+- Een tabel met duizenden rijen tekent in één frame in plaats van een halve seconde, ook bij elke
+  volgende wijziging van zijn `data`: `formatNumber` bouwde per cijfer een nieuwe
+  `Intl.NumberFormat` en houdt er nu één per aantal decimalen vast. Een tabel van 5.000 rijen ging
+  van 289 ms naar 16,6 ms, een van 20.000 van 1,1 s naar 28 ms. De cijfers zelf zijn ongewijzigd.
+  (#590)
+- De grafiek met twee assen, het spreidingsdiagram en het gestapelde vlak tekenen waarden onder nul:
+  twee assen delen één nullijn, het spreidingsdiagram krijgt er zo nodig een staande bij en een
+  vlak stapelt per richting van nul af. (#587)
+- "Naar nieuwste" in `lintje-chat` scrolt helemaal naar het laatste antwoord in plaats van een klein
+  stukje. Na een klik of tik gaat de focus naar dat antwoord, niet naar het tikveld, zodat op een
+  telefoon geen toetsenbord opent; met het toetsenbord gaat hij naar het tikveld. (#586)
+- De vraag van `lintje-chat` plakt op een pagina zonder `lintje-shell` tegen de bovenrand; het antwoord
+  schuift er niet meer boven langs. (#586)
+- De zin van `lintje-filter-bar` en de tabs van `lintje-page-header` plakken op een pagina zonder
+  `lintje-shell` ook tegen de bovenrand, op elke breedte. Heeft de pagina een eigen vaste balk, zet dan
+  `--lintje-shell-top` op zijn hoogte; dat geldt ook voor `lintje-chat`. (#586)
+- Een formulier verstuurt geen volle tijd van `lintje-slot-picker` en geen uitgeschakelde optie van
+  `lintje-checkbox-group` meer, ook als die pas na het kiezen dichtging, en een verplicht veld ziet
+  zo'n waarde als leeg. Het vinkje van een uitgeschakelde optie staat uit; een vaste keuze die altijd
+  meegaat, voegt de host zelf toe. (#585)
+- Een `lintje-attachment` met `download` geeft het bestand zijn eigen naam mee, ook vanaf een `blob:`-adres. (#553)
+- In het mobiele menu begint de taalkeuze in het slot `end` waar de woorden van de rijen beginnen, niet tegen de rand; een tweede element in `end` staat er direct naast. (#553)
+
 ## [0.26.0] - 2026-12-14
 
 ### Toegevoegd
@@ -1188,7 +1262,8 @@ hernoemen of verwijderen is een brekende wijziging en begint hier met **Brekend:
   (`src/categories.json`), met zes thema's in licht en donker, de styleguide, de handleidingen in
   `docs/guides/` en de voorbeeldapplicaties met fictieve data.
 
-[unreleased]: https://github.com/h11t-labs/lintje/compare/v0.26.0...HEAD
+[unreleased]: https://github.com/h11t-labs/lintje/compare/v0.27.0...HEAD
+[0.27.0]: https://github.com/h11t-labs/lintje/compare/v0.26.0...v0.27.0
 [0.26.0]: https://github.com/h11t-labs/lintje/compare/v0.25.1...v0.26.0
 [0.25.1]: https://github.com/h11t-labs/lintje/compare/v0.25.0...v0.25.1
 [0.25.0]: https://github.com/h11t-labs/lintje/compare/v0.24.0...v0.25.0
