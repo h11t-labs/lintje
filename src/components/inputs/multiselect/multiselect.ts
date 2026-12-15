@@ -195,40 +195,51 @@ export class LintjeMultiselect extends LintjeInputElement {
   }
 
   /**
-   * Shows the chips that fit whole, at least one, and counts the others. It measures with every
-   * chip shown, so the outcome does not depend on the last one and never flips back and forth; a
-   * container query would stop a field without a width of its own from taking its content's.
+   * Shows the chips that fit whole, at least one, and counts the others. Only the first chip and
+   * the count take part in the field's own width: more would push a column open and then all fit.
    * Written straight onto the chips: a render asked for here would draw the element twice.
    */
   private fit(): void {
     const shown = this.renderRoot.querySelector<HTMLElement>('.lintje-multiselect__shown')
     if (!shown) return
+    shown.classList.remove('is-whole')
+    shown.style.width = ''
     const more = shown.querySelector<HTMLElement>('.lintje-multiselect__more')
     const count = more?.querySelector<HTMLElement>('.lintje-multiselect__overflow')
     const tip = this.tip
-    if (!more || !count || !tip) {
-      shown.classList.remove('is-whole')
-      return
-    }
+    if (!more || !count || !tip) return
     const chips = [...shown.querySelectorAll<HTMLElement>('.lintje-multiselect__chip')]
-    for (const chip of chips) chip.hidden = false
+    const show = (fitting: number): void =>
+      chips.forEach((chip, index) => (chip.hidden = index >= fitting))
+    // From the style, as the gap is: a `scale` around the field changes a rectangle, not these.
+    const widthOf = (element: HTMLElement): number => parseFloat(getComputedStyle(element).width)
+
+    show(1)
     more.hidden = false
     // The widest the count can get.
     count.textContent = `+${chips.length}`
-    shown.classList.add('is-whole')
-    const { left, width } = shown.getBoundingClientRect()
-    const ends = chips.map((chip) => chip.getBoundingClientRect().right - left)
-    const end = ends[ends.length - 1]!
-    const countRoom = more.getBoundingClientRect().right - left - end
-    const room = width + 0.5
-    const whole =
-      end <= room ? chips.length : ends.filter((edge) => edge + countRoom <= room).length
+    const room = widthOf(shown) + 0.5
 
-    const fitting = Math.max(1, whole)
+    show(chips.length)
+    shown.classList.add('is-whole')
+    const gap = parseFloat(getComputedStyle(shown).columnGap) || 0
+    const countRoom = gap + widthOf(more)
+    const first = widthOf(chips[0]!)
+    let end = first
+    let fitting = 1
+    let measured = 1
+    // Stops at the end of the line: the chips after it need no measuring.
+    while (measured < chips.length && end <= room) {
+      if (end + countRoom <= room) fitting = measured
+      end += gap + widthOf(chips[measured]!)
+      measured += 1
+    }
+    if (end <= room) fitting = chips.length
     const behind = chips.length - fitting
-    // The only chip shortens when even that one is too wide.
-    shown.classList.toggle('is-whole', whole > 0)
-    chips.forEach((chip, index) => (chip.hidden = index >= fitting))
+    show(fitting)
+    // The only chip may shorten; with more, the field keeps the width it has with one.
+    shown.classList.toggle('is-whole', fitting > 1)
+    if (fitting > 1) shown.style.width = `${first + countRoom}px`
     more.hidden = behind === 0
     count.textContent = behind ? `+${behind}` : ''
     // Silent while the list is open, so one Escape closes the list.

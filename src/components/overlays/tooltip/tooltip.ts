@@ -122,7 +122,8 @@ export class LintjeTooltip extends LintjeElement {
     window.removeEventListener('resize', this.onReflow)
     if (this.reflowFrame) cancelAnimationFrame(this.reflowFrame)
     this.reflowFrame = 0
-    clearTimeout(this.timer)
+    // Firefox sends no `focusout` for a control that leaves the page: moved, the bubble would stay.
+    this.hide()
     super.disconnectedCallback()
   }
 
