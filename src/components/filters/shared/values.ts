@@ -15,6 +15,23 @@ export function sameValues(
   return [...keys].every((key) => sameValue(a[key], b[key]))
 }
 
+/**
+ * An open sheet's draft after the values under it changed (Back, a link): a filter the reader left
+ * alone follows, a choice not yet applied stays theirs.
+ */
+export function followDraft(
+  draft: Record<string, FilterValue>,
+  before: Record<string, FilterValue>,
+  after: Record<string, FilterValue>,
+): Record<string, FilterValue> {
+  return Object.fromEntries(
+    Object.keys(after).map((key) => [
+      key,
+      key in draft && !sameValue(draft[key], before[key]) ? draft[key] : after[key],
+    ]),
+  )
+}
+
 // Dates: the picker writes dd-mm-yyyy, the host and the URL ISO.
 export const isoToPicker = (iso: string | null): string | null =>
   iso ? iso.split('-').reverse().join('-') : null

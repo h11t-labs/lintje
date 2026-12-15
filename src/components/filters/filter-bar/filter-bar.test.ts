@@ -175,4 +175,29 @@ describe('the filter sheet of the filter bar', () => {
     await element.updateComplete
     expect(sheet.open).toBe(false)
   })
+
+  it('follows the host while it is open, and "Toepassen" sends what it then shows', async () => {
+    const element = await mount()
+    const KIND: FilterDefinition = { ...REGION, key: 'soort', label: 'Soort' }
+    element.data = { standalone: true, filters: [REGION, KIND] }
+    ;(element as unknown as { mobile: { matches: boolean } }).mobile.matches = true
+    element
+      .shadowRoot!.querySelector('lintje-filter-zone')!
+      .dispatchEvent(new CustomEvent('lintje-zone-sheet-open'))
+    await element.updateComplete
+    const sheet = element.shadowRoot!.querySelector('lintje-filter-sheet')!
+    const controls = () => [...sheet.querySelectorAll('lintje-segmented')]
+    // The reader picks a kind and does not apply it; then Back brings an earlier region.
+    controls()[1].dispatchEvent(new CustomEvent('lintje-change', { detail: { value: 'alle' } }))
+    await element.updateComplete
+    element.data = { standalone: true, filters: [{ ...REGION, value: 'alle' }, KIND] }
+    await element.updateComplete
+    expect(controls().map((control) => control.value)).toEqual(['alle', 'alle'])
+    const sent: unknown[] = []
+    element.addEventListener('lintje-values-change', (event) =>
+      sent.push((event as CustomEvent).detail),
+    )
+    sheet.dispatchEvent(new CustomEvent('lintje-filters-apply'))
+    expect(sent).toEqual([{ regio: 'alle', soort: 'alle' }])
+  })
 })

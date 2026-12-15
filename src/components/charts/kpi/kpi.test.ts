@@ -15,7 +15,7 @@ import type { KpiGauge, KpiSparkline, KpiState, KpiTrend } from '../../../types'
 interface Kpi extends HTMLElement {
   renderRoot: DocumentFragment | HTMLElement
   label: string
-  value?: string | number
+  value?: string | number | null
   suffix?: string
   detail?: string
   note?: string
@@ -26,7 +26,7 @@ interface Kpi extends HTMLElement {
   gauge?: KpiGauge
   state: KpiState
   emphasis: 'equal' | 'primary'
-  items?: { value: string; period?: string }[]
+  items?: { value: string | null; suffix?: string; period?: string }[]
   level?: number
   updateComplete: Promise<unknown>
 }
@@ -283,6 +283,42 @@ describe('lintje-kpi sparkline', () => {
       const element = await kpi({ state, sparkline: requests })
       expect(element.renderRoot.querySelector('.lintje-kpi__sparkline')).toBeNull()
     }
+  })
+})
+
+describe('lintje-kpi without a value', () => {
+  const figures = (element: Kpi): string[] =>
+    [
+      ...element.renderRoot.querySelectorAll('.lintje-kpi__value, .lintje-kpi__secondary-value'),
+    ].map((node) => node.textContent?.replace(/\s+/g, ' ').trim() ?? '')
+
+  it('shows a dash that says "geen gegevens", without the unit (rule 15)', async () => {
+    for (const value of [null, undefined, '']) {
+      const element = await kpi({ value, suffix: 'stuks' })
+      expect(figures(element)).toEqual(['—geen gegevens'])
+      expect(
+        element.renderRoot.querySelector('.lintje-kpi__value [aria-hidden="true"]')?.textContent,
+      ).toBe('—')
+    }
+  })
+
+  it('shows a real zero as 0', async () => {
+    const element = await kpi({ value: 0, suffix: 'stuks' })
+    expect(element.renderRoot.querySelector('.lintje-kpi__count-final')?.textContent).toBe('0')
+    expect(figures(element)[0]).toContain('stuks')
+  })
+
+  it('marks only the missing figure of a group and keeps its period', async () => {
+    const element = await kpi({
+      items: [
+        { value: null, suffix: 'min', period: 'Deze maand' },
+        { value: 'twaalf', suffix: 'min', period: 'Vorige maand' },
+      ],
+    })
+    expect(figures(element)).toEqual(['—geen gegevens', 'twaalfmin'])
+    expect(
+      [...element.renderRoot.querySelectorAll('.lintje-kpi__period')].map((p) => p.textContent),
+    ).toEqual(['Deze maand', 'Vorige maand'])
   })
 })
 

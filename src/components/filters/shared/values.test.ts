@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { FilterDefinition } from '../../../types'
-import { valueText } from './values'
+import { followDraft, valueText } from './values'
 
 const DESK: FilterDefinition = {
   key: 'loket',
@@ -32,6 +32,23 @@ const TREE: FilterDefinition = {
   value: [],
   default: [],
 }
+
+describe('followDraft', () => {
+  it('lets an untouched filter follow and keeps a choice not yet applied', () => {
+    const before = { regio: 'alle', loket: ['a'], spoed: false }
+    const draft = { regio: 'alle', loket: ['a', 'b'], spoed: false }
+    const after = { regio: 'noord', loket: [], spoed: false }
+    expect(followDraft(draft, before, after)).toEqual({
+      regio: 'noord',
+      loket: ['a', 'b'],
+      spoed: false,
+    })
+  })
+
+  it('takes a filter that is new and drops one that is gone', () => {
+    expect(followDraft({ oud: 'x' }, { oud: 'y' }, { nieuw: 'z' })).toEqual({ nieuw: 'z' })
+  })
+})
 
 describe('valueText', () => {
   it('reads "alle" for none chosen and for exactly every option', () => {

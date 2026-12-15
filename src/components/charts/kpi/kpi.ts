@@ -101,8 +101,8 @@ interface Counted {
   grouped: boolean
 }
 
-function parseCount(value: string | number | undefined): Counted | null {
-  const text = value === undefined ? null : String(value)
+function parseCount(value: string | number | null | undefined): Counted | null {
+  const text = value == null ? null : String(value)
   const match = text?.match(/\d{1,3}(?:\.\d{3})+(?:,\d+)?|\d+(?:,\d+)?/)
   if (text == null || !match || match.index == null) return null
   const raw = match[0]
@@ -165,8 +165,11 @@ export class LintjeKpi extends LintjeGridItemElement {
   declare level?: HeadingLevel
   /** An icon file name, drawn before the label. Decorative; it stays in every state. */
   declare icon?: string
-  /** A string or number with one number in it counts up when the tile comes into view. */
-  declare value?: string | number
+  /**
+   * A string or number with one number in it counts up when the tile comes into view. Without a
+   * value a ready KPI shows a dash, never a zero, and says "geen gegevens".
+   */
+  declare value?: string | number | null
   /** Unit or other text after a single figure. */
   declare suffix?: string
   /** One to three figures of the same variable, the current one first. Wins over `value`. */
@@ -657,15 +660,21 @@ export class LintjeKpi extends LintjeGridItemElement {
     const ready = this.state === 'ready'
     const counting = this.counting[index] ?? null
     const primaryPeriod = this.emphasis === 'primary' && index === 0 ? item.period : undefined
-    const tail = [ready ? item.suffix : undefined, primaryPeriod].filter(Boolean).join(' · ')
+    // Never a zero, nor a unit without its figure (rule 15).
+    const missing = item.value == null || item.value === ''
+    const tail = [ready && !missing ? item.suffix : undefined, primaryPeriod]
+      .filter(Boolean)
+      .join(' · ')
     return html`<p class=${secondary ? 'lintje-kpi__secondary-value' : 'lintje-kpi__value'}>
       ${
         !ready
           ? '—'
-          : counting == null
-            ? item.value
-            : // The final value stays readable for screen readers; the counting copy lies over it.
-              html`<span class="lintje-kpi__count">
+          : missing
+            ? html`<span aria-hidden="true">—</span><span class="visually-hidden">geen gegevens</span>`
+            : counting == null
+              ? item.value
+              : // The final value stays readable for screen readers; the counting copy lies over it.
+                html`<span class="lintje-kpi__count">
               <span class="lintje-kpi__count-final">${item.value}</span>
               <span class="lintje-kpi__count-live" aria-hidden="true">${counting}</span>
             </span>`

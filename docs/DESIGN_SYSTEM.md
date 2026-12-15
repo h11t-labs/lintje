@@ -1326,7 +1326,9 @@ Deze gelden waar een pagina getallen toont die filters vernauwen: een dashboard,
 
 **De filterbalk is in rust dicht**: wat tijdens het lezen op de pagina staat, is de zin; de
 bedieningselementen zijn er zolang de lezer kiest, en verder scrollen sluit ze. Op een telefoon
-zijn de filters een sheet, en wijzigingen gelden pas bij "Toepassen". De zin opent hem: de hele
+zijn de filters een sheet, en wijzigingen gelden pas bij "Toepassen". Verandert de pagina haar
+filters terwijl de sheet open is (Terug, een link), dan loopt hij mee; alleen een keuze die de lezer
+nog niet heeft toegepast, blijft staan. De zin opent hem: de hele
 balk is de knop, met het aantal aangepaste filters en een pijl, dus de header heeft geen eigen
 knop "Filters". Op elke breedte plakt de zin bij het scrollen direct onder de balk van de shell,
 en de shell houdt zijn hoogte vrij boven de focus. Zonder shell plakt hij tegen de bovenrand, net
@@ -1570,7 +1572,8 @@ zoals boven de balk, nooit over de boog. De vulling is de kleur van de variabele
 schaal het lichtgrijs van een rest, het doel gestreept in de nadrukkleur. Valt het doel op een eind
 van de schaal, dan vervalt het getal van dat eind: het doellabel noemt het al. De vulling oordeelt
 niet: of het cijfer goed staat, zegt de trendregel met pijl en woord, zoals bij elke KPI. Een cijfer
-zonder meting tekent de schaal en het doel, nooit een lege vulling als nul. Een feit van het ding
+zonder meting tekent de schaal en het doel, nooit een lege vulling als nul, en toont een streep zonder
+eenheid. Een feit van het ding
 dat de lezer bekijkt, een looptijd, een aantal verwerkte regels, is geen KPI maar een vak
 (`lintje-cells`).
 

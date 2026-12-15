@@ -1567,6 +1567,12 @@ export default {
           setup: single({ label: GAUGE_LINEAR.label, variable: 'dark-yellow', gauge: GAUGE_LINEAR.gauge }),
         },
         {
+          label: 'Zonder waarde',
+          note: 'Een ontbrekend cijfer is een streep zonder eenheid, nooit een nul; een schermlezer leest "geen gegevens".',
+          html: '<lintje-kpi></lintje-kpi>',
+          setup: single({ label: 'Afwijzingen', variable: 'red', suffix: 'stuks', note: 'De cijfers van vandaag volgen om 9.00 uur' }),
+        },
+        {
           label: 'Laden',
           html: '<lintje-kpi label="Afwijzingen" variable="red" state="loading"></lintje-kpi>',
         },
