@@ -8,8 +8,9 @@
   max-width: 100%;
   vertical-align: middle;
 }
-:host([hidden]) { display: none; }
 :host([block]) { display: flex; }
+/* After `block`, which weighs as much: a hidden button stays hidden in a full-width footer. */
+:host([hidden]) { display: none; }
 :host([block]) .lintje-button { width: 100%; }
 :host([span]) .lintje-button { width: 100%; }
 
