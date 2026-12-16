@@ -7,9 +7,10 @@
 :host([inline]),
 :host([variant="side"]) { display: block; }
 :host([variant="side"]) { position: relative; }
-:host([hidden]) { display: none; }
 /* As a tab it takes its share of the tab bar. */
 :host([variant="tab"]) { display: flex; flex: 1 1 0; min-width: 0; }
+/* After the tab, which weighs as much: hidden stays hidden in the tab bar. */
+:host([hidden]) { display: none; }
 :host([variant="tab"]) .lintje-tab-bar__tab { flex: 1; }
 
 /* ------------------------------------------------------------------------ */

@@ -5,3 +5,4 @@
 ### Opgelost
 
 - `lintje-button` met `hidden` blijft weg als ook `block` erop staat. De lade zet `block` op haar knoppen op een telefoon, dus een verborgen knop bleef daar zichtbaar. (#554)
+- `lintje-user-menu` en `lintje-notifications` met `hidden` blijven ook als tab weg (`variant="tab"`). (#554)

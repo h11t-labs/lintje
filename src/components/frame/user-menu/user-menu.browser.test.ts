@@ -84,3 +84,16 @@ describe('lintje-user-menu inline', () => {
     expect(getComputedStyle(check).color).toBe(getComputedStyle(row).color)
   })
 })
+
+describe('a hidden lintje-user-menu', () => {
+  it.each(['', 'inline', 'variant="side"', 'variant="tab"'])(
+    'is not drawn with "%s" set',
+    (attributes) => {
+      document.body.innerHTML = `<lintje-user-menu ${attributes}></lintje-user-menu>`
+      const element = document.querySelector('lintje-user-menu') as HTMLElement
+      expect(getComputedStyle(element).display).not.toBe('none')
+      element.hidden = true
+      expect(getComputedStyle(element).display).toBe('none')
+    },
+  )
+})
