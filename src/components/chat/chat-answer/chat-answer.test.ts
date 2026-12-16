@@ -245,7 +245,7 @@ describe('lintje-chat-answer', () => {
     expect(has(element, 'lintje-icon-button')).toBe(false)
   })
 
-  it('error: the warning announcement, with a retry on the current answer', async () => {
+  it('error: the error announcement, with a retry on the current answer', async () => {
     const retries = heard('lintje-answer-retry')
     const element = await answer({
       state: 'error',
@@ -255,7 +255,7 @@ describe('lintje-chat-answer', () => {
     })
     const notice = element.renderRoot.querySelector('lintje-announcement')
     // It failed just now, so the announcement is a live region.
-    expect(notice?.data).toMatchObject({ kind: 'warning', text: 'Te laat.', live: true })
+    expect(notice?.data).toMatchObject({ kind: 'error', text: 'Te laat.', live: true })
     const retry = notice?.querySelector<HTMLElement>('lintje-button[slot="action"]')
     expect(retry?.textContent).toContain('Opnieuw proberen')
     retry?.click()

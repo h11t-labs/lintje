@@ -4,6 +4,15 @@
  * control's own `:host` rule, so no `!important`.
  */
 
+/* No box of its own: the zone's parent is the page, so the zone can stick in it. */
+:host {
+  position: relative;
+  display: contents;
+}
+:host([hidden]) { display: none; }
+
+/* --- */
+
 lintje-filter-zone lintje-field,
 lintje-filter-sheet lintje-field { min-width: 0; }
 
@@ -25,10 +34,3 @@ lintje-filter-zone lintje-toggle {
 
 /* A select's width, so the placeholder stays on one line. */
 lintje-filter-zone lintje-multiselect { width: 180px; }
-
-/* No box of its own: the zone's parent is the page, so the zone can stick in it. */
-:host {
-  position: relative;
-  display: contents;
-}
-:host([hidden]) { display: none; }

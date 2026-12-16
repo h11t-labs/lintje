@@ -26,7 +26,7 @@ import { repeat } from 'lit/directives/repeat.js'
 import { LintjeElement, define, type FrameSettings } from '../../../core/element'
 import { deepActiveElement, holdsFocus } from '../../../core/focus'
 import { scrollRoot } from '../../../core/host-config'
-import { MediaController } from '../../../core/media'
+import { LOW, MediaController } from '../../../core/media'
 import { prefersReducedMotion } from '../../../core/motion'
 import { keepRoom, releaseRoom, watchRoom } from '../../../core/scroll-room'
 import { shadowCss } from '../../../core/styles'
@@ -54,9 +54,6 @@ const TRIMMED = 'De assistent neemt de vragen hierboven niet meer mee.'
 
 /** The two states in which the assistant waits on the reader; only then do its questions count. */
 const ASKING = new Set<ChatAnswerData['state']>(['needs-clarification', 'out-of-scope'])
-
-/** Below this height the footer does not stick (`chat.css`). */
-const LOW = '(height < 30rem)'
 
 /**
  * A line between turns, centred: line, label, line. A plain paragraph in the reading order; the
@@ -108,6 +105,7 @@ export class LintjeChat extends LintjeElement {
     composerOpen: { state: true },
   }
 
+  /** The conversation turns, start screen and composer options (`ChatData`). */
   declare data?: ChatData | null
 
   /** The turn whose message is in its input frame, if any. */
@@ -146,6 +144,7 @@ export class LintjeChat extends LintjeElement {
     if (typeof ResizeObserver === 'undefined') return
     // The start screen rests at its top; a conversation rests at its end.
     this.#growth = new ResizeObserver(() => {
+      this.noticeScrollUp()
       if (this.#atEnd && this.data?.turns?.length) this.toEnd()
       this.reserveRoom()
     })
@@ -206,19 +205,47 @@ export class LintjeChat extends LintjeElement {
     this.away = !this.#atEnd && beyond > LintjeChat.AWAY
   }
 
+  // A scroll up whose event has not come yet still counts, before growth moves the reader back.
+  private noticeScrollUp(): void {
+    if (!this.#atEnd) return
+    const top = scrollerOf(this)?.scrollTop ?? 0
+    const beyond = this.beyond()
+    if (atEndAfterScroll(true, top, this.#top, beyond)) return
+    this.#atEnd = false
+    this.#top = top
+    this.away = beyond > LintjeChat.AWAY
+  }
+
   private toEnd(behavior: ScrollBehavior = 'auto'): void {
     const beyond = this.beyond()
-    if (beyond > 0) scrollerOf(this)?.scrollBy({ top: beyond, behavior })
+    const scroller = scrollerOf(this)
+    if (beyond <= 0 || !scroller) return
+    scroller.scrollBy({ top: beyond, behavior })
+    // Its own jump counts as where the reader stands, also before its scroll event comes.
+    if (behavior === 'auto') this.#top = scroller.scrollTop
   }
 
   private get composer(): LintjeChatComposer | null {
     return this.renderRoot.querySelector<LintjeChatComposer>('.lintje-chat__composer')
   }
 
-  // The button leaves once the end is in view, so the focus goes where the next question starts.
-  private toLatest(): void {
+  /**
+   * The button leaves once the end is in view, so the focus moves on: from a key to where the next
+   * question starts, from a press to the last turn, so no keyboard opens over what it shows. It
+   * never scrolls, which would stop the way down.
+   */
+  private toLatest(event: MouseEvent): void {
     this.toEnd(prefersReducedMotion() ? 'auto' : 'smooth')
-    this.composer?.focus()
+    if (event.detail === 0) {
+      this.composer?.focus({ preventScroll: true })
+      return
+    }
+    const turns = this.renderRoot.querySelectorAll<HTMLElement>('.lintje-chat__turn')
+    const last = turns[turns.length - 1]
+    if (!last) return
+    last.tabIndex = -1
+    last.addEventListener('blur', () => last.removeAttribute('tabindex'), { once: true })
+    last.focus({ preventScroll: true })
   }
 
   /** The questions of the last answer while it waits on the reader; none while a turn is edited. */
@@ -323,7 +350,7 @@ export class LintjeChat extends LintjeElement {
                   variant="tertiary"
                   size="chrome"
                   icon="functioneel-pijl-omlaag"
-                  @click=${() => this.toLatest()}
+                  @click=${this.toLatest}
                   >Naar nieuwste</lintje-button
                 >
               </span>

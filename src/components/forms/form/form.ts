@@ -4,7 +4,8 @@
  *
  * Its `<form>` is in the shadow root, so slotted fields have no form owner: Enter and a submit
  * button reach it through the element's own handlers, once. An empty required field, or one that
- * refused typed text, holds the submit back with its message under the field and in the summary.
+ * refused typed text, holds the submit back with its message under the field; from two errors on,
+ * also in the summary.
  * It stops `lintje-values-change`, so form input never reaches the URL. A choice group's "Anders"
  * text is a value of its own, under `<name>-other`, in the draft, the submit and `errors.fields`.
  *
@@ -23,7 +24,11 @@ import { deepActiveElement, holdsFocus, passFocus } from '../../../core/focus'
 import { MediaController, MOBILE } from '../../../core/media'
 import { afterPress, trackPresses } from '../../../core/press'
 import { shadowCss } from '../../../core/styles'
-import type { ErrorSummaryItem, LintjeErrorSummary } from '../error-summary/error-summary'
+import {
+  findField,
+  type ErrorSummaryItem,
+  type LintjeErrorSummary,
+} from '../error-summary/error-summary'
 import type { FormActionsState } from '../form-actions/form-actions'
 import {
   OTHER_SUFFIX,
@@ -149,6 +154,7 @@ export class LintjeForm extends LintjeElement {
     draftKey: { type: String, attribute: 'draft-key' },
     draftTtl: { type: Number, attribute: 'draft-ttl' },
     dirty: { type: Boolean, reflect: true },
+    hideStatus: { type: Boolean, attribute: 'hide-status' },
     phase: { state: true },
   }
 
@@ -156,6 +162,7 @@ export class LintjeForm extends LintjeElement {
   values: FormValues = {}
   /** The host's answer to a failed attempt. */
   declare errors?: FormErrors
+  /** Disables the form's fields and actions while a submission is pending. */
   busy: boolean = false
   /** When it was last saved ("10:42" or an ISO moment); `saved()` sets it. */
   declare savedAt?: string
@@ -165,6 +172,8 @@ export class LintjeForm extends LintjeElement {
   draftTtl: number = 24
   /** The draft differs from `values`. Reflected; the form sets it, a host reads it. */
   dirty: boolean = false
+  /** Its action bars draw no status line (`hide-status` on `lintje-form-actions`). */
+  hideStatus: boolean = false
 
   protected phase: Exclude<FormActionsState, 'busy'> = ''
 
@@ -205,6 +214,8 @@ export class LintjeForm extends LintjeElement {
   readonly #mobile = new MediaController(this, MOBILE)
   readonly #fieldsDisabled = new PropertyHold('disabled')
   readonly #stacked = new PropertyHold('stacked')
+  /** An action bar that hides its status by itself keeps that. */
+  readonly #statusHidden = new PropertyHold('hideStatus')
 
   readonly #onChange = (event: Event): void => {
     const control = event.target as HTMLElement
@@ -329,7 +340,9 @@ export class LintjeForm extends LintjeElement {
     const values: FormValues = { ...this.values, ...this.#draft }
     for (const control of namedControls(this)) {
       const name = controlName(control)
-      if (!announces(control) || !(name in values)) values[name] = shownControl(control)
+      // What the control holds goes as it shows: an option may have gone off since it was chosen.
+      const held = values[name] != null && same(readControl(control), values[name])
+      if (!announces(control) || !(name in values) || held) values[name] = shownControl(control)
       if (!holdsOther(control)) continue
       const key = name + OTHER_SUFFIX
       const text = key in values ? values[key] : control.otherText
@@ -376,8 +389,8 @@ export class LintjeForm extends LintjeElement {
 
   /**
    * Asks the host to save; does nothing while `busy`. An empty required field, or one that holds
-   * typed text it refused, holds it back: its message stands under it and in the summary, and the
-   * focus goes to the first one. No `lintje-submit` then.
+   * typed text it refused, holds it back: its message stands under it, from two errors on also in
+   * the summary, and the focus goes to the first one. No `lintje-submit` then.
    */
   submit(): void {
     if (this.busy) return
@@ -575,7 +588,9 @@ export class LintjeForm extends LintjeElement {
     if (!this.#started) {
       this.#started = true
       this.#loadDraft()
-      this.#settle(Object.keys(this.#draft).length ? 'dirty' : '')
+      // A `saved()` before the first render already set the phase; a restored draft still wins.
+      const restored = Object.keys(this.#draft).length > 0
+      if (restored || !this.phase) this.#settle(restored ? 'dirty' : '')
     }
     if (changed.has('savedAt') && this.hasUpdated && this.savedAt && this.phase !== 'saved') {
       this.#commitSave()
@@ -604,6 +619,24 @@ export class LintjeForm extends LintjeElement {
 
   get #hasErrors(): boolean {
     return this.#summaryItems.length > 0 || Boolean(this.errors?.form)
+  }
+
+  /**
+   * The summary is for more than one thing to fix: one field error stands under its field alone,
+   * which takes the focus, so the reader is not told the same thing three times. An error that no
+   * field shows keeps the summary: it would be nowhere else.
+   */
+  get #showsSummary(): boolean {
+    const items = this.#summaryItems
+    if (this.errors?.form || items.length > 1) return true
+    return items.length === 1 && !this.#fieldShowing(items[0]!)
+  }
+
+  /** The field on screen that draws this error under itself; a native one draws none. */
+  #fieldShowing(item: ErrorSummaryItem): HTMLElement | undefined {
+    const found = item.field ? controlForKey(namedControls(this), item.field) : undefined
+    if (!found || !(found.other || 'error' in found.control)) return undefined
+    return found.control.closest('[hidden]') ? undefined : found.control
   }
 
   /** The host's lines, with a held field first where the host says nothing about that field. */
@@ -725,6 +758,13 @@ export class LintjeForm extends LintjeElement {
     // The focus moves after a failed attempt only — not when a page arrives with its errors set.
     if (!this.#attempted) return
     this.#attempted = false
+    if (!this.#showsSummary) {
+      const [only] = this.#summaryItems
+      // Found as the summary's link finds it: for "Anders" that is its text field.
+      const control = only?.field ? findField(this.renderRoot, only.field) : null
+      if (control) focusInside(control)
+      return
+    }
     const summary = this.renderRoot.querySelector<LintjeErrorSummary>('lintje-error-summary')
     if (!summary) return
     await summary.updateComplete
@@ -738,6 +778,9 @@ export class LintjeForm extends LintjeElement {
       actions.state = state
       actions.savedAt = at
     }
+    if (this.hideStatus) {
+      this.#statusHidden.apply(this.querySelectorAll('lintje-form-actions'), true)
+    } else this.#statusHidden.release()
   }
 
   protected override render(): TemplateResult {
@@ -753,7 +796,7 @@ export class LintjeForm extends LintjeElement {
       <lintje-error-summary
         class="lintje-form__summary"
         retry="Opnieuw proberen"
-        ?hidden=${!this.#hasErrors}
+        ?hidden=${!this.#showsSummary}
         .items=${this.#summaryItems}
         .message=${this.errors?.form}
         @lintje-retry=${(event: Event) => {

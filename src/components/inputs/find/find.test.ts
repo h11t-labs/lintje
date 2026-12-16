@@ -286,6 +286,16 @@ describe('lintje-find as a field', () => {
     expect(part(element, '.lintje-label__dot')).not.toBeNull()
   })
 
+  it('shows its label with the show-label attribute', async () => {
+    const element = document.createElement('lintje-find')
+    element.label = 'Zoeken in de instructie'
+    element.setAttribute('show-label', '')
+    document.body.append(element)
+    await element.updateComplete
+    expect(element.hideLabel).toBe(false)
+    expect(part(element, '.lintje-label')?.textContent).toContain('Zoeken in de instructie')
+  })
+
   it('draws the hint, tied to the field beside the count', async () => {
     const element = await mount({ hint: 'Ook in de bijlagen', value: 'aanvraag', total: 3 })
     const hint = part(element, '.lintje-field__hint')!

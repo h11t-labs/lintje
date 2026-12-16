@@ -23,6 +23,7 @@ import { standsIn } from '../../../core/focus'
 import { shadowCss } from '../../../core/styles'
 import { iconStyles, renderIcon } from '../../../icons/render'
 import { LintjeInputElement } from '../shared/input'
+import { nameTip } from '../../shared/name-tip'
 import '../../overlays/popover/popover'
 import inputCss from '../shared/input.css?inline'
 import monthGridCss from '../../shared/month-grid.css?inline'
@@ -38,6 +39,8 @@ import {
   todayIso,
 } from '../../shared/date-format'
 import { focusGridDay, renderMonthGrid, renderMonthHead } from '../../shared/month-grid'
+
+const POPUP_ID = 'lintje-date-input-calendar'
 
 export class LintjeDateInput extends LintjeInputElement {
   static override styles = [
@@ -70,6 +73,7 @@ export class LintjeDateInput extends LintjeInputElement {
   declare max?: string
   /** The day the calendar marks as today, ISO. Defaults to the real one. */
   declare today?: string
+  /** Prompt shown in the date field when empty. */
   placeholder: string = ''
   /**
    * What the day is, passed to the native field as is (`bday`), so the browser and assistive
@@ -78,6 +82,7 @@ export class LintjeDateInput extends LintjeInputElement {
   autocomplete: string = ''
   /** Shown, focusable and posted, but not to be changed: the calendar does not open. */
   readonly: boolean = false
+  /** Gives the field full width and touch height, as in a filter sheet. */
   stacked: boolean = false
   /** Whether the calendar is open. Reflected, so a sheet can leave Escape to it. */
   open: boolean = false
@@ -111,6 +116,11 @@ export class LintjeDateInput extends LintjeInputElement {
 
   protected override willUpdate(changed: PropertyValues<this>): void {
     super.willUpdate(changed)
+    // Closed, not only hidden: switched on again, the field does not reopen it unasked.
+    if (this.open && (this.isDisabled || this.readonly)) {
+      this.leavePanel(this.renderRoot.querySelector('lintje-popover'))
+      this.open = false
+    }
     if (changed.has('value')) {
       this.text = formatDate(this.value)
       this.refuse('')
@@ -272,19 +282,26 @@ export class LintjeDateInput extends LintjeInputElement {
           @change=${this.onChange}
           @keydown=${this.onFieldKeydown}
         />
-        <button
+        ${nameTip(
+          // Quiet while its own layer is open.
+          this.open ? '' : 'Kalender openen',
+          html`<button
           type="button"
           class="lintje-date-input__toggle lintje-field__toggle"
           aria-label="Kalender openen"
           aria-haspopup="dialog"
           aria-expanded=${this.open ? 'true' : 'false'}
+          aria-controls=${this.open ? POPUP_ID : nothing}
           ?disabled=${this.isDisabled || this.readonly}
           @click=${this.toggle}
         >
-          ${renderIcon('functioneel-kalender', { size: 18 })}
-        </button>
+          ${renderIcon('functioneel-kalender', { size: 16 })}
+        </button>`,
+          { className: 'lintje-field__toggle-tip' },
+        )}
       </div>
       <lintje-popover
+        id=${POPUP_ID}
         ?open=${this.open && !this.isDisabled && !this.readonly}
         panel-role="dialog"
         label="Kalender"

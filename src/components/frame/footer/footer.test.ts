@@ -71,6 +71,23 @@ describe('lintje-footer', () => {
     expect(root.querySelectorAll('.lintje-footer__meta-link')).toHaveLength(1)
   })
 
+  it('draws the compact foot from the compact attribute, and still from variant="compact"', async () => {
+    for (const [name, value] of [
+      ['compact', ''],
+      ['variant', 'compact'],
+    ]) {
+      const element = document.createElement('lintje-footer')
+      element.setAttribute(name, value)
+      element.data = DATA
+      document.body.append(element)
+      await element.updateComplete
+      const root = element.shadowRoot!
+      expect(root.querySelector('.lintje-footer--compact')).not.toBeNull()
+      expect(root.querySelector('.lintje-footer__columns')).toBeNull()
+      element.remove()
+    }
+  })
+
   it('draws only what it is given', async () => {
     const root = (await mount({ links: [{ label: 'Privacy', href: '/privacy' }] })).shadowRoot!
     expect(root.querySelector('.lintje-footer__tagline')).toBeNull()

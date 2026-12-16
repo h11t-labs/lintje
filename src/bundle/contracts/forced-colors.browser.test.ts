@@ -15,7 +15,10 @@ import '../../components/map/map/map'
 import '../../components/inputs/checkbox-group/checkbox-group'
 import '../../components/inputs/range/range'
 import '../../components/filters/filter-column/filter-column'
-import type { FilterColumnData, LogViewerData, MapData, ShellData } from '../../types'
+import '../../components/filters/filter-zone/filter-zone'
+import '../../components/graph/graph/graph'
+import type { FilterColumnData, GraphData, LogViewerData, MapData, ShellData } from '../../types'
+import { frames } from '../../core/test-frames'
 
 declare module 'vitest/browser' {
   interface BrowserCommands {
@@ -25,14 +28,12 @@ declare module 'vitest/browser' {
 
 type Lit = HTMLElement & { updateComplete: Promise<unknown> }
 
-const frame = (): Promise<void> => new Promise((resolve) => requestAnimationFrame(() => resolve()))
-
 async function mount<T extends Lit>(tag: string, setup: (element: T) => void): Promise<T> {
   const element = document.createElement(tag) as T
   setup(element)
   document.body.append(element)
   await element.updateComplete
-  await frame()
+  await frames()
   return element
 }
 
@@ -50,12 +51,12 @@ function system(name: string): string {
 async function forced<R>(read: () => R): Promise<R | false> {
   if (!CSS.supports('forced-color-adjust', 'none')) return false
   await commands.emulateForcedColors(true)
-  await frame()
+  await frames()
   try {
     return matchMedia('(forced-colors: active)').matches ? read() : false
   } finally {
     await commands.emulateForcedColors(false)
-    await frame()
+    await frames()
   }
 }
 
@@ -119,7 +120,7 @@ const ROWS: Row[] = [
       const tool = shadow(element, '.lintje-map-chart__tool') as HTMLButtonElement
       tool.click()
       await element.updateComplete
-      await expect.poll(() => tool.classList.contains('is-active')).toBe(true)
+      await expect.poll(() => tool.classList.contains('is-pressed')).toBe(true)
       return tool
     },
     check: (part) => expect(getComputedStyle(part).borderTopColor).toBe(system('Highlight')),
@@ -135,7 +136,7 @@ const ROWS: Row[] = [
       )
       element.viewOpen = true
       await element.updateComplete
-      return shadow(element, '.lintje-toggle-group__option.is-active')
+      return shadow(element, '.lintje-toggle-group__option.is-pressed')
     },
     // Every option is bold, so an edge alone does not single out the chosen one: it is filled.
     check: (part) => {
@@ -201,7 +202,7 @@ const ROWS: Row[] = [
           group.selected = ['doc']
         },
       )
-      return shadow(element, '.lintje-checkbox-group__tag.is-chosen')
+      return shadow(element, '.lintje-checkbox-group__tag.is-selected')
     },
     // The fill is gone: the chosen tag keeps a Highlight edge and a line just inside it, where an
     // unchosen one has a CanvasText edge and no line.
@@ -212,7 +213,7 @@ const ROWS: Row[] = [
       expect(style.outlineColor).toBe(system('Highlight'))
       expect(Number.parseFloat(style.outlineOffset)).toBeLessThan(0)
       const other = getComputedStyle(
-        part.parentElement!.querySelector('.lintje-checkbox-group__tag:not(.is-chosen)')!,
+        part.parentElement!.querySelector('.lintje-checkbox-group__tag:not(.is-selected)')!,
       )
       expect(other.borderTopColor).toBe(system('CanvasText'))
       expect(other.outlineStyle).toBe('none')
@@ -239,7 +240,7 @@ const ROWS: Row[] = [
     check: (part) => {
       const bars = [...part.querySelectorAll('.lintje-range__bar')]
       const fills = bars.map((bar) => getComputedStyle(bar).fill)
-      expect(bars.map((bar) => bar.classList.contains('is-chosen'))).toEqual([
+      expect(bars.map((bar) => bar.classList.contains('is-selected'))).toEqual([
         false,
         true,
         true,
@@ -247,7 +248,9 @@ const ROWS: Row[] = [
         false,
       ])
       expect(fills).toEqual(
-        bars.map((bar) => system(bar.classList.contains('is-chosen') ? 'Highlight' : 'CanvasText')),
+        bars.map((bar) =>
+          system(bar.classList.contains('is-selected') ? 'Highlight' : 'CanvasText'),
+        ),
       )
     },
   },
@@ -288,6 +291,52 @@ const ROWS: Row[] = [
       const ink = getComputedStyle(cross).fill
       expect(ink).not.toBe('none')
       expect(ink).not.toBe(system('Canvas'))
+    },
+  },
+  {
+    name: 'lintje-graph, gekozen knoop',
+    part: async () => {
+      const element = await mount<Lit & { data: GraphData }>('lintje-graph', (graph) => {
+        graph.style.cssText = 'display: block; width: 640px'
+        graph.data = {
+          title: 'Samenwerking',
+          description: 'Een ministerie met twee diensten.',
+          types: [{ key: 'org', label: 'Organisatie', icon: 'gebouwen-basis-kantoorgebouw' }],
+          nodes: [
+            { id: 'min', label: 'Ministerie van Wonen', type: 'org' },
+            { id: 'a', label: 'Dienst Subsidies', type: 'org' },
+            { id: 'b', label: 'Rijksdienst Gegevens', type: 'org' },
+          ],
+          edges: [
+            { from: 'min', to: 'a' },
+            { from: 'min', to: 'b' },
+          ],
+          selected: 'min',
+        }
+      })
+      const node = (): Element | null =>
+        element.shadowRoot!.querySelector('[data-node="min"].is-selected')
+      await expect.poll(node).not.toBeNull()
+      // A card carries the edge itself; a mark carries it on its glyph.
+      return node()!.matches('.lintje-graph__card')
+        ? node()!
+        : node()!.querySelector('.lintje-graph__glyph')!
+    },
+    check: (part) => expect(getComputedStyle(part).borderTopColor).toBe(system('Highlight')),
+  },
+  {
+    name: 'lintje-filter-zone, de stip',
+    part: async () => {
+      const element = await mount<Lit>('lintje-filter-zone', (zone) => {
+        Object.assign(zone, { total: 2, modified: 1, open: false, sentence: [] })
+      })
+      return shadow(element, '.lintje-summary-bar__dot')
+    },
+    // The dot is a fill that says something changed: in the text colour, not the ground's.
+    check: (part) => {
+      const fill = getComputedStyle(part).backgroundColor
+      expect(fill).toBe(system('CanvasText'))
+      expect(fill).not.toBe(system('Canvas'))
     },
   },
   {

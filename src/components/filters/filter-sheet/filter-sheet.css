@@ -2,6 +2,7 @@
 :host {
   display: block;
 }
+:host([hidden]) { display: none; }
 
 /* --- */
 
@@ -34,11 +35,12 @@
   border-top: 1px solid var(--color-border-filter);
 }
 
+/* Stacked as the dialog's and the drawer's buttons on a phone: the main action on top. */
 .lintje-filter-sheet__footer {
-  display: flex; gap: var(--space-3);
+  display: flex; flex-direction: column-reverse; gap: var(--space-3);
   padding: var(--space-4);
   border-top: 1px solid var(--color-border-filter);
   background: var(--color-bg-surface);
 }
 /* The <button> reading the height is in the `lintje-button` shadow root: set the token here. */
-.lintje-filter-sheet__action { flex: 1; height: var(--h-touch); --h-button: var(--h-touch); }
+.lintje-filter-sheet__action { flex: none; height: var(--h-touch); --h-button: var(--h-touch); }

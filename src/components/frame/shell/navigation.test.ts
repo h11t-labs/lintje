@@ -89,7 +89,7 @@ describe('a row in the side menu', () => {
     )
     expect(active.tagName).toBe('A')
     expect(active.getAttribute('aria-current')).toBe('page')
-    expect(active.classList.contains('is-active')).toBe(true)
+    expect(active.classList.contains('is-current')).toBe(true)
     active.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 }))
     active.dispatchEvent(
       new MouseEvent('click', { bubbles: true, cancelable: true, button: 0, metaKey: true }),
@@ -104,10 +104,10 @@ describe('a row in the side menu', () => {
     const view = row({ label: 'Overzicht', action: 'overview', active: true })
     expect(view.tagName).toBe('BUTTON')
     expect(view.getAttribute('aria-current')).toBe('page')
-    expect(view.classList.contains('is-active')).toBe(true)
+    expect(view.classList.contains('is-current')).toBe(true)
     const sheet = row({ label: 'Filters', action: 'filters' })
     expect(sheet.hasAttribute('aria-current')).toBe(false)
-    expect(sheet.classList.contains('is-active')).toBe(false)
+    expect(sheet.classList.contains('is-current')).toBe(false)
   })
 
   it('keeps its label for a screen reader in the rail, where only the icon shows', () => {

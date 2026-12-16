@@ -18,6 +18,7 @@ import { LintjeGridItemElement, spanStyles } from '../../shared/grid-item-elemen
 import { iconStyles } from '../../../icons/render'
 import { DisclosureSettle, disclosureBody, disclosureHeader } from '../../shared/disclosure'
 import { uniqueId } from '../../../core/id'
+import type { HeadingLevel } from '../../shared/heading'
 import disclosureCss from '../../shared/disclosure.css?inline'
 import explainerCss from './explainer.css?inline'
 import type { ExplainerData } from '../../../types'
@@ -32,10 +33,14 @@ export class LintjeExplainer extends LintjeGridItemElement {
 
   static override properties: PropertyDeclarations = {
     data: { attribute: false },
+    level: { type: Number },
     open: { state: true },
   }
 
+  /** Title, term descriptions and initial open state (`ExplainerData`). */
   declare data?: ExplainerData | null
+  /** The title's heading level, 2 to 6; `h3` when unset. It changes the element, not the look. */
+  declare level?: HeadingLevel
   span: number = 12
 
   open: boolean = true
@@ -81,6 +86,7 @@ export class LintjeExplainer extends LintjeGridItemElement {
         bodyId: this.#bodyId,
         open: this.open,
         title: data.title,
+        level: this.level,
         toggle: () => {
           this.open = !this.open
         },

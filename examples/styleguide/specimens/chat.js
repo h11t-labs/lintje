@@ -146,11 +146,65 @@ export default {
           },
         },
         {
+          label: 'Naar nieuwste',
+          note: 'Scrolt de lezer omhoog, dan staat boven het tikveld een knop terug naar het laatste antwoord.',
+          // A page of its own: the button shows once that page has scrolled away from the end.
+          frame: 'page',
+          frameWidth: 800,
+          html: '<div style="padding: var(--space-6) var(--space-6) 0"><lintje-chat></lintje-chat></div>',
+          setup(stage) {
+            const state = { period: 'week', desks: 'all', compare: false }
+            const page = stage.ownerDocument.defaultView
+            // The chat first goes to its end; the reader's scroll up follows it.
+            page.addEventListener('scroll', () => page.scrollTo(0, 0), { once: true })
+            stage.querySelector('lintje-chat').data = {
+              sources: chatSources(),
+              turns: [
+                { id: 'n1', message: { text: 'Hoe lang duurde een besluit gemiddeld?', time: '08:20' }, answer: { lead: 'Een besluit duurde gemiddeld 41 dagen.' } },
+                { id: 'n2', message: { text: weekQuestion, time: '08:25' }, answer: weekAnswer(state) },
+              ],
+            }
+          },
+        },
+        {
           label: 'Beginscherm',
           note: 'Het gesprek is nog leeg.',
           html: '<div class="guide__chat guide__chat--start"><lintje-chat></lintje-chat></div>',
           setup(stage) {
             converse(stage.querySelector('lintje-chat'), { turns: false })
+          },
+        },
+        {
+          label: 'Vraag bewerken',
+          note: 'Een vraag die opnieuw gesteld wordt, vervangt haar antwoord en de beurten erna.',
+          html: '<div class="guide__chat"><lintje-chat></lintje-chat></div>',
+          setup(stage) {
+            const chat = stage.querySelector('lintje-chat')
+            chat.data = {
+              sources: chatSources(),
+              vocabulary,
+              turns: [
+                {
+                  id: 'e1',
+                  message: { text: 'Hoeveel bezwaren kwamen er in september binnen?', time: '16:40' },
+                  answer: { lead: 'In september kwamen 412 bezwaren binnen.' },
+                },
+                {
+                  id: 'e2',
+                  message: { text: 'En in augustus?', time: '16:42' },
+                  answer: { lead: 'In augustus kwamen 388 bezwaren binnen.' },
+                },
+              ],
+            }
+            // The message opens its frame and the chat follows, as after a press on Bewerken.
+            void chat.updateComplete.then(() => {
+              chat.shadowRoot.querySelector('lintje-chat-message').editing = true
+              chat.editingId = 'e1'
+            })
+            // The chat scrolls its stage to the newest turn once it is laid out; on a phone that
+            // hides the frame being edited, so the stage goes back to the top after that scroll.
+            const scroller = stage.querySelector('.guide__chat')
+            scroller.addEventListener('scroll', () => (scroller.scrollTop = 0), { once: true })
           },
         },
       ],
@@ -328,6 +382,17 @@ export default {
             })
           },
         },
+        {
+          label: 'Afgekeurd',
+          note: 'Na een duim omlaag vraagt het antwoord wat er mis was.',
+          html: answer('rated'),
+          setup(stage) {
+            Object.assign(stage.querySelector('lintje-chat-answer'), {
+              lead: 'In september kwamen 412 bezwaren binnen.',
+              rating: 'down',
+            })
+          },
+        },
       ],
     },
     {
@@ -418,8 +483,8 @@ export default {
         },
         {
           label: 'Eenvoudig',
-          note: 'Met `plain` is er alleen Versturen, voor een vraag die geen gesprek is.',
-          html: '<lintje-chat-composer plain placeholder="Bijvoorbeeld: kan ik audio naar tekst omzetten?"></lintje-chat-composer>',
+          note: 'Met `send-only` is er alleen Versturen, voor een vraag die geen gesprek is.',
+          html: '<lintje-chat-composer send-only placeholder="Bijvoorbeeld: kan ik audio naar tekst omzetten?"></lintje-chat-composer>',
         },
         {
           label: 'Met bijlagen',
@@ -479,6 +544,54 @@ export default {
             })
           },
         },
+        {
+          label: 'Inklapbaar',
+          note: 'Met `collapsible` staat Inklappen vooraan in de balk.',
+          html: '<lintje-chat-composer collapsible placeholder="Stel een nieuwe vraag"></lintje-chat-composer>',
+          setup(stage) {
+            Object.assign(stage.querySelector('lintje-chat-composer'), { sources: chatSources(), vocabulary })
+          },
+        },
+        {
+          label: 'Bestanden boven het venster',
+          note: 'Zolang er bestanden boven het venster hangen, is het kader de plek om ze los te laten.',
+          html: '<lintje-chat-composer accept=".pdf,.xlsx,.csv" max-size="20971520"></lintje-chat-composer>',
+          setup(stage) {
+            Object.assign(stage.querySelector('lintje-chat-composer'), {
+              sources: chatSources(),
+              files: [],
+              dragging: true,
+              dragCount: 2,
+            })
+          },
+        },
+        {
+          label: 'Aanvullen',
+          note: 'Het woord voor de cursor vult aan uit de termen; de lijst staat boven de box.',
+          html: '<div style="padding-top: calc(2 * var(--h-option) + var(--space-8))"><lintje-chat-composer></lintje-chat-composer></div>',
+          setup(stage) {
+            Object.assign(stage.querySelector('lintje-chat-composer'), {
+              sources: chatSources(),
+              vocabulary,
+              text: 'Hoeveel aanvragen kwamen er binnen in de af',
+            })
+          },
+        },
+        {
+          label: 'Opties bij versturen',
+          note: 'De pijl naast Versturen opent de vorm van het antwoord en de toets die verstuurt.',
+          // A page of its own: the open panel stands over it, above the button.
+          frame: 'page',
+          frameWidth: 800,
+          html: '<div style="display: flex; align-items: end; box-sizing: border-box; min-height: 100vh; padding: var(--space-6)"><lintje-chat-composer style="flex: 1 1 auto"></lintje-chat-composer></div>',
+          setup(stage) {
+            const composer = stage.querySelector('lintje-chat-composer')
+            Object.assign(composer, { sources: chatSources(), vocabulary, text: weekQuestion })
+            void composer.updateComplete.then(() => {
+              composer.renderRoot.querySelector('lintje-menu-button.lintje-chat-composer__send').open = true
+            })
+          },
+        },
       ],
     },
     {
@@ -497,7 +610,7 @@ export default {
         },
         {
           label: 'Korte vorm met fout bij Iets anders',
-          note: 'Versturen zonder tekst: de melding staat onder het eigen veld.',
+          note: 'Versturen zonder tekst: de melding staat bij het eigen veld.',
           ...short(() => ({
             otherOpen: true,
             drafts: { periode: { values: ['other'], other: '', text: '' } },

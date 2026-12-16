@@ -57,9 +57,9 @@
 /* Grouped, a speaker's next fragment joins the one before: its name appears on hover and focus,
    so the menu stays in reach. */
 :host([grouped]) .lintje-transcript__segment.is-repeat { border-top: 0; padding-top: 0; }
-:host([grouped]) .is-repeat .lintje-transcript__who { opacity: 0; transition: opacity var(--dur-hover) var(--ease-in-motion); }
-:host([grouped]) .is-repeat:hover .lintje-transcript__who,
-:host([grouped]) .is-repeat .lintje-transcript__who:focus-within { opacity: 1; }
+:host([grouped]) :where(.lintje-transcript__segment).is-repeat .lintje-transcript__who { opacity: 0; transition: opacity var(--dur-hover) var(--ease-in-motion); }
+:host([grouped]) :where(.lintje-transcript__segment).is-repeat:hover .lintje-transcript__who,
+:host([grouped]) :where(.lintje-transcript__segment).is-repeat .lintje-transcript__who:focus-within { opacity: 1; }
 
 .lintje-transcript__who {
   grid-area: who;
@@ -121,7 +121,7 @@
   inset: 0 0 min(0px, calc(100% - var(--h-target)));
 }
 .lintje-transcript__time:hover { color: var(--color-link-hover); }
-.is-current .lintje-transcript__time { font-weight: 700; color: var(--color-text-primary); }
+:where(.lintje-transcript__segment).is-current .lintje-transcript__time { font-weight: 700; color: var(--color-text-primary); }
 .lintje-transcript__playing { flex: none; color: var(--color-accent-text); }
 .lintje-transcript__time.is-static { color: var(--color-text-muted); text-decoration: none; }
 .lintje-transcript__time.is-static::after { content: none; }
@@ -206,14 +206,14 @@
 :host([layout='chat'][tinted]) .lintje-transcript__body {
   background: color-mix(in srgb, var(--lintje-speaker, var(--color-chart-other)) var(--tint-speaker), var(--color-bg-surface));
 }
-:host([layout='chat']) .is-current .lintje-transcript__body,
-:host([layout='chat']) .is-editing .lintje-transcript__body {
+:host([layout='chat']) :where(.lintje-transcript__segment).is-current .lintje-transcript__body,
+:host([layout='chat']) :where(.lintje-transcript__segment).is-editing .lintje-transcript__body {
   outline: 2px solid var(--color-accent-line);
   outline-offset: -2px;
 }
-:host([layout='chat']) .is-editing .lintje-transcript__body { width: var(--w-message); max-width: 100%; box-sizing: border-box; }
+:host([layout='chat']) :where(.lintje-transcript__segment).is-editing .lintje-transcript__body { width: var(--w-message); max-width: 100%; box-sizing: border-box; }
 :host([layout='chat'][grouped]) .lintje-transcript__segment.is-repeat { margin-top: calc(-1 * var(--space-3)); }
-:host([layout='chat'][grouped]) .is-repeat .lintje-transcript__who { display: none; }
+:host([layout='chat'][grouped]) :where(.lintje-transcript__segment).is-repeat .lintje-transcript__who { display: none; }
 
 /* --- Narrow: who and when on one line, the text under it --------------- */
 
@@ -244,5 +244,5 @@
   .lintje-transcript__segment::before,
   .lintje-transcript__body::before { forced-color-adjust: none; background: CanvasText; }
   .lintje-transcript__segment.is-current,
-  .is-current .lintje-transcript__body { outline-color: Highlight; }
+  :where(.lintje-transcript__segment).is-current .lintje-transcript__body { outline-color: Highlight; }
 }

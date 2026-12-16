@@ -4,10 +4,15 @@
  */
 import { readFileSync } from 'node:fs'
 import { resolve as resolvePath } from 'node:path'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, expectTypeOf, it, vi } from 'vitest'
 import { registerShortcut, shortcuts } from '../../../core/shortcuts'
 import './app-search'
-import { resultsMessage, type LintjeAppSearch, type SearchGroup } from './app-search'
+import {
+  resultsMessage,
+  type AppSearchCloseReason,
+  type LintjeAppSearch,
+  type SearchGroup,
+} from './app-search'
 
 const GROUPS: SearchGroup[] = [
   {
@@ -118,7 +123,21 @@ describe('lintje-app-search', () => {
     await element.updateComplete
     expect(field.getAttribute('aria-activedescendant')).toBe(options(element)[2].id)
     expect(options(element)[2].getAttribute('aria-selected')).toBe('true')
+    // The list stops at its last option, so a screen reader hears it end.
     key(element, 'ArrowDown')
+    await element.updateComplete
+    expect(options(element)[2].classList.contains('is-active')).toBe(true)
+  })
+
+  it('stops at the first option, and goes to the first and the last with Home and End', async () => {
+    const element = await mount({ open: true, groups: GROUPS })
+    key(element, 'ArrowUp')
+    await element.updateComplete
+    expect(options(element)[0].classList.contains('is-active')).toBe(true)
+    key(element, 'End')
+    await element.updateComplete
+    expect(options(element)[2].classList.contains('is-active')).toBe(true)
+    key(element, 'Home')
     await element.updateComplete
     expect(options(element)[0].classList.contains('is-active')).toBe(true)
   })
@@ -195,6 +214,32 @@ describe('lintje-app-search', () => {
     expect(element.shadowRoot!.querySelector('[aria-live]')!.textContent!.trim()).toBe(
       'Geen resultaten voor “teamoverlg”',
     )
+  })
+
+  it('shows the spinner and holds the results while busy; the old `loading` sets `busy`', async () => {
+    const element = await mount({ open: true, query: 'teamoverleg', groups: GROUPS })
+    element.busy = true
+    await element.updateComplete
+    expect(element.hasAttribute('busy')).toBe(true)
+    expect(element.shadowRoot!.querySelector('lintje-spinner')).not.toBeNull()
+    expect(
+      element.shadowRoot!.querySelector('.lintje-app-search__list')!.hasAttribute('hidden'),
+    ).toBe(true)
+    expect(input(element).hasAttribute('aria-activedescendant')).toBe(false)
+
+    element.busy = false
+    await element.updateComplete
+    expect(element.hasAttribute('busy')).toBe(false)
+    expect(element.shadowRoot!.querySelector('lintje-spinner')).toBeNull()
+
+    element.loading = true
+    await element.updateComplete
+    expect(element.busy).toBe(true)
+    expect(element.hasAttribute('busy')).toBe(true)
+  })
+
+  it('can ask to close because the viewport widened', () => {
+    expectTypeOf<'viewport'>().toExtend<AppSearchCloseReason>()
   })
 
   it('puts the language of a result on its label, and none without one', async () => {
@@ -281,7 +326,9 @@ describe('the chosen row', () => {
       'utf8',
     )
     const rule = /\.lintje-app-search__option\.is-active \{([^}]*)\}/.exec(appSearchCss)![1]
-    expect(rule).toContain('outline: var(--focus-width) solid var(--color-focus)')
+    expect(rule).toContain(
+      'outline: var(--focus-width) solid var(--lintje-focus, var(--color-focus))',
+    )
     expect(rule).toContain('outline-offset: var(--focus-inset)')
   })
 })

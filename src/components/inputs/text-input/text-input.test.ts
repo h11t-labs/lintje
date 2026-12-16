@@ -1,5 +1,5 @@
 /**
- * The text field's four types and its two commit rhythms. The shared states — error,
+ * The text field's types and its two commit rhythms. The shared states — error,
  * disabled, the `name` gate — are `../shared/input.test.ts`; this file is what `type` and
  * `commit` add.
  */
@@ -126,6 +126,42 @@ describe('lintje-text-input commit', () => {
     expect(seen).toEqual([])
   })
 
+  it.each(['cross', 'Escape'])('sends an `input` event on the clear by %s', async (way) => {
+    const element = await mount({ type: 'search', name: 'p.zoek' })
+    const seen = listen(element)
+    type(element, 'rooster')
+    await element.updateComplete
+    const typed: string[] = []
+    element.addEventListener('input', () => typed.push(element.value))
+    if (way === 'cross') {
+      element.renderRoot.querySelector<HTMLButtonElement>('.lintje-text-input__clear')!.click()
+    } else {
+      control(element).dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    }
+    await element.updateComplete
+    expect(typed).toEqual([''])
+    expect(seen).toEqual([])
+  })
+
+  it('commits a clear at once, and once, with `commit="input"`', async () => {
+    vi.useFakeTimers()
+    try {
+      const element = await mount({
+        name: 'p.zoek',
+        commitOn: 'input',
+        clearable: true,
+        value: 'oud',
+      })
+      const seen = listen(element)
+      element.renderRoot.querySelector<HTMLButtonElement>('.lintje-text-input__clear')!.click()
+      expect(seen).toEqual([{ 'p.zoek': '' }])
+      vi.runAllTimers()
+      expect(seen).toEqual([{ 'p.zoek': '' }])
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('reads the attribute `commit`', async () => {
     document.body.innerHTML = '<lintje-text-input commit="input"></lintje-text-input>'
     const element = document.querySelector('lintje-text-input')!
@@ -170,6 +206,10 @@ describe('lintje-text-input type="search"', () => {
     control(element).dispatchEvent(new Event('change'))
     await element.updateComplete
     expect(element.renderRoot.querySelector('.lintje-text-input__clear')).not.toBeNull()
+    expect(
+      element.renderRoot.querySelector('.lintje-text-input__clear')!.closest('lintje-tooltip')!
+        .text,
+    ).toBe('Wissen')
     control(element).dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
     await element.updateComplete
     expect(element.value).toBe('')
@@ -198,6 +238,15 @@ describe('lintje-text-input type="password"', () => {
     })
     expect(control(element).getAttribute('autocomplete')).toBe('current-password')
     expect(element.renderRoot.querySelector('.lintje-text-input__clear')).toBeNull()
+  })
+})
+
+describe('lintje-text-input type="tel"', () => {
+  it('asks for the keypad, and keeps the number as typed', async () => {
+    const element = await mount({ type: 'tel', value: '+31 6 12345678', autocomplete: 'tel' })
+    expect(control(element).type).toBe('tel')
+    expect(control(element).getAttribute('inputmode')).toBe('tel')
+    expect(control(element).value).toBe('+31 6 12345678')
   })
 })
 

@@ -23,7 +23,7 @@
 
 /* The line to the next step: drawn through from a done step, dashed from the current one on. */
 .lintje-stepper__line { border: 0 dashed var(--color-border-heavy); }
-.lintje-stepper__step--done .lintje-stepper__line { border-style: solid; border-color: var(--color-accent-line); }
+.lintje-stepper__step.is-done .lintje-stepper__line { border-style: solid; border-color: var(--color-accent-line); }
 /* In the row the line fills the room up to the next marker. */
 .lintje-stepper__list--row .lintje-stepper__body { flex: 1 1 auto; }
 .lintje-stepper__list--row .lintje-stepper__line {
@@ -48,6 +48,12 @@
   display: flex; align-items: center; gap: var(--space-2);
   min-height: var(--h-target);
 }
+/* In the column a name may wrap: its first line stays in the middle of the target, level with
+   the marker, and the head ends as far under its last line. */
+.lintje-stepper__list--column .lintje-stepper__head {
+  align-items: baseline;
+  padding-block: calc((var(--h-target) - 1lh) / 2);
+}
 /* What stands under the label starts level with the marker's foot. */
 .lintje-stepper__head + .lintje-stepper__description,
 .lintje-stepper__head + .lintje-stepper__meta { margin-top: calc((var(--h-chip-field) - var(--h-target)) / 2); }
@@ -68,19 +74,19 @@
   width: var(--h-chip-field); height: var(--h-chip-field);
   margin-top: calc((var(--h-target) - var(--h-chip-field)) / 2);
   border: 1px solid transparent;
-  font-size: 0.875rem; font-weight: 700;
+  font-size: var(--label-size); font-weight: var(--label-weight);
 }
-.lintje-stepper__marker--next { border-color: var(--color-text-muted); color: var(--color-text-muted); font-weight: 400; }
-.lintje-stepper__step--next .lintje-stepper__name { color: var(--color-text-muted); }
-.lintje-stepper__marker--current {
+.lintje-stepper__marker.is-next { border-color: var(--color-text-muted); color: var(--color-text-muted); font-weight: 400; }
+.lintje-stepper__step.is-next .lintje-stepper__name { color: var(--color-text-muted); }
+.lintje-stepper__marker.is-current {
   background: var(--color-action-primary);
   border-color: var(--color-action-primary-border);
   color: var(--color-action-primary-text);
 }
-.lintje-stepper__step--current .lintje-stepper__name { font-weight: 700; }
+.lintje-stepper__step.is-current .lintje-stepper__name { font-weight: 700; }
 /* Done: the frame is a line (3:1), the check stands for a word (4.5:1). */
-.lintje-stepper__marker--done { border-color: var(--color-accent-line); color: var(--color-accent-text); }
-.lintje-stepper__marker--done.is-error { border-color: var(--color-error-line); color: var(--color-error-text); }
+.lintje-stepper__marker.is-done { border-color: var(--color-accent-line); color: var(--color-accent-text); }
+.lintje-stepper__marker.is-done.is-error { border-color: var(--color-error-line); color: var(--color-error-text); }
 
 /* Thinner than the rail and clear below it, so the name does not read as threaded on the line. */
 .lintje-stepper__name--link {
@@ -108,8 +114,23 @@
 }
 .lintje-stepper__current { font-weight: 700; min-width: 0; overflow-wrap: anywhere; }
 .lintje-stepper__count { flex: none; color: var(--color-text-muted); }
+/* The glyph and the words carry the errors, never the colour alone. */
+.lintje-stepper__failed {
+  display: flex; align-items: flex-start; gap: var(--space-2);
+  margin: 0;
+  font: var(--text-small); font-weight: 700;
+  color: var(--color-error-text);
+}
+.lintje-stepper__failed-icon { flex: none; height: 1lh; color: var(--color-error-line); }
+.lintje-stepper__failed-link { position: relative; color: inherit; text-decoration-thickness: 1px; }
+.lintje-stepper__failed-link::after {
+  content: '';
+  position: absolute;
+  inset: min(0px, calc((100% - var(--h-target)) / 2)) 0;
+}
+.lintje-stepper__failed-link:hover { text-decoration-thickness: 2px; }
 
 /* Forced colours: the current step's fill is dropped, so its border turns Highlight. */
 @media (forced-colors: active) {
-  .lintje-stepper__marker--current { border-color: Highlight; }
+  .lintje-stepper__marker.is-current { border-color: Highlight; }
 }

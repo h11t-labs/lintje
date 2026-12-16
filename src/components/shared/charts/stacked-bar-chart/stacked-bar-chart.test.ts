@@ -6,6 +6,7 @@
  */
 import { render } from 'lit'
 import { afterEach, describe, expect, it } from 'vitest'
+import { DEFAULT_SERIES_COLOR } from '../shared/colors'
 import { ChartController, type ChartOptions } from '../shared/controller'
 import { renderChart } from '../shared/render-chart'
 import type { ChartSpec } from '../shared/types'
@@ -214,22 +215,38 @@ describe('the other marks', () => {
     expect(host.querySelectorAll('.lintje-chart__reveal circle')).toHaveLength(1)
   })
 
-  it('writes the percentage inside an attention bar in ink, inside a green one in white', () => {
-    const host = draw({
-      kind: 'target-progress',
-      rows: [
-        { label: 'Noord', value: 125 },
-        { label: 'Zuid', value: 125 },
-      ],
-      target: 130,
-    })
+  it("fills every target-progress bar in its variable's colour and writes inside it in that colour's ink", () => {
+    const rows = [
+      { label: 'Noord', value: 125 },
+      { label: 'Zuid', value: 125 },
+    ]
+    const barFills = (host: Element) =>
+      [...host.querySelectorAll('rect.lintje-chart__bar')].map((rect) => rect.getAttribute('fill'))
+    const host = draw({ kind: 'target-progress', rows, target: 130 })
+    expect(barFills(host)).toEqual([DEFAULT_SERIES_COLOR, DEFAULT_SERIES_COLOR])
     // A bar past the axis's 110 leaves no room right of it: the label goes inside.
     expect(labelClasses(host)).toEqual([
+      'lintje-chart__data-label--inside',
+      'lintje-chart__data-label--inside',
+    ])
+    const yellow = draw({ kind: 'target-progress', rows, target: 100, color: 'yellow' })
+    expect(labelClasses(yellow)).toEqual([
       'lintje-chart__data-label--inside-light',
       'lintje-chart__data-label--inside-light',
     ])
-    const green = draw({ kind: 'target-progress', rows: [{ label: 'Noord', value: 125 }] })
-    expect(labelClasses(green)).toEqual(['lintje-chart__data-label--inside'])
+    const all = [...barFills(host), ...barFills(yellow)]
+    expect(all).not.toContain('var(--color-attention)')
+    expect(all).not.toContain('var(--color-chart-green)')
+  })
+
+  it('names the target-progress line a goal and lets a label right of its bar cut it', () => {
+    const host = draw({ kind: 'target-progress', rows: [{ label: 'Noord', value: 60 }] })
+    const line = host.querySelector('line.lintje-chart__threshold')!
+    expect(line.nextElementSibling?.textContent?.trim()).toBe('doel 100%')
+    const label = host.querySelector('.lintje-chart__data-label')!
+    expect(label.classList).toContain('lintje-chart__data-label--halo')
+    // Drawn after the line, so its halo lies over it.
+    expect(line.compareDocumentPosition(label) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 })
 
@@ -286,8 +303,22 @@ describe('the legend', () => {
     legendButtons(host)[1].click()
     expect(off('.lintje-chart__line')).toBe(true)
     legendButtons(host)[2].click()
-    expect(host.querySelector('line[stroke-dasharray="4 3"]')?.classList).toContain('is-off')
+    expect(off('line.lintje-chart__threshold')).toBe(true)
     expect(axisLabels(host)).toEqual(before)
+  })
+
+  it('writes the dual-axis norm in Dutch with its unit, in the legend and beside its line', () => {
+    const host = draw({
+      kind: 'dual-axis',
+      labels: ['ma', 'di'],
+      left: { label: 'Aanvragen', values: [10, 20] },
+      right: { label: 'Doorlooptijd', values: [3, 4], unit: 'min' },
+      threshold: 7.5,
+    })
+    expect(legendButtons(host).at(-1)?.textContent?.trim()).toBe('Norm 7,5 min')
+    expect(host.querySelector('.lintje-chart__reference text')?.textContent?.trim()).toBe(
+      'norm 7,5 min',
+    )
   })
 
   it('narrows a grouped bar switched off, its neighbour closing up, on the same axis', () => {
@@ -324,5 +355,144 @@ describe('the legend', () => {
     })
     expect(host.querySelector('.lintje-legend__item')).not.toBeNull()
     expect(legendButtons(host)).toHaveLength(0)
+  })
+})
+
+describe('the no-data key', () => {
+  const labels = (host: Element) =>
+    [...host.querySelectorAll('.lintje-legend__label')].map((label) => label.textContent?.trim())
+
+  it('ends the dual-axis legend with "Geen gegevens" where it hatches', () => {
+    const spec = {
+      kind: 'dual-axis' as const,
+      labels: ['ma', 'di', 'wo'],
+      left: { label: 'Aanvragen', values: [10, 20, 30] },
+      right: { label: 'Doorlooptijd', values: [3, 4, 5] },
+    }
+    expect(labels(draw(spec))).toEqual(['Aanvragen (linkeras)', 'Doorlooptijd (rechteras)'])
+    expect(labels(draw({ ...spec, pendingHours: 1 })).at(-1)).toBe('Geen gegevens')
+    const gap = draw({ ...spec, left: { label: 'Aanvragen', values: [10, null, 30] } })
+    expect(labels(gap).at(-1)).toBe('Geen gegevens')
+  })
+})
+
+describe('the row charts’ legend', () => {
+  const ROWS = [
+    { label: 'Noord', value: 8 },
+    { label: 'Zuid', value: 12 },
+  ]
+  /** The tooltip's row labels after Home on the drawing. */
+  const tooltipLabels = (host: Element) => {
+    const drawing = host.querySelector('svg.lintje-chart__svg') as SVGElement
+    drawing.dispatchEvent(new FocusEvent('focus'))
+    drawing.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home' }))
+    return [...host.querySelectorAll('.lintje-chart-tooltip__row')].map(
+      (row) => row.textContent?.replace(/\s+/g, ' ').trim().split(' ')[0],
+    )
+  }
+
+  it('gives a horizontal-bar norm one switch, and the bars no key', () => {
+    const host = draw({ kind: 'horizontal-bar', rows: ROWS, threshold: 10, unit: 'dagen' })
+    const buttons = legendButtons(host)
+    expect(buttons.map((button) => button.textContent?.trim())).toEqual(['Norm 10 dagen'])
+    expect(host.querySelectorAll('.lintje-legend__item')).toHaveLength(1)
+    expect(tooltipLabels(host)).toContain('Norm')
+    buttons[0].click()
+    const group = host
+      .querySelector('line.lintje-chart__threshold')
+      ?.closest('.lintje-chart__series')
+    expect(group?.classList).toContain('is-off')
+    expect(tooltipLabels(host)).not.toContain('Norm')
+  })
+
+  /** The tooltip's reference row after Home: its words, and whether its key is the dashed line. */
+  const referenceRow = (host: Element) => {
+    tooltipLabels(host)
+    const row = [...host.querySelectorAll('.lintje-chart-tooltip__row')].at(-1)!
+    return {
+      text: row.textContent?.replace(/\s+/g, ' ').trim(),
+      dashed: row.querySelector('.lintje-chart-tooltip__marker--dashed') != null,
+    }
+  }
+
+  it('draws the norm and the goal in the tooltip as the legend does, dashed', () => {
+    const norm = draw({ kind: 'horizontal-bar', rows: ROWS, threshold: 10 })
+    expect(referenceRow(norm)).toEqual({ text: 'Norm 10', dashed: true })
+    const goal = draw({ kind: 'target-progress', rows: ROWS })
+    expect(referenceRow(goal)).toEqual({ text: 'Doel 100%', dashed: true })
+  })
+
+  it('names the norm in the tooltip of horizontal bars and two axes as the host does', () => {
+    const bars = draw({
+      kind: 'horizontal-bar',
+      rows: ROWS,
+      threshold: 10,
+      thresholdLabel: 'termijn',
+    })
+    expect(referenceRow(bars)).toEqual({ text: 'termijn 10', dashed: true })
+    const axes = {
+      kind: 'dual-axis' as const,
+      labels: ['ma', 'di'],
+      left: { label: 'Aanvragen', values: [10, 20] },
+      right: { label: 'Doorlooptijd', values: [3, 4], unit: 'min' },
+      threshold: 7.5,
+    }
+    expect(referenceRow(draw(axes))).toEqual({ text: 'Norm 7,5 min', dashed: true })
+    const named = draw({ ...axes, thresholdLabel: 'streeftijd' })
+    expect(referenceRow(named)).toEqual({ text: 'streeftijd 7,5 min', dashed: true })
+    legendButtons(named).at(-1)!.click()
+    expect(tooltipLabels(named)).toEqual(['Aanvragen', 'Doorlooptijd'])
+  })
+
+  it('names the target-progress goal as the host does, in the line, the legend and the tooltip', () => {
+    const host = draw({
+      kind: 'target-progress',
+      rows: ROWS,
+      target: 90,
+      targetLabel: 'streefwaarde',
+    })
+    const line = host.querySelector('line.lintje-chart__threshold')!
+    expect(line.nextElementSibling?.textContent?.trim()).toBe('streefwaarde 90%')
+    expect(legendButtons(host)[0].textContent?.trim()).toBe('streefwaarde 90%')
+    expect(referenceRow(host).text).toBe('streefwaarde 90%')
+  })
+
+  it('has no legend for horizontal bars without a norm', () => {
+    const host = draw({ kind: 'horizontal-bar', rows: ROWS })
+    expect(host.querySelector('.lintje-legend')).toBeNull()
+  })
+
+  it('gives the target-progress goal one switch', () => {
+    const host = draw({ kind: 'target-progress', rows: [{ label: 'Noord', value: 60 }] })
+    const buttons = legendButtons(host)
+    expect(buttons.map((button) => button.textContent?.trim())).toEqual(['Doel 100%'])
+    expect(tooltipLabels(host)).toContain('Doel')
+    buttons[0].click()
+    const group = host
+      .querySelector('line.lintje-chart__threshold')
+      ?.closest('.lintje-chart__series')
+    expect(group?.classList).toContain('is-off')
+    expect(tooltipLabels(host)).not.toContain('Doel')
+  })
+})
+
+describe('the row charts’ base line', () => {
+  const ROWS = [
+    { label: 'Noord', value: 8 },
+    { label: 'Zuid', value: 12 },
+  ]
+
+  it.each([
+    ['horizontal-bar', { kind: 'horizontal-bar', rows: ROWS, threshold: 10 }],
+    ['target-progress', { kind: 'target-progress', rows: ROWS }],
+  ] as const)('draws one zero line where the %s bars start', (_kind, spec) => {
+    const host = draw(spec)
+    const lines = host.querySelectorAll('line.lintje-chart__row-base')
+    expect(lines).toHaveLength(1)
+    const x = lines[0].getAttribute('x1')
+    expect(lines[0].getAttribute('x2')).toBe(x)
+    const bars = [...host.querySelectorAll('rect.lintje-chart__bar--horizontal')]
+    expect(bars.length).toBe(ROWS.length)
+    for (const bar of bars) expect(bar.getAttribute('x')).toBe(x)
   })
 })

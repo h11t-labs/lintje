@@ -5,14 +5,11 @@
  * Focusables are counted at key time, through the composed tree (slots and shadow roots), and
  * skip anything not rendered or `visibility: hidden`. Traps stack: only the topmost acts, so
  * one Escape closes one dialog (`isTopmost()`). A popup that is no dialog asks
- * `ownsEscape(this)` (`core/focus.ts`, re-exported here). An element that stands beside every
+ * `ownsEscape(this)` (`core/focus.ts`). An element that stands beside every
  * window (`standBeside()`, a toast) takes the focus too: Tab passes through it after the window.
  */
 
 import { deepActiveElement, focusTarget, standsIn, tabbables } from '../../core/focus'
-
-export { deepActiveElement, modalAround, ownsEscape } from '../../core/focus'
-export { focusTarget, stopAfter, tabbables } from '../../core/focus'
 
 /** Whether `node` stands inside `container` in the composed tree, slotted content included. */
 function composedContains(container: Element, node: Node | null): boolean {

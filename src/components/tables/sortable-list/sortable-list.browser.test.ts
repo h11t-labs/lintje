@@ -4,6 +4,7 @@ import { cdp, page, server, userEvent } from 'vitest/browser'
 import { deepActiveElement } from '../../../core/focus'
 import './sortable-list'
 import type { LintjeSortableList, SortableItem } from './sortable-list'
+import { frames } from '../../../core/test-frames'
 
 const ITEMS: SortableItem[] = [
   { id: 'naam', label: 'Naam' },
@@ -42,7 +43,7 @@ function collect(element: LintjeSortableList, name: string): unknown[] {
 
 async function settle(element: LintjeSortableList): Promise<void> {
   await element.updateComplete
-  await new Promise((done) => requestAnimationFrame(done))
+  await frames()
   await element.updateComplete
 }
 

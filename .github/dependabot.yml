@@ -1,0 +1,33 @@
+# Minor and patch updates arrive together, once a week; a major one gets a pull request of its own.
+version: 2
+
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: '07:00'
+      timezone: Europe/Amsterdam
+    # Leaves the peer range on `lit` as wide as it is: a range only moves when the new version falls
+    # outside it.
+    versioning-strategy: increase-if-necessary
+    groups:
+      npm:
+        patterns: ['*']
+        # On its own, because the image in `workflows/check.yml` has to move to the same version by
+        # hand before the browser tests can pass.
+        exclude-patterns: [playwright]
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: '07:00'
+      timezone: Europe/Amsterdam
+    groups:
+      actions:
+        patterns: ['*']
+        update-types: [minor, patch]

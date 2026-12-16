@@ -34,8 +34,8 @@
   cursor: pointer;
   transition: background var(--dur-hover) var(--ease-in-motion);
 }
-.lintje-slot-picker__slot:hover:not(.is-chosen, .is-disabled) { background: var(--color-bg-subtle); }
-.lintje-slot-picker__slot.is-chosen {
+.lintje-slot-picker__slot:hover:not(.is-selected, .is-disabled) { background: var(--color-bg-subtle); }
+.lintje-slot-picker__slot.is-selected {
   background: var(--color-choice-active-bg);
   border-color: var(--color-accent-line);
   box-shadow: inset 0 0 0 1px var(--color-accent-line);
@@ -56,7 +56,7 @@
   outline-offset: var(--focus-offset);
   box-shadow: 0 0 0 var(--focus-offset) var(--lintje-focus-inner, var(--color-focus-inner));
 }
-.lintje-slot-picker__slot.is-chosen:has(.lintje-choice__input:focus-visible) {
+.lintje-slot-picker__slot.is-selected:has(.lintje-choice__input:focus-visible) {
   box-shadow:
     0 0 0 var(--focus-offset) var(--lintje-focus-inner, var(--color-focus-inner)),
     inset 0 0 0 1px var(--color-accent-line);
@@ -81,11 +81,14 @@
   }
   .lintje-slot-picker__heading,
   .lintje-slot-picker__none { grid-column: 1 / -1; text-align: left; }
+  /* One day at a time: the row of days names it, so its own heading goes. */
+  .lintje-slot-picker--one { gap: var(--space-3); }
+  .lintje-slot-picker--one .lintje-slot-picker__heading { display: none; }
 }
 
 /* Forced colours drop the fill and ring: the chosen chip keeps its edge in Highlight. */
 @media (forced-colors: active) {
-  .lintje-slot-picker__slot.is-chosen { border-color: Highlight; box-shadow: none; }
+  .lintje-slot-picker__slot.is-selected { border-color: Highlight; box-shadow: none; }
   .lintje-slot-picker__slot.is-disabled { border-color: GrayText; color: GrayText; }
   .lintje-slot-picker__slot:has(.lintje-choice__input:focus-visible) { outline-color: Highlight; }
 }

@@ -113,9 +113,14 @@ describe('lintje-chat-steps', () => {
       duration: '12 s',
     })
     expect(head(element)).toBe('Grafiek tekenen, bezig · stap 5')
+    const toggles: unknown[] = []
+    element.addEventListener('lintje-toggle', (event) =>
+      toggles.push((event as CustomEvent).detail),
+    )
     toggle(element)!.click()
     await element.updateComplete
     expect(element.open).toBe(true)
+    expect(toggles).toEqual([{ open: true }])
     expect(toggle(element)!.getAttribute('aria-expanded')).toBe('true')
     // The duration waits while a step runs.
     expect(head(element)).toBe('5 stappen')

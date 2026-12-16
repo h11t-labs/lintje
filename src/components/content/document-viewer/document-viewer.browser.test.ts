@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import './document-viewer'
 import type { LintjeDocumentViewer } from './document-viewer'
+import { frames } from '../../../core/test-frames'
 
 // A page 600 px wide, so "Passend" is the view's room as a share of 600.
 const PAGE =
@@ -60,7 +61,7 @@ describe('lintje-document-viewer measures "Passend" again', () => {
     element.shadowRoot!.querySelector<HTMLButtonElement>('[aria-label="Inzoomen"]')!.click()
     expect(zooms).toEqual([{ zoom: Math.floor(narrow / 25) * 25 + 25 }])
     // A frame for an observer to report a loop, had there been one.
-    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+    await frames(2)
     expect(loops).toEqual([])
   })
 })

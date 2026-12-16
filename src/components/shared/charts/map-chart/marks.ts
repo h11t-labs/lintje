@@ -13,6 +13,7 @@ import { isNewTabClick } from '../../../../core/links'
 import { formatNumber } from '../../../../core/format'
 import { staggerStyle } from '../shared/stagger'
 import { DEFAULT_SERIES_COLOR, lineCasing } from '../shared/colors'
+import { renderHatch } from '../shared/axes'
 import { seriesShapePath } from '../shared/series-shapes'
 import { seriesStyle } from './series-style'
 import type { ChartController, TooltipContent } from '../shared/controller'
@@ -530,10 +531,7 @@ export function renderData(
 ): SVGTemplateResult {
   return svg`
     <defs>
-      <pattern id="map-hatch-${context.id}" class="lintje-map-chart__hatch" width="6" height="6"
-               patternUnits="userSpaceOnUse">
-        <line x1="0" y1="0" x2="0" y2="6" stroke="var(--color-chart-hatch)" stroke-width="2" />
-      </pattern>
+      ${renderHatch(`map-hatch-${context.id}`, 'lintje-map-chart__hatch')}
     </defs>
     ${renderLand(land, context)}
     ${repeat(

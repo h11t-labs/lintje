@@ -7,6 +7,7 @@ import { userEvent } from 'vitest/browser'
 import { TAB } from '../../../core/test-keys'
 import './segmented'
 import type { LintjeSegmented } from './segmented'
+import { frames } from '../../../core/test-frames'
 
 const SHORT = ['Week', 'Maand', 'Jaar'].map((label) => ({ value: label, label }))
 const LONG = ['Afgelopen zeven dagen', 'Afgelopen dertig dagen', 'Afgelopen kwartaal'].map(
@@ -37,9 +38,7 @@ describe('lintje-segmented and its room', () => {
     element.style.width = '120px'
     // The observer reports after the frame's layout and measures in the next, so the third
     // frame sees its update.
-    await new Promise(requestAnimationFrame)
-    await new Promise(requestAnimationFrame)
-    await new Promise(requestAnimationFrame)
+    await frames(3)
     await element.updateComplete
     expect(frame(element).classList.contains('is-column')).toBe(true)
     expect(frame(element).getBoundingClientRect().right).toBeLessThanOrEqual(
@@ -69,9 +68,7 @@ describe('lintje-segmented with icons and a second line', () => {
     { value: 'kaart', label: 'Kaartweergave', icon: 'functioneel-locatiemarker' },
   ]
   const settle = async (element: LintjeSegmented): Promise<void> => {
-    await new Promise(requestAnimationFrame)
-    await new Promise(requestAnimationFrame)
-    await new Promise(requestAnimationFrame)
+    await frames(3)
     await element.updateComplete
   }
   const form = (element: LintjeSegmented): string =>
@@ -84,7 +81,9 @@ describe('lintje-segmented with icons and a second line', () => {
     await settle(element)
     expect(form(element)).toBe('is-icons')
     const [first] = element.renderRoot.querySelectorAll<HTMLElement>('.lintje-segmented__option')
-    expect(first.title).toBe('Lijstweergave')
+    const tip = first.parentElement as HTMLElement & { text: string }
+    expect(first.hasAttribute('title')).toBe(false)
+    expect(tip.text).toBe('Lijstweergave')
     expect(first.getBoundingClientRect().width).toBeGreaterThanOrEqual(48)
     element.style.width = '100px'
     await settle(element)
@@ -92,7 +91,7 @@ describe('lintje-segmented with icons and a second line', () => {
     element.style.width = '800px'
     await settle(element)
     expect(form(element)).toBe('row')
-    expect(first.hasAttribute('title')).toBe(false)
+    expect(tip.text).toBe('')
   })
 
   it('holds its form in the control cell of a settings row, update after update', async () => {
@@ -163,8 +162,7 @@ describe('lintje-segmented and the focus ring', () => {
 
   it('lays the focused option over the chosen one in a column', async () => {
     const element = await mount({ value: 'Maand' }, 120)
-    await new Promise(requestAnimationFrame)
-    await new Promise(requestAnimationFrame)
+    await frames(2)
     await element.updateComplete
     expect(frame(element).classList.contains('is-column')).toBe(true)
     await focusBesideChosen(element)

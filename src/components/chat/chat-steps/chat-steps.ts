@@ -9,7 +9,8 @@
  * are spoken, and only once the element has drawn: steps it arrives with stay silent, except a
  * lone first step that has just begun.
  *
- * Events: `lintje-navigate` `{ href }` from a link in a detail (cancel it to route yourself).
+ * Events: `lintje-navigate` `{ href }` from a link in a detail (cancel it to route yourself),
+ * `lintje-toggle` `{ open }` after the reader opens or closes the steps.
  */
 import {
   html,
@@ -103,9 +104,11 @@ export class LintjeChatSteps extends LintjeElement {
     spoken: { state: true },
   }
 
+  /** Steps the assistant takes for one answer, in order; append new steps at the end. */
   items: ChatStep[] = []
   /** How long it took, as the host formats it ("12 s"); not drawn while a step runs. */
   declare duration?: string
+  /** Whether the steps are open; set it to open them, and the element sets it as the reader toggles. */
   open: boolean = false
   /** What the status region has said, one sentence per paragraph. */
   spoken: string[] = []
@@ -268,7 +271,10 @@ export class LintjeChatSteps extends LintjeElement {
           class="lintje-chat-steps__head lintje-chat-steps__toggle"
           aria-expanded=${String(this.open)}
           aria-controls=${this.#bodyId}
-          @click=${() => (this.open = !this.open)}
+          @click=${() => {
+            this.open = !this.open
+            this.emit('lintje-toggle', { open: this.open })
+          }}
         >
           ${this.renderLine(line)}
           ${renderIcon('functioneel-delta-omlaag', {

@@ -28,6 +28,7 @@ import '../../components/tables/data-table/data-table'
 import '../../components/tables/list/list'
 import '../../components/tables/tree-view/tree-view'
 import type { ChartData, DataTableData } from '../../types'
+import { frames } from '../../core/test-frames'
 
 /**
  * How the whole text reaches a pointer: `measured` sets the `title` when the pointer finds the
@@ -75,15 +76,13 @@ const SCREEN_WIDE = `${LONG}, ${LONG} en ${LONG}`
 
 /* Helpers ----------------------------------------------------------------- */
 
-const frame = (): Promise<void> => new Promise((resolve) => requestAnimationFrame(() => resolve()))
-
 async function append<T extends HTMLElement>(
   element: T,
   parent: HTMLElement = document.body,
 ): Promise<T> {
   parent.append(element)
   await (element as T & { updateComplete?: Promise<unknown> }).updateComplete
-  await frame()
+  await frames()
   return element
 }
 
@@ -226,7 +225,7 @@ async function reopen(element: HTMLElement, trigger: string): Promise<void> {
   // A click from script would give the first row a keyboard's focus.
   if (!host.open) await userEvent.click(inShadow(element, trigger))
   await host.updateComplete
-  await frame()
+  await frames()
 }
 
 function table(data: Partial<DataTableData>, width: number) {
@@ -607,7 +606,8 @@ const ROWS: Row[] = [
         room(480),
       ),
     text: (element) => shown(element, '.lintje-filter-summary__text'),
-    // Under the focus the bar keeps one line: its height is what the sticky offsets reckon with.
+    focus: (element) => shown(element, '.lintje-summary-bar__sentence').focus(),
+    touch: true,
     room: (element) => element,
   },
   {
@@ -949,8 +949,8 @@ describe('text cut with an ellipsis', () => {
 })
 
 /**
- * A multi-select that is narrower than 18rem shows one chip and counts the second in, so two
- * chips are never cut to a letter each. Without a width of its own it is as wide as what it shows.
+ * A multi-select shows the chips that fit whole, at least one, and counts the rest, which its
+ * tooltip names. Without a width of its own it is as wide as what it shows.
  */
 describe('a multi-select fits what it shows', () => {
   const OPTIONS = [
@@ -987,11 +987,194 @@ describe('a multi-select fits what it shows', () => {
     expect(count(element)).toBe('+2')
   })
 
-  it('a wide field shows two chips', async () => {
-    const element = await append(multiselect({}), room(480))
+  const FIVE = {
+    options: ['Utrecht', 'Gelderland', 'Zeeland', 'Drenthe', 'Limburg'].map((label) => ({
+      value: label,
+      label,
+    })),
+    selected: ['Utrecht', 'Gelderland', 'Zeeland', 'Drenthe', 'Limburg'],
+  }
+  const labels = (element: HTMLElement): HTMLElement[] =>
+    all(element.shadowRoot!, '.lintje-multiselect__chip-label').filter(drawn)
+  const tip = (element: HTMLElement): string | undefined =>
+    all(element.shadowRoot!, '.lintje-tooltip')[0]?.textContent?.trim()
+
+  it('a wide field shows every chip that fits, whole, and follows its width', async () => {
+    const block = room(640)
+    const element = await append(multiselect(FIVE), block)
     element.style.width = '100%'
-    await expect.poll(() => chips(element)).toBe(2)
+    await expect.poll(() => chips(element)).toBe(5)
+    expect(count(element)).toBe('')
+
+    let last = 5
+    for (const width of [480, 360, 240, 180]) {
+      block.style.width = `${width}px`
+      await frames(3)
+      const now = chips(element)
+      expect(now, `at ${width} px`).toBeLessThanOrEqual(last)
+      expect(count(element), `at ${width} px`).toBe(`+${5 - now}`)
+      expect(labels(element).some(cut), `a chip is cut at ${width} px`).toBe(false)
+      const counter = all(element.shadowRoot!, '.lintje-multiselect__overflow').find(drawn)!
+      expect(inside(counter, inShadow(element, '.lintje-multiselect__shown'))).toBe(true)
+      last = now
+    }
+    expect(last).toBe(1)
+
+    block.style.width = '640px'
+    await expect.poll(() => chips(element)).toBe(5)
+  })
+
+  // Each gives what it holds an automatic minimum width: chips that count in it push it open.
+  const HOLDERS: [string, (field: HTMLElement) => HTMLElement][] = [
+    ['a 1fr column', (field) => holder('display: grid; grid-template-columns: 1fr 1fr', field)],
+    ['a growing flex item', (field) => holder('display: flex', field, 'flex: 1')],
+    ['a table cell', (field) => holder('display: table', field, 'display: table-cell; width: 50%')],
+  ]
+  function holder(outer: string, field: HTMLElement, cell = ''): HTMLElement {
+    const block = room(600)
+    block.style.cssText += `; ${outer}`
+    for (const child of [field, document.createElement('span')]) {
+      const box = document.createElement('div')
+      box.style.cssText = cell
+      box.append(child)
+      block.append(box)
+    }
+    return block
+  }
+
+  it.each(HOLDERS)('%s keeps its width whatever is chosen, and narrows again', async (_, hold) => {
+    const field = multiselect({ ...FIVE, value: ['Utrecht'] })
+    field.style.width = '100%'
+    const block = hold(field)
+    await frames(3)
+    const { width } = field.getBoundingClientRect()
+    Object.assign(field, { value: FIVE.selected })
+    await frames(3)
+    expect(field.getBoundingClientRect().width).toBeCloseTo(width, 0)
+    expect(chips(field)).toBeGreaterThan(1)
+    expect(count(field)).toBe(`+${5 - chips(field)}`)
+    block.style.width = '400px'
+    await frames(3)
+    expect(field.getBoundingClientRect().width).toBeLessThan(210)
+    expect(count(field)).toBe('+4')
+  })
+
+  it('shows as many chips under a scale as without', async () => {
+    const shownAt = async (scale: string): Promise<number> => {
+      const block = room(400)
+      block.style.transform = scale
+      const element = await append(multiselect(FIVE), block)
+      element.style.width = '100%'
+      await frames(3)
+      expect(labels(element).some(cut)).toBe(false)
+      return chips(element)
+    }
+    const plain = await shownAt('')
+    expect(plain).toBeGreaterThan(1)
+    expect(await shownAt('scale(0.5)')).toBe(plain)
+    expect(await shownAt('scale(2)')).toBe(plain)
+  })
+
+  it('counts anew when a hidden field shows', async () => {
+    const block = room(400)
+    block.style.display = 'none'
+    const element = await append(multiselect(FIVE), block)
+    element.style.width = '100%'
+    await frames(3)
+    block.style.display = ''
+    await expect.poll(() => chips(element)).toBeGreaterThan(1)
+    expect(count(element)).toBe(`+${5 - chips(element)}`)
+  })
+
+  it('counts from the right too, where the text runs from there', async () => {
+    const block = room(400)
+    block.dir = 'rtl'
+    const element = await append(multiselect(FIVE), block)
+    element.style.width = '100%'
+    await expect.poll(() => count(element)).toMatch(/^\+[1-3]$/)
+    for (const label of labels(element)) {
+      expect(inside(label, inShadow(element, '.lintje-multiselect__shown'))).toBe(true)
+    }
+  })
+
+  it('shuts the tooltip when the field moves in the page', async () => {
+    const element = await append(multiselect({}))
+    await tabInto(element)
+    await expect.poll(() => tip(element)).toBe('Gelderland, Zeeland')
+    const block = document.createElement('div')
+    document.body.append(block)
+    block.append(element)
+    await expect.poll(() => tip(element)).toBeUndefined()
+  })
+
+  it('shortens the only chip that is too wide on its own, beside its count', async () => {
+    const element = await append(
+      multiselect({ options: [{ value: 'a', label: LONG }, OPTIONS[1]], selected: ['a', 'b'] }),
+      room(320),
+    )
+    await expect.poll(() => chips(element)).toBe(1)
     expect(count(element)).toBe('+1')
+    expect(labels(element).some(cut)).toBe(true)
+    const counter = all(element.shadowRoot!, '.lintje-multiselect__overflow').find(drawn)!
+    expect(inside(counter, inShadow(element, '.lintje-multiselect__shown'))).toBe(true)
+  })
+
+  it('removes the last chip that shows by its cross, and the next one takes its place', async () => {
+    const element = await append(multiselect(FIVE), room(640))
+    element.style.width = '100%'
+    element.addEventListener('lintje-change', (event) =>
+      Object.assign(element, { value: (event as CustomEvent<{ value: string[] }>).detail.value }),
+    )
+    await expect.poll(() => chips(element)).toBe(5)
+    await userEvent.click(
+      all(element.shadowRoot!, '.lintje-multiselect__chip-remove').filter(drawn)[4]!,
+    )
+    await expect.poll(() => chips(element)).toBe(4)
+    expect(labels(element).map((label) => label.textContent)).not.toContain('Limburg')
+  })
+
+  it('names what the count hides in a tooltip, under the pointer and the keyboard', async () => {
+    const element = await append(multiselect({}))
+    // Room over the field, or the bubble turns under it for the pointer too.
+    element.style.marginTop = '120px'
+    await expect.poll(() => count(element)).toBe('+2')
+    const counter = all(element.shadowRoot!, '.lintje-multiselect__overflow').find(drawn)!
+    await userEvent.hover(counter)
+    await expect.poll(() => tip(element)).toBe('Gelderland, Zeeland')
+    await expect
+      .poll(() => all(element.shadowRoot!, '.lintje-tooltip')[0]!.getBoundingClientRect().bottom)
+      .toBeLessThan(counter.getBoundingClientRect().top)
+    await userEvent.unhover(counter)
+    await expect.poll(() => tip(element)).toBeUndefined()
+
+    await tabInto(element)
+    await expect.poll(() => tip(element)).toBe('Gelderland, Zeeland')
+    // Under the field: over the count it would cover the label.
+    const field = inShadow(element, '.lintje-multiselect__field').getBoundingClientRect()
+    await expect
+      .poll(() => all(element.shadowRoot!, '.lintje-tooltip')[0]!.getBoundingClientRect().top)
+      .toBeGreaterThan(field.bottom)
+    await userEvent.keyboard('{Enter}')
+    // Silent while the list is open.
+    await expect.poll(() => tip(element)).toBeUndefined()
+    await userEvent.keyboard('{Escape}')
+    await expect.poll(() => (element as HTMLElement & { open: boolean }).open).toBe(false)
+    await expect.poll(() => tip(element)).toBe('Gelderland, Zeeland')
+    await userEvent.keyboard('{Escape}')
+    await expect.poll(() => tip(element)).toBeUndefined()
+  })
+
+  it('counts on in a tooltip that would name too many', async () => {
+    const many = Array.from({ length: 30 }, (_, index) => ({
+      value: String(index),
+      label: `Loket ${index}`,
+    }))
+    const element = await append(
+      multiselect({ options: many, selected: many.map(({ value }) => value) }),
+    )
+    await expect.poll(() => count(element)).toBe('+29')
+    await userEvent.hover(all(element.shadowRoot!, '.lintje-multiselect__overflow').find(drawn)!)
+    await expect.poll(() => tip(element)).toMatch(/Loket 12 en nog 17$/)
   })
 
   it('with a summary and no width of its own, the field holds its words whole', async () => {
@@ -1003,7 +1186,7 @@ describe('a multi-select fits what it shows', () => {
         row(),
       )
       element.style.cssText = 'flex: 0 1 auto; width: auto; min-width: 0'
-      await frame()
+      await frames()
       const summary = inShadow(element, '.lintje-multiselect__summary')
       expect(cut(summary), `the summary is cut at ${width} px`).toBe(false)
       expect(summary.getBoundingClientRect().width).toBeGreaterThan(40)
@@ -1014,7 +1197,7 @@ describe('a multi-select fits what it shows', () => {
   it('with chips and no width of its own, the field is as wide as its chips', async () => {
     const element = await append(multiselect({ selected: ['a'] }), row())
     element.style.cssText = 'flex: 0 1 auto; width: auto; min-width: 0'
-    await frame()
+    await frames()
     const label = inShadow(element, '.lintje-multiselect__chip-label')
     expect(cut(label), 'the chip is cut').toBe(false)
     expect(
@@ -1025,11 +1208,9 @@ describe('a multi-select fits what it shows', () => {
   it('with chips and no width of its own, the count settles', async () => {
     const element = await append(multiselect({}), row())
     element.style.cssText = 'flex: 0 1 auto; width: auto; min-width: 0'
-    await frame()
-    await frame()
+    await frames(2)
     const first = chips(element)
-    await frame()
-    await frame()
+    await frames(2)
     expect(chips(element)).toBe(first)
     expect(first).toBeGreaterThan(0)
   })

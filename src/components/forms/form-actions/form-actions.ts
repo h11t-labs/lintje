@@ -12,7 +12,7 @@ import { html, nothing, type PropertyDeclarations, type TemplateResult } from 'l
 import { classMap } from 'lit/directives/class-map.js'
 import { LintjeElement, define } from '../../../core/element'
 import { scrollRoot } from '../../../core/host-config'
-import { MediaController, MOBILE } from '../../../core/media'
+import { LOW, MediaController, MOBILE } from '../../../core/media'
 import { keepRoom, releaseRoom, scrollFocusClear } from '../../../core/scroll-room'
 import { styleProps } from '../../../core/style-props'
 import { shadowCss } from '../../../core/styles'
@@ -21,9 +21,6 @@ import { AttributeHold, PropertyHold } from '../../shared/controls'
 import '../../actions/button/button'
 import formActionsCss from './form-actions.css?inline'
 import screenOnlyCss from '../../shared/screen-only.css?inline'
-
-/** Below this height the bar does not stick (`form-actions.css`). */
-const LOW = '(height < 30rem)'
 
 const DIRTY = 'Wijzigingen nog niet opgeslagen'
 const BUSY = 'Bezig met opslaan'
@@ -72,6 +69,7 @@ export class LintjeFormActions extends LintjeElement {
   static override properties: PropertyDeclarations = {
     state: { type: String, reflect: true },
     savedAt: { type: String, attribute: 'saved-at' },
+    hideStatus: { type: Boolean, attribute: 'hide-status' },
     stuck: { state: true },
     bleed: { state: true },
   }
@@ -86,6 +84,12 @@ export class LintjeFormActions extends LintjeElement {
   state: FormActionsState = ''
   /** When it was saved: "10:42" or anything `Date` parses. */
   declare savedAt?: string
+  /**
+   * No status line, for a form that sends once and keeps nothing (an application, an
+   * appointment): there "Wijzigingen nog niet opgeslagen" would promise a save that never comes.
+   * The buttons still follow `state`.
+   */
+  hideStatus: boolean = false
   protected stuck = false
   /** Stuck on a phone: how far the bar reaches past its own box to the screen's left and right. */
   protected bleed: [number, number] | null = null
@@ -207,6 +211,7 @@ export class LintjeFormActions extends LintjeElement {
   }
 
   private renderStatus(): TemplateResult | typeof nothing {
+    if (this.hideStatus) return nothing
     const time = clockTime(this.savedAt)
     switch (this.state) {
       case 'dirty':

@@ -27,6 +27,7 @@ import '../time-input/time-input'
 import '../toggle/toggle'
 import '../../tables/data-table/data-table'
 import type { DataTableData } from '../../../types'
+import { frames } from '../../../core/test-frames'
 
 /** `fill`: as wide as its room; a number: that many px; `content`: narrower than its room. */
 type Width = number | 'fill' | 'content'
@@ -141,11 +142,11 @@ const HOSTS: Host[] = [
     tag: 'lintje-time-input',
     control: '.lintje-time-input__control',
     wide: { ...FIELD, block: 120, row: 120 },
-    phone: FULL,
+    phone: { ...FIELD, block: 120, row: 120 },
   },
   {
     tag: 'lintje-date-range',
-    control: '.lintje-date-range-picker__field',
+    control: '.lintje-date-range__field',
     wide: AUTO,
     phone: AUTO,
   },
@@ -189,9 +190,8 @@ type Drawn = HTMLElement & { updateComplete?: Promise<unknown> }
 async function viewport(width: number, height: number): Promise<void> {
   await page.viewport(width, height)
   // WebKit resizes the frame after `viewport()` resolves, and its media queries a frame later.
-  while (window.innerWidth !== width || !matchMedia(`(width: ${width}px)`).matches)
-    await new Promise(requestAnimationFrame)
-  await new Promise(requestAnimationFrame)
+  while (window.innerWidth !== width || !matchMedia(`(width: ${width}px)`).matches) await frames()
+  await frames()
 }
 
 /** The element in a wrapper of the page's full width: a block, or a flex row. */

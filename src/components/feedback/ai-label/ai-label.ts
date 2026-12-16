@@ -7,7 +7,7 @@
 import { html, nothing, type PropertyDeclarations, type TemplateResult } from 'lit'
 import { LintjeElement, define } from '../../../core/element'
 import { shadowCss } from '../../../core/styles'
-import { iconStyles, renderIcon } from '../../../icons/render'
+import { iconStyles } from '../../../icons/render'
 import { badgeStyles, renderBadge } from '../badge/badge'
 import aiLabelCss from './ai-label.css?inline'
 
@@ -29,14 +29,10 @@ export class LintjeAiLabel extends LintjeElement {
   protected override render(): TemplateResult {
     const checked = Boolean(this.checkedBy)
     const hint = this.hint ?? (checked ? '' : HINT)
-    const words = html`<span class="lintje-ai-label__badge"
-      >${renderIcon(checked ? 'functioneel-vinkje' : 'gereedschap-half-tandwiel-half-brein', {
-        size: 14,
-        className: 'lintje-ai-label__icon',
-      })}<span class="lintje-ai-label__words">${checked ? `Gecontroleerd door ${this.checkedBy}` : 'Gemaakt door AI'}</span></span
-    >`
+    const words = checked ? `Gecontroleerd door ${this.checkedBy}` : 'Gemaakt door AI'
+    const icon = checked ? 'functioneel-vinkje' : 'gereedschap-half-tandwiel-half-brein'
     return html`<span class="lintje-ai-label">
-      ${renderBadge({ value: words, tone: 'neutral', className: 'lintje-ai-label__box' })}${
+      ${renderBadge({ value: words, icon, tone: 'neutral', className: 'lintje-ai-label__box' })}${
         hint ? html`<span class="lintje-ai-label__hint">${hint}</span>` : nothing
       }
     </span>`

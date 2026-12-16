@@ -12,6 +12,8 @@
   /* The word colour under the pointer moves on the hover duration, as every hover does. */
   transition: color var(--dur-hover) var(--ease-in-motion);
 }
+/* A surface of another colour (a sheet on the navigation's fill) sets `--lintje-close-hover`. */
+.lintje-dialog-close:not([aria-disabled='true']):hover { color: var(--lintje-close-hover, var(--color-text-primary)); }
 .lintje-dialog-close::after {
   content: '';
   position: absolute;

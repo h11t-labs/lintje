@@ -9,6 +9,9 @@
  */
 
 import { deepActiveElement, holdsFocus, isTabbable, tabbables } from '../../core/focus'
+import { withoutOff } from './leaf-options'
+import type { FilterOption } from '../../types'
+import type { SlotDay } from '../inputs/slot-picker/slot-picker'
 
 const NATIVE = new Set(['input', 'select', 'textarea', 'button'])
 
@@ -111,23 +114,39 @@ const BY_CHECKED: ValueAccess = {
   },
 }
 
-/** The controls whose value is not `.value`; `read` gives the `value` of their `lintje-change`. */
+/**
+ * The controls whose value is not `.value`; `read` gives the `value` of their `lintje-change`. A
+ * value that names an option that is off counts as no value, so `shown` leaves it out.
+ */
 const VALUE_ACCESS: Record<string, ValueAccess> = {
   'lintje-checkbox': BY_CHECKED,
   'lintje-toggle': BY_CHECKED,
   'lintje-multiselect': {
-    read: (control) => [...((control.selected as string[] | undefined) ?? [])],
+    read: (control) => [...((control.value as string[] | undefined) ?? [])],
     write: (control, value) => {
-      control.selected = Array.isArray(value) ? [...(value as string[])] : []
+      control.value = Array.isArray(value) ? [...(value as string[])] : []
     },
   },
   'lintje-checkbox-group': {
-    read: (control) => [...((control.selected as string[] | undefined) ?? [])],
+    read: (control) => [...((control.value as string[] | undefined) ?? [])],
+    shown: (control) =>
+      withoutOff(
+        control.value as string[] | undefined,
+        control.options as FilterOption[] | undefined,
+      ),
     write: (control, value) => {
-      control.selected = Array.isArray(value) ? [...(value as string[])] : []
+      control.value = Array.isArray(value) ? [...(value as string[])] : []
     },
   },
-  // A value that names an option that is off counts as no value, so no form takes it.
+  'lintje-slot-picker': {
+    ...BY_VALUE,
+    shown: (control) =>
+      (control.days as SlotDay[] | undefined)?.some((day) =>
+        day.slots.some((slot) => slot.full && slot.value === control.value),
+      )
+        ? ''
+        : control.value,
+  },
   'lintje-radio-group': {
     ...BY_VALUE,
     shown: (control) =>
@@ -138,9 +157,10 @@ const VALUE_ACCESS: Record<string, ValueAccess> = {
         : control.value,
   },
   'lintje-date-range': {
+    // dd-mm-yyyy until 1.0.0, as `lintje-change` sends it.
     read: (control) => ({ ...(control.range as object) }),
     write: (control, value) => {
-      control.range = { from: null, to: null, ...(value as object) }
+      control.value = { from: null, to: null, ...(value as object) }
     },
   },
   'lintje-range': {

@@ -5,7 +5,7 @@
  * spacing is adopted in every root, as a reader's own sheet reaches every element.
  */
 import { afterEach, beforeAll, describe, expect, it } from 'vitest'
-import { page } from 'vitest/browser'
+import { page, server } from 'vitest/browser'
 import '../../components/charts/chart/chart'
 import '../../components/charts/kpi/kpi'
 import '../../components/charts/kpi-row/kpi-row'
@@ -18,6 +18,7 @@ import '../../components/inputs/time-input/time-input'
 import '../../components/tables/person-group/person-group'
 import '../../components/tables/sortable-list/sortable-list'
 import type { ChartData, ChartSpec, KpiGauge, Person } from '../../types'
+import { frames } from '../../core/test-frames'
 
 const SPACING = new CSSStyleSheet()
 SPACING.replaceSync(`
@@ -52,8 +53,6 @@ interface Row {
 
 /* Helpers ----------------------------------------------------------------- */
 
-const frame = (): Promise<void> => new Promise((resolve) => requestAnimationFrame(() => resolve()))
-
 /** A block on the page for an element to sit in. */
 function room(width: number): HTMLElement {
   const block = document.createElement('div')
@@ -81,6 +80,17 @@ function firstLine(text: Element): DOMRect {
   const range = document.createRange()
   range.selectNodeContents(text)
   return range.getClientRects()[0]!
+}
+
+/**
+ * The box of a horizontal text in a drawing at its own scale. Firefox pads the box of an SVG text
+ * on every side, past its glyphs and their spacing: there its length says how wide it is.
+ */
+function textBox(text: SVGTextContentElement): DOMRect {
+  const rect = box(text)
+  if (server.browser !== 'firefox') return rect
+  const width = text.getComputedTextLength()
+  return new DOMRect(rect.x + (rect.width - width) / 2, rect.y, width, rect.height)
 }
 
 /** Within `outer`, to `slack` px; `sides` picks which edges count. */
@@ -166,7 +176,7 @@ async function drawn(element: HTMLElement, block: HTMLElement): Promise<void> {
   await expect
     .poll(() => all(element.shadowRoot!, '.lintje-chart__svg')[0]?.getBoundingClientRect().width)
     .toBeLessThanOrEqual(block.clientWidth)
-  await frame()
+  await frames()
 }
 
 function chart(spec: ChartSpec, width: number): () => { element: HTMLElement; room: HTMLElement } {
@@ -207,8 +217,7 @@ async function fitStepper(element: HTMLElement, block: HTMLElement): Promise<voi
     slack += line.offsetWidth - (parseFloat(getComputedStyle(line).minWidth) || 0)
   }
   block.style.width = `${Math.ceil(list.scrollWidth - slack) + 2}px`
-  await frame()
-  await frame()
+  await frames(2)
   expect(list.classList.contains('lintje-stepper__list--row'), 'a row without the spacing').toBe(
     true,
   )
@@ -471,9 +480,14 @@ const ROWS: Row[] = [
     ),
     faults: (element) => {
       const svg = all(element.shadowRoot!, '.lintje-chart__svg')[0]!
-      return [...svg.querySelectorAll('.lintje-sankey__label text')]
-        .filter((text) => !within(text, svg, 'x', DRAWN))
-        .map((text) => `"${text.textContent!.trim()}" out by ${outside(text, svg)}`)
+      const { left, right } = box(svg)
+      return [...svg.querySelectorAll<SVGTextElement>('.lintje-sankey__label text')].flatMap(
+        (text) => {
+          const at = textBox(text)
+          const out = Math.max(left - at.left, at.right - right)
+          return out > DRAWN ? [`"${text.textContent!.trim()}" out by ${Math.round(out)} px`] : []
+        },
+      )
     },
   },
   {
@@ -566,7 +580,7 @@ beforeAll(async () => {
   // The side menu stands pinned open from 1440 px.
   await page.viewport(1440, 900)
   // WebKit resizes the frame after `viewport()` resolves.
-  while (window.innerWidth !== 1440) await frame()
+  while (window.innerWidth !== 1440) await frames()
   // A chart measures its labels in the font as loaded; before that, in the fallback.
   await Promise.all(
     ['400 12px RijksSans', '700 12px RijksSans'].map((font) => document.fonts.load(font)),
@@ -587,7 +601,7 @@ describe('text with the reader’s spacing', () => {
       block.append(element)
       if (row.early) space()
       await (element as HTMLElement & { updateComplete?: Promise<unknown> }).updateComplete
-      await frame()
+      await frames()
       await row.settle?.(element, block)
       // Again once the element has drawn: its parts have their own roots by now.
       space()
@@ -607,7 +621,7 @@ describe('the count of a person group without the spacing', () => {
       const { element } = personGroup(more, size).create()
       document.body.append(element)
       await (element as HTMLElement & { updateComplete: Promise<unknown> }).updateComplete
-      await frame()
+      await frames()
       const { width, height } = box(all(element.shadowRoot!, '.lintje-person-group__more')[0]!)
       if (circle) expect(width).toBeCloseTo(height, 1)
       else expect(width).toBeGreaterThan(height)
@@ -650,7 +664,7 @@ describe('text at a larger default font', () => {
     block.append(zone)
     await zone.updateComplete
     space()
-    await frame()
+    await frames()
     const header = all(zone.shadowRoot!, '.lintje-filter-bar__header')[0]!
     const hint = all(zone.shadowRoot!, '.lintje-filter-bar__hint')[0]!
     expect(within(hint, header, 'y')).toBe(true)
@@ -706,7 +720,7 @@ describe('text at a larger default font', () => {
     document.body.append(block)
     block.append(row)
     await row.updateComplete
-    await frame()
+    await frames()
     const kpis = all(row.shadowRoot!, 'lintje-kpi')
     const texts = kpis.map((kpi) => all(kpi.shadowRoot!, '.lintje-kpi__label, .lintje-kpi__value'))
     expect(texts.flat()).toHaveLength(10)

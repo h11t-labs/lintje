@@ -6,6 +6,32 @@ import type { Period } from './period'
 export const sameValue = (a: FilterValue | undefined, b: FilterValue | undefined): boolean =>
   JSON.stringify(a ?? null) === JSON.stringify(b ?? null)
 
+/** Two sets of values that hold the same value for every key either has. */
+export function sameValues(
+  a: Record<string, FilterValue | undefined>,
+  b: Record<string, FilterValue | undefined>,
+): boolean {
+  const keys = new Set([...Object.keys(a), ...Object.keys(b)])
+  return [...keys].every((key) => sameValue(a[key], b[key]))
+}
+
+/**
+ * An open sheet's draft after the values under it changed (Back, a link): a filter the reader left
+ * alone follows, a choice not yet applied stays theirs.
+ */
+export function followDraft(
+  draft: Record<string, FilterValue>,
+  before: Record<string, FilterValue>,
+  after: Record<string, FilterValue>,
+): Record<string, FilterValue> {
+  return Object.fromEntries(
+    Object.keys(after).map((key) => [
+      key,
+      key in draft && !sameValue(draft[key], before[key]) ? draft[key] : after[key],
+    ]),
+  )
+}
+
 // Dates: the picker writes dd-mm-yyyy, the host and the URL ISO.
 export const isoToPicker = (iso: string | null): string | null =>
   iso ? iso.split('-').reverse().join('-') : null
@@ -68,7 +94,11 @@ export function valueText(filter: FilterDefinition, value: FilterValue | undefin
     case 'tags': {
       const options = leaves(filter)
       const chosen = chosenValues(value)
-      return chosen.length === 0 || chosen.length === options.length
+      // A set test, not a count: a value the options no longer hold narrows the figures too.
+      const all =
+        options.every((option) => chosen.includes(option.value)) &&
+        chosen.every((item) => options.some((option) => option.value === item))
+      return chosen.length === 0 || all
         ? 'alle'
         : chosen
             .map((item) => options.find((option) => option.value === item)?.label ?? item)

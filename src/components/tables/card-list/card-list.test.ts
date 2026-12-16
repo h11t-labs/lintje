@@ -32,9 +32,21 @@ describe('lintje-card-list', () => {
     expect(cards[0]!.headingLevel).toBe(2)
   })
 
+  it('hands level to every card', async () => {
+    const element = await mount({ level: 2, items: [{ id: 'a', title: 'Vertalen' }] })
+    expect(element.shadowRoot!.querySelector<LintjeCard>('lintje-card')!.level).toBe(2)
+  })
+
   it('hands its layout to every card, and across it keeps to two columns', async () => {
     const element = await mount({ layout: 'horizontal', items: [{ id: 'a', title: 'Vertalen' }] })
     expect(element.shadowRoot!.querySelector<LintjeCard>('lintje-card')!.layout).toBe('horizontal')
+    const list = element.shadowRoot!.querySelector<HTMLElement>('ul')!
+    expect(list.style.getPropertyValue('--card-list-columns')).toBe('2')
+  })
+
+  it('keeps to two columns in a row layout', async () => {
+    const element = await mount({ layout: 'row', items: [{ id: 'a', title: 'Vertalen' }] })
+    expect(element.shadowRoot!.querySelector<LintjeCard>('lintje-card')!.layout).toBe('row')
     const list = element.shadowRoot!.querySelector<HTMLElement>('ul')!
     expect(list.style.getPropertyValue('--card-list-columns')).toBe('2')
   })
@@ -110,5 +122,11 @@ describe('lintje-card-list', () => {
     expect(empty.getAttribute('icon')).toBe('functioneel-zoek')
     expect(empty.getAttribute('level')).toBe('2')
     expect(empty.hasAttribute('framed')).toBe(true)
+  })
+
+  it('hands level to the framed empty state', async () => {
+    const element = await mount({ items: [], emptyHeading: 'Geen producten gevonden', level: 2 })
+    const empty = element.shadowRoot!.querySelector('lintje-empty-state')!
+    expect(empty.getAttribute('level')).toBe('2')
   })
 })

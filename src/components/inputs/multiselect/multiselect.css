@@ -13,7 +13,10 @@
   text-align: left;
   overflow: hidden;
 }
-.lintje-multiselect__shown { display: contents; }
+.lintje-multiselect__shown {
+  flex: 1 1 auto; min-width: 0;
+  display: flex; align-items: center; gap: var(--space-2);
+}
 .lintje-multiselect__field.is-error { border: var(--field-error-border) solid var(--color-error-line); background: var(--color-bg-field-error); }
 .lintje-multiselect__field:disabled {
   border: 1px solid var(--color-border-strong);
@@ -21,30 +24,59 @@
   color: var(--color-text-disabled);
   cursor: not-allowed;
 }
+/* The arrow box, as the select's: last in the field, in every state. */
+.lintje-multiselect__box { flex: none; display: flex; margin-left: auto; color: var(--color-text-primary); pointer-events: none; }
+.lintje-multiselect__field:disabled .lintje-multiselect__box { color: var(--color-text-disabled); }
+/* In the new style it sits inside the bordered button, whose padding box already starts inside
+   the border: offsets 0, not the border width as in the select. It stretches as the chips wrap.
+   The padding keeps its width and the gap, nothing more: the chips get every pixel left.
+   The `--lintje-multiselect-box*` hooks let the bar of the chat composer draw it quiet. */
+[data-style-version='new'] .lintje-multiselect__field { padding-right: calc(var(--lintje-multiselect-box-width, calc(var(--h-control) - 2 * var(--lintje-field-border))) + var(--lintje-multiselect-box-gap, var(--space-2))); }
+[data-style-version='new'] .lintje-multiselect__box {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: var(--lintje-multiselect-box-width, calc(var(--h-control) - 2 * var(--lintje-field-border)));
+  display: flex; align-items: center; justify-content: center;
+  background: var(--lintje-multiselect-box, var(--color-action-primary));
+  color: var(--lintje-multiselect-box-ink, var(--color-action-primary-text));
+  box-shadow: inset 0 0 0 1px var(--lintje-multiselect-box, var(--color-action-primary-border));
+  border-radius: 0 calc(var(--radius-control) - var(--lintje-field-border)) calc(var(--radius-control) - var(--lintje-field-border)) 0;
+}
+[data-style-version='new'] .lintje-multiselect__field.is-error:not(:disabled) .lintje-multiselect__box {
+  width: calc(var(--h-control) - 2 * var(--lintje-field-error-border));
+  border-radius: 0 calc(var(--radius-control) - var(--lintje-field-error-border)) calc(var(--radius-control) - var(--lintje-field-error-border)) 0;
+}
+[data-style-version='new'] .lintje-multiselect__field:disabled .lintje-multiselect__box {
+  background: var(--color-border-strong);
+  color: var(--color-text-disabled);
+  box-shadow: none;
+}
 .lintje-multiselect__summary {
   flex: 1 1 auto; min-width: 0;
   padding-left: var(--space-1);
   font: var(--text-ui);
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
-.lintje-multiselect__placeholder { color: var(--color-text-placeholder); font-size: 1rem; padding-left: var(--space-2); }
-.lintje-multiselect__chip {
-  display: inline-flex; align-items: flex-start; gap: var(--space-2);
-  min-height: var(--h-chip-field);
-  padding: 0 0 0 var(--space-2);
-  --lintje-multiselect-chip-border: 1px;
-  background: var(--color-bg-subtle);
-  border: var(--lintje-multiselect-chip-border) solid var(--color-border-default);
-  border-radius: var(--radius-control);
-  font-size: 0.875rem; white-space: nowrap;
-  /* The label shortens with an ellipsis, the cross and counter never shrink; the whole
-     selection is in the field's `title`. */
+.lintje-multiselect__placeholder {
   flex: 0 1 auto; min-width: 0;
+  padding-left: var(--space-2);
+  color: var(--color-text-placeholder); font-size: 1rem;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+/* The shared chip (`chip.css`), at the height of a chip inside a field. The label shortens with an
+   ellipsis, the cross and counter never shrink; the whole selection is in the field's `title`. */
+.lintje-multiselect__chip {
+  align-items: flex-start;
+  flex: 0 1 auto; min-width: 0; min-height: var(--h-chip-field);
+  font-size: 0.875rem; white-space: nowrap;
 }
 /* One line stands in the middle of the chip; a wrapped one grows it, the × on its first line. */
 .lintje-multiselect__chip-label {
   overflow: hidden; text-overflow: ellipsis; min-width: 2ch;
-  padding-block: calc((var(--h-chip-field) - 2 * var(--lintje-multiselect-chip-border) - 1lh) / 2);
+  --lintje-chip-lines: 2px; /* the chip's own border, above and below */
+  padding-block: calc((var(--h-chip-field) - var(--lintje-chip-lines) - 1lh) / 2);
 }
 /* The field's `title` needs a pointer: under the keyboard's focus, without hover and below 768 px
    the chips and the summary wrap whole. */
@@ -53,52 +85,28 @@
   .lintje-multiselect__chip,
   .lintje-multiselect__summary { white-space: normal; overflow-wrap: anywhere; }
 }
-/* A transparent hit area reaches the target height, not sideways: the label opens the list. */
-.lintje-multiselect__chip-remove {
-  position: relative;
-  flex: none;
-  width: var(--space-6); height: calc(var(--h-chip-field) - 2px);
-  display: flex; align-items: center; justify-content: center;
-  cursor: pointer; color: var(--color-text-muted); font-size: 1rem;
-  transition: color var(--dur-hover) var(--ease-in-motion);
-}
-.lintje-multiselect__field:not(:disabled) .lintje-multiselect__chip-remove:hover { color: var(--color-text-primary); }
-.lintje-multiselect__chip-remove::after {
-  content: '';
-  position: absolute;
-  inset: min(0px, calc((var(--h-chip-field) - var(--h-target)) / 2)) 0;
-}
-.lintje-multiselect__overflow { font-size: 0.875rem; color: var(--color-text-muted); flex: none; }
-/* Two chips cut to a letter each read worse than one chip and a count: a narrow field counts the
-   second chip in. The script measures the field: a container query would stop a field without a
-   width of its own from taking its content's. */
-.lintje-multiselect__overflow--narrow { display: none; }
-.lintje-multiselect__field.is-narrow :is(.lintje-multiselect__chip--second, .lintje-multiselect__overflow--wide) { display: none; }
-.lintje-multiselect__field.is-narrow .lintje-multiselect__overflow--narrow { display: inline; }
-/* Fixed to the viewport: an absolute popover is cut off by a scrolling box around it. A column,
-   so the list shrinks when the room is short. */
+/* What does not fit is counted. The chips that do keep their natural width, also where the rules
+   above let them wrap; only a chip too wide on its own shortens. */
+:is(.lintje-multiselect__chip, .lintje-multiselect__more)[hidden] { display: none; }
+.lintje-multiselect__field .lintje-multiselect__shown.is-whole .lintje-multiselect__chip { flex: none; white-space: nowrap; }
+/* A disabled chip has no cross: its label keeps room at the end, as the tag input's. */
+.lintje-multiselect__field:disabled .lintje-multiselect__chip { padding-right: var(--space-2); color: var(--color-text-disabled); }
+/* The shared cross, as high as the chip's inside: it is no button, so it shows the pointer itself. */
+.lintje-multiselect__chip-remove { height: calc(var(--h-chip-field) - 2px); cursor: pointer; }
+.lintje-multiselect__more { flex: none; display: flex; }
+.lintje-multiselect__overflow { font: var(--text-small); color: var(--color-text-muted); }
+/* The content of `lintje-popover`. As wide as the field, at least 260 px: a long label wraps
+   instead of widening it. A column inside the room the popover has (less its 1 px border), so
+   the list shrinks and the search and the footer stay. */
 .lintje-multiselect__popover {
-  position: fixed; z-index: 46;
-  min-width: 260px;
-  max-height: var(--lintje-multiselect-space, none);
+  width: calc(6.5 * var(--space-10)); min-width: 100%;
+  max-height: calc(var(--lintje-popover-space) - 2px);
   display: flex; flex-direction: column;
-  background: var(--color-bg-surface);
-  border: 1px solid var(--color-border-popover);
-  box-shadow: var(--shadow-popover);
-  animation: lintje-popover-in var(--dur-popover) var(--ease-in-motion);
 }
 .lintje-multiselect__search { flex: none; padding: var(--space-2); border-bottom: 1px solid var(--color-border-default); }
-.lintje-multiselect__search-input {
-  width: 100%; height: var(--h-control); padding: 0 var(--space-2);
-  border: 1px solid var(--color-border-field);
-  border-radius: var(--radius-control);
-  background: var(--color-bg-field); color: var(--color-text-primary); font-size: 1rem;
-}
-.lintje-multiselect__search-input::placeholder { color: var(--color-text-placeholder); opacity: 1; }
-.lintje-multiselect__search-input:disabled::placeholder { color: var(--color-text-disabled); }
 .lintje-multiselect__list {
   flex: 1 1 auto; min-height: 0;
-  max-height: 220px; overflow-y: auto;
+  max-height: calc(7 * var(--h-option) + var(--space-2)); overflow-y: auto;
   padding: var(--space-2) 0;
   display: flex; flex-direction: column; gap: var(--space-1);
 }
@@ -110,7 +118,7 @@
   transition: background var(--dur-hover) var(--ease-in-motion);
 }
 .lintje-multiselect__option:hover { background: var(--color-bg-subtle); }
-.lintje-multiselect__no-results { font: var(--text-small); color: var(--color-text-muted); padding: var(--space-2) var(--space-4); }
+.lintje-multiselect__no-results { font: var(--text-ui); color: var(--color-text-muted); padding: var(--space-3) var(--space-4); margin: 0; }
 .lintje-multiselect__footer {
   flex: none;
   display: flex; align-items: center; justify-content: space-between;
@@ -122,3 +130,6 @@
   min-height: var(--h-target);
   color: var(--color-link); font-weight: 700; text-decoration: underline;
 }
+
+/* On paper the chips stay, their crosses go. */
+@media print { .lintje-multiselect__chip-remove { display: none; } }

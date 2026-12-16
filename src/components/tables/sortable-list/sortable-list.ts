@@ -135,9 +135,11 @@ export class LintjeSortableList extends LintjeElement {
     toggling: { state: true },
   }
 
+  /** Rows in the order supplied by the host. */
   items: SortableItem[] = []
   /** The filter key. Without it an order is only told to the component that drew the list. */
   name: string = ''
+  /** Accessible name of the sortable list. */
   declare label?: string
   /** The line that stands without items. */
   emptyText: string = 'Er is nog niets om te ordenen.'
@@ -480,7 +482,7 @@ export class LintjeSortableList extends LintjeElement {
     const menu = (item.actions?.length ?? 0) > 0
     return html`<button
         type="button"
-        class="lintje-sortable-list__toggle"
+        class="lintje-sortable-list__toggle focus-inset"
         aria-expanded=${open ? 'true' : 'false'}
         aria-controls=${this.bodyId(item.id)}
         @click=${() => void this.toggle(item)}

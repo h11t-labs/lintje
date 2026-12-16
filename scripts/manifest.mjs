@@ -11,6 +11,7 @@ import { parseSync } from 'rolldown/experimental'
 
 const EVENT_NAME = /^lintje-[a-z0-9-]+$/
 const SLOT = /<slot(?:\s+name=(?:"([a-z-]+)"|\$\{([^}]*)\}))?/g
+const GLOBAL_TYPES = ['Record', 'Array', 'ReadonlyArray', 'Partial', 'Readonly', 'Pick', 'Omit']
 const LIT_TYPE = {
   String: 'string',
   Number: 'number',
@@ -29,14 +30,14 @@ function sourceFiles(dir, files = []) {
   return files
 }
 
-function walk(node, visit) {
+function walk(node, visit, parent, field) {
   if (!node || typeof node !== 'object') return
   if (Array.isArray(node)) {
-    for (const child of node) walk(child, visit)
+    for (const child of node) walk(child, visit, parent, field)
     return
   }
-  if (typeof node.type === 'string') visit(node)
-  for (const key in node) if (key !== 'type') walk(node[key], visit)
+  if (typeof node.type === 'string') visit(node, parent, field)
+  for (const key in node) if (key !== 'type') walk(node[key], visit, node, key)
 }
 
 /** A JSDoc block as text: the stars and the indentation removed. */
@@ -61,6 +62,9 @@ function ownMethods(file, cls) {
       return []
     if (member.accessibility === 'private' || member.accessibility === 'protected') return []
     if (member.kind !== 'method' && member.kind !== 'get') return []
+    // An accessor for a reactive property (a deprecated alias) is read as that property.
+    if (member.kind === 'get' && ownProperties(file, cls).some((p) => p.name === member.key.name))
+      return []
     // A lifecycle callback is the browser's to call, not a host's.
     if (member.key.name.endsWith('Callback')) return []
     const description = docBefore(file, member.start)
@@ -109,6 +113,7 @@ function readModule(path) {
     docs: comments.filter((c) => c.type === 'Block' && c.value.startsWith('*')),
     classes: [],
     aliases: new Map(),
+    exportedTypes: new Set(),
     tags: [],
     events: new Map(),
     dynamicEvents: false,
@@ -117,16 +122,36 @@ function readModule(path) {
   }
   const header = file.docs[0]
   file.header = header && header.start < 10 ? docText(header.value.slice(1)) : undefined
+  // What the module declares, to read an event's name and detail by their types.
+  const types = {
+    aliases: new Map(),
+    returns: new Map(),
+    getters: new Map(),
+    bindings: [],
+    functions: [],
+  }
+  const calls = []
 
-  walk(program, (node) => {
+  walk(program, (node, parent, field) => {
     if (node.type === 'ClassDeclaration' && node.id) file.classes.push(node)
+    if (node.type === 'ExportNamedDeclaration' && node.declaration?.type.startsWith('TS'))
+      if (node.declaration.id) file.exportedTypes.add(node.declaration.id.name)
     if (node.type === 'TSTypeAliasDeclaration') {
+      types.aliases.set(node.id.name, node.typeAnnotation)
       const alias = text
         .slice(node.typeAnnotation.start, node.typeAnnotation.end)
         .replace(/\s+/g, ' ')
       if (alias.length <= 120) file.aliases.set(node.id.name, alias.replace(/^\| /, ''))
     }
-    if (node.type === 'Literal' && typeof node.value === 'string' && EVENT_NAME.test(node.value))
+    collectTypes(types, node)
+    // An object key is a class name (`classMap`), and a name ending in `-` is a prefix to test.
+    if (
+      node.type === 'Literal' &&
+      typeof node.value === 'string' &&
+      EVENT_NAME.test(node.value) &&
+      !node.value.endsWith('-') &&
+      !(parent?.type === 'Property' && field === 'key')
+    )
       file.literals.add(node.value)
     if (node.type !== 'CallExpression') return
     const callee = node.callee
@@ -136,30 +161,162 @@ function readModule(path) {
         file.tags.push([tag.value, cls.name])
     }
     const method = callee.type === 'MemberExpression' ? callee.property?.name : undefined
+    if (['followLink', 'emit', 'emitLocal', 'emitOwn'].includes(method)) calls.push([method, node])
+  })
+
+  // After the walk, so a call may use a type the module declares further down.
+  const resolve = (node) => detailText(text, types, unwrap(node), node.start)
+  for (const [method, node] of calls) {
     if (method === 'followLink') {
-      // A link the reader chose: cancelable, and with the frame's own payload where it gives one.
-      const payload = node.arguments[2] ? '{ pathname, search }' : '{ href }'
+      // A link the reader chose: cancelable, `newTab` on a modifier click, or the caller's detail.
+      const own = node.arguments[2]
+      const payload =
+        !own || (own.type === 'Identifier' && own.name === 'undefined')
+          ? '{ href, newTab? }'
+          : resolve(own)
       if (!file.events.has('lintje-navigate'))
         file.events.set('lintje-navigate', { composed: true, detail: payload })
-      return
+      continue
     }
-    if (method !== 'emit' && method !== 'emitLocal' && method !== 'emitOwn') return
     const [name, detail] = node.arguments
-    if (name?.type !== 'Literal') {
+    const names = name?.type === 'Literal' ? [name.value] : eventNames(types, name)
+    if (!names) {
       file.dynamicEvents = true
-      return
+      continue
     }
-    const known = file.events.get(name.value) ?? { composed: false, detail: undefined }
-    if (method === 'emit') known.composed = true
-    if (method === 'emitOwn') known.own = true
-    if (!known.detail && detail) known.detail = detailText(text, unwrap(detail))
-    file.events.set(name.value, known)
-  })
+    for (const value of names) {
+      const known = file.events.get(value) ?? { composed: false, detail: undefined }
+      if (method === 'emit') known.composed = true
+      if (method === 'emitOwn') known.own = true
+      if (!known.detail && detail) known.detail = resolve(detail)
+      file.events.set(value, known)
+    }
+  }
   return file
 }
 
-/** What an event carries, as far as the call says: the keys of an object, or a short expression. */
-function detailText(text, node) {
+/** The functions, the typed or initialised bindings and the return types a module declares. */
+function collectTypes(types, node) {
+  const annotated = (id) => id?.typeAnnotation?.typeAnnotation
+  if (
+    node.type === 'FunctionExpression' ||
+    node.type === 'FunctionDeclaration' ||
+    node.type === 'ArrowFunctionExpression'
+  ) {
+    types.functions.push(node)
+    for (const param of node.params) {
+      const id = param.type === 'AssignmentPattern' ? param.left : param
+      if (id.type === 'Identifier')
+        types.bindings.push({ name: id.name, start: id.start, type: annotated(id) })
+    }
+  }
+  // A field is read as `this.name`, like a getter.
+  if (node.type === 'PropertyDefinition' && !node.static && node.key.type === 'Identifier') {
+    const type = annotated(node)
+    if (type) types.getters.set(node.key.name, [...(types.getters.get(node.key.name) ?? []), type])
+  }
+  if (node.type === 'VariableDeclarator' && node.id.type === 'Identifier')
+    types.bindings.push({
+      name: node.id.name,
+      start: node.id.start,
+      type: annotated(node.id),
+      init: node.init,
+    })
+  const fn = node.type === 'MethodDefinition' ? node.value : node
+  const id = node.type === 'MethodDefinition' ? node.key : node.id
+  if (
+    (node.type === 'MethodDefinition' || node.type === 'FunctionDeclaration') &&
+    fn.returnType &&
+    id?.type === 'Identifier'
+  ) {
+    // A getter is read as `this.name`, a method is called: they are found by different nodes.
+    const map = node.kind === 'get' ? types.getters : types.returns
+    map.set(id.name, [...(map.get(id.name) ?? []), fn.returnType.typeAnnotation])
+  }
+}
+
+/** The binding a name at `at` refers to: the nearest one before it, in a scope around it. */
+function bindingAt(types, name, at) {
+  const scope = (start) =>
+    types.functions
+      .filter((fn) => fn.start <= start && start < fn.end)
+      .reduce((inner, fn) => (!inner || fn.start > inner.start ? fn : inner), undefined)
+  return types.bindings
+    .filter((binding) => binding.name === name && binding.start < at)
+    .filter((binding) => {
+      const around = scope(binding.start)
+      return !around || (around.start <= at && at < around.end)
+    })
+    .reduce((last, binding) => (!last || binding.start > last.start ? binding : last), undefined)
+}
+
+/** A type as a host reads it: the keys of an object type, a short named type, or nothing. */
+function typeName(text, node) {
+  if (node?.type === 'TSTypeLiteral') {
+    const keys = node.members.map((member) =>
+      member.type === 'TSPropertySignature' && !member.computed
+        ? `${keyName(member)}${member.optional ? '?' : ''}`
+        : undefined,
+    )
+    return keys.every(Boolean) ? `{ ${keys.join(', ')} }` : undefined
+  }
+  if (node?.type === 'TSNullKeyword') return 'null'
+  if (node?.type === 'TSUnionType') {
+    const names = node.types.map((member) => typeName(text, member))
+    return names.every(Boolean) ? names.join(' | ') : undefined
+  }
+  if (node?.type !== 'TSTypeReference') return undefined
+  const source = text.slice(node.start, node.end)
+  return source.length <= 60 && !source.includes('\n') ? source : undefined
+}
+
+/** The one type all the declarations of a name agree on. */
+function agreed(text, declared = []) {
+  const named = new Set(declared.map((type) => typeName(text, type)))
+  return named.size === 1 ? [...named][0] : undefined
+}
+
+/** The type the module declares for an expression: its annotation or its method's return type. */
+function typeOf(text, types, node, at, depth = 0) {
+  node = unwrap(node)
+  if (!node || depth > 4) return undefined
+  if (node.type === 'Identifier') {
+    const binding = bindingAt(types, node.name, at)
+    if (!binding) return undefined
+    if (binding.type) return typeName(text, binding.type)
+    return binding.init && typeOf(text, types, binding.init, binding.start, depth + 1)
+  }
+  const own = (member) =>
+    member.type === 'MemberExpression' && member.object.type === 'ThisExpression'
+      ? member.property?.name
+      : undefined
+  if (node.type === 'MemberExpression') return agreed(text, types.getters.get(own(node)))
+  if (node.type !== 'CallExpression') return undefined
+  const callee = node.callee
+  const name = callee.type === 'Identifier' ? callee.name : own(callee)
+  return agreed(text, types.returns.get(name))
+}
+
+/** The names an event name that is no literal can take: the members of its union of strings. */
+function eventNames(types, node) {
+  const literals = (type, depth = 0) => {
+    if (type?.type === 'TSTypeReference' && type.typeName.type === 'Identifier')
+      return depth < 4 ? literals(types.aliases.get(type.typeName.name), depth + 1) : undefined
+    const members = type?.type === 'TSUnionType' ? type.types : [type]
+    const names = members.map((member) =>
+      member?.type === 'TSLiteralType' && typeof member.literal.value === 'string'
+        ? member.literal.value
+        : undefined,
+    )
+    return names.every((name) => name && EVENT_NAME.test(name)) ? names : undefined
+  }
+  if (node?.type === 'TSAsExpression') return literals(node.typeAnnotation)
+  if (node?.type !== 'Identifier') return undefined
+  return literals(bindingAt(types, node.name, node.start)?.type)
+}
+
+/** What an event carries: the keys of an object, or the type the module declares for it. */
+function detailText(text, types, node, at) {
   if (node.type === 'ObjectExpression') {
     const keys = node.properties.map((p) => {
       if (p.type === 'SpreadElement') return '…'
@@ -167,8 +324,7 @@ function detailText(text, node) {
     })
     return `{ ${keys.join(', ')} }`
   }
-  const source = text.slice(node.start, node.end)
-  return source.length <= 40 && !source.includes('\n') ? source : undefined
+  return typeOf(text, types, node, at)
 }
 
 /** The reactive properties a class declares itself, in the order of `static properties`. */
@@ -176,7 +332,17 @@ function ownProperties(file, cls) {
   const members = cls.body.body.filter((m) => m.type === 'PropertyDefinition')
   const declared = unwrap(members.find((m) => m.static && keyName(m) === 'properties')?.value)
   if (declared?.type !== 'ObjectExpression') return []
-  const fields = new Map(members.filter((m) => !m.static).map((m) => [keyName(m), m]))
+  // A private `#busy` shares its name with the property `busy`, not its declaration.
+  const fields = new Map(
+    members
+      .filter((m) => !m.static && m.key.type !== 'PrivateIdentifier')
+      .map((m) => [keyName(m), m]),
+  )
+  // A property may be a getter/setter pair instead of a field; its doc sits on either half.
+  const accessors = cls.body.body.filter(
+    (m) => m.type === 'MethodDefinition' && !m.static && (m.kind === 'get' || m.kind === 'set'),
+  )
+  const accessorOf = (name) => accessors.filter((m) => keyName(m) === name)
 
   return declared.properties.flatMap((entry) => {
     const name = keyName(entry)
@@ -185,7 +351,10 @@ function ownProperties(file, cls) {
     )
     if (!name || options.state?.value === true) return []
     const field = fields.get(name)
-    const annotation = field?.typeAnnotation?.typeAnnotation
+    const pair = accessorOf(name)
+    const annotation =
+      field?.typeAnnotation?.typeAnnotation ??
+      pair.find((m) => m.kind === 'get')?.value.returnType?.typeAnnotation
     const initial = field?.value && file.text.slice(field.value.start, field.value.end)
     const attribute =
       options.attribute?.value === false
@@ -200,7 +369,9 @@ function ownProperties(file, cls) {
         default: initial && initial.length <= 40 && !initial.includes('\n') ? initial : undefined,
         attribute,
         reflects: options.reflect?.value === true || undefined,
-        description: field ? docBefore(file, field.start) : undefined,
+        description: field
+          ? docBefore(file, field.start)
+          : pair.map((m) => docBefore(file, m.start)).find(Boolean),
       },
     ]
   })
@@ -223,6 +394,10 @@ export function buildManifest(srcDir) {
   // A named union says more written out: `ButtonSize` → `'regular' | 'compact' | 'chrome'`.
   const aliases = new Map(files.flatMap((file) => [...file.aliases]))
   const tagNames = new Set(files.flatMap((file) => file.tags.map(([tag]) => tag)))
+  // A detail named after a type no host can import says nothing: then the event is bare.
+  const named = new Set([...GLOBAL_TYPES, ...files.flatMap((file) => [...file.exportedTypes])])
+  const detailOf = (detail) =>
+    detail?.startsWith('{') || named.has(/^\w+/.exec(detail ?? '')?.[0]) ? detail : undefined
   const tagFolders = new Set(
     files.filter((file) => file.tags.length).map((file) => dirname(file.path)),
   )
@@ -256,6 +431,27 @@ export function buildManifest(srcDir) {
     return new Set([file, ...helpers, ...chain.map((entry) => entry.file)])
   }
 
+  /** Whether a class is an element: its chain reaches `LintjeElement`. */
+  function isElement(name) {
+    for (let at = name; classes.has(at); at = classes.get(at).cls.superClass?.name)
+      if (at === 'LintjeElement') return true
+    return false
+  }
+  const emitterCache = new Map()
+  /**
+   * Whether a tag sends an event its module names. An event that only an element class outside
+   * the tag's chain sends is that class's: a sibling under a shared base, or the owner of a part
+   * in one file. The tag a folder is named after keeps what its parts send: it bubbles through
+   * it. One sent elsewhere, or by a name not written out, stays the module's.
+   */
+  function sentBy(module, name, tagName, chainNames) {
+    if (tagName === `lintje-${basename(dirname(module.path))}`) return true
+    if (!emitterCache.has(module)) emitterCache.set(module, emittersOf(module))
+    const senders = emitterCache.get(module).get(name)
+    if (!senders) return true
+    return [...senders].some((sender) => !isElement(sender) || chainNames.has(sender))
+  }
+
   const modules = []
   for (const file of files) {
     if (!file.tags.length) continue
@@ -286,6 +482,7 @@ export function buildManifest(srcDir) {
         .flatMap((entry) => ownMethods(entry.file, entry.cls))
       const events = new Map()
       const slots = new Map()
+      const chainNames = new Set(chain.map((entry) => entry.cls.id.name))
       for (const module of modulesOf(file, chain)) {
         // A folder of shared helpers serves many tags; only a tag's own folder speaks for it.
         const own = module === file || tagFolders.has(dirname(module.path))
@@ -293,7 +490,8 @@ export function buildManifest(srcDir) {
         // The base element only passes on what a tag asks it to send.
         if (module.classes.some((cls) => cls.id.name === 'LintjeElement')) continue
         for (const [name, event] of module.events)
-          events.set(name, { ...event, ...events.get(name) })
+          if (sentBy(module, name, tagName, chainNames))
+            events.set(name, { ...event, ...events.get(name) })
         if (module.dynamicEvents)
           for (const name of module.literals)
             if (!tagNames.has(name) && !events.has(name)) events.set(name, { composed: true })
@@ -343,7 +541,9 @@ export function buildManifest(srcDir) {
           .sort(([a], [b]) => a.localeCompare(b))
           .map(([name, event]) => ({
             name,
-            type: { text: event.detail ? `CustomEvent<${event.detail}>` : 'CustomEvent' },
+            type: {
+              text: detailOf(event.detail) ? `CustomEvent<${event.detail}>` : 'CustomEvent',
+            },
             description: event.own
               ? 'Does not bubble: listen on the element itself.'
               : event.composed
@@ -376,6 +576,36 @@ export function declarationsByTag(manifest) {
   return new Map(
     manifest.modules.flatMap((module) => module.declarations.map((d) => [d.tagName, d])),
   )
+}
+
+const EMITTERS = new Set(['emit', 'emitLocal', 'emitOwn'])
+
+/** The classes that send each event a module writes out by name; `''` stands for outside a class. */
+function emittersOf(file) {
+  const { program } = parseSync(file.path, file.text)
+  const owners = new Map()
+  const visit = (node, owner) => {
+    if (!node || typeof node !== 'object') return
+    if (Array.isArray(node)) {
+      for (const child of node) visit(child, owner)
+      return
+    }
+    if (node.type === 'ClassDeclaration' && node.id) owner = node.id.name
+    if (node.type === 'CallExpression' && node.callee.type === 'MemberExpression') {
+      const method = node.callee.property?.name
+      const [name] = node.arguments
+      const event =
+        method === 'followLink'
+          ? 'lintje-navigate'
+          : EMITTERS.has(method) && name?.type === 'Literal'
+            ? name.value
+            : undefined
+      if (event) owners.set(event, new Set([...(owners.get(event) ?? []), owner]))
+    }
+    for (const key in node) if (key !== 'type') visit(node[key], owner)
+  }
+  visit(program, '')
+  return owners
 }
 
 /** Source text on one line; a member that ended at a line break gets its `;` back. */

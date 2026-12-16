@@ -13,7 +13,13 @@ import {
   type TemplateResult,
 } from 'lit'
 import { classMap } from 'lit/directives/class-map.js'
-import { holdsFocus } from '../../../core/focus'
+import {
+  deepActiveElement,
+  focusBeside,
+  holdsFocus,
+  passFocus,
+  standsIn,
+} from '../../../core/focus'
 import { afterPress, trackPresses } from '../../../core/press'
 import { LintjeGridItemElement } from '../../shared/grid-item-element'
 import { describedWith, footDescribedBy, renderDescription, renderFieldFoot } from './field-foot'
@@ -58,7 +64,9 @@ export abstract class LintjeInputElement extends LintjeGridItemElement {
 
   /** The filter key, e.g. `p.threshold`. Without it no `lintje-values-change` is sent. */
   name: string = ''
+  /** The field's name above the control, and the name a screen reader hears. */
   label: string = ''
+  /** Hides the label from sight only: a screen reader still hears it. For a field whose row names it. */
   hideLabel: boolean = false
   /**
    * `row`: a setting's row — the name and its hint on the left, the control on the right; stacked
@@ -66,9 +74,11 @@ export abstract class LintjeInputElement extends LintjeGridItemElement {
    * stands above the control.
    */
   declare layout?: 'row'
+  /** A line of help under the label, also read with the control. */
   declare hint?: string
   /** The Dutch error message. */
   declare error?: string
+  /** Off: the reader cannot change it, and it commits nothing. */
   disabled: boolean = false
   /** Differs from the default: draws the orange dot by the label. */
   modified: boolean = false
@@ -103,10 +113,16 @@ export abstract class LintjeInputElement extends LintjeGridItemElement {
   /** Set while a validity sync waits for a part a child element draws. */
   #waiting = false
   #formDisabled = false
+  /** What had the focus when a fieldset went off: Chromium drops it before the field hears of it. */
+  #dropped: Element | null = null
 
   constructor() {
     super()
     trackPresses()
+    this.addEventListener('focusout', (event) => {
+      const off = event.relatedTarget === null && !this.isDisabled && this.matches(':disabled')
+      this.#dropped = off ? (event.composedPath()[0] as Element) : null
+    })
     this.addController({ hostUpdated: () => this.syncForm() })
   }
 
@@ -236,6 +252,22 @@ export abstract class LintjeInputElement extends LintjeGridItemElement {
   /** Off, by the host's `disabled` or by the form; what every part reads. */
   protected get isDisabled(): boolean {
     return this.disabled || this.#formDisabled
+  }
+
+  /**
+   * Hands on the focus of a panel the field closes because it is off or read-only, before the
+   * panel goes: to its own control while that still takes one, else past the field, whose
+   * controls are natively disabled and leave the tab order.
+   */
+  protected leavePanel(panel: Element | null): void {
+    const dropped = this.#dropped
+    this.#dropped = null
+    if (!panel) return
+    const nowhere = [null, document.body].includes(deepActiveElement())
+    if (dropped && nowhere && standsIn(dropped, panel)) focusBeside(this)
+    if (!holdsFocus(panel)) return
+    if (this.isDisabled) passFocus(this)
+    else passFocus(panel, [this.focusTarget])
   }
 
   protected get labelId(): string {
@@ -448,6 +480,9 @@ export abstract class LintjeFormInputElement extends LintjeInputElement {
     autocomplete: { type: String },
   }
 
+  /** The name a form submits the value under, reflected; also the key of `lintje-values-change`. */
+  declare name: string
+  /** Shown but not editable; it is submitted, and never holds a `required` form back. */
   readonly: boolean = false
   /**
    * What the field asks for, passed to the native control as is (`name`, `email`, `bday-year`),
@@ -544,6 +579,7 @@ export abstract class LintjeChoiceGroupElement extends LintjeInputElement {
    * data.
    */
   otherText: string = ''
+  /** The placeholder of the text field under "Anders". */
   declare otherPlaceholder?: string
   /**
    * The host's message under the field of "Anders", such as `OTHER_MISSING_TEXT`; `lintje-form`

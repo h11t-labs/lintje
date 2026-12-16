@@ -10,6 +10,8 @@
 .lintje-language-nav { position: relative; display: inline-flex; }
 .lintje-language-nav__button {
   display: inline-flex; align-items: center; gap: var(--space-1);
+  /* The height of the other tools at the bar's end (`--lintje-tool-height`), at least a target. */
+  height: var(--lintje-tool-height, auto);
   min-height: var(--h-touch);
   padding: 0 var(--space-2);
   color: var(--lintje-language-nav-ink, var(--color-link));
@@ -37,4 +39,14 @@
 .lintje-language-nav__row.is-current:hover {
   background: var(--color-action-primary);
   color: var(--color-action-primary-text);
+}
+
+/* Forced colours: only the fill marks the page's language, so it becomes the reader's Highlight. */
+@media (forced-colors: active) {
+  .lintje-language-nav__row.is-current,
+  .lintje-language-nav__row.is-current:hover {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
 }

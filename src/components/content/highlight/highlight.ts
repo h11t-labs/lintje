@@ -37,6 +37,7 @@ export class LintjeHighlight extends LintjeElement {
     label: { type: String },
   }
 
+  /** The marking kind: `uncertain`, `term`, `match` (default), `added` or `removed`. */
   kind: HighlightKind = 'match'
   /** The active search match; only for `match`. */
   current: boolean = false

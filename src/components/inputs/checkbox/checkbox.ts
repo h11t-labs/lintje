@@ -35,6 +35,7 @@ export class LintjeCheckbox extends LintjeInputElement {
 
   /** The value: a boolean, not `value` (the string a native checkbox submits). */
   checked: boolean = false
+  /** Shows a dash while unchecked; the element clears it when the reader changes the checkbox. */
   indeterminate: boolean = false
   /**
    * An icon before the label, named as in the icon folder; hidden from a reader, since the label
@@ -80,7 +81,9 @@ export class LintjeCheckbox extends LintjeInputElement {
           @change=${this.change}
         />
         <span class="lintje-choice__box" aria-hidden="true"
-          ><span class="lintje-choice__mark">${dash ? '–' : '✓'}</span></span
+          ><span class="lintje-choice__mark"
+            >${renderIcon(dash ? 'functioneel-minus' : 'functioneel-vinkje', { size: 16 })}</span
+          ></span
         >
         ${
           this.icon && !this.hideLabel

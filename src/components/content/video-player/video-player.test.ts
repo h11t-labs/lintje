@@ -110,14 +110,17 @@ describe('lintje-video-player', () => {
     media.load = vi.fn()
     media.dispatchEvent(new Event('error'))
     await element.updateComplete
-    // The failure appeared just now: it is an alert, spoken at once.
-    const failed = root(element).querySelector('.lintje-video-player__stage [role="alert"]')!
+    // A failed load is an error, spoken politely: its words come a frame after the region.
+    const failed = root(element).querySelector('.lintje-video-player__stage [role="status"]')!
+    expect(failed).not.toBeNull()
+    await new Promise(requestAnimationFrame)
+    await element.updateComplete
     expect(failed.textContent).toContain('De video kan niet worden geladen.')
     expect(root(element).querySelector('.lintje-video-player__big-play')).toBeNull()
     failed.querySelector<HTMLButtonElement>('.lintje-video-player__retry')!.click()
     await element.updateComplete
     expect(media.load).toHaveBeenCalled()
-    expect(root(element).querySelector('[role="alert"]')).toBeNull()
+    expect(root(element).querySelector('.lintje-video-player__failed')).toBeNull()
     expect(root(element).activeElement).toBe(
       root(element).querySelector('.lintje-video-player__big-play'),
     )
@@ -174,7 +177,7 @@ describe('lintje-video-player', () => {
     // Play and sound at the start; captions, the menu and full screen at the end.
     const end = root(element).querySelector('.lintje-video-player__end')!
     const order = [...end.children].map(
-      (child) => child.getAttribute('aria-label') ?? child.tagName,
+      (child) => child.getAttribute('text') ?? child.getAttribute('aria-label') ?? child.tagName,
     )
     expect(order.slice(0, 2)).toEqual(['Ondertiteling', 'LINTJE-MENU-BUTTON'])
     // The button is there, so the menu has no row for it.
@@ -187,7 +190,7 @@ describe('lintje-video-player', () => {
     await element.updateComplete
     expect(element.captions).toBe(true)
     expect(button().getAttribute('aria-pressed')).toBe('true')
-    expect(button().classList.contains('is-on')).toBe(true)
+    expect(button().classList.contains('is-pressed')).toBe(true)
     expect(root(element).querySelector('.lintje-video-player__caption')!.textContent!.trim()).toBe(
       'Is dat afgestemd met de roostermaker?',
     )
@@ -198,7 +201,7 @@ describe('lintje-video-player', () => {
     await element.updateComplete
     expect(element.captions).toBe(false)
     expect(button().getAttribute('aria-pressed')).toBe('false')
-    expect(button().classList.contains('is-on')).toBe(false)
+    expect(button().classList.contains('is-pressed')).toBe(false)
   })
 
   it('moves the captions into the menu where the bar is too narrow for their button', async () => {
@@ -208,7 +211,7 @@ describe('lintje-video-player', () => {
     await element.updateComplete
     expect(root(element).querySelector('button[aria-label="Ondertiteling"]')).toBeNull()
     const row = (): unknown => menu(element).items[0]
-    expect(row()).toMatchObject({ label: 'Ondertiteling', checked: false, hint: 'C' })
+    expect(row()).toMatchObject({ label: 'Ondertiteling', checked: false, keys: ['C'] })
 
     await choose(element, 'ondertiteling')
     expect(element.captions).toBe(true)

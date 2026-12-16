@@ -71,7 +71,9 @@ export class LintjeTextarea extends LintjeFormInputElement {
     description: { type: String },
   }
 
+  /** Current multiline text; defaults to an empty string. */
   value: string = ''
+  /** Prompt shown when the textarea is empty. */
   placeholder: string = ''
   /**
    * Read after the label and never drawn: what the host shows about the field itself, such as
@@ -82,6 +84,7 @@ export class LintjeTextarea extends LintjeFormInputElement {
   declare maxlength?: number
   /** The attribute `commit`; `commit()` is the method every input commits through. */
   commitOn: CommitOn = 'change'
+  /** Gives the field full width and touch height, as in a filter sheet. */
   stacked: boolean = false
   /** The least number of lines the field shows. */
   rows: number = 3

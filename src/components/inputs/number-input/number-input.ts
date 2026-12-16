@@ -1,6 +1,6 @@
 /**
- * `<lintje-number-input>` — a −/+ stepper around a centred value, or without the stepper a fixed
- * text before the value (`prefix`) and a unit after it.
+ * `<lintje-number-input>` — a −/+ stepper around a centred value, or with `no-stepper` a value on
+ * the left, as in a text field, between an optional fixed text (`prefix`) and `unit`.
  *
  * It commits on `change`; a press on − or + commits at once and says the new value, since the
  * focus stays on the step. At `min` or `max` the step stays focusable but does nothing. A typed
@@ -24,6 +24,7 @@ import { shadowCss } from '../../../core/styles'
 import { iconStyles, renderIcon } from '../../../icons/render'
 import { addonDescribedBy, renderAddon } from '../shared/addon'
 import { LiveMessage } from '../../shared/live-message'
+import { nameTip } from '../../shared/name-tip'
 import { LintjeFormInputElement } from '../shared/input'
 import inputCss from '../shared/input.css?inline'
 import numberInputCss from './number-input.css?inline'
@@ -40,22 +41,33 @@ export class LintjeNumberInput extends LintjeFormInputElement {
     prefix: { type: String },
     unit: { type: String },
     stepper: { type: Boolean },
+    noStepper: { type: Boolean, attribute: 'no-stepper' },
     stacked: { type: Boolean, reflect: true },
   }
 
   /** `null` is an empty field; a host writes no parameter for it. */
   value: number | null = null
+  /** Lowest valid value; unset leaves the lower bound open. */
   declare min?: number
+  /** Highest valid value; unset leaves the upper bound open. */
   declare max?: number
+  /** Amount added or subtracted by the stepper buttons; defaults to `1`. */
   step: number = 1
   /** The fixed text before the value, e.g. "€", which describes the field; only without the stepper. */
   override prefix: string | null = null
   /** The unit on the right, e.g. "min", which describes the field; only without the stepper. */
   declare unit?: string
-  /** The −/+ buttons. Bind as `.stepper=${false}`, never `?stepper=`. */
+  /** @deprecated Use `no-stepper`; until 1.0.0, `.stepper=${false}` still removes the buttons. */
   stepper: boolean = true
+  /** Without the −/+ buttons: a fixed text (`prefix`, `unit`) may stand around the value. */
+  noStepper: boolean = false
+  /** Gives the field full width and touch height, as in a filter sheet. */
   stacked: boolean = false
   readonly #live = new LiveMessage(this)
+
+  get #stepped(): boolean {
+    return this.stepper && !this.noStepper
+  }
 
   protected get formValue(): string {
     return this.value === null ? '' : String(this.value)
@@ -129,25 +141,30 @@ export class LintjeNumberInput extends LintjeFormInputElement {
   private stepButton(direction: -1 | 1): TemplateResult {
     const down = direction === -1
     const limit = !this.isDisabled && (down ? this.atMin : this.atMax)
-    return html`<button
+    const name = down ? 'Verlagen' : 'Verhogen'
+    return nameTip(
+      name,
+      html`<button
       type="button"
       class=${classMap({
         'lintje-number-input__step': true,
         [`lintje-number-input__step--${down ? 'down' : 'up'}`]: true,
-        'is-limit': limit,
+        'is-disabled': limit,
       })}
-      aria-label=${down ? 'Verlagen' : 'Verhogen'}
+      aria-label=${name}
       ?disabled=${this.isDisabled}
       aria-disabled=${(this.readonly && !this.isDisabled) || limit ? 'true' : nothing}
       @click=${() => this.nudge(direction * this.step)}
     >
       ${renderIcon(down ? 'functioneel-minus' : 'functioneel-plus', { size: 16 })}
-    </button>`
+    </button>`,
+      { className: 'lintje-number-input__tip' },
+    )
   }
 
   protected override render(): TemplateResult {
-    const prefix = this.stepper ? undefined : this.prefix
-    const unit = this.stepper ? undefined : this.unit
+    const prefix = this.#stepped ? undefined : this.prefix
+    const unit = this.#stepped ? undefined : this.unit
     const addon = { readonly: this.readonly, disabled: this.isDisabled }
     return html`<div class="lintje-field">
       ${this.renderLabel(this.controlId)}
@@ -155,18 +172,18 @@ export class LintjeNumberInput extends LintjeFormInputElement {
       <div
         class=${classMap({
           'lintje-number-input': true,
-          'lintje-number-input--addon': Boolean(prefix || unit),
+          'lintje-number-input--stepper': this.#stepped,
           'is-error': Boolean(this.message),
           'is-readonly': this.readonly,
           'is-disabled': this.isDisabled,
         })}
       >
-        ${this.stepper ? this.stepButton(-1) : nothing}
+        ${this.#stepped ? this.stepButton(-1) : nothing}
         ${renderAddon('prefix', prefix, addon)}
         <input
           type="number"
           id=${this.controlId}
-          class="lintje-number-input__control focus-inset"
+          class="lintje-number-input__control"
           .value=${this.value === null ? '' : String(this.value)}
           min=${this.min ?? nothing}
           max=${this.max ?? nothing}
@@ -187,7 +204,7 @@ export class LintjeNumberInput extends LintjeFormInputElement {
           @keydown=${(event: KeyboardEvent) => this.submitOnEnter(event, () => this.change(event))}
         />
         ${renderAddon('suffix', unit, addon)}
-        ${this.stepper ? this.stepButton(1) : nothing}
+        ${this.#stepped ? this.stepButton(1) : nothing}
       </div>
       ${this.renderFoot()}
       <span class="visually-hidden" role="status">${this.#live.text}</span>

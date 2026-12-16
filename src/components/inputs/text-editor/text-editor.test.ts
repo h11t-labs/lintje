@@ -94,12 +94,13 @@ describe('lintje-text-editor', () => {
     expect(list!.getAttribute('aria-pressed')).toBe('false')
     expect(link!.getAttribute('aria-label')).toBe('Link')
     expect(link!.getAttribute('aria-disabled')).toBe('true')
-    expect(link!.classList.contains('is-idle')).toBe(true)
+    expect(link!.classList.contains('is-disabled')).toBe(true)
   })
 
   it('shows the name of each button as its tooltip', async () => {
     const element = await mount()
-    expect(tools(element).map((tool) => tool.title)).toEqual([
+    expect(tools(element).some((tool) => tool.hasAttribute('title'))).toBe(false)
+    expect(tools(element).map((tool) => tool.parentElement!.getAttribute('text'))).toEqual([
       'Vet',
       'Cursief',
       'Kop',
@@ -198,5 +199,18 @@ describe('lintje-text-editor', () => {
     const error = element.shadowRoot!.querySelector('.lintje-field__error')!
     expect(surface(element).getAttribute('aria-describedby')).toBe(error.id)
     expect(surface(element).getAttribute('aria-invalid')).toBe('true')
+  })
+})
+
+describe('the Link button', () => {
+  it('names its dialog while it is open, in its own root', async () => {
+    const element = await mount()
+    const link = () => tools(element)[4]!
+    const state = element as unknown as { linkOpen: boolean }
+    expect(link().hasAttribute('aria-controls')).toBe(false)
+    state.linkOpen = true
+    await element.updateComplete
+    const id = link().getAttribute('aria-controls')!
+    expect(element.shadowRoot!.getElementById(id)?.getAttribute('panel-role')).toBe('dialog')
   })
 })

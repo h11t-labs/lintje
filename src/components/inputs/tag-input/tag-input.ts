@@ -27,6 +27,7 @@ import { LiveMessage } from '../../shared/live-message'
 import { LintjeInputElement } from '../shared/input'
 import inputCss from '../shared/input.css?inline'
 import type { FilterOption } from '../../../types'
+import chipCss from '../../shared/chip.css?inline'
 import tagInputCss from './tag-input.css?inline'
 
 export function splitWords(text: string): string[] {
@@ -62,7 +63,12 @@ const KEYS_ID = 'lintje-tag-input-keys'
 const optionId = (index: number): string => `lintje-tag-input-option-${index}`
 
 export class LintjeTagInput extends LintjeInputElement {
-  static override styles = [iconStyles, shadowCss(inputCss), shadowCss(tagInputCss)]
+  static override styles = [
+    iconStyles,
+    shadowCss(inputCss),
+    shadowCss(chipCss),
+    shadowCss(tagInputCss),
+  ]
 
   static override properties: PropertyDeclarations = {
     value: { attribute: false },
@@ -76,10 +82,13 @@ export class LintjeTagInput extends LintjeInputElement {
     suggesting: { state: true },
   }
 
+  /** Tags in display order; an added or removed tag sets a new array, the old one stays as it was. */
   value: string[] = []
   /** A chosen option enters `value` by its value and shows by its label. */
   declare options?: FilterOption[]
+  /** Prompt shown in the text field while there are no tags. */
   placeholder: string = ''
+  /** Gives the field full width and touch height, as in a filter sheet. */
   stacked: boolean = false
   protected text: string = ''
   protected flash: string | null = null
@@ -284,13 +293,18 @@ export class LintjeTagInput extends LintjeInputElement {
   private renderChip(word: string, index: number): TemplateResult {
     const label = this.labelOf(word)
     return html`<li class="lintje-tag-input__item">
-      <span class=${classMap({ 'lintje-tag-input__chip': true, 'is-flash': this.flash === word })}
+      <span
+        class=${classMap({
+          'lintje-chip': true,
+          'lintje-tag-input__chip': true,
+          'is-flash': this.flash === word,
+        })}
         >${label}${
           this.isDisabled
             ? nothing
             : html`<button
               type="button"
-              class="lintje-tag-input__remove"
+              class="lintje-chip__clear lintje-tag-input__remove"
               tabindex="-1"
               data-index=${index}
               aria-label=${`${label} verwijderen`}

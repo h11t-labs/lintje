@@ -20,6 +20,7 @@ import { LintjeElement } from '../../../core/element'
 import { holdsFocus } from '../../../core/focus'
 import { styleProps } from '../../../core/style-props'
 import { renderIcon } from '../../../icons/render'
+import { nameTip } from '../../shared/name-tip'
 import {
   RateLimit,
   clampTime,
@@ -276,7 +277,9 @@ export abstract class LintjePlayerElement extends LintjeElement {
   protected renderPlay(): TemplateResult {
     const label = this.playing ? 'Pauzeren' : 'Afspelen'
     const disabled = !this.ready
-    return html`<button
+    return nameTip(
+      label,
+      html`<button
       type="button"
       class=${classMap({
         'lintje-button': true,
@@ -285,14 +288,15 @@ export abstract class LintjePlayerElement extends LintjeElement {
         'is-disabled': disabled,
       })}
       aria-label=${label}
-      title=${label}
       aria-disabled=${disabled ? 'true' : nothing}
       @click=${() => {
         if (!disabled) this.toggle()
       }}
     >
       ${renderIcon(this.playing ? 'multimedia-player-pauze' : 'multimedia-player-afspelen', { size: 20 })}
-    </button>`
+    </button>`,
+      { className: 'lintje-player__tip' },
+    )
   }
 
   protected renderIconButton(
@@ -302,13 +306,14 @@ export abstract class LintjePlayerElement extends LintjeElement {
     options: { flip?: boolean; disabled?: boolean; pressed?: boolean; className?: string } = {},
   ): TemplateResult {
     const disabled = options.disabled ?? !this.ready
-    return html`<button
+    return nameTip(
+      label,
+      html`<button
       type="button"
       class="lintje-icon-button lintje-icon-button--flat lintje-player__icon-button ${
         disabled ? 'is-disabled' : ''
       } ${options.className ?? ''}"
       aria-label=${label}
-      title=${label}
       aria-pressed=${options.pressed === undefined ? nothing : String(options.pressed)}
       aria-disabled=${disabled ? 'true' : nothing}
       @click=${() => {
@@ -316,7 +321,9 @@ export abstract class LintjePlayerElement extends LintjeElement {
       }}
     >
       ${renderIcon(icon, { size: 20, flip: options.flip ? 'horizontal' : undefined })}
-    </button>`
+    </button>`,
+      { className: 'lintje-player__tip' },
+    )
   }
 
   protected sliderLabel(): string {

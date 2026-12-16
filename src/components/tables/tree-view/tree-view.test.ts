@@ -245,6 +245,26 @@ describe('lintje-tree-view', () => {
     expect(icon('b').style.getPropertyValue('--lintje-tree-icon-color')).toBe('')
   })
 
+  it('colours an icon by a colour name, a light colour by its edge', async () => {
+    const icon = 'functioneel-locatiemarker'
+    const element = await mount({
+      nodes: [
+        { id: 'a', label: 'Ministerie', icon, iconColor: 'violet' },
+        { id: 'b', label: 'Directie', icon, iconColor: 'yellow' },
+        { id: 'c', label: 'Afdeling', icon, iconColor: 'neutral' },
+        { id: 'd', label: 'Team', icon, iconColor: 'paars' },
+      ],
+    })
+    const color = (id: string): string =>
+      item(element, id)
+        .querySelector<HTMLElement>('.lintje-tree__icon')!
+        .style.getPropertyValue('--lintje-tree-icon-color')
+    expect(color('a')).toBe('var(--color-chart-violet)')
+    expect(color('b')).toBe('var(--color-chart-yellow-edge)')
+    expect(color('c')).toBe('')
+    expect(color('d')).toBe('')
+  })
+
   it('ends a row with its status, a dot for attention and a glyph for another tone', async () => {
     const element = await mount({
       nodes: [
@@ -292,6 +312,38 @@ describe('lintje-tree-view', () => {
       'lintje-tree__count',
     ])
     expect(classes('dh')).toEqual(['lintje-tree__arrow', 'lintje-tree__label'])
+  })
+
+  it('prints every branch whose children it has open, and folds back after', async () => {
+    const toggles: unknown[] = []
+    const element = await mount({ expanded: [] })
+    element.addEventListener('lintje-node-toggle', (event) => toggles.push(event))
+    const settings = (
+      window as unknown as { happyDOM: { settings: { device: { mediaType: string } } } }
+    ).happyDOM.settings.device
+    const media = (type: string): void => {
+      settings.mediaType = type
+      window.dispatchEvent(new Event('resize'))
+    }
+    try {
+      media('print')
+      // Drawn at once, before any queued update: "Zalen" waits for its children and stays shut.
+      expect(items(element).map((node) => node.dataset.id)).toEqual([
+        'dh',
+        'verdiepingen',
+        'v1',
+        'v2',
+        'v3',
+        'zalen',
+        'ut',
+        'ut-1',
+      ])
+    } finally {
+      media('screen')
+    }
+    expect(items(element).map((node) => node.dataset.id)).toEqual(['dh', 'ut'])
+    expect(element.expanded).toEqual([])
+    expect(toggles).toEqual([])
   })
 
   it('takes a new expanded list from the host', async () => {

@@ -32,7 +32,8 @@ import '../../inputs/textarea/textarea'
 import '../../actions/menu-button/menu-button'
 import type { LintjeTextarea } from '../../inputs/textarea/textarea'
 import type { MenuEntry } from '../../actions/menu-button/menu-button'
-import { formatTime, indexAt, speakerColours } from '../shared/playback'
+import { formatTime, indexAt } from '../shared/playback'
+import { speakerColours } from '../../shared/speaker-colour'
 import { styleProps } from '../../../core/style-props'
 import { badgeStyles, renderBadge, type BadgeTone } from '../../feedback/badge/badge'
 import { iconStyles, renderIcon } from '../../../icons/render'
@@ -153,6 +154,7 @@ export class LintjeTranscript extends LintjeElement {
     hasNote: { state: true },
   }
 
+  /** The recording's fragments with their speakers and timecodes, in playback order. */
   segments: TranscriptSegment[] = []
   /**
    * Every speaker, in the order of their colours: the menu offers them, and a filtered list keeps
@@ -175,6 +177,7 @@ export class LintjeTranscript extends LintjeElement {
   declare currentTime?: number | null
   /** The segment in editing; the host sets it after `lintje-segment-edit`. */
   declare editingId?: string | null
+  /** ID of the segment whose edit is being saved; unset leaves no segment busy. */
   declare busyId?: string | null
   /** A save that failed: the message under the field, per segment id. */
   errors: Record<string, string> = {}

@@ -15,7 +15,7 @@ import type { KpiGauge, KpiSparkline, KpiState, KpiTrend } from '../../../types'
 interface Kpi extends HTMLElement {
   renderRoot: DocumentFragment | HTMLElement
   label: string
-  value?: string | number
+  value?: string | number | null
   suffix?: string
   detail?: string
   note?: string
@@ -26,7 +26,7 @@ interface Kpi extends HTMLElement {
   gauge?: KpiGauge
   state: KpiState
   emphasis: 'equal' | 'primary'
-  items?: { value: string; period?: string }[]
+  items?: { value: string | null; suffix?: string; period?: string }[]
   level?: number
   updateComplete: Promise<unknown>
 }
@@ -115,6 +115,13 @@ describe('lintje-kpi detail', () => {
     )
   })
 
+  it('marks the failure line with the error glyph, not a status dot', async () => {
+    const element = await kpi({ state: 'error', message: 'Bron niet bereikbaar' })
+    const note = element.renderRoot.querySelector('.lintje-kpi__note--error')
+    expect(note?.querySelector('.lintje-kpi__error-icon')).not.toBeNull()
+    expect(note?.querySelector('.lintje-status__dot')).toBeNull()
+  })
+
   it('explains an empty result with the host message', async () => {
     const element = await kpi({ state: 'empty', message: 'Nog geen aanvragen vandaag' })
     expect(element.renderRoot.querySelector('.lintje-kpi__note')?.textContent).toBe(
@@ -158,6 +165,26 @@ describe('lintje-kpi detail', () => {
       detail: 'Norm 10 min',
     })
     expect(details(element)).toEqual(['Norm 10 min'])
+  })
+})
+
+describe('lintje-kpi dividers', () => {
+  const lines = (element: Kpi): number =>
+    element.renderRoot.querySelectorAll('.lintje-kpi__divider').length
+  const items = [{ value: '11 min' }, { value: '13 min', period: 'vorige week' }]
+
+  it('draws a line between the figures, and none with the no-dividers attribute', async () => {
+    expect(lines(await kpi({ items }))).toBe(1)
+    expect(lines(await kpi({ items, emphasis: 'primary' }))).toBe(1)
+    const plain = document.createElement('lintje-kpi') as Kpi
+    plain.setAttribute('no-dividers', '')
+    plain.items = items
+    document.body.append(plain)
+    await plain.updateComplete
+    expect(lines(plain)).toBe(0)
+    plain.emphasis = 'primary'
+    await plain.updateComplete
+    expect(lines(plain)).toBe(0)
   })
 })
 
@@ -259,6 +286,42 @@ describe('lintje-kpi sparkline', () => {
   })
 })
 
+describe('lintje-kpi without a value', () => {
+  const figures = (element: Kpi): string[] =>
+    [
+      ...element.renderRoot.querySelectorAll('.lintje-kpi__value, .lintje-kpi__secondary-value'),
+    ].map((node) => node.textContent?.replace(/\s+/g, ' ').trim() ?? '')
+
+  it('shows a dash that says "geen gegevens", without the unit (rule 15)', async () => {
+    for (const value of [null, undefined, '']) {
+      const element = await kpi({ value, suffix: 'stuks' })
+      expect(figures(element)).toEqual(['—geen gegevens'])
+      expect(
+        element.renderRoot.querySelector('.lintje-kpi__value [aria-hidden="true"]')?.textContent,
+      ).toBe('—')
+    }
+  })
+
+  it('shows a real zero as 0', async () => {
+    const element = await kpi({ value: 0, suffix: 'stuks' })
+    expect(element.renderRoot.querySelector('.lintje-kpi__count-final')?.textContent).toBe('0')
+    expect(figures(element)[0]).toContain('stuks')
+  })
+
+  it('marks only the missing figure of a group and keeps its period', async () => {
+    const element = await kpi({
+      items: [
+        { value: null, suffix: 'min', period: 'Deze maand' },
+        { value: 'twaalf', suffix: 'min', period: 'Vorige maand' },
+      ],
+    })
+    expect(figures(element)).toEqual(['—geen gegevens', 'twaalfmin'])
+    expect(
+      [...element.renderRoot.querySelectorAll('.lintje-kpi__period')].map((p) => p.textContent),
+    ).toEqual(['Deze maand', 'Vorige maand'])
+  })
+})
+
 describe('lintje-kpi gauge', () => {
   const query = (element: Kpi, selector: string) => element.renderRoot.querySelector(selector)
 
@@ -295,6 +358,20 @@ describe('lintje-kpi gauge', () => {
     const target = query(element, '.lintje-gauge__target-label') as HTMLElement
     expect(target.style.marginLeft).toBe('80%')
     expect(target.classList.contains('lintje-gauge__target-label--end')).toBe(true)
+  })
+
+  it('leaves out the limit of the end the target stands on', async () => {
+    const limits = (element: Kpi) =>
+      [...element.renderRoot.querySelectorAll('.lintje-gauge__label--limit')].map(
+        (label) => label.textContent,
+      )
+    const atMax = await kpi({ value: 900, gauge: { max: 1240, target: 1240, targetLabel: 'norm' } })
+    expect(limits(atMax)).toEqual(['0'])
+    expect(query(atMax, '.lintje-gauge__label--target')?.textContent?.trim()).toBe('norm 1.240')
+    const inside = await kpi({ value: 900, gauge: { max: 1240, target: 620 } })
+    expect(limits(inside)).toEqual(['0', '1.240'])
+    const atMin = await kpi({ value: 900, gauge: { max: 1240, target: 0 } })
+    expect(limits(atMin)).toEqual(['1.240'])
   })
 
   it('keeps the scale and the target but draws no fill without data', async () => {
@@ -349,22 +426,22 @@ describe('what a KPI says of its state', () => {
     await element.updateComplete
     expect(region(element)).toBe('')
     element.state = 'error'
-    expect(await said(element)).toBe('Niet geladen')
+    expect(await said(element)).toBe('Laden mislukt.')
     element.state = 'loading'
-    expect(await said(element)).toBe('Laden')
+    expect(await said(element)).toBe('Gegevens laden…')
     element.message = 'Geen aanvragen deze week'
     element.state = 'empty'
     expect(await said(element)).toBe('Geen aanvragen deze week')
     // The same state twice is said twice: the region empties first.
     element.state = 'loading'
-    expect(await said(element)).toBe('Laden')
+    expect(await said(element)).toBe('Gegevens laden…')
     element.state = 'ready'
     await element.updateComplete
     element.state = 'loading'
-    expect(await said(element)).toBe('Laden')
+    expect(await said(element)).toBe('Gegevens laden…')
   })
 
-  it('leaves the speaking to its row, which says "Laden" once for all', async () => {
+  it('leaves the speaking to its row, which says "Gegevens laden…" once for all', async () => {
     const row = document.createElement('lintje-kpi-row')
     const kpi = (label: string, state?: 'loading' | 'error') => ({ label, value: '12', state })
     row.data = { kpis: [kpi('Aanvragen'), kpi('Bezwaren'), kpi('Wachttijd')] }
@@ -377,10 +454,10 @@ describe('what a KPI says of its state', () => {
     row.data = {
       kpis: [kpi('Aanvragen', 'loading'), kpi('Bezwaren', 'loading'), kpi('Wachttijd', 'loading')],
     }
-    expect(await said(row)).toBe('Laden')
+    expect(await said(row)).toBe('Gegevens laden…')
     row.data = {
       kpis: [kpi('Aanvragen'), kpi('Bezwaren', 'error'), kpi('Wachttijd')],
     }
-    expect(await said(row)).toBe('Bezwaren: Niet geladen')
+    expect(await said(row)).toBe('Bezwaren: Laden mislukt.')
   })
 })

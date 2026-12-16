@@ -142,6 +142,32 @@ const COLUMN_HTML = `<lintje-filter-column>
   <lintje-card-list label="Producten" max-columns="2"></lintje-card-list>
 </lintje-filter-column>`
 
+/** Twelve owners, three of them chosen, two past the first five: folded, dots stand before both. */
+const LONG_LIST = {
+  key: 'eigenaar', label: 'Eigenaar', kind: 'multiselect', default: [],
+  value: ['o1', 'o7', 'o10'],
+  options: [
+    ['Directie Bedrijfsvoering', 14], ['Dienst Vergunningen', 11], ['Team Dataplatform', 9], ['Team AI-diensten', 8],
+    ['Directie Toezicht', 6], ['Team Loketten', 5], ['Team Financiën', 4], ['Team Vastgoed', 3],
+    ['Team Communicatie', 2], ['Team HR-informatie', 2], ['Dienst Subsidies', 1], ['Team Juridisch', 1],
+  ].map(([label, count], index) => ({ value: `o${index}`, label, count })),
+}
+
+/** One parent with ten children, one of them chosen past the first five. */
+const LONG_TREE = {
+  key: 'indeling', label: 'Indeling', kind: 'tree', value: ['k7'], default: [],
+  options: [
+    {
+      value: 'bv', label: 'Directie Bedrijfsvoering', count: 37,
+      children: [
+        ['Financiën', 4], ['Inkoop', 6], ['HR-informatie', 2], ['Vastgoed', 3], ['Communicatie', 2],
+        ['Juridisch', 1], ['Archief', 5], ['Facilitair', 3], ['Loketten', 5], ['Dataplatform', 6],
+      ].map(([name, count], index) => ({ value: `k${index}`, label: `Team ${name}`, count })),
+    },
+    { value: 'dv', label: 'Dienst Vergunningen', count: 11 },
+  ],
+}
+
 /** Every form once, for the column: the host answers with the values, the counts stay. */
 const EVERY_FORM = [
   { key: 'zoek', label: 'Zoeken', kind: 'text', value: '', default: '', placeholder: 'Titel of beschrijving' },
@@ -382,8 +408,29 @@ export default {
           },
         },
         {
+          label: 'Een lange lijst',
+          note: 'Vijf rijen en elke keuze verderop, met puntjes waar opties zijn overgeslagen. De knop opent de rest op haar plek; een keuze daar uitvinken haalt haar rij weer weg. Typen klapt de lijst in en telt alleen de treffers. Een ouder met tien kinderen doet hetzelfde. `max-items` op de kolom zet een ander aantal.',
+          html: COLUMN_HTML,
+          setup(stage) {
+            const column = stage.querySelector('lintje-filter-column')
+            column.data = { filters: [LONG_LIST, LONG_TREE, EVERY_FORM[1]], count: '12 producten' }
+            stage.querySelector('lintje-card-list').items = CATALOGUE.slice(0, 4).map((product) => ({
+              id: product.id,
+              title: product.title,
+              meta: [PRODUCT_KINDS[product.kind], product.owner],
+              description: product.description,
+            }))
+            column.addEventListener('lintje-values-change', (event) => {
+              column.data = {
+                ...column.data,
+                filters: column.data.filters.map((filter) => ({ ...filter, value: event.detail[filter.key] })),
+              }
+            })
+          },
+        },
+        {
           label: 'Elke soort filter',
-          note: 'Twaalf soorten onder elkaar; een lijst van acht of meer staat achter een zoekveld.',
+          note: 'Twaalf soorten onder elkaar; een lijst van acht of meer opties krijgt een zoekveld.',
           html: COLUMN_HTML,
           setup(stage) {
             const column = stage.querySelector('lintje-filter-column')
@@ -425,6 +472,7 @@ export default {
           html: `<lintje-filter-zone total="2" modified="0">${CONTROLS(false)}</lintje-filter-zone>`,
           setup(stage) {
             const zone = stage.querySelector('lintje-filter-zone')
+            zone.open = true
             zone.sentence = sentence(ALL.value)
             fillControls(stage)
             // The zone reports the reader's wish; its owner keeps `open`.
@@ -437,7 +485,7 @@ export default {
           setup(stage) {
             const zone = stage.querySelector('lintje-filter-zone')
             zone.open = false
-            // One filter differs from its default: the zone counts it and offers "herstel".
+            // One filter differs from its default: the zone counts it and offers "Standaard herstellen".
             zone.sentence = sentence(REGIONS[1].value)
             fillControls(stage, REGIONS[1].value)
             stage.querySelector('lintje-field').setAttribute('modified', '')
@@ -481,7 +529,7 @@ export default {
             fillControls(stage)
             stage.querySelector('lintje-button').addEventListener('click', () => (sheet.open = true))
             // The owner closes the sheet: on the scrim, the cross, Escape and "Toepassen".
-            for (const name of ['lintje-sheet-close', 'lintje-filters-apply']) {
+            for (const name of ['lintje-close', 'lintje-filters-apply']) {
               sheet.addEventListener(name, () => (sheet.open = false))
             }
           },

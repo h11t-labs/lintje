@@ -41,6 +41,7 @@
 
 /* The group's name opens and closes it: the chevron before it, as in an expander's row. */
 .lintje-filter-column__toggle {
+  position: relative;
   display: flex; align-items: center; gap: var(--space-2);
   width: 100%;
   min-height: var(--h-target-text);
@@ -52,10 +53,17 @@
   text-align: left;
   cursor: pointer;
 }
+/* A transparent hit area reaches the full target height: up into the gap above the group, down
+   only to the open content, so it never lies over the first option. */
+.lintje-filter-column__toggle::after {
+  content: '';
+  position: absolute;
+  inset: calc(-1 * var(--space-4)) 0 calc(-1 * var(--space-2));
+}
 /* Closed it points at the name, open down at what it shows. */
 .lintje-filter-column__chevron {
   flex: none;
-  color: var(--color-link);
+  color: var(--color-accent-text);
   transform: rotate(-90deg);
   transition: transform var(--dur-collapse) var(--ease-in-motion);
 }
@@ -82,9 +90,10 @@
 .lintje-filter-column__period,
 .lintje-filter-column__dates { gap: var(--space-3); }
 
-/* A long list keeps five rows of room, however few match: the form never changes height. */
+/* A long list keeps the room of its folded rows and their button, however few match: only that button
+   changes the height. */
 .lintje-filter-column__rows {
-  min-height: calc(5 * var(--lintje-choice-height, var(--h-target)));
+  min-height: calc(var(--lintje-filter-column-rows) * var(--lintje-choice-height, var(--h-target)));
 }
 .lintje-filter-column__none {
   display: flex; align-items: center;
@@ -93,7 +102,6 @@
   font: var(--text-ui);
   color: var(--color-text-muted);
 }
-
 .lintje-filter-column__results {
   display: flex; flex-direction: column; gap: var(--space-4);
   min-width: 0;
@@ -135,6 +143,13 @@
 .lintje-filter-column__more-item { display: flex; }
 
 .lintje-filter-column__count { color: var(--color-text-muted); white-space: nowrap; }
+/* The badge at the unread counter's size, centred in one line of the label: the compact button
+   keeps its height and the label's clip leaves the badge whole. */
+.lintje-filter-column__open-label {
+  display: inline-flex; align-items: center; gap: var(--space-2);
+  height: 1lh;
+}
+.lintje-filter-column__open-count { height: 1.25rem; min-width: 1.25rem; }
 
 @media screen and (max-width: 767px) {
   .lintje-filter-column { grid-template-columns: minmax(0, 1fr); }

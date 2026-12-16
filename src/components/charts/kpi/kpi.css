@@ -17,7 +17,7 @@
   border: 1px solid var(--color-border-default);
   border-top: 4px solid var(--color-text-muted);
   border-radius: var(--radius);
-  padding: var(--space-4) var(--space-5);
+  padding: var(--tile-pad-y) var(--tile-pad-x);
   text-align: left;
   animation: lintje-rise var(--dur-kpi) var(--ease-in-motion) both;
 }
@@ -25,24 +25,15 @@
 .lintje-kpi__label { font: var(--text-tile-title); color: var(--color-text-primary); }
 /* With an icon the KPI is a two-column grid: the glyph on the label's first line, everything else
    over the full width. The icon stays in every state and takes the text colour. */
-.lintje-kpi--icon {
+.lintje-kpi.has-icon {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   align-content: start;
 }
-.lintje-kpi--icon > * { grid-column: 1 / -1; min-width: 0; }
-.lintje-kpi--icon > .lintje-kpi__icon {
-  grid-column: 1; grid-row: 1;
-  display: flex; align-items: center;
-  height: 1lh;
-  font: var(--text-tile-title);
-  color: var(--color-text-primary);
-}
-/* The gap is the glyph's own margin, not a `column-gap`: a name with no file draws nothing, and
-   a gap between tracks would indent the label beside an empty column. */
-.lintje-kpi--icon > .lintje-kpi__icon { margin-right: var(--space-2); }
-.lintje-kpi--icon > .lintje-kpi__icon:empty { display: none; }
-.lintje-kpi--icon > .lintje-kpi__label { grid-column: 2; grid-row: 1; }
+.lintje-kpi.has-icon > * { grid-column: 1 / -1; min-width: 0; }
+/* The glyph's box and gap are the shared leading icon's (`renderLeadingIcon`). */
+.lintje-kpi.has-icon > .lintje-kpi__icon { grid-column: 1; grid-row: 1; }
+.lintje-kpi.has-icon > .lintje-kpi__label { grid-column: 2; grid-row: 1; }
 .lintje-kpi__value {
   font: var(--text-kpi);
   letter-spacing: var(--kpi-tracking);
@@ -57,8 +48,9 @@
 .lintje-kpi__count-live { grid-area: 1 / 1; }
 .lintje-kpi__count-final { opacity: 0; }
 .lintje-kpi__note { font: var(--text-small); color: var(--color-text-primary); }
-.lintje-kpi__note--error { display: flex; align-items: center; gap: var(--space-2); }
-.lintje-kpi__dot { width: 8px; height: 8px; border-radius: var(--radius-round); background: var(--color-error-line); flex: none; }
+/* A flex line, so the inline-flex glyph sets no baseline that makes the line deeper. */
+.lintje-kpi__note--error { display: flex; align-items: flex-start; gap: var(--space-2); }
+.lintje-kpi__error-icon { display: inline-flex; flex: none; height: 1lh; align-items: center; color: var(--color-error-line); }
 .lintje-kpi__detail { font: var(--text-small); color: var(--color-text-muted); }
 
 /* The wrapper is the query container, so a row can stack in a narrow KPI without containing it. */
@@ -91,11 +83,11 @@
 .lintje-kpi__skeleton { display: flex; flex-direction: column; gap: var(--space-2); }
 
 @media screen and (max-width: 767px) {
-  .lintje-kpi { padding: var(--space-3) var(--space-4); gap: var(--space-1); }
+  .lintje-kpi { gap: var(--space-1); }
   .lintje-kpi__value { font: var(--text-kpi-mobile); font-variant-numeric: tabular-nums; }
 }
 @media (min-width: 1024px) and (max-width: 1439px) {
-  .lintje-kpi__value { font-size: 1.75rem; }
+  .lintje-kpi__value { font: var(--text-kpi-mobile); font-variant-numeric: tabular-nums; }
 }
 
 /* --- The sparkline ------------------------------------------------------------ */
@@ -136,7 +128,20 @@
 .lintje-trend__glyph--bad   { color: var(--color-error-line); }
 .lintje-trend__glyph--neutral { color: var(--color-text-muted); }
 .lintje-trend__verdict { font-weight: 700; }
-.lintje-trend__verdict::after { content: ' · ' / ''; font-weight: 400; }
+/* The no-break space keeps the dot with the verdict, so no line starts with it. */
+.lintje-trend__verdict::after { content: '\a0· ' / ''; font-weight: 400; }
+/* A narrow tile gives the verdict its own line beside the glyph and lets the sentence run under the
+   glyph too, so it wraps as a phrase instead of a word per line in the column beside the glyph. */
+.lintje-trend { container-type: inline-size; }
+@container (width < 144px) {
+  /* The gap narrows to --space-1, so the glyph and a verdict fit a 84 px line. */
+  .lintje-trend__glyph { width: 1rem; margin-inline-end: calc(var(--space-1) - var(--space-2)); }
+  .lintje-trend__text {
+    margin-inline-start: calc(-1rem - var(--space-1));
+    text-indent: calc(1rem + var(--space-1));
+  }
+  .lintje-trend__verdict::after { content: '\a' / ''; white-space: pre; }
+}
 .lintje-trend__detail { font: var(--text-small); color: var(--color-text-muted); }
 
 /* --- The gauge ------------------------------------------------------------ */
@@ -216,6 +221,11 @@
   .lintje-gauge__frame > .lintje-kpi__value { font: var(--text-kpi-secondary); font-variant-numeric: tabular-nums; }
   .lintje-gauge__frame .lintje-kpi__suffix { font-size: 1rem; margin-left: var(--space-1); }
 }
+/* The arc of a tile narrower still has a mouth too small for that figure: it takes the next size
+   down, so it stays in the band. */
+@container (width < 112px) {
+  .lintje-gauge__frame > .lintje-kpi__value { font: var(--text-tile-title); font-variant-numeric: tabular-nums; }
+}
 
 
 .lintje-gauge--linear { display: flex; flex-direction: column; gap: var(--space-1); }
@@ -257,11 +267,10 @@
   .lintje-gauge__bar-fill { animation: none; }
 }
 
-/* Forced colours: the divider, the error dot and the gauge's fills are fills, which the browser
+/* Forced colours: the divider and the gauge's fills are fills, which the browser
    drops. */
 @media (forced-colors: active) {
-  .lintje-kpi__divider,
-  .lintje-kpi__dot { forced-color-adjust: none; background: CanvasText; }
+  .lintje-kpi__divider { forced-color-adjust: none; background: CanvasText; }
   .lintje-kpi__sparkline-line { stroke: CanvasText; }
   .lintje-kpi__sparkline-area { fill: none; }
   .lintje-kpi__sparkline-point,
@@ -273,6 +282,7 @@
   .lintje-gauge__arc-fill { stroke: Highlight !important; }
   .lintje-gauge__tick { stroke: CanvasText; }
   .lintje-gauge__mark { border-color: CanvasText; }
+  .lintje-kpi__error-icon { color: CanvasText; }
 }
 
 .lintje-kpi__last-known { font: var(--text-small); color: var(--color-text-muted); }

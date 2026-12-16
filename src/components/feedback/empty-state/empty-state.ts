@@ -39,6 +39,7 @@ export class LintjeEmptyState extends LintjeElement {
   compact: boolean = false
   /** A square frame on the surface, for a list that the reader's filters emptied: it holds the list's place. */
   framed: boolean = false
+  /** Heading level of the empty state; defaults to `3`. */
   level: HeadingLevel = 3
   /** Announces the state: it appeared after an action. */
   status: boolean = false

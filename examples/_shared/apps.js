@@ -37,17 +37,24 @@ export const APPS = [
     label: 'Productcatalogus',
     action: 'Open de catalogus',
     text: 'Alle producten van een dataplatform op één plek, ook waar je nog geen toegang toe hebt: een startpagina met een vraag, de catalogus met filters en een productpagina.',
-    tags: 'lintje-hero · lintje-card-list · lintje-card · lintje-filter-bar · lintje-description-list',
+  },
+  {
+    href: 'afspraak/',
+    icon: 'functioneel-kalender',
+    label: 'Afspraak maken',
+    action: 'Maak een afspraak',
+    text: 'Een publieke website: een startpagina met veelgestelde vragen, een afspraak in vier stappen met een tijd kiezen, de fouten boven het formulier en een pagina die niet bestaat.',
+    tags: 'lintje-hero · lintje-language-nav · lintje-accordion · lintje-stepper · lintje-slot-picker · lintje-form · lintje-timeline · lintje-qr-code · lintje-dialog · lintje-error-page',
   },
   {
     href: 'koppelingen/',
     icon: 'computer-en-internet-server',
     label: 'Koppelingenbeheer',
     action: 'Open de nachtelijke controle',
-    text: 'De dagelijkse controle van de nachtelijke koppelingen: wat aandacht vraagt bovenaan, het log van één koppeling in een la, en een mislukte run opnieuw starten.',
+    text: 'De dagelijkse controle van de nachtelijke koppelingen: wat aandacht vraagt bovenaan, het log van één koppeling in een lade, en een mislukte run opnieuw starten.',
     tags: 'lintje-date-stepper · lintje-list · lintje-log-viewer · lintje-spinner · lintje-status-dot · lintje-key',
   },
 ]
 
 /** The applications whose menu always stands above the page: `menu` and `layout` mean nothing there. */
-export const APP_PAGES = ['meldingen/', 'transcriptie/', 'vertalen/', 'catalogus/', 'koppelingen/']
+export const APP_PAGES = ['meldingen/', 'transcriptie/', 'vertalen/', 'catalogus/', 'afspraak/', 'koppelingen/']

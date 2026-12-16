@@ -8,7 +8,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import './modal'
 import type { LintjeModal } from './modal'
-import { deepActiveElement, tabbables } from '../../shared/focus-trap'
+import { deepActiveElement, tabbables } from '../../../core/focus'
 
 let opener: HTMLButtonElement
 let modal: LintjeModal
@@ -92,6 +92,14 @@ describe('lintje-modal', () => {
     )
     expect(names).toEqual(['CSV downloaden', 'PNG downloaden'])
   })
+
+  it('names its close button after what it closes', async () => {
+    await open()
+    expect(closeButton().getAttribute('aria-label')).toBe('Aanvragen per uur sluiten')
+    modal.heading = ''
+    await modal.updateComplete
+    expect(closeButton().getAttribute('aria-label')).toBe('Venster sluiten')
+  })
 })
 
 describe('lintje-modal clicks', () => {
@@ -135,6 +143,19 @@ describe('lintje-modal focus', () => {
   it('moves the focus in when it opens', async () => {
     await open()
     expect(deepActiveElement()).toBe(modal.shadowRoot!.querySelector('.lintje-modal'))
+  })
+
+  it('gives the focus to a slotted element with autofocus', async () => {
+    opener = document.createElement('button')
+    document.body.append(opener)
+    modal = document.createElement('lintje-modal') as LintjeModal
+    modal.heading = 'Aanvragen per uur'
+    modal.innerHTML = '<input id="field"><button id="chosen" autofocus>Kies</button>'
+    document.body.append(modal)
+    modal.open = true
+    await modal.updateComplete
+    await new Promise((resolve) => setTimeout(resolve))
+    expect(deepActiveElement()).toBe(modal.querySelector('#chosen'))
   })
 
   it('counts the slotted content and the buttons inside shadow roots, in reading order', async () => {

@@ -55,6 +55,9 @@ describe('lintje-filter-bar', () => {
     const zone = element.shadowRoot!.querySelector('lintje-filter-zone')!
     zone.dispatchEvent(new CustomEvent('lintje-filters-reset', { bubbles: true }))
     expect(await said(element)).toBe('Je ziet: Regio Alle regio’s.')
+    // Back on the host's side, so the next reset changes something and the same words come again.
+    element.data = { ...element.data!, filters: [REGION] }
+    await element.updateComplete
     zone.dispatchEvent(new CustomEvent('lintje-filters-reset', { bubbles: true }))
     await element.updateComplete
     expect(region(element)).toBe('')
@@ -77,16 +80,33 @@ describe('lintje-filter-bar', () => {
     expect(told).toEqual([{ open: true }, { open: false }])
   })
 
+  it('sends nothing when the sheet applies a draft that changes nothing, as the column', async () => {
+    const element = await mount()
+    const heard: unknown[] = []
+    element.addEventListener('lintje-values-change', (event) =>
+      heard.push((event as CustomEvent).detail),
+    )
+    const zone = element.shadowRoot!.querySelector('lintje-filter-zone')!
+    zone.dispatchEvent(new CustomEvent('lintje-zone-sheet-open'))
+    await element.updateComplete
+    const sheet = element.shadowRoot!.querySelector('lintje-filter-sheet')!
+    sheet.dispatchEvent(new CustomEvent('lintje-filters-apply'))
+    await element.updateComplete
+    expect(heard).toEqual([])
+    expect(await said(element)).toBe('')
+  })
+
   it('keeps quiet about data the host sends of itself', async () => {
     const element = await mount()
     element.data = { ...element.data!, filters: [{ ...REGION, value: 'alle' }] }
     expect(await said(element)).toBe('')
   })
 
-  it('bolds a segmented filter off its default, as it does a select', async () => {
+  it('marks a segmented filter off its default without bolding it', async () => {
     const element = await mount()
     const segmented = () => element.shadowRoot!.querySelector('lintje-segmented')!
-    expect(segmented().bold).toBe(true)
+    expect(segmented().bold).toBe(false)
+    expect(segmented().modified).toBe(true)
     expect(segmented().singleLine).toBe(true)
     element.data = { ...element.data!, filters: [{ ...REGION, value: 'alle' }] }
     await element.updateComplete
@@ -114,7 +134,7 @@ describe('lintje-filter-bar', () => {
 })
 
 describe('the date range in the filter bar', () => {
-  it('gets its label hidden and is bold once it differs from the default, as the select', async () => {
+  it('gets its label hidden and is not bold once it differs from the default', async () => {
     const element = document.createElement('lintje-filter-bar')
     const period: FilterDefinition = {
       key: 'periode',
@@ -130,6 +150,54 @@ describe('the date range in the filter bar', () => {
     expect(range.label).toBe('Periode')
     expect(range.hideLabel).toBe(true)
     expect(range.hasAttribute('accessible-name')).toBe(false)
-    expect(range.bold).toBe(true)
+    expect(range.bold).toBe(false)
+  })
+})
+
+describe('the filter sheet of the filter bar', () => {
+  it('closes on the sheet’s lintje-close, not on one that bubbles from a control in it', async () => {
+    const element = await mount()
+    // The sheet is the phone's.
+    ;(element as unknown as { mobile: { matches: boolean } }).mobile.matches = true
+    const zone = element.shadowRoot!.querySelector('lintje-filter-zone')!
+    const sheet = element.shadowRoot!.querySelector('lintje-filter-sheet')!
+    zone.dispatchEvent(new CustomEvent('lintje-zone-sheet-open'))
+    await element.updateComplete
+    expect(sheet.open).toBe(true)
+    sheet.firstElementChild!.dispatchEvent(
+      new CustomEvent('lintje-close', { detail: { reason: 'escape' }, bubbles: true }),
+    )
+    await element.updateComplete
+    expect(sheet.open).toBe(true)
+    sheet.dispatchEvent(
+      new CustomEvent('lintje-close', { detail: { reason: 'button' }, bubbles: true }),
+    )
+    await element.updateComplete
+    expect(sheet.open).toBe(false)
+  })
+
+  it('follows the host while it is open, and "Toepassen" sends what it then shows', async () => {
+    const element = await mount()
+    const KIND: FilterDefinition = { ...REGION, key: 'soort', label: 'Soort' }
+    element.data = { standalone: true, filters: [REGION, KIND] }
+    ;(element as unknown as { mobile: { matches: boolean } }).mobile.matches = true
+    element
+      .shadowRoot!.querySelector('lintje-filter-zone')!
+      .dispatchEvent(new CustomEvent('lintje-zone-sheet-open'))
+    await element.updateComplete
+    const sheet = element.shadowRoot!.querySelector('lintje-filter-sheet')!
+    const controls = () => [...sheet.querySelectorAll('lintje-segmented')]
+    // The reader picks a kind and does not apply it; then Back brings an earlier region.
+    controls()[1].dispatchEvent(new CustomEvent('lintje-change', { detail: { value: 'alle' } }))
+    await element.updateComplete
+    element.data = { standalone: true, filters: [{ ...REGION, value: 'alle' }, KIND] }
+    await element.updateComplete
+    expect(controls().map((control) => control.value)).toEqual(['alle', 'alle'])
+    const sent: unknown[] = []
+    element.addEventListener('lintje-values-change', (event) =>
+      sent.push((event as CustomEvent).detail),
+    )
+    sheet.dispatchEvent(new CustomEvent('lintje-filters-apply'))
+    expect(sent).toEqual([{ regio: 'alle', soort: 'alle' }])
   })
 })

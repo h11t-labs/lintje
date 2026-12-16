@@ -46,6 +46,7 @@ export class LintjeConflictAlert extends LintjeElement {
     who: { type: String },
     when: { type: String },
     item: { type: String },
+    busyChoice: { type: String, attribute: 'busy-choice', reflect: true },
     busy: { type: String, reflect: true },
     changes: { attribute: false },
     comparing: { state: true },
@@ -57,8 +58,11 @@ export class LintjeConflictAlert extends LintjeElement {
   declare when?: string
   /** What was changed, as it reads in the sentence: "deze melding". */
   item: string = 'dit item'
-  /** The version being saved: that button is busy, the others disabled. */
+  /** The version being saved, `mine` or `theirs`: that button is busy, the others disabled. */
+  declare busyChoice?: ConflictChoice | ''
+  /** @deprecated The old name of `busyChoice` (`busy-choice`); it works until 1.0.0. */
   declare busy?: ConflictChoice | ''
+  /** Fields both versions change, with texts formatted by the host for comparison. */
   changes: ConflictChange[] = []
   comparing: boolean = false
 
@@ -92,7 +96,8 @@ export class LintjeConflictAlert extends LintjeElement {
 
   protected override render(): TemplateResult {
     const who = this.who || 'de ander'
-    const busy = this.busy || ''
+    // Read through rather than copy, so a host that clears the old `busy` clears the state.
+    const busy = this.busyChoice ?? this.busy ?? ''
     const block = this.#mobile.matches
     return html`<div class="lintje-conflict-alert" tabindex="-1">
       <lintje-announcement .data=${conflictText(this.who, this.when, this.item)}>

@@ -182,7 +182,6 @@ function codeBox(kinds, read, label = 'Code') {
     block.language = language
     const copy = document.createElement('lintje-copy-button')
     copy.size = 'compact'
-    copy.variant = 'flat'
     panel.append(block, copy)
     panels.set(key, { block, copy })
     tabs.append(panel)
@@ -213,7 +212,7 @@ function codeToggle(figure, html) {
   if (!kindsOf().length) return
   const expander = document.createElement('lintje-expander')
   expander.className = 'guide__specimen-code'
-  expander.flat = true
+  expander.plain = true
   expander.leading = true
   expander.heading = 'Code'
   let box
@@ -742,7 +741,6 @@ function useSections(item, category, first, toc) {
     block.text = code
     const copy = document.createElement('lintje-copy-button')
     copy.size = 'compact'
-    copy.variant = 'flat'
     copy.text = code
     way.append(about, block, copy)
     list.append(way)

@@ -56,7 +56,8 @@ navigation: [{ label: 'Dossiers', icon: 'meldingen-dossier', href: '/dossiers' }
 
 Ook een optie van een keuzelijst neemt een icoon, voor een lijst waarin de rijen in soort
 verschillen, zoals twee personen met dezelfde naam naast een organisatie. `lintje-combobox` en
-`lintje-multiselect` tekenen het voor het label; `lintje-select` laat het weg:
+`lintje-multiselect` tekenen het voor het label, en de combobox ook in het veld zodra de optie
+gekozen is; `lintje-select` laat het weg:
 
 ```js
 options: [{ value: 'p:1', label: 'J. Jansen (1989)', icon: 'functioneel-user' }]

@@ -10,7 +10,7 @@
       panel beside the page with its facts and its log. A failed run of last night starts again
       from its row or its panel. There is no backend: `data.js` holds two weeks of fictional nights.
 
-      Serve the repository root with any static server and open /examples/koppelingen/.
+      `npx lintje examples` serves it, at /examples/koppelingen/.
         ?nacht=2026-10-03                the night shown (ISO); without it last night
         &koppeling=fin-facturen          the link open in the panel, with beside it the log's
           &niveau=error                  level (error, warning, info or debug),
@@ -19,7 +19,7 @@
         ?mode=dark, ?theme=…, ?style=classic   as in the other examples
     -->
     <link rel="icon" type="image/svg+xml" href="../favicon.svg" />
-    <link rel="stylesheet" href="../../src/tokens/fonts.css" />
+    <link rel="stylesheet" href="../../dist-elements/fonts.css" />
     <link rel="stylesheet" href="../../dist-elements/tokens.css" />
     <style>
       body {
@@ -32,6 +32,7 @@
       }
       .page { display: flex; flex-direction: column; gap: var(--space-8); }
       .run { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-6); }
+      #state:focus { outline: none; }
       .run > lintje-description-list, .run > lintje-log-viewer { align-self: stretch; }
     </style>
   </head>
@@ -56,11 +57,12 @@
     <!-- One link's run: how it stands, its facts and its log. -->
     <lintje-drawer id="drawer">
       <div class="run">
-        <div id="state"></div>
+        <!-- Takes the focus: the panel opens at how the run stands, not down at the log's first field. -->
+        <div id="state" tabindex="-1" autofocus></div>
         <lintje-description-list id="facts"></lintje-description-list>
         <lintje-log-viewer id="log"></lintje-log-viewer>
       </div>
-      <lintje-button slot="footer" id="rerun" variant="primary" hidden>Opnieuw starten</lintje-button>
+      <lintje-button slot="actions" id="rerun" variant="primary">Opnieuw starten</lintje-button>
     </lintje-drawer>
     <lintje-dialog id="shortcuts" heading="Sneltoetsen"></lintje-dialog>
 

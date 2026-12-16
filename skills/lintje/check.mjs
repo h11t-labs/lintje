@@ -1,14 +1,18 @@
 /**
- * Checks a host's own CSS and HTML against Lintje's tokens, so an agent finds what it got wrong
- * before it calls a page done. Plain Node, no dependencies: a host does not install Lintje's
+ * Checks a host's own CSS and HTML against Lintje's tokens and tags, so an agent finds what it got
+ * wrong before it calls a page done. Plain Node, no dependencies: a host does not install Lintje's
  * tooling.
  *
  *   node check.mjs <tokens.json> <file…>
  *
- * A `.css` file is read whole; any other file only in its `<style>` blocks and `style=""`
- * attributes, and for elements a `lintje-*` tag covers. Exits 1 on an error; a hint does not.
+ * The tag reference, `custom-elements.json`, is read from beside `tokens.json`. A `.css` file is
+ * read whole; any other file in its `<style>` blocks and `style=""` attributes, for elements a
+ * `lintje-*` tag covers, and for the tags, attributes, values, slots and events it names. What a
+ * template fills in is not judged. An icon without a file in the package's `dist-icons/` is a hint:
+ * a host may add its own. Exits 1 on an error; a hint does not.
  */
-import { readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
 
 const [reference, ...files] = process.argv.slice(2)
 if (!reference || !files.length) {
@@ -52,9 +56,140 @@ const INPUTS = {
   button: 'lintje-button',
 }
 
-/** Blanks comments, keeping every newline so a finding keeps its line. */
-const blank = (text) =>
-  text.replace(/\/\*[\s\S]*?\*\/|<!--[\s\S]*?-->/g, (c) => c.replace(/[^\n]/g, ' '))
+const SCRIPT = /\.[cm]?[jt]sx?$/
+// These set a property by its own name, so there a property is as good as an attribute.
+const BINDS = /\.([jt]sx|vue|svelte)$/
+const VOID = new Set('area base br col embed hr img input link meta source track wbr'.split(' '))
+const GLOBAL =
+  /^(id|class|classname|style|slot|hidden|lang|dir|title|role|tabindex|inert|part|autofocus|translate|draggable|accesskey|nonce|is|popover|key|ref|data-.*|aria-.*|on.*|xmlns)$/
+// A module the page loads; a type leaves nothing behind.
+const LOADS =
+  /(?:\bimport(?!\s+type\b)\s*(?:[^'"`;()]*\bfrom\s*)?\(?\s*|<script\b[^>]*\ssrc=)["']([^"']+)["']/g
+const PART = /^lintje\/(?!dev$)[\w/-]+$|(^|\/)(core|tag\/[\w-]+)\.js$/
+/** What a server template or a binding fills in: its value is only known when the page runs. */
+const FILLED = '\uFFFC'
+
+/** Blanks comments and template tags, keeping every newline so a finding keeps its line. */
+function blank(text, file) {
+  const fill = (pattern, mark) => {
+    text = text.replace(pattern, (found) => found.replace(/[^\n]/g, mark))
+  }
+  fill(/\/\*[\s\S]*?\*\/|<!--[\s\S]*?-->/g, ' ')
+  if (SCRIPT.test(file)) fill(/(?<=^|\s)\/\/.*/gm, ' ')
+  else fill(/\{\{[\s\S]*?\}\}|\{%[\s\S]*?%\}|\{#[\s\S]*?#\}|<\?[\s\S]*?\?>|<%[\s\S]*?%>/g, FILLED)
+  return text
+}
+
+/** The end of the `{…}` that opens at `index`, with the braces and strings inside it. */
+function endOfBraces(text, index) {
+  let depth = 0
+  for (let at = index; at < text.length; at++) {
+    if (text[at] === '{') depth++
+    else if (text[at] === '}' && --depth === 0) return at + 1
+  }
+  return text.length
+}
+
+/** Every tag in the text, its attributes apart: a `>` in a value or a binding does not end it. */
+function* tagsIn(text) {
+  const start = /<(\/?)([a-z][\w-]*)(?=[\s/>])/gi
+  for (let m = start.exec(text); m; m = start.exec(text)) {
+    let at = start.lastIndex
+    let closed = false
+    const attributes = []
+    while (at < text.length && !/[<>]/.test(text[at])) {
+      if (/[\s/]/.test(text[at])) {
+        closed = text[at] === '/' || (closed && text[at] !== '/')
+        at++
+        continue
+      }
+      closed = false
+      const from = at
+      if (text[at] === '{' || text.startsWith('${', at)) {
+        at = endOfBraces(text, text.indexOf('{', at))
+        continue
+      }
+      while (at < text.length && !/[\s=<>/]/.test(text[at])) at++
+      const name = text.slice(from, at)
+      let value
+      if (text[at] === '=') {
+        at++
+        const quote = /["']/.test(text[at]) ? text[at++] : ''
+        const begin = at
+        while (at < text.length && (quote ? text[at] !== quote : !/[\s>]/.test(text[at]))) {
+          at = text[at] === '{' ? endOfBraces(text, at) : at + 1
+        }
+        value = text.slice(begin, at)
+        if (quote) at++
+      }
+      if (at === from) at++
+      attributes.push({ name, value, index: from })
+    }
+    start.lastIndex = at
+    // A part of a tag, in a string that a script puts together.
+    if (text[at] !== '>') continue
+    yield { index: m.index, closing: Boolean(m[1]), name: m[2].toLowerCase(), attributes, closed }
+  }
+}
+
+const beside = join(dirname(reference), 'custom-elements.json')
+const elements = new Map(
+  (existsSync(beside) ? JSON.parse(readFileSync(beside, 'utf8')).modules : [])
+    .flatMap((module) => module.declarations ?? [])
+    .filter((declaration) => declaration.customElement)
+    .map((declaration) => [declaration.tagName, declaration]),
+)
+const events = new Set(
+  [...elements.values()].flatMap((element) => (element.events ?? []).map((event) => event.name)),
+)
+
+const iconFolder = join(dirname(reference), '../dist-icons')
+const icons = new Set(existsSync(iconFolder) ? readdirSync(iconFolder) : [])
+
+const kebab = (name) => name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)
+
+/** The values an attribute takes, where its type is a closed list of words. */
+function choices(type = '') {
+  const parts = type.split('|').map((part) => part.trim())
+  const words = parts.filter((part) => /^'[^']*'$|^\d+$/.test(part))
+  if (!words.length || parts.some((part) => !words.includes(part) && part !== 'null')) return []
+  return words.map((word) => word.replaceAll("'", ''))
+}
+
+/** What is wrong with an attribute on a tag, or nothing: `[kind, fix]`. */
+function judge(element, { name, value }, file) {
+  // A framework's own syntax: `:data`, `@lintje-change`, `.data`, `?busy`, `[data]`, `v-if`.
+  if (!/^[a-z][\w-]*$/i.test(name) || name.startsWith('v-') || GLOBAL.test(name.toLowerCase()))
+    return
+  const fields = element.members.filter((member) => member.kind === 'field' && !member.privacy)
+  const property = fields.find((field) => field.name === name || kebab(field.name) === name)
+  const owners = fields.filter((field) => field.attribute === name)
+  if (!owners.length && !element.attributes.some((attribute) => attribute.name === name)) {
+    if (property && BINDS.test(file)) return
+    if (property?.attribute) return ['fout', `heet als attribuut ${property.attribute}`]
+    if (property) return ['fout', 'is een property → zet hem vanuit script, of als JSON in de tag']
+    return ['fout', `dit attribuut bestaat niet op ${element.tagName}`]
+  }
+  const old = /^@deprecated\s+([\s\S]*)/m.exec(owners[0]?.description)
+  if (old) return ['hint', `is verouderd: ${old[1].replace(/\s+/g, ' ')}`]
+  const allowed = choices(owners[0]?.type?.text)
+  if (!allowed.length || value === undefined || /[{\uFFFC]/.test(value)) return
+  if (!allowed.includes(value)) return ['fout', `kan zijn: ${allowed.join(', ')}`]
+}
+
+/** What is wrong with the place of an element in a tag, or nothing: it needs a slot the tag has. */
+function misplaced(parent, name, attributes) {
+  const slot = attributes.find((attribute) => attribute.name === 'slot')?.value ?? ''
+  const slots = (parent.slots ?? []).map((entry) => entry.name)
+  if (/^(script|style|template)$/.test(name) || /[{\uFFFC]/.test(slot)) return
+  // `<value>`: the tag names a slot after each item.
+  if (slots.includes(slot) || (slot && slots.some((entry) => entry.startsWith('<')))) return
+  const known = slots.filter(Boolean).map((entry) => `slot="${entry}"`)
+  if (!known.length) return ['fout', 'wordt niet getoond']
+  // A script may name the slot later, as for a panel that moves along with the chosen tab.
+  const later = slots.some((entry) => entry.startsWith('<'))
+  return [later ? 'hint' : 'fout', `wordt zonder slot niet getoond → ${known.join(', ')}`]
+}
 
 /** Where the colour belongs, from the property that names it. */
 function colourFor(property) {
@@ -81,7 +216,7 @@ function semanticFor(name, property) {
 const nearestSpace = (px) =>
   SPACES.reduce((best, space) => (Math.abs(space.px - px) < Math.abs(best.px - px) ? space : best))
 
-const sources = files.map((file) => ({ file, text: blank(readFileSync(file, 'utf8')) }))
+const sources = files.map((file) => ({ file, text: blank(readFileSync(file, 'utf8'), file) }))
 // A host may name its own custom properties, wherever it sets them.
 const declared = new Set(
   sources.flatMap(({ text }) =>
@@ -125,7 +260,8 @@ for (const { file, text } of sources) {
         )
       }
       for (const [, name] of value.matchAll(/var\(\s*(--[\w-]+)/g)) {
-        if (tokens.has(name)) continue
+        // `--lintje-*` is where a tag tells a page its measures, and takes a page's own.
+        if (tokens.has(name) || name.startsWith('--lintje-')) continue
         if (PRIMITIVE.test(name)) {
           report(at, 'fout', `var(${name})`, `een primitief → ${semanticFor(name, property)}`)
         } else if (!declared.has(name)) {
@@ -149,28 +285,70 @@ for (const { file, text } of sources) {
   }
 
   if (file.endsWith('.css')) continue
-  // An element a tag covers, unless it stands inside a lintje-* tag, as slotted content.
-  let inside = 0
-  for (const m of text.matchAll(/<(\/?)([a-z][\w-]*)([^>]*)>/gi)) {
-    const [, closing, tag, rest] = m
-    const name = tag.toLowerCase()
-    if (name.startsWith('lintje-')) {
-      if (closing) inside = Math.max(0, inside - 1)
-      else if (!rest.trim().endsWith('/')) inside++
+  const open = []
+  for (const { index, closing, name, attributes, closed } of tagsIn(text)) {
+    if (closing) {
+      // What was never closed came from a string or a part of a template; its slots say nothing.
+      const at = open.findLastIndex((entry) => entry.name === name)
+      if (at < 0) continue
+      for (const finding of open[at].inside) report(...finding)
+      open.length = at
       continue
     }
-    if (closing || inside || !COVERED[name]) continue
-    const type = name === 'input' ? /\btype\s*=\s*["']?(\w+)/i.exec(rest)?.[1]?.toLowerCase() : ''
-    if (type === 'hidden') continue
-    report(
-      m.index,
-      'hint',
-      `<${name}${type ? ` type="${type}"` : ''}>`,
-      `daarvoor is ${INPUTS[type] ?? COVERED[name]}`,
-    )
+    const parent = open.at(-1)
+    const around = elements.get(parent?.name)
+    const lost = around && misplaced(around, name, attributes)
+    if (lost) parent.inside.push([index, lost[0], `<${name}> in <${parent.name}>`, lost[1]])
+    if (name.startsWith('lintje-')) {
+      const element = elements.get(name)
+      if (elements.size && !element) report(index, 'fout', `<${name}>`, 'bestaat niet')
+      for (const attribute of element ? attributes : []) {
+        const [kind, fix] = judge(element, attribute, file) ?? []
+        const { name: word, value } = attribute
+        const given = value === undefined ? '' : `="${value.replace(/\s+|\uFFFC+/g, ' ').trim()}"`
+        if (kind) report(attribute.index, kind, `<${name} ${word}${given}>`, fix)
+      }
+      if (closed && file.endsWith('.html')) {
+        report(index, 'hint', `<${name} />`, `sluit in HTML niets → </${name}>`)
+      }
+    } else if (COVERED[name] && !open.some((entry) => entry.name.startsWith('lintje-'))) {
+      // Inside a lintje-* tag it is slotted content.
+      const type = attributes.find((attribute) => attribute.name === 'type')?.value?.toLowerCase()
+      const shown = name === 'input' && type ? ` type="${type}"` : ''
+      if (type !== 'hidden') {
+        const tag = (name === 'input' && INPUTS[type]) || COVERED[name]
+        report(index, 'hint', `<${name}${shown}>`, `daarvoor is ${tag}`)
+      }
+    }
+    if (!closed && !VOID.has(name)) open.push({ name, inside: [] })
+  }
+
+  // Two copies on a page, and only one of them follows the mode of `<html>`.
+  const loaded = [...text.matchAll(LOADS)].map((m) => ({ index: m.index, path: m[1] }))
+  const part = loaded.find(({ path }) => PART.test(path))
+  if (part && loaded.some(({ path }) => /(^|\/)lintje(\.js)?$/.test(path))) {
+    report(part.index, 'fout', part.path, 'staat naast lintje.js → laad het een of het ander')
+  }
+
+  if (icons.size) {
+    // As an attribute of a tag, and as a field of the data it gets.
+    const named = /<lintje-[^<>]*?\sicon="([\w-]+)"|["']?\bicon["']?:\s*["']([\w-]+)["']/g
+    for (const m of text.matchAll(named)) {
+      const name = m[1] ?? m[2]
+      if (icons.has(`${name}.svg`)) continue
+      report(m.index + m[0].indexOf(name), 'hint', `icon ${name}`, 'geen bestand in dist-icons')
+    }
+  }
+
+  if (events.size) {
+    const listens = /(?:EventListener\(\s*['"`]|[\s(]@|\son:|\()(lintje-[a-z-]+)(?=['"`)=.])/g
+    for (const m of text.matchAll(listens)) {
+      if (!events.has(m[1])) report(m.index, 'fout', m[1], 'is geen event van een tag')
+    }
   }
 }
 
+findings.sort((a, b) => files.indexOf(a.file) - files.indexOf(b.file) || a.line - b.line)
 for (const { file, line, kind, found, fix } of findings) {
   console.log(`${file}:${line}  ${kind}  ${found}  ${fix}`)
 }

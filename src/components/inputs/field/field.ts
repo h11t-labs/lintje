@@ -30,8 +30,11 @@ export class LintjeField extends LintjeElement {
     stacked: { type: Boolean, reflect: true },
   }
 
+  /** Text above the slotted control; clicking it focuses that control. */
   label: string = ''
+  /** Marks the value as different from the default, with a dot and screen reader text. */
   modified: boolean = false
+  /** Gives the field full width and touch spacing, as in a filter sheet. */
   stacked: boolean = false
 
   private focusControl(): void {

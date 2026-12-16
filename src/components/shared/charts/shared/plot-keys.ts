@@ -36,6 +36,29 @@ export interface PlotKeys {
 const NEXT = new Set(['ArrowRight', 'ArrowDown'])
 const PREVIOUS = new Set(['ArrowLeft', 'ArrowUp'])
 
+export interface PlotKeyOptions {
+  /**
+   * The categories are a grid of this many columns, row after row: up and down step a row, left
+   * and right stay in theirs.
+   */
+  columns?: number
+}
+
+/** The category an arrow key reaches from `current` (-1 for none); `null` for another key. */
+function arrowStep(key: string, current: number, count: number, columns?: number): number | null {
+  if (!NEXT.has(key) && !PREVIOUS.has(key)) return null
+  if (!columns || columns < 1) {
+    return NEXT.has(key) ? Math.min(count - 1, current + 1) : Math.max(0, current - 1)
+  }
+  if (current < 0) return 0
+  const column = current % columns
+  if (key === 'ArrowRight')
+    return column < columns - 1 && current + 1 < count ? current + 1 : current
+  if (key === 'ArrowLeft') return column > 0 ? current - 1 : current
+  if (key === 'ArrowDown') return current + columns < count ? current + columns : current
+  return current - columns >= 0 ? current - columns : current
+}
+
 /** The tooltip's text as one sentence, for a screen reader. */
 export function tooltipSentence(content: TooltipContent): string {
   const title = [content.kicker, content.note ? `${content.title} ${content.note}` : content.title]
@@ -59,14 +82,16 @@ function fromKeyboard(element: Element): boolean {
   }
 }
 
+/** `at` gets the drawing too, for a drawing that measures its marks' places on the screen. */
 export function plotKeys(
   controller: ChartController,
   count: number,
-  at: (index: number) => PlotPoint,
+  at: (index: number, drawing: Element) => PlotPoint,
+  options: PlotKeyOptions = {},
 ): PlotKeys {
   /** The tooltip of `index` at its place; the keyboard's says it in the status region too. */
   const place = (drawing: Element, index: number, spoken: boolean): void => {
-    const point = at(index)
+    const point = at(index, drawing)
     const anchor = drawing.closest('[data-tooltip-anchor]')
     const box = drawing.getBoundingClientRect()
     const origin = anchor?.getBoundingClientRect() ?? box
@@ -92,12 +117,12 @@ export function plotKeys(
       // A place from before new data may lie past the end: then the last category is it.
       const from = controller.hoverIndex ?? controller.keyFrom
       const current = from == null ? -1 : Math.min(from, count - 1)
-      let index: number
-      if (NEXT.has(event.key)) index = Math.min(count - 1, current + 1)
-      else if (PREVIOUS.has(event.key)) index = Math.max(0, current - 1)
-      else if (event.key === 'Home') index = 0
-      else if (event.key === 'End') index = count - 1
-      else return
+      let index = arrowStep(event.key, current, count, options.columns)
+      if (index == null) {
+        if (event.key === 'Home') index = 0
+        else if (event.key === 'End') index = count - 1
+        else return
+      }
       event.preventDefault()
       show(event.currentTarget as Element, index)
     },

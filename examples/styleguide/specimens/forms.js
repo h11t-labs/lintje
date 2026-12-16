@@ -155,7 +155,7 @@ export default {
         },
         {
           label: 'Leeg verplicht veld',
-          note: 'De titel is verplicht en leeg. Het formulier stuurt niets naar de host: de melding staat onder het veld en in de samenvatting.',
+          note: 'De titel is verplicht en leeg. Het formulier stuurt niets naar de host: de melding staat bij het veld en in de samenvatting.',
           html: FORM,
           async setup(stage) {
             const form = stage.querySelector('lintje-form')
@@ -244,12 +244,16 @@ export default {
       specimens: [
         {
           label: 'Drie toestanden',
+          // The row needs the row's width; in the narrow stage it stands up.
+          wide: true,
           note: 'Een stap is gedaan, actief of komend.',
           html: '<lintje-stepper></lintje-stepper>',
           setup: (stage) => steps(stage, STEPS),
         },
         {
           label: 'Fout',
+          note: 'Op een telefoon staat onder het aantal een regel naar de eerste afgeronde stap met fouten.',
+          wide: true,
           html: '<lintje-stepper></lintje-stepper>',
           setup: (stage) =>
             steps(stage, [{ ...STEPS[0], errors: 2 }, STEPS[1], STEPS[2]]),
@@ -267,6 +271,7 @@ export default {
         },
         {
           label: 'Fasen met een periode',
+          wide: true,
           html: '<lintje-stepper label="Fasen"></lintje-stepper>',
           setup: (stage) => steps(stage, PHASES),
         },
@@ -287,6 +292,7 @@ export default {
         },
         {
           label: 'Horizontaal met inhoud',
+          wide: true,
           note: 'In de rij staat alleen de inhoud van de huidige stap eronder; op een telefoon onder de balk.',
           html: `<lintje-stepper>
             <lintje-badge slot="melding" tone="success">Ontvangen</lintje-badge>
@@ -397,6 +403,16 @@ export default {
           html: `<lintje-form-actions state="draft" saved-at="10:42">
             <lintje-button variant="tertiary">Annuleren</lintje-button>
             <lintje-button variant="primary">Versturen</lintje-button>
+          </lintje-form-actions>`,
+        },
+        {
+          label: 'Zonder status',
+          note:
+            'Met `hide-status`, voor een formulier dat één keer verstuurt en niets bewaart, zoals een ' +
+            'aanvraag of een afspraak: gewijzigd, maar er staat niets over opslaan.',
+          html: `<lintje-form-actions state="dirty" hide-status>
+            <lintje-button variant="secondary">Vorige stap</lintje-button>
+            <lintje-button variant="primary">Volgende stap</lintje-button>
           </lintje-form-actions>`,
         },
       ],

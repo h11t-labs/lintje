@@ -3,7 +3,7 @@
  * their events, and plays the server: a run started again moves on with a timer. The night, the
  * open link and the log's filter live in the URL; a run started again lives in the page.
  */
-import { holdsFocus, toast } from '../_shared/page.js'
+import { handOff, toast } from '../_shared/page.js'
 import { answerLogout, applyStyle, carry, emblem, modeOf, searchWith, shellSettingsOf, themeOf } from '../_shared/settings.js'
 import { FIRST_NIGHT, LINKS, STATE, TODAY, linkOf, logOf, runOf, shift } from './data.js'
 
@@ -208,6 +208,7 @@ $('attention-list').addEventListener('lintje-row-action', (event) => {
 
 const drawer = $('drawer')
 const log = $('log')
+const rerun = $('rerun')
 
 function drawPanel(night) {
   const link = openLink()
@@ -237,7 +238,13 @@ function drawPanel(night) {
     { label: 'Verschil', value: difference === null ? null : `${difference > 0 ? '+' : ''}${difference}%` },
     { label: 'Wacht op', value: link.after.map((id) => linkOf(id).name).join(', ') || 'Niets' },
   ]
-  $('rerun').hidden = !canStartAgain(run, night)
+  // In the panel only while it applies: without it the panel has no bar of actions.
+  if (canStartAgain(run, night)) {
+    if (!rerun.isConnected) drawer.append(rerun)
+  } else {
+    handOff(rerun, holder)
+    rerun.remove()
+  }
   drawLog(run)
 }
 
@@ -268,11 +275,9 @@ drawer.addEventListener('lintje-close', () => {
   change({ koppeling: null, niveau: null, zoek: null, treffers: null })
   drawer.open = false
 })
-$('rerun').addEventListener('click', () => {
+rerun.addEventListener('click', () => {
   const link = openLink()
   if (link) startAgain(link)
-  // The button goes with the failure; the focus stays in the panel.
-  if (holdsFocus($('rerun'))) drawer.focus()
 })
 
 /* Shortcuts ---------------------------------------------------------------------------------- */

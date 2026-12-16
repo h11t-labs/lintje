@@ -95,8 +95,9 @@ dan gaat het element naar die `href`, zoals de grafiek.
 
 De legenda boven de kaart (`map-chart/map-legend.ts`) tekent per laag een regel en gebruikt
 voor de reeksen `renderLegend` uit `shared/axes.ts`, zodat een reeks overal dezelfde schakelaar
-is. De selectieknop met twee of meer tekenvormen tekent zijn menu met de rijen en de toetsen van
-`lintje-menu-button` (`components/shared/menu.css`, `nextRow`), zoals het gebruikersmenu.
+is. De selectieknop met twee of meer tekenvormen tekent zijn menu met de gedeelde rijen
+(`components/shared/menu.css`) en toetsen (`components/shared/menu-keys.ts`), zoals het
+gebruikersmenu.
 
 De kaart over WMS-tegels (`map-chart/leaflet.ts`) pakt een imperatieve bibliotheek in. Drie
 dingen bijten:

@@ -44,9 +44,7 @@
 .lintje-prose h4 { font: var(--prose-h4-font); }
 .lintje-prose h5,
 .lintje-prose h6 { font: var(--prose-h5-font); font-weight: 700; }
-/* In the new style the two largest headings hold their room, so a long title wraps on its own
-   lines. */
-[data-style-version='new'] .lintje-prose :is(h1, h2) { text-wrap: balance; }
+.lintje-prose :is(h1, h2) { text-wrap: var(--prose-heading-wrap); }
 
 .lintje-prose p { font: var(--text-body); }
 .lintje-prose strong { font-weight: 700; }

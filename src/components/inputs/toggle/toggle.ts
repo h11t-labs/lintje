@@ -1,25 +1,64 @@
 /**
  * `<lintje-toggle>` — a switch for immediate effect: it commits when switched, never in a form.
  *
- * A value that waits for a button is a checkbox. With `count` a figure stands at the end of the
+ * It posts nothing to a form and `required` does nothing (the development build warns); a value
+ * that waits for a button is a checkbox. With `count` a figure stands at the end of the
  * row, muted, and is read with the label; a count of 0 mutes the label. A container sets the
  * row's height with `--lintje-choice-height` (inherited; `--h-target` by default).
  *
  * Events: `lintje-change` `{ value: boolean }`, `lintje-values-change` `{ [name]: value }` (with a
  * `name`), `lintje-reset` (the reset link was pressed).
  */
-import { html, nothing, type PropertyDeclarations, type TemplateResult } from 'lit'
+import {
+  html,
+  nothing,
+  type PropertyDeclarations,
+  type PropertyValues,
+  type TemplateResult,
+} from 'lit'
 import { classMap } from 'lit/directives/class-map.js'
 import { define } from '../../../core/element'
 import { shadowCss } from '../../../core/styles'
 import { iconStyles } from '../../../icons/render'
-import { MISSING_CHECK, LintjeInputElement } from '../shared/input'
+import { LintjeInputElement } from '../shared/input'
 import { isEmptyCount, renderChoiceCount } from '../shared/count'
 import inputCss from '../shared/input.css?inline'
 
 export class LintjeToggle extends LintjeInputElement {
-  protected override get missingText(): string {
-    return MISSING_CHECK
+  // The base still records the first value for a form reset; the switch posts nothing.
+  protected override syncForm(): void {
+    super.syncForm()
+    this.internals?.setFormValue(null)
+  }
+
+  protected override get missing(): boolean {
+    return false
+  }
+
+  #warned = false
+
+  #warn(message: string): void {
+    if (!import.meta.env?.DEV || this.#warned) return
+    this.#warned = true
+    console.warn(message)
+  }
+
+  override connectedCallback(): void {
+    super.connectedCallback()
+    if (this.closest('form, lintje-form')) {
+      this.#warn(
+        '<lintje-toggle>: a switch is never in a form; it posts nothing. Use lintje-checkbox.',
+      )
+    }
+  }
+
+  protected override updated(changed: PropertyValues<this>): void {
+    super.updated(changed)
+    if (this.required) {
+      this.#warn(
+        '<lintje-toggle>: "required" does nothing: a switch is never in a form. Use lintje-checkbox.',
+      )
+    }
   }
 
   static override styles = [iconStyles, shadowCss(inputCss)]
@@ -29,6 +68,7 @@ export class LintjeToggle extends LintjeInputElement {
     count: { type: Number },
   }
 
+  /** Whether the switch is on; defaults to `false`. */
   checked: boolean = false
   /**
    * How many items would remain with the switch on, as the host counts. `undefined` draws nothing;

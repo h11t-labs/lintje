@@ -3,23 +3,26 @@
 }
 :host([hidden]) { display: none; }
 /* With tabs the head sticks under the top bar, risen by what stands above the tabs: only their
-   row, the page's parts, stays in view while the page scrolls. */
+   row, the page's parts, stays in view while the page scrolls. The bar alone, not the shell's
+   line, which counts these tabs; without a shell, what the host says stands there. */
 :host([has-tabs]) {
   position: sticky;
-  top: calc(var(--h-topbar) - var(--lintje-page-header-lift, 0px));
+  top: calc(var(--lintje-shell-bar, var(--lintje-shell-top, 0px)) - var(--lintje-page-header-lift, 0px));
   z-index: 19;
 }
 
 /* --- */
 
 .lintje-page-header {
-  background: var(--color-bg-title);
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
   /* No inset of its own: the words stand on the column, in line with the page under them. */
   padding: var(--space-5) 0;
 }
+/* Only the head that sticks has a plane, to cover the page scrolling under it; any other head
+   stands on whatever it is placed on. The band keeps its own colour. */
+.lintje-page-header.has-tabs:not(.lintje-page-header--band) { background: var(--color-bg-title); }
 /* The actions stand level with the title; under a description, level with its last line. */
 .lintje-page-header__row {
   display: flex;
@@ -68,7 +71,12 @@
   font: var(--text-small);
   color: var(--color-text-muted);
 }
-.lintje-page-header__more { color: var(--color-link); font-weight: 700; text-decoration: underline; }
+/* The chevron is the icon file, beside the word and outside its underline, as other links that go on. */
+.lintje-page-header__more {
+  display: inline-flex; align-items: center; gap: var(--space-1);
+  color: var(--color-link); font-weight: 700; text-decoration: underline;
+}
+.lintje-page-header__more:hover { color: var(--color-link-hover); }
 /* A host's line of facts reads as the meta line; a link in it keeps the head's ink, underlined. */
 ::slotted([slot='meta']) {
   margin: var(--space-2) 0 0;
@@ -111,33 +119,13 @@
 
 /* With a light menu the page's head is the band in the primary colour, as the house style heads
    a page beside a white side navigation: the words in the band's ink, and the trail, the ring and
-   the buttons in their reverse by the inherited hooks. Square: it runs edge to edge, and the house
+   the buttons in their reverse by the inherited hooks (`band-ink.css`). Square: it runs edge to edge, and the house
    style never rounds a plane that runs off the page. */
 .lintje-page-header--band,
 .lintje-page-header--shell.lintje-page-header--band {
   padding: var(--space-6) var(--page-header-band-inset) var(--space-8);
   background: var(--color-hero-primary-bg);
   color: var(--color-hero-primary-text);
-  --lintje-focus: var(--color-hero-primary-focus);
-  --lintje-focus-inner: var(--color-hero-primary-focus-inner);
-  --lintje-breadcrumbs-ink: var(--color-hero-primary-text);
-  --lintje-button-primary-bg: var(--color-action-inverse);
-  --lintje-button-primary-text: var(--color-action-inverse-text);
-  --lintje-button-primary-border: var(--color-action-inverse);
-  --lintje-button-primary-hover: var(--color-action-inverse-hover);
-  --lintje-button-primary-pressed: var(--color-action-inverse-pressed);
-  --lintje-button-secondary-bg: transparent;
-  --lintje-button-secondary-text: var(--color-hero-primary-text);
-  --lintje-button-secondary-border: var(--color-hero-primary-text);
-  --lintje-button-secondary-hover: var(--color-action-inverse-secondary-hover);
-  --lintje-button-secondary-pressed: var(--color-action-inverse-secondary-pressed);
-  --lintje-button-tertiary-text: var(--color-hero-primary-text);
-  --lintje-button-tertiary-hover: var(--color-action-inverse-secondary-hover);
-  --lintje-button-tertiary-pressed: var(--color-action-inverse-secondary-pressed);
-  --lintje-suggestions-ink: var(--color-hero-primary-text);
-  --lintje-suggestions-ink-muted: var(--color-hero-primary-text);
-  --lintje-suggestions-line: var(--color-hero-primary-text);
-  --lintje-suggestions-hover: var(--color-action-inverse-secondary-hover);
 }
 .lintje-page-header--band .lintje-page-header__icon,
 .lintje-page-header--band .lintje-page-header__title,
@@ -146,6 +134,8 @@
 .lintje-page-header--band .lintje-page-header__more,
 .lintje-page-header--band ::slotted([slot='meta']),
 .lintje-page-header--band .lintje-page-header__kicker { color: var(--color-hero-primary-text); }
+/* On the band the link keeps the band's ink, so its line thickens under the pointer. */
+.lintje-page-header--band .lintje-page-header__more:hover { text-decoration-thickness: 2px; }
 .lintje-page-header--band ::slotted([slot='tabs']) {
   --lintje-tabs-ink: var(--color-hero-primary-text);
   /* The row's line in the ink, faint: the band's lower edge where it sticks over the page. */

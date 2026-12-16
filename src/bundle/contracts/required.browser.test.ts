@@ -20,10 +20,10 @@ import '../../components/inputs/text-editor/text-editor'
 import '../../components/inputs/text-input/text-input'
 import '../../components/inputs/textarea/textarea'
 import '../../components/inputs/time-input/time-input'
-import '../../components/inputs/toggle/toggle'
 import '../../components/actions/button/button'
 import '../../components/forms/form/form'
 import type { LintjeInputElement } from '../../components/inputs/shared/input'
+import { frames } from '../../core/test-frames'
 
 type Input = LintjeInputElement & Record<string, unknown>
 
@@ -79,7 +79,6 @@ const ROWS: Row[] = [
   { tag: 'lintje-time-input', fill: { value: '09:30' }, posts: [['veld', '09:30']] },
   { tag: 'lintje-text-editor', fill: { value: '<p>Tekst</p>' }, posts: [['veld', '<p>Tekst</p>']] },
   { tag: 'lintje-checkbox', fill: { checked: true }, posts: [['veld', 'on']] },
-  { tag: 'lintje-toggle', fill: { checked: true }, posts: [['veld', 'on']] },
   {
     tag: 'lintje-checkbox-group',
     props: { options: OPTIONS },
@@ -129,7 +128,7 @@ async function settled(element: Input): Promise<void> {
     (node) => (node as Partial<Input>).updateComplete,
   )
   await Promise.all(parts)
-  await new Promise(requestAnimationFrame)
+  await frames()
 }
 
 /** A `<form>` with the input in it, required, inside `wrapper` when given. */

@@ -31,13 +31,13 @@
   transition: background var(--dur-hover) var(--ease-in-motion),
               border-color var(--dur-hover) var(--ease-in-motion);
 }
-.lintje-tabs__tab:hover:not(.is-active):not(.is-disabled) {
+.lintje-tabs__tab:hover:not(.is-selected):not(.is-disabled) {
   background: var(--lintje-tabs-hover, var(--color-bg-subtle));
   border-bottom-color: var(--lintje-tabs-ink-line, var(--color-border-heavy));
 }
 
 /* The chosen tab: the line is a line (3:1) and the word is text (4.5:1), hence two tokens. */
-.lintje-tabs__tab.is-active {
+.lintje-tabs__tab.is-selected {
   border-bottom-color: var(--lintje-tabs-ink, var(--color-accent-line));
   color: var(--lintje-tabs-ink, var(--color-accent-text));
   font-weight: 700;
@@ -46,7 +46,7 @@
 .lintje-tabs__tab.is-disabled { color: var(--color-text-disabled); cursor: not-allowed; }
 
 .lintje-tabs__panel { padding-top: var(--space-4); }
-.lintje-tabs__panel.is-pressed:focus-visible { outline: none; }
+.lintje-tabs__panel.is-pointer:focus-visible { outline: none; }
 
 @media screen and (max-width: 767px) {
   .lintje-tabs__list {
@@ -65,7 +65,7 @@
 
 /* Forced colours: the chosen tab's line turns Highlight, a disabled tab GrayText. */
 @media (forced-colors: active) {
-  .lintje-tabs__tab.is-active { border-bottom-color: Highlight; }
+  .lintje-tabs__tab.is-selected { border-bottom-color: Highlight; }
   .lintje-tabs__tab.is-disabled { color: GrayText; }
 }
 
@@ -98,15 +98,15 @@
   text-align: left;
 }
 .lintje-tabs--panel .lintje-tabs__tab:last-child { border-right: 0; }
-.lintje-tabs--panel .lintje-tabs__tab:hover:not(.is-active):not(.is-disabled) {
+.lintje-tabs--panel .lintje-tabs__tab:hover:not(.is-selected):not(.is-disabled) {
   background: var(--color-bg-subtle);
   border-bottom-color: var(--color-border-default);
 }
-.lintje-tabs--panel .lintje-tabs__tab:hover:not(.is-active):not(.is-disabled) .lintje-tabs__label {
+.lintje-tabs--panel .lintje-tabs__tab:hover:not(.is-selected):not(.is-disabled) .lintje-tabs__label {
   text-decoration: underline;
 }
 /* The bottom edge takes the surface, so the tab and the panel are one shape. */
-.lintje-tabs--panel .lintje-tabs__tab.is-active {
+.lintje-tabs--panel .lintje-tabs__tab.is-selected {
   background: var(--color-bg-surface);
   border-bottom-color: var(--color-bg-surface);
   color: var(--color-accent-text);
@@ -134,5 +134,5 @@
 
 /* Forced colours drop the surface: the chosen tab's label is underlined instead. */
 @media (forced-colors: active) {
-  .lintje-tabs--panel .lintje-tabs__tab.is-active .lintje-tabs__label { text-decoration: underline; }
+  .lintje-tabs--panel .lintje-tabs__tab.is-selected .lintje-tabs__label { text-decoration: underline; }
 }

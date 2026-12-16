@@ -17,12 +17,12 @@ import { classMap } from 'lit/directives/class-map.js'
 import { renderIcon } from '../../../icons/render'
 import { isPlainClick } from '../../../core/links'
 import { MOBILE, MediaController } from '../../../core/media'
-import { ownsEscape } from '../../shared/focus-trap'
-import { holdsFocus, passFocus } from '../../../core/focus'
+import { holdsFocus, ownsEscape, passFocus } from '../../../core/focus'
 import '../../actions/logo/logo'
 import { renderBadge } from '../../feedback/badge/badge'
 import type { ShellLink } from '../../../types'
 import { answerEscape, isFreshEscape } from '../../../core/escape'
+import { noAccessMark, unavailableNote, unavailableWord } from '../shared/unavailable'
 
 /** Pages as the bars draw them: adjacent loose pages form one group without a heading. */
 export interface NavGroup {
@@ -111,25 +111,6 @@ export const hasPage = (item: ShellLink): boolean => Boolean(item.href) && !item
 export const isAction = (item: ShellLink): boolean =>
   Boolean(item.action) && !item.href && !item.noAccess
 
-/** Why an entry cannot be opened, in words: `aria-disabled` means nothing on a plain span, and
- * the muted colour alone is no reason (rule 13). Only heard: in the bar and the shut rail. */
-export function unavailableWord(item: ShellLink): TemplateResult {
-  return html`<span class="visually-hidden"
-    >${item.noAccess ? ', geen toegang' : ', niet beschikbaar'}</span
-  >`
-}
-
-/** The lock, or the words "geen toegang": the strikethrough alone is not a reason (rule 13). */
-export function noAccessMark(className: string): TemplateResult {
-  const glyph = renderIcon('gebruiksvoorwerpen-hangslot-dicht', { size: 16, label: 'Geen toegang' })
-  return glyph === nothing ? html`<span class=${className}>geen toegang</span>` : glyph
-}
-
-/** An entry without a page says so where it is seen, in small text; heard once, after a pause. */
-export function unavailableNote(className: string): TemplateResult {
-  return html`<span class=${className}><span class="visually-hidden">, </span>niet beschikbaar</span>`
-}
-
 function follow(options: NavBarOptions, item: ShellLink, event: MouseEvent): void {
   if (!isPlainClick(event)) return
   // A page chosen in a group closes the group with the link in it: the focus goes to the group's
@@ -141,6 +122,8 @@ function follow(options: NavBarOptions, item: ShellLink, event: MouseEvent): voi
   options.onNavigate(item, event)
 }
 
+// On the page surface a counter is the count badge, as in the sub-nav; on the menu's fill (rail,
+// phone menu, tabs) it is the nav pill.
 function pageBadge(item: ShellLink): TemplateResult | typeof nothing {
   const badge = item.badge
   if (!badge) return nothing
@@ -165,7 +148,7 @@ function actionButton(
       [className]: true,
       [`${className}--action`]: true,
       'focus-inset': true,
-      'is-active': Boolean(item.active),
+      'is-current': Boolean(item.active),
     })}
     aria-current=${item.active ? 'page' : nothing}
     @click=${() => {
@@ -192,7 +175,7 @@ function barLink(options: NavBarOptions, item: ShellLink): TemplateResult {
     return html`<span
       class=${classMap({
         'lintje-navbar__entry': true,
-        'is-unavailable': true,
+        'is-no-page': !item.noAccess,
         'is-no-access': Boolean(item.noAccess),
       })}
       aria-disabled="true"
@@ -203,7 +186,7 @@ function barLink(options: NavBarOptions, item: ShellLink): TemplateResult {
   }
   const active = Boolean(item.active)
   return html`<a
-    class=${classMap({ 'lintje-navbar__entry': true, 'focus-inset': true, 'is-active': active })}
+    class=${classMap({ 'lintje-navbar__entry': true, 'focus-inset': true, 'is-current': active })}
     href=${item.href as string}
     aria-current=${active ? 'page' : nothing}
     @click=${(event: MouseEvent) => follow(options, item, event)}
@@ -233,7 +216,7 @@ function pageLink(options: NavBarOptions, item: ShellLink): TemplateResult {
     return html`<span
       class=${classMap({
         'lintje-navbar__page': true,
-        'is-unavailable': true,
+        'is-no-page': !item.noAccess,
         'is-no-access': Boolean(item.noAccess),
       })}
       aria-disabled="true"
@@ -242,7 +225,7 @@ function pageLink(options: NavBarOptions, item: ShellLink): TemplateResult {
   }
   const active = Boolean(item.active)
   return html`<a
-    class=${classMap({ 'lintje-navbar__page': true, 'is-active': active })}
+    class=${classMap({ 'lintje-navbar__page': true, 'is-current': active })}
     href=${item.href as string}
     aria-current=${active ? 'page' : nothing}
     @click=${(event: MouseEvent) => follow(options, item, event)}
@@ -279,12 +262,12 @@ function barPanel(
         'lintje-navbar__entry': true,
         'lintje-navbar__entry--group': true,
         'focus-inset': true,
-        'is-active': active,
+        'is-current': active,
         'is-open': open,
         ...extra,
       })}
       aria-expanded=${whole ? nothing : String(open)}
-      aria-controls=${whole && !open ? nothing : panel}
+      aria-controls=${open ? panel : nothing}
       @pointerdown=${
         whole
           ? nothing

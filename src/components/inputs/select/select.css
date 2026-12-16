@@ -15,7 +15,6 @@
   color: var(--color-text-primary);
   border-radius: var(--radius-control);
 }
-.lintje-select__control.is-bold { font-weight: 700; }
 .lintje-select__control.is-error { border: var(--field-error-border) solid var(--color-error-line); background: var(--color-bg-field-error); }
 /* Disabled wins over error. The browser dims a disabled select; the other fields stay at full
    strength, so it does too. */

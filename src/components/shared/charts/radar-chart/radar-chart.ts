@@ -10,9 +10,12 @@ import { ref } from 'lit/directives/ref.js'
 import { styleProps } from '../../../../core/style-props'
 import { formatNumber, textWidth } from '../../../../core/format'
 import { chartColor, lineCasing } from '../shared/colors'
+import { fractionDigits } from '../shared/scale'
 import { markPath, SERIES_KEYS, isSeriesKey, type SeriesKey } from '../shared/series-shapes'
 import {
   drawingRole,
+  NO_DATA_KEY,
+  renderHatch,
   renderLegend,
   THRESHOLD_KEY,
   type LegendItem,
@@ -114,9 +117,6 @@ export function radarTicks(max: number, step = max / 5): number[] {
   return [...ticks, max]
 }
 
-const fractionDigits = (value: number) =>
-  Number.isInteger(value) ? 0 : (String(value).split('.')[1]?.length ?? 0)
-
 /** Which layers fill: one alone does; of more, the emphasised one (`emphasis`), all or none. */
 export function radarFills(
   spec: Pick<RadarSpec, 'area'>,
@@ -139,7 +139,7 @@ export function radarFills(
 
 export function renderRadarChart(spec: RadarSpec, options: ChartOptions): TemplateResult {
   const { controller, description, mobile = false } = options
-  const { axes, unit, threshold, small = false } = spec
+  const { axes, unit, threshold } = spec
   const count = axes.length
   const layers = layersOf(spec)
   const hidden = (layer: Layer) => controller.hiddenSeries.includes(layer.label)
@@ -214,9 +214,7 @@ export function renderRadarChart(spec: RadarSpec, options: ChartOptions): Templa
           },
         ]
       : []),
-    ...(missing.some(Boolean)
-      ? [{ label: 'Geen gegevens', shape: 'hatch' as const, fixed: true }]
-      : []),
+    ...(missing.some(Boolean) ? [NO_DATA_KEY] : []),
   ]
 
   function contentAt(i: number): TooltipContent {
@@ -287,7 +285,7 @@ export function renderRadarChart(spec: RadarSpec, options: ChartOptions): Templa
   const keys = plotKeys(controller, count, (i) => ({ ...at(i), content: contentAt(i) }))
 
   return html`
-    <div class="lintje-chart-wrap ${small ? 'lintje-chart--small' : ''}"
+    <div class="lintje-chart-wrap"
          ${ref(controller.attach)} ?data-in-view=${controller.inView} data-tooltip-anchor
          @keydown=${(event: KeyboardEvent) => controller.dismiss(event)}>
       ${renderLegend({
@@ -297,16 +295,13 @@ export function renderRadarChart(spec: RadarSpec, options: ChartOptions): Templa
       })}
       <figure class="lintje-chart">
         <svg viewBox="0 0 ${width} ${height}" width=${width} height=${height}
-             class="lintje-chart__svg lintje-radar ${mobile ? 'lintje-radar--rows' : ''}"
+             class="lintje-chart__svg lintje-radar"
              ${styleProps({ height: `${height}px` })}
              role=${drawingRole(false)} aria-labelledby="${controller.id}-desc" tabindex="0"
              @keydown=${keys.keydown} @focus=${keys.focus} @blur=${keys.blur}>
           <desc id="${controller.id}-desc">${description}</desc>
           <defs>
-            <pattern id="hatch-${controller.id}" width="6" height="6" patternUnits="userSpaceOnUse"
-                     patternTransform="rotate(45)">
-              <line x1="0" y1="0" x2="0" y2="6" stroke="var(--color-chart-hatch)" stroke-width="2" />
-            </pattern>
+            ${renderHatch(`hatch-${controller.id}`)}
           </defs>
           ${body}
         </svg>
@@ -513,7 +508,7 @@ function drawRadar({
     }),
     axes.map((_, i) => {
       const end = polar(i, radius + EXTEND)
-      return svg`<line class="lintje-radar__spoke ${active === i ? 'is-active' : ''}"
+      return svg`<line class="lintje-radar__spoke ${active === i ? 'is-hovered' : ''}"
                        x1=${cx} y1=${cy} x2=${end.x} y2=${end.y} />`
     }),
     // One axis carries the scale: every axis shares it. Above the grid, under the data.
@@ -524,7 +519,7 @@ function drawRadar({
     }),
     threshold != null
       ? svg`<g class="lintje-chart__series ${normOff ? 'is-off' : ''}">
-          <polygon class="lintje-chart__reference lintje-radar__norm" points=${ring(threshold)} />
+          <polygon class="lintje-chart__reference lintje-chart__threshold lintje-radar__norm" points=${ring(threshold)} />
         </g>`
       : nothing,
     order.map((item) => layer(item, 'area')),
@@ -561,6 +556,27 @@ function drawRadar({
 }
 
 /** Below 768 px: a row per axis, a bar per variable and the comparison under them (rule 9). */
+/** A bar's thickness in the rows: a lone variable is thicker, a comparison thinner. */
+function barSize(comparison: boolean, variables: number): number {
+  return comparison ? 4 : variables === 1 ? 8 : 6
+}
+
+/** The height of one row's bars stacked, every layer in it. */
+function barsHeightOf(layers: readonly { comparison?: boolean }[]): number {
+  const variables = layers.filter((layer) => !layer.comparison).length
+  const sizes = layers.reduce(
+    (sum, layer) => sum + barSize(Boolean(layer.comparison), variables),
+    0,
+  )
+  return sizes + BAR_GAP * Math.max(0, layers.length - 1)
+}
+
+/** The height of the rows below 768 px, known before a first measurement. */
+export function radarRowsHeight(spec: RadarSpec): number {
+  const rowHeight = NAME_LINE + 4 + barsHeightOf(spec.series) + ROW_GAP
+  return spec.axes.length * rowHeight + 16
+}
+
 function drawRows({
   spec,
   controller,
@@ -580,14 +596,15 @@ function drawRows({
   const variables = layers.filter((layer) => !layer.comparison)
   // The variables in legend order, then the comparison, thinner; a hidden one keeps its place.
   const bars = [
-    ...variables.map((layer) => ({ layer, size: variables.length === 1 ? 8 : 6 })),
-    ...layers.filter((layer) => layer.comparison).map((layer) => ({ layer, size: 4 })),
+    ...variables.map((layer) => ({ layer, size: barSize(false, variables.length) })),
+    ...layers
+      .filter((layer) => layer.comparison)
+      .map((layer) => ({ layer, size: barSize(true, variables.length) })),
   ]
-  const barsHeight =
-    bars.reduce((sum, bar) => sum + bar.size, 0) + BAR_GAP * Math.max(0, bars.length - 1)
+  const barsHeight = barsHeightOf(layers)
   const rowHeight = NAME_LINE + 4 + barsHeight + ROW_GAP
   const scaleTop = axes.length * rowHeight
-  const height = scaleTop + 16
+  const height = radarRowsHeight(spec)
   const x = (value: number) => 0.5 + (Math.max(0, Math.min(value, max)) / max) * plot
   const font = controller.font
   const variable = layers.find((layer) => !layer.comparison)
@@ -608,7 +625,7 @@ function drawRows({
     const off = `lintje-chart__series ${labelled ? '' : 'is-off'}`
     let offset = barTop
     return svg`
-      <g class="lintje-radar__row ${active === i ? 'is-active' : ''}">
+      <g class="lintje-radar__row ${active === i ? 'is-hovered' : ''}">
         <text x="0" y=${top + 14} class="lintje-radar__name">${name}</text>
         ${
           reserve
@@ -638,7 +655,7 @@ function drawRows({
         ${
           threshold != null
             ? svg`<g class="lintje-chart__series ${normOff ? 'is-off' : ''}">
-                <line class="lintje-chart__reference lintje-radar__norm" x1=${x(threshold)} x2=${x(threshold)}
+                <line class="lintje-chart__reference lintje-chart__threshold lintje-radar__norm" x1=${x(threshold)} x2=${x(threshold)}
                       y1=${barTop - 3} y2=${barTop + barsHeight + 3} />
               </g>`
             : nothing

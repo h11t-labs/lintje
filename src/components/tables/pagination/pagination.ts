@@ -107,6 +107,7 @@ export class LintjePagination extends LintjeElement {
     quiet: { type: Boolean },
   }
 
+  /** Current page, counted from `1`; defaults to the first page. */
   page: number = 1
   /** Without it the pages follow from `total` and `page-size`. */
   declare pageCount?: number
@@ -114,17 +115,20 @@ export class LintjePagination extends LintjeElement {
   declare total?: number
   /** The rows before a filter narrowed them to `total`; the count then says it was filtered. */
   declare filteredFrom?: number
+  /** Rows per page, used for the row count and to calculate pages when needed. */
   declare pageSize?: number
   /** `"10, 20, 50"`: draws the choice how many stand on a page. */
   declare pageSizes?: number[]
   /** What is counted, plural and singular: `unit="documenten" unit-one="document"`. */
   declare unit?: string
+  /** Singular form of `unit`; defaults to the same word as `unit` when supplied. */
   declare unitOne?: string
   /** `?pagina={page}`: every page becomes a link with that href. */
   declare hrefTemplate?: string
   /** Says no page itself: the element around it says the page when its content has come. */
   quiet: boolean = false
   readonly #live = new LiveMessage(this)
+  /** Accessible name of the pagination navigation; defaults to `Paginering`. */
   label: string = 'Paginering'
 
   /** Only the chevrons: "Vorige" and "Volgende" do not fit beside the numbers. */
@@ -275,10 +279,10 @@ export class LintjePagination extends LintjeElement {
     const candidates = [
       used,
       root.querySelector<HTMLElement>('[aria-current="page"]'),
-      root.querySelector<HTMLElement>('[data-step]:not(:disabled)'),
+      root.querySelector<HTMLElement>('[data-step]:not([aria-disabled="true"])'),
     ]
     for (const candidate of candidates) {
-      if (!candidate || (candidate instanceof HTMLButtonElement && candidate.disabled)) continue
+      if (!candidate || candidate.getAttribute('aria-disabled') === 'true') continue
       candidate.focus()
       if (root.activeElement === candidate) return
     }
@@ -298,7 +302,8 @@ export class LintjePagination extends LintjeElement {
     >`
     const content = previous ? html`${icon}${word}` : html`${word}${icon}`
     const href = this.hrefFor(target)
-    // A disabled link is not a link: the end of the row is always a disabled button.
+    // A disabled link is not a link: the end of the row is always a disabled button, which keeps
+    // its place in the tab order (`aria-disabled`).
     if (disabled || !href) {
       return html`<button
         type="button"
@@ -309,8 +314,10 @@ export class LintjePagination extends LintjeElement {
           'is-disabled': disabled,
         })}
         data-step=${step}
-        ?disabled=${disabled}
-        @click=${(event: MouseEvent) => this.choose(event, target, step)}
+        aria-disabled=${disabled ? 'true' : nothing}
+        @click=${(event: MouseEvent) => {
+          if (!disabled) this.choose(event, target, step)
+        }}
       >
         ${content}
       </button>`

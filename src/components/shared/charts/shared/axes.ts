@@ -3,6 +3,7 @@ import { html, svg, nothing, type SVGTemplateResult, type TemplateResult } from 
 import { styleProps } from '../../../../core/style-props'
 import { AXIS_GAP, DEFAULT_PLOT_AREA, plotWidth, yPosition, type PlotArea } from './scale'
 import { formatNumber, textWidth, type TextFont } from '../../../../core/format'
+import type { ChartController } from './controller'
 import type { PlotKeys } from './plot-keys'
 import { markPath, type SeriesKey, seriesShapePath, type SeriesShape } from './series-shapes'
 import { DEFAULT_SERIES_COLOR, lineCasing } from './colors'
@@ -61,6 +62,9 @@ export interface LegendItem {
   /** How many of it there are, after the label. */
   count?: number
 }
+
+/** The key of every hatched place, last in the legend: the same words in each kind and the map. */
+export const NO_DATA_KEY: LegendItem = { label: 'Geen gegevens', shape: 'hatch', fixed: true }
 
 /**
  * A series' symbol as a scatter plot draws it, for a marker: its shape in `currentColor`, and a
@@ -186,6 +190,10 @@ export interface ChartFrameOptions {
   area?: PlotArea
   ticks: number[]
   max: number
+  /** Where the axis starts: 0, or below it with negative values. */
+  min?: number
+  /** Extra room between the plot and the x labels, part of `area.bottom`. */
+  labelRoom?: number
   /** Unit above the axis, e.g. "Afgehandelde aanvragen". */
   axisTitle?: string
   /** `anchor` defaults to the middle; the last label of a value axis ends at the plot's edge. */
@@ -217,23 +225,40 @@ export function drawingRole(interactive: boolean | undefined): 'group' | 'img' {
 }
 
 /**
- * The focus ring of a mark: 3 px of `--color-focus` outside a 1 px gap in the surface, so it
- * stands apart from an orange mark too. A filter, as an outline does not follow a slice; the
- * drawing hands its id to the CSS as `--lintje-focus-ring` (`focusRingStyle`). Any alpha
- * counts as the shape, so a muted mark's ring is as strong as any other.
+ * The hatch of what is missing (rule 15), the one pattern every chart and the map fill with. The
+ * map names it by a class, and turns and scales it back with its zoom.
+ */
+export function renderHatch(patternId: string, className?: string): SVGTemplateResult {
+  return svg`
+    <pattern id=${patternId} class=${className ?? nothing} width="6" height="6"
+             patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <line x1="0" y1="0" x2="0" y2="6" stroke="var(--color-chart-hatch)" stroke-width="2" />
+    </pattern>
+  `
+}
+
+/**
+ * The focus ring of a mark: `--focus-width` of `--color-focus` outside a 1 px gap in the
+ * surface, so it stands apart from an orange mark too. A filter, as an outline does not follow a
+ * slice; the drawing hands its id to the CSS as `--lintje-focus-ring` (`focusRingStyle`). Any
+ * alpha counts as the shape, so a muted mark's ring is as strong as any other. A dilation radius
+ * cannot read a token, so the classic third pixel is a band of its own that the new style hides.
  */
 export function renderFocusRing(id: string): SVGTemplateResult {
   return svg`
     <filter id="focus-${id}" filterUnits="userSpaceOnUse" x="-10%" y="-10%" width="120%" height="120%"
             color-interpolation-filters="sRGB">
       <feComponentTransfer in="SourceAlpha" result="shape"><feFuncA type="linear" slope="100" /></feComponentTransfer>
-      <feMorphology in="shape" operator="dilate" radius="4" result="outer" />
+      <feMorphology in="shape" operator="dilate" radius="4" result="outer-wide" />
+      <feFlood class="lintje-chart__focus-ring lintje-chart__focus-ring--wide" />
+      <feComposite in2="outer-wide" operator="in" result="ring-wide" />
+      <feMorphology in="shape" operator="dilate" radius="3" result="outer" />
       <feFlood class="lintje-chart__focus-ring" />
       <feComposite in2="outer" operator="in" result="ring" />
       <feMorphology in="shape" operator="dilate" radius="1" result="inner" />
       <feFlood class="lintje-chart__focus-gap" />
       <feComposite in2="inner" operator="in" result="gap" />
-      <feMerge><feMergeNode in="ring" /><feMergeNode in="gap" /><feMergeNode in="SourceGraphic" /></feMerge>
+      <feMerge><feMergeNode in="ring-wide" /><feMergeNode in="ring" /><feMergeNode in="gap" /><feMergeNode in="SourceGraphic" /></feMerge>
     </filter>
   `
 }
@@ -244,7 +269,7 @@ export function focusRingStyle(id: string): Record<string, string> {
 }
 
 const X_LABEL_GAP = 8
-/** From the zero line to the baseline of the x labels, and again to that of the x title. */
+/** From the plot to the baseline of the x labels, and again to that of the x title. */
 const X_LABEL_DROP = 20
 
 /**
@@ -280,11 +305,26 @@ export function thinLabels<T extends { label: string; x: number; anchor?: XAncho
   return stride === 1 ? labels : labels.filter((_, index) => index % stride === 0)
 }
 
+/**
+ * `thinLabels` for the names of bars: what it leaves out is kept on the controller, since a bar
+ * without its name can only be told by its tooltip. A line's or a value axis' label is no name.
+ */
+export function thinNames<T extends { label: string; x: number; anchor?: XAnchor }>(
+  names: T[],
+  controller: ChartController,
+): T[] {
+  const shown = thinLabels(names, controller.font)
+  controller.thinnedLabels = names.filter((name) => !shown.includes(name)).map((name) => name.label)
+  return shown
+}
+
 export function renderChartFrame(
   {
     area = DEFAULT_PLOT_AREA,
     ticks,
     max,
+    min = 0,
+    labelRoom = 0,
     axisTitle,
     xLabels,
     xTitle,
@@ -321,9 +361,7 @@ export function renderChartFrame(
       >
         <desc id="${id}-desc">${description}</desc>
         <defs>
-          <pattern id="hatch-${id}" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-            <line x1="0" y1="0" x2="0" y2="6" stroke="var(--color-chart-hatch)" stroke-width="2" />
-          </pattern>
+          ${renderHatch(`hatch-${id}`)}
           ${renderFocusRing(id)}
           ${defs}
         </defs>
@@ -331,7 +369,7 @@ export function renderChartFrame(
 
         <!-- Grid + axis labels -->
         ${ticks.map((tick) => {
-          const y = yPosition(tick, max, area)
+          const y = yPosition(tick, max, area, min)
           const isZero = tick === 0
           return svg`
             <g>
@@ -351,7 +389,7 @@ export function renderChartFrame(
         <!-- x-axis labels -->
         ${thinLabels(xLabels ?? [], font).map(
           (label) => svg`
-          <text x=${label.x} y=${area.height - area.bottom + X_LABEL_DROP} text-anchor=${label.anchor ?? 'middle'} class="lintje-chart__axis-label">
+          <text x=${label.x} y=${area.height - area.bottom + labelRoom + X_LABEL_DROP} text-anchor=${label.anchor ?? 'middle'} class="lintje-chart__axis-label">
             ${label.label}
           </text>
         `,

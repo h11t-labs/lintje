@@ -153,7 +153,7 @@ const FRAME_STYLE = `
 /** What a framed page loads, from the guide's own address; a test points it at the source. */
 export const frameSources = {
   base: () => new URL('.', location.href).href,
-  styles: ['../../src/tokens/fonts.css', '../../dist-elements/tokens.css'],
+  styles: ['../../dist-elements/fonts.css', '../../dist-elements/tokens.css'],
   bundle: '../../dist-elements/lintje.js',
   icons: '../../dist-icons/',
 }
@@ -250,7 +250,8 @@ export function renderSpecimen(
       'iframe',
       page ? 'guide__frame guide__frame--page' : phone ? 'guide__frame guide__frame--phone' : 'guide__frame',
     )
-    iframe.title = label ?? item?.tag ?? 'Voorbeeld'
+    // Not `title`: its tooltip would hang over the example.
+    iframe.ariaLabel = label ?? item?.tag ?? 'Voorbeeld'
     iframe.inert = true
     iframe.srcdoc = frameDocument(html, page)
     // Until the frame stands, the code is read from the markup alone.

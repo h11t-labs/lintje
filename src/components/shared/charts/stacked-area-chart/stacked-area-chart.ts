@@ -1,13 +1,20 @@
 /**
  * Stacked areas: the parts of one variable in its tints, the first at the bottom and darkest. A
  * missing value breaks its part and every part above it; the parts below stay, and the rest of
- * the column is hatched (rule 15). A part switched off shrinks out and the parts above settle.
+ * the column is hatched (rule 15). A part switched off shrinks out and the parts above settle. A
+ * value below zero stacks down from the zero line.
  */
 import { html, svg, nothing, type TemplateResult } from 'lit'
 import { ref } from 'lit/directives/ref.js'
-import { axisColumn, axisScale, plotWidth, xPosition, yPosition } from '../shared/scale'
+import { axisColumn, plotWidth, valueScale, xPosition, yPosition } from '../shared/scale'
 import { formatNumber, textWidth } from '../../../../core/format'
-import { renderChartFrame, renderLegend, type LegendItem, type SvgSlot } from '../shared/axes'
+import {
+  NO_DATA_KEY,
+  renderChartFrame,
+  renderLegend,
+  type LegendItem,
+  type SvgSlot,
+} from '../shared/axes'
 import { renderTooltip } from '../shared/tooltip'
 import { chartArea, type ChartOptions, type TooltipContent } from '../shared/controller'
 import { layerMotion, layerWeights } from '../shared/layer-motion'
@@ -60,38 +67,65 @@ export function renderStackedAreaChart(
   const moving = weights.some((weight, j) => weight !== (series[j].hidden ? 0 : 1))
   const motion = layerMotion(controller)
 
-  // The stack per point: a part is drawn from the top of the one below, up to the first part
-  // shown that is missing there; that part and every one above it break off.
-  const drawn = series.map(() => labels.map(() => false))
-  const bottoms = series.map(() => labels.map(() => 0))
-  const tops = series.map(() => labels.map(() => 0))
-  const broken = labels.map(() => false)
-  labels.forEach((_, i) => {
-    let level = 0
-    series.forEach((row, j) => {
+  // The points drawn: every label, and between two the places where a part passes zero, so no part
+  // changes direction along a segment.
+  const samples = labels.flatMap((_, i) => {
+    const crossings = series.flatMap(({ values }) => {
+      const [from, to] = [values[i], values[i + 1]]
+      return from != null && to != null && from * to < 0 ? [from / (from - to)] : []
+    })
+    const along = [...new Set(crossings)].sort((a, b) => a - b)
+    return [0, ...along].map((t) => ({
+      at: i + t,
+      values: series.map(({ values }) => {
+        const [from, to] = [values[i], values[i + 1]]
+        if (t === 0) return from
+        if (from == null || to == null) return null
+        return from * to < 0 && from / (from - to) === t ? 0 : from + (to - from) * t
+      }),
+    }))
+  })
+  const sampleOf = labels.map((_, i) => samples.findIndex(({ at }) => at === i))
+
+  // The stack per point, up and down from zero: a part is drawn from the end of the one before it,
+  // up to the first part shown that is missing there; that part and every one after it break off.
+  const drawn = series.map(() => samples.map(() => false))
+  const layers = () => ({
+    from: series.map(() => samples.map(() => 0)),
+    to: series.map(() => samples.map(() => 0)),
+  })
+  const up = layers()
+  const down = layers()
+  const broken = samples.map(() => false)
+  samples.forEach(({ values }, k) => {
+    let above = 0
+    let below = 0
+    series.forEach((_, j) => {
       if (weights[j] === 0) return
-      const value = row.values[i]
-      if (broken[i] || value == null) {
-        broken[i] = true
+      const value = values[j]
+      if (broken[k] || value == null) {
+        broken[k] = true
         return
       }
-      drawn[j][i] = true
-      bottoms[j][i] = level
-      level += value * weights[j]
-      tops[j][i] = level
+      drawn[j][k] = true
+      up.from[j][k] = above
+      down.from[j][k] = below
+      above += Math.max(0, value) * weights[j]
+      below += Math.min(0, value) * weights[j]
+      up.to[j][k] = above
+      down.to[j][k] = below
     })
   })
   const anyShown = weights.some((weight) => weight > 0)
 
   // The axis holds whatever the legend shows: it reaches the most any choice of parts can draw at
   // a point, its known values together, so the whole stays the frame.
-  const reach = labels
-    .map((_, i) =>
-      series.map((row) => row.values[i]).filter((value): value is number => value != null),
-    )
-    .filter((known) => known.length > 0)
-    .map((known) => known.reduce((sum, value) => sum + value, 0))
-  const { max, ticks } = axisScale(Math.max(...reach, 1))
+  const reach = labels.flatMap((_, i) => {
+    const known = series.map((row) => row.values[i]).filter((value) => value != null)
+    const sum = (part: (value: number) => number) => known.reduce((all, v) => all + part(v), 0)
+    return [sum((value) => Math.max(0, value)), sum((value) => Math.min(0, value))]
+  })
+  const { min, max, ticks } = valueScale(reach)
   // The first x label is centered on the plot's left edge; the column keeps room for half of it.
   const axis = axisColumn(ticks, controller.width, {
     font: controller.font,
@@ -100,11 +134,12 @@ export function renderStackedAreaChart(
   const area = chartArea(options, { left: axis.width })
   const floor = area.height - area.bottom
   const x = (i: number) => xPosition(i, count, area)
-  const y = (value: number) => yPosition(value, max, area)
+  const xAt = (k: number) => x(samples[k].at)
+  const y = (value: number) => yPosition(value, max, area, min)
 
   const runsOf = (on: (i: number) => boolean): number[][] => {
     const runs: number[][] = []
-    labels.forEach((_, i) => {
+    samples.forEach((_, i) => {
       if (!on(i)) return
       const last = runs[runs.length - 1]
       if (last && last[last.length - 1] === i - 1) last.push(i)
@@ -114,15 +149,17 @@ export function renderStackedAreaChart(
   }
 
   // The tooltip and the keys read the end state: the parts shown, and a total only where all of
-  // them are known (rule 15).
+  // them are known (rule 15). `level` is where the stack ends above zero.
   const finalTops = labels.map((_, i) => {
     let level = 0
+    let total = 0
     for (const row of visible) {
       const value = row.values[i]
-      if (value == null) return { level, complete: false }
-      level += value
+      if (value == null) return { level, total, complete: false }
+      level += Math.max(0, value)
+      total += value
     }
-    return { level, complete: visible.length > 0 }
+    return { level, total, complete: visible.length > 0 }
   })
 
   const legend: LegendItem[] = series.map((row) => ({
@@ -162,7 +199,7 @@ export function renderStackedAreaChart(
           ? [
               {
                 label: totalLabel,
-                value: finalTops[i].complete ? formatNumber(finalTops[i].level) : NO_DATA,
+                value: finalTops[i].complete ? formatNumber(finalTops[i].total) : NO_DATA,
                 divider: true,
               },
             ]
@@ -172,41 +209,57 @@ export function renderStackedAreaChart(
   }
   const keys = plotKeys(controller, count, (i) => ({
     x: x(i),
-    y: finalTops[i].level > 0 ? y(finalTops[i].level) : area.top,
+    y: finalTops[i].level > 0 || min < 0 ? y(finalTops[i].level) : area.top,
     content: contentAt(i),
   }))
 
-  // Above a segment the stack lacks a part: from the highest part drawn at both ends to the top.
-  const segmentFloor = (k: number) => {
-    let level: [number, number] = [0, 0]
+  // Past a segment the stack lacks a part: from the last part drawn at both ends to the edge, and
+  // where the axis runs below zero that way too, since the part could go either way.
+  const segmentEnds = (k: number) => {
+    const ends = { up: [0, 0], down: [0, 0] }
     series.forEach((_, j) => {
-      if (drawn[j][k] && drawn[j][k + 1]) level = [tops[j][k], tops[j][k + 1]]
+      if (!drawn[j][k] || !drawn[j][k + 1]) return
+      ends.up = [up.to[j][k], up.to[j][k + 1]]
+      ends.down = [down.to[j][k], down.to[j][k + 1]]
     })
-    return level
+    return ends
   }
-  const gaps = anyShown ? runsOf((i) => broken[i]) : []
+  const gaps = anyShown ? runsOf((k) => broken[k]) : []
   const hatches = gaps.map((gap) => {
     const first = Math.max(0, gap[0] - 1)
-    const last = Math.min(count - 1, gap[gap.length - 1] + 1)
+    const last = Math.min(samples.length - 1, gap[gap.length - 1] + 1)
     const segments = Array.from({ length: last - first }, (_, s) => first + s).map((k) => {
-      const [left, right] = segmentFloor(k)
-      return { k, left: y(left), right: y(right) }
+      const ends = segmentEnds(k)
+      return { k, up: ends.up.map(y), down: ends.down.map(y) }
     })
-    const from = x(first)
-    const width = x(last) - from
-    const ceiling = Math.min(floor, ...segments.flatMap((s) => [s.left, s.right]))
+    const from = xAt(first)
+    const width = xAt(last) - from
+    const ceiling = Math.min(floor, ...segments.flatMap((s) => s.up))
     const fits = textWidth(NO_DATA, controller.font) + 8 <= width && ceiling - area.top >= 20
     return { segments, from, width, ceiling, fits }
   })
+  if (hatches.length > 0) legend.push(NO_DATA_KEY)
 
-  const edge = (values: number[], run: number[]) => run.map((i) => `${x(i)},${y(values[i])}`)
+  const edge = (values: number[], run: number[]) => run.map((k) => `${xAt(k)},${y(values[k])}`)
+  // Each way a layer of its own; without a value below zero only the one up.
+  const ways = min < 0 ? [up, down] : [up]
+  /** Whether a part stands on another at a point, or on one that starts or ends there. */
+  const apart = (from: number[], k: number) => Boolean(from[k - 1] || from[k] || from[k + 1])
+  /** Where a part ends at a point: away from zero. */
+  const endOf = (j: number, k: number) => (samples[k].values[j]! < 0 ? down.to[j][k] : up.to[j][k])
 
   const marks: SvgSlot = [
     hatches.map(
       (hatch) => svg`
         ${hatch.segments.map(
           (s) => svg`<polygon fill="url(#hatch-${id})"
-            points=${`${x(s.k)},${area.top} ${x(s.k + 1)},${area.top} ${x(s.k + 1)},${s.right} ${x(s.k)},${s.left}`} />`,
+            points=${`${xAt(s.k)},${area.top} ${xAt(s.k + 1)},${area.top} ${xAt(s.k + 1)},${s.up[1]} ${xAt(s.k)},${s.up[0]}`} />
+            ${
+              min < 0
+                ? svg`<polygon fill="url(#hatch-${id})"
+                        points=${`${xAt(s.k)},${s.down[0]} ${xAt(s.k + 1)},${s.down[1]} ${xAt(s.k + 1)},${floor} ${xAt(s.k)},${floor}`} />`
+                : nothing
+            }`,
         )}
         ${
           hatch.fits
@@ -226,29 +279,39 @@ export function renderStackedAreaChart(
           ${runs.map((run) =>
             run.length === 1
               ? // A lone point between two gaps has no area: its top is a point.
-                svg`<circle cx=${x(run[0])} cy=${y(tops[j][run[0]])} r="2.5" fill=${row.color} />`
-              : svg`<polygon fill=${row.color}
-                      points=${[...edge(tops[j], run), ...edge(bottoms[j], run).reverse()].join(' ')} />`,
+                svg`<circle cx=${xAt(run[0])} cy=${y(endOf(j, run[0]))} r="2.5" fill=${row.color} />`
+              : ways.map(
+                  ({ from, to }) => svg`<polygon fill=${row.color}
+                      points=${[...edge(to[j], run), ...edge(from[j], run).reverse()].join(' ')} />`,
+                ),
           )}
         </g>`
       })}
-      <!-- Between two parts a 1 px line in the surface: along each part's lower edge, not the floor. -->
-      ${series.map((_, j) =>
-        runsOf((i) => drawn[j][i] && bottoms[j][i] > 0)
-          .filter((run) => run.length > 1)
-          .map(
-            (run) =>
-              svg`<polyline class="lintje-chart__segment" fill="none" points=${edge(bottoms[j], run).join(' ')} />`,
-          ),
+      <!-- Between two parts a 1 px line in the surface: along each part's near edge, not on zero. -->
+      ${ways.map(({ from }) =>
+        series.map((_, j) =>
+          runsOf((k) => drawn[j][k] && apart(from[j], k))
+            .filter((run) => run.length > 1)
+            .map(
+              (run) =>
+                svg`<polyline class="lintje-chart__segment" fill="none" points=${edge(from[j], run).join(' ')} />`,
+            ),
+        ),
       )}
     </g>`,
+
+    // Areas on both sides cover the frame's zero line, so it is drawn over them.
+    min < 0
+      ? svg`<line x1=${area.left} x2=${area.width - area.right} y1=${y(0)} y2=${y(0)}
+                  stroke="var(--color-chart-zero)" stroke-width="1.5" />`
+      : nothing,
 
     // While the parts move the hover points wait for the end state.
     controller.hoverIndex != null && !moving
       ? series.map((row, j) =>
-          drawn[j][controller.hoverIndex!]
+          drawn[j][sampleOf[controller.hoverIndex!]]
             ? svg`<circle class="lintje-chart__hover-point" r="4" fill=${row.color}
-                          cx=${x(controller.hoverIndex!)} cy=${y(tops[j][controller.hoverIndex!])} />`
+                          cx=${x(controller.hoverIndex!)} cy=${y(endOf(j, sampleOf[controller.hoverIndex!]))} />`
             : nothing,
         )
       : nothing,
@@ -266,7 +329,7 @@ export function renderStackedAreaChart(
   ]
 
   return html`
-    <div class="lintje-chart-wrap ${small ? 'lintje-chart--small' : ''}"
+    <div class="lintje-chart-wrap"
          ${ref(controller.attach)} ?data-in-view=${controller.inView} data-tooltip-anchor
          @keydown=${(event: KeyboardEvent) => controller.dismiss(event)}>
       ${renderLegend({ items: legend, onToggle: (key) => controller.toggleSeries(key) })}
@@ -276,6 +339,7 @@ export function renderStackedAreaChart(
           id,
           ticks,
           max,
+          min,
           area,
           formatTick: axis.format,
           axisTitle: axisTitle ?? unit,

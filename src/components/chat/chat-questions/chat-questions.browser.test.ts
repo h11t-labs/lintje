@@ -119,3 +119,60 @@ describe('lintje-chat-questions, a long list that scrolls', () => {
     })
   }
 })
+
+describe('lintje-chat-questions, the own field of the short form', () => {
+  afterEach(() => delete document.documentElement.dataset.styleVersion)
+
+  it.each([
+    ['classic', 1280],
+    ['new', 1280],
+    ['classic', 390],
+    ['new', 390],
+  ])('keeps Versturen on the field’s box with an error, in %s at %i px', async (style, width) => {
+    document.documentElement.dataset.styleVersion = style as string
+    const element = Object.assign(document.createElement('lintje-chat-questions'), {
+      data: {
+        questions: [
+          {
+            id: 'loket',
+            label: 'Loket',
+            text: 'Welk loket?',
+            kind: 'one',
+            options: [
+              { value: 'ut', label: 'Utrecht' },
+              { value: 'zw', label: 'Zwolle' },
+            ],
+          } satisfies ChatQuestion,
+        ],
+      },
+    })
+    document.body.append(element)
+    await element.updateComplete
+    await page.viewport(width as number, 900)
+    await expect.poll(() => window.innerWidth).toBe(width)
+    const root = element.shadowRoot!
+    root.querySelector<HTMLElement>('.lintje-chat-questions__chip--other')!.click()
+    await expect.poll(() => root.querySelector('.lintje-chat-questions__own')).not.toBeNull()
+    const field = root.querySelector('.lintje-chat-questions__own-field')!
+    const send = root.querySelector<HTMLElement>('.lintje-chat-questions__own-send')!
+    const edges = () => {
+      const box = field.shadowRoot!.querySelector('.lintje-text-input__box')!
+      const outer = box.getBoundingClientRect()
+      const button = send.getBoundingClientRect()
+      return { outer, button }
+    }
+    const level = (): void => {
+      const { outer, button } = edges()
+      if (width === 390) {
+        expect(button.top).toBeGreaterThanOrEqual(outer.bottom)
+        expect(button.width).toBeCloseTo(field.getBoundingClientRect().width, 0)
+      } else expect([button.top, button.bottom]).toEqual([outer.top, outer.bottom])
+    }
+    await expect.poll(() => edges().button.height).toBeGreaterThan(0)
+    await expect.poll(() => send.hasAttribute('block')).toBe(width === 390)
+    level()
+    send.click()
+    await expect.poll(() => field.shadowRoot!.querySelector('.lintje-field__error')).not.toBeNull()
+    level()
+  })
+})

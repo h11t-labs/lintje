@@ -19,7 +19,7 @@ export interface ChartLink {
 
 export interface LineSeriesData {
   label: string
-  /** null = no data, never 0 (rule 15). */
+  /** null = no data, never 0 (rule 15). With a value below 0 the axis runs on below zero. */
   values: (number | null)[]
   color?: ChartColor
   comparison?: boolean
@@ -54,7 +54,11 @@ export interface ChartEvent {
 
 export interface BarSeriesData {
   label: string
-  values: number[]
+  /**
+   * null = no data, never 0 (rule 15): its slot is hatched, a stack breaks there. A value below 0
+   * hangs from the zero line; in a stack such values stack down, and `normalized` leaves them out.
+   */
+  values: (number | null)[]
   color?: ChartColor
   /** One entry per value: the drilldown of that bar or segment, or null. */
   links?: (ChartLink | null)[]
@@ -112,6 +116,7 @@ export type ChartSpec =
   | {
       kind: 'bar'
       labels: string[]
+      /** null = no data, never 0 (rule 15). A value below 0 hangs from the zero line. */
       values: (number | null)[]
       color?: ChartColor
       axisTitle?: string
@@ -136,14 +141,30 @@ export type ChartSpec =
     }
   | {
       kind: 'horizontal-bar'
-      rows: { label: string; value: number; id?: string; href?: string }[]
+      /**
+       * A `value` of null = no data, never 0 (rule 15): its row is hatched. One below 0 goes left
+       * from the zero line.
+       */
+      rows: { label: string; value: number | null; id?: string; href?: string }[]
       threshold?: number
       thresholdLabel?: string
       unit?: string
       color?: ChartColor
       aboveThresholdColor?: ChartColor
     }
-  | { kind: 'target-progress'; rows: { label: string; value: number }[]; target?: number }
+  | {
+      kind: 'target-progress'
+      /** A `value` of null = no data, never 0 (rule 15): its row is hatched. */
+      rows: { label: string; value: number | null }[]
+      target?: number
+      /**
+       * The name of the goal, before its percentage beside the line and in the legend, and in the
+       * tooltip and the CSV; default "doel". A word, as `targetLabel` of a KPI's gauge.
+       */
+      targetLabel?: string
+      /** The variable's colour; every bar takes it, whatever the goal. Default sky blue. */
+      color?: ChartColor
+    }
   | {
       kind: 'grouped-bar'
       labels: string[]
@@ -157,6 +178,7 @@ export type ChartSpec =
       series: BarSeriesData[]
       axisTitle?: string
       normalized?: boolean
+      /** The total at the end of each stack; none when a stack goes both up and down. */
       totalOnTop?: boolean
       small?: boolean
     }
@@ -176,9 +198,13 @@ export type ChartSpec =
     }
   | {
       kind: 'pie'
+      /**
+       * A `value` of null = no data, never 0 (rule 15): it is no slice and is listed as
+       * "geen gegevens". A negative value is no part of a whole and is left out.
+       */
       segments: {
         label: string
-        value: number
+        value: number | null
         color?: ChartColor
         remainder?: boolean
         id?: string
@@ -193,7 +219,13 @@ export type ChartSpec =
       legendTable?: boolean
       /** Header of the legend table's first column: what the segments are. */
       labelHeader?: string
+      /** The pie's size in px; default 200, or 180 with `small`. */
       size?: number
+      /**
+       * The small form, as every kind names it: a smaller default size (180 px, the height of
+       * `--chart-h-small`). `size` goes before it.
+       */
+      small?: boolean
     }
   | {
       kind: 'dual-axis'
@@ -218,6 +250,8 @@ export type ChartSpec =
       threshold?: number
       thresholdLabel?: string
       /** The labels of the points that show their name; all of them, or none when one does not fit. */
+      namedPoints?: string[]
+      /** @deprecated The old name of `namedPoints`; it sets that until 1.0.0. */
       dataLabels?: string[]
       small?: boolean
     }
@@ -228,7 +262,10 @@ export type ChartSpec =
       /** null = no measurement, never 0 (rule 15); the cell stays empty. */
       values: (number | null)[][]
       unit?: string
+      /** Without a pointer tooltip; always so below 768 px. */
       compact?: boolean
+      /** The small form, as every kind names it: the same as `compact`. */
+      small?: boolean
       /** The four ascending bounds between the classes; without them they move with the data. */
       bounds?: number[]
       /** One entry per cell, row for row: that cell's drilldown, or null. */

@@ -40,6 +40,15 @@ describe('lintje-card', () => {
     expect(glyph!.innerHTML).toBe(expected.querySelector('svg')!.innerHTML)
   })
 
+  it('draws the dot of a tone without a glyph, and no mark without a tone', async () => {
+    for (const tone of ['busy', 'live', 'neutral', 'subtle'] as const) {
+      const root = (await mount({ ...PRODUCT, status: { tone, label: 'Loopt' } })).shadowRoot!
+      expect(root.querySelector(`.lintje-card__status .lintje-status__dot--${tone}`)).not.toBeNull()
+    }
+    const root = (await mount({ ...PRODUCT, status: { label: 'Loopt' } })).shadowRoot!
+    expect(root.querySelector('.lintje-card__status')!.childElementCount).toBe(1)
+  })
+
   it('draws the muted line, the title as a heading link, the text and the status', async () => {
     const root = (await mount(PRODUCT)).shadowRoot!
     // An empty part is left out, so no dot dangles.
@@ -83,6 +92,12 @@ describe('lintje-card', () => {
 
   it('takes the heading level it is given', async () => {
     const root = (await mount(PRODUCT, { 'heading-level': '2' })).shadowRoot!
+    expect(root.querySelector('h2.lintje-card__title')).not.toBeNull()
+    expect(root.querySelector('h3')).toBeNull()
+  })
+
+  it('takes its title level from level', async () => {
+    const root = (await mount(PRODUCT, { level: '2' })).shadowRoot!
     expect(root.querySelector('h2.lintje-card__title')).not.toBeNull()
     expect(root.querySelector('h3')).toBeNull()
   })
@@ -247,6 +262,14 @@ describe('lintje-card', () => {
     expect(root.querySelector('.lintje-card.is-horizontal')).not.toBeNull()
     expect(root.querySelector('.lintje-card__media .lintje-card__logo')).not.toBeNull()
     expect(root.querySelector('.lintje-card__head .lintje-card__logo')).toBeNull()
+  })
+
+  it('takes row and column, the names the KPI and the description list use', async () => {
+    const column = await mount(PRODUCT)
+    expect(column.layout).toBe('column')
+    expect(column.shadowRoot!.querySelector('.lintje-card.is-horizontal')).toBeNull()
+    const row = (await mount(PRODUCT, { layout: 'row' })).shadowRoot!
+    expect(row.querySelector('.lintje-card.is-horizontal')).not.toBeNull()
   })
 
   it('compact keeps the muted line, title, status and the first action only', async () => {

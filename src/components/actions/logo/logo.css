@@ -4,6 +4,9 @@
   flex: none;
 }
 :host([hidden]) { display: none; }
+
+/* --- */
+
 .lintje-logo { display: block; }
 /* The emblem file's lintblauw ribbon; in dark it takes the house style's lighter tint. */
 .lintje-logo [fill='#154273' i] { fill: var(--color-logo-ribbon); }
@@ -24,7 +27,7 @@
    the logo (7 ribbons, 5 on a phone) per ribbon, not as one ratio, so each ribbon has its own. */
 .lintje-logo__name {
   position: absolute;
-  top: calc(var(--lintje-ribbon) * 53 / 48);
+  top: calc(var(--lintje-ribbon) * var(--logo-name-top) / 48);
   display: flex;
   flex-direction: column;
   margin-left: calc(var(--lintje-ribbon) * 12.5 / 48);
@@ -34,11 +37,6 @@
   color: var(--color-logo-name);
 }
 .lintje-logo__byline { font-weight: 400; }
-/* The new style sets the capitals where the logo's specification has them, at 0.55 of the
-   ribbon's height, 3.5 px above rijksoverheid.nl's on a desktop; a phone has them there already. */
-@media not screen and (max-width: 767px) {
-  [data-style-version='new'] .lintje-logo__name { top: calc(var(--lintje-ribbon) * 49.5 / 48); }
-}
 @media screen and (max-width: 767px) {
   .lintje-logo__name {
     top: calc(var(--lintje-ribbon) * 41 / 40);

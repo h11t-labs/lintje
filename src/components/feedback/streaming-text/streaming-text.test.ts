@@ -133,9 +133,10 @@ describe('lintje-streaming-text', () => {
     expect(element.shadowRoot!.activeElement).toBe(q(element, '.lintje-streaming-text__box'))
   })
 
-  it('says in the error colour that the text is not finished', async () => {
+  it('says in the error colour, with its glyph, that the text is not finished', async () => {
     const element = await mount({ state: 'error', text: 'Half af' })
     const note = q(element, '.lintje-streaming-text__note--error')!
+    expect(note.querySelector('.lintje-streaming-text__mark')).not.toBeNull()
     expect(note.textContent).toBe('De verbinding viel weg. De tekst is niet af.')
     expect(q(element, '.lintje-streaming-text__caret')).toBeNull()
     await set(element, { message: 'De server meldt een fout. De tekst is niet af.' })

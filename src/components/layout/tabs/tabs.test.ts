@@ -70,10 +70,10 @@ describe('lintje-tabs', () => {
     const panel = panels(await mount())[0]!
     panel.dispatchEvent(new Event('pointerdown'))
     panel.dispatchEvent(new FocusEvent('focus'))
-    expect(panel.classList.contains('is-pressed')).toBe(true)
+    expect(panel.classList.contains('is-pointer')).toBe(true)
     panel.dispatchEvent(new FocusEvent('blur'))
     panel.dispatchEvent(new FocusEvent('focus'))
-    expect(panel.classList.contains('is-pressed')).toBe(false)
+    expect(panel.classList.contains('is-pointer')).toBe(false)
   })
 
   it.each(['pointercancel', 'pointerup outside'])(
@@ -87,7 +87,7 @@ describe('lintje-tabs', () => {
       if (end === 'pointercancel') pointer(panel, 'pointercancel')
       else pointer(document.body, 'pointerup')
       panel.dispatchEvent(new FocusEvent('focus'))
-      expect(panel.classList.contains('is-pressed')).toBe(false)
+      expect(panel.classList.contains('is-pointer')).toBe(false)
     },
   )
 
@@ -148,7 +148,7 @@ describe('lintje-tabs of links only', () => {
     const links = [...nav.querySelectorAll('a')]
     expect(links.map((link) => link.getAttribute('aria-current'))).toEqual([null, 'page', null])
     expect(links.every((link) => !link.hasAttribute('tabindex'))).toBe(true)
-    expect(links[1]!.classList.contains('is-active')).toBe(true)
+    expect(links[1]!.classList.contains('is-selected')).toBe(true)
     expect(links[2]!.hasAttribute('href')).toBe(false)
     expect(links[2]!.getAttribute('aria-disabled')).toBe('true')
     // The content under a row of links is the page's own: no empty panel takes room under it,

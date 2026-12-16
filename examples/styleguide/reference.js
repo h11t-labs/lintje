@@ -146,7 +146,7 @@ function typeBoxes(name, types, context, prefix, depth) {
   if (!type || context.skip.has(name)) return []
   const box = (heading, subtitle, rows) => {
     const node = document.createElement('lintje-expander')
-    node.flat = true
+    node.plain = true
     node.leading = true
     node.heading = heading
     if (subtitle) node.subtitle = subtitle

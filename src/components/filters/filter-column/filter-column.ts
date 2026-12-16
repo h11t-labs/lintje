@@ -5,9 +5,11 @@
  * closed group names how many of its choices stand.
  *
  * A choice commits at once (below 768 px in the sheet, on "Toepassen"); the host answers with the
- * next `data`, keeps the values in the URL and does all counting. No choice changes the
- * column's height, only a group opening or closing: the "+n" list and a date field's calendar
- * float over the page.
+ * next `data`, keeps the values in the URL and does all counting. A long list of checkboxes shows
+ * five rows, every choice past them and "Nog n tonen", which opens the rest in place; `max-items`
+ * sets another number. Unchecking a choice past them gives its row back, and a parent that checks
+ * its children shows them all; nothing else in a choice changes the column's height: the "+n" list
+ * and a date field's calendar float over the page.
  *
  * Events: `lintje-values-change` `{ [key]: value }` (every filter that is not `hidden`; sent only
  * when one changes).
@@ -19,6 +21,7 @@ import {
   type PropertyValues,
   type TemplateResult,
 } from 'lit'
+import { keyed } from 'lit/directives/keyed.js'
 import { repeat } from 'lit/directives/repeat.js'
 import { classMap } from 'lit/directives/class-map.js'
 import { LintjeElement, define, type FrameSettings } from '../../../core/element'
@@ -27,8 +30,10 @@ import { deepActiveElement, holdsFocus } from '../../../core/focus'
 import { lengthPx } from '../../../core/length'
 import { MOBILE, MediaController } from '../../../core/media'
 import { scrollRoot } from '../../../core/host-config'
+import { styleProps } from '../../../core/style-props'
 import { watchRoom } from '../../../core/scroll-room'
 import { iconStyles, renderIcon } from '../../../icons/render'
+import { badgeStyles, renderBadge } from '../../feedback/badge/badge'
 import '../../actions/button/button'
 import '../../overlays/popover/popover'
 import '../../inputs/checkbox-group/checkbox-group'
@@ -42,12 +47,14 @@ import '../../inputs/date-input/date-input'
 import '../filter-sheet/filter-sheet'
 import { LiveMessage } from '../../shared/live-message'
 import { FrameResizeObserver } from '../../shared/frame-resize-observer'
-import { overflowCount } from '../../shared/overflow'
+import { overflowCount, type OverflowItem } from '../../shared/overflow'
+import { noResultsText } from '../../shared/search-text'
 import { DisclosureSettle, disclosureBody } from '../../shared/disclosure'
 import { clearedValues, filterChips, type FilterChip } from '../shared/chips'
-import { LONG_LIST_FROM, longListOptions } from '../shared/long-list'
+import { longListOptions } from '../shared/long-list'
+import { FOLD_FROM, MAX_ITEMS, givenMaxItems } from '../../inputs/shared/fold'
 import { periodChoice, type Period } from '../shared/period'
-import { chosenValues, leaves, sameValue } from '../shared/values'
+import { chosenValues, followDraft, leaves, sameValue, sameValues } from '../shared/values'
 import type { FilterColumnData, FilterDefinition, FilterOption, FilterValue } from '../../../types'
 import chipCss from '../../shared/chip.css?inline'
 import disclosureCss from '../../shared/disclosure.css?inline'
@@ -75,12 +82,32 @@ function ordered(filter: FilterDefinition, chosen: string[]): string[] {
   ]
 }
 
+/**
+ * How many chips go behind "+n", with `items` led by the chip that goes first. Unlike the page
+ * header's menu, "+1" exists here: only what does not fit goes.
+ */
+export function chipsBehind(
+  items: OverflowItem[],
+  moreWidth: number,
+  gap: number,
+  room: number,
+): number {
+  const hidden = overflowCount(items, moreWidth, gap, room)
+  const all = items.reduce((sum, item) => sum + item.width, 0) + gap * Math.max(0, items.length - 1)
+  // The helper turns one into two; "+1" in place of the first chip keeps as many gaps.
+  if (hidden === 2 && all - items[0].width + moreWidth <= room + 0.5) return 1
+  // One chip wider than the room goes behind "+1" rather than wrap the line.
+  if (hidden === 0 && all > room + 0.5) return items.filter((item) => !item.fixed).length
+  return hidden
+}
+
 const nextFrame = (): Promise<void> =>
   new Promise((resolve) => requestAnimationFrame(() => resolve()))
 
 export class LintjeFilterColumn extends LintjeElement {
   static override styles = [
     iconStyles,
+    badgeStyles,
     shadowCss(chipCss),
     shadowCss(disclosureCss),
     shadowCss(columnCss),
@@ -88,6 +115,7 @@ export class LintjeFilterColumn extends LintjeElement {
 
   static override properties: PropertyDeclarations = {
     data: { attribute: false },
+    maxItems: { attribute: 'max-items', type: Number },
     values: { state: true },
     draft: { state: true },
     sheetOpen: { state: true },
@@ -98,7 +126,13 @@ export class LintjeFilterColumn extends LintjeElement {
     closed: { state: true },
   }
 
+  /** Filter definitions, result count and heading visibility (`FilterColumnData`). */
   declare data?: FilterColumnData | null
+  /**
+   * How many rows a list of checkboxes shows before "Nog n tonen", the options and the children of
+   * each parent alike. Without it a list shows five, from eight options on.
+   */
+  declare maxItems?: number
 
   protected override get dataSettings(): FrameSettings | undefined {
     return this.data ?? undefined
@@ -127,6 +161,8 @@ export class LintjeFilterColumn extends LintjeElement {
   #count: string | null = null
   #wasMobile: boolean | null = null
   #sheetWasOpen = false
+  /** Goes up when the sheet opens or is wiped: its long lists start over, folded. */
+  #sheetRound = 0
   /** The sheet closes because the screen grew past 768 px: the column takes the focus. */
   #toColumn = false
   readonly #lineSize = new FrameResizeObserver(() => this.#measure())
@@ -176,6 +212,15 @@ export class LintjeFilterColumn extends LintjeElement {
           (key) => !sameValue(committed[key], this.values[key]),
         )
         this.#forgetPeriods(moved)
+        if (this.#sheetWasOpen) {
+          const draft = followDraft(this.draft, this.values, committed)
+          // The two dates shown go with the draft, or the sheet shows a period it does not apply.
+          this.#forgetPeriods(
+            moved.filter((key) => sameValue(draft[key], committed[key])),
+            'sheet',
+          )
+          this.draft = draft
+        }
         this.values = committed
       }
       // The results change out of the focus's sight: their count says by how much. The first
@@ -194,6 +239,7 @@ export class LintjeFilterColumn extends LintjeElement {
     if (this.mobile.matches) this.moreOpen = false
     if (this.sheetOpen && !this.#sheetWasOpen) {
       this.draft = { ...this.values }
+      this.#sheetRound += 1
       this.queries = this.#withoutScope(this.queries, 'sheet')
       this.periods = this.#withoutScope(this.periods, 'sheet')
     }
@@ -204,9 +250,9 @@ export class LintjeFilterColumn extends LintjeElement {
     return without(entries, (id) => id.startsWith(`${scope}:`))
   }
 
-  /** Drops the column's half-typed periods of these filters. */
-  #forgetPeriods(keys: string[]): void {
-    const ids = keys.map((key) => `column:${key}`)
+  /** Drops the half-typed periods of these filters. */
+  #forgetPeriods(keys: string[], scope: Scope = 'column'): void {
+    const ids = keys.map((key) => `${scope}:${key}`)
     if (!ids.some((id) => id in this.periods)) return
     this.periods = without(this.periods, (id) => ids.includes(id))
   }
@@ -324,12 +370,7 @@ export class LintjeFilterColumn extends LintjeElement {
       ...fixed.map((box) => ({ width: width(box), fixed: true })),
     ]
     const gap = parseFloat(getComputedStyle(line).columnGap) || 0
-    const room = line.clientWidth
-    let hidden = overflowCount(items, more ? width(more) : 0, gap, room)
-    const need =
-      items.reduce((sum, item) => sum + item.width, 0) + gap * Math.max(0, items.length - 1)
-    // One chip wider than the room goes behind "+1" rather than wrap the line.
-    if (hidden === 0 && need > room + 0.5) hidden = chips.length
+    const hidden = chipsBehind(items, more ? width(more) : 0, gap, line.clientWidth)
     if (hidden === this.overflow) return
     // What holds the focus may go inert or leave the list: drawn at once, the focus moves on in
     // the same task, before the browser could drop it to the page.
@@ -372,8 +413,7 @@ export class LintjeFilterColumn extends LintjeElement {
 
   private commit(next: Values): void {
     // A choice that changes nothing sends nothing: the host would write a history entry for it.
-    const keys = new Set([...Object.keys(next), ...Object.keys(this.values)])
-    if ([...keys].every((key) => sameValue(next[key], this.values[key]))) return
+    if (sameValues(next, this.values)) return
     this.values = next
     this.emit('lintje-values-change', next)
   }
@@ -469,6 +509,11 @@ export class LintjeFilterColumn extends LintjeElement {
     this.moreOpen = false
   }
 
+  // A slotted control's own close bubbles through the sheet too.
+  #onSheetClose(event: Event): void {
+    if (event.target === event.currentTarget) this.sheetOpen = false
+  }
+
   #onMoreClose(event: CustomEvent<{ reason: string }>): void {
     event.stopPropagation()
     this.moreOpen = false
@@ -491,11 +536,13 @@ export class LintjeFilterColumn extends LintjeElement {
     switch (filter.kind) {
       case 'multiselect':
         if (!options.length) return nothing
-        if (options.length >= LONG_LIST_FROM) return this.longList(filter, value, scope, onChange)
-        return this.checkboxes(filter, value, hide, onChange)
+        if (options.length >= FOLD_FROM) return this.longList(filter, value, scope, onChange)
+        return this.checkboxes(filter, value, scope, onChange)
       case 'tree':
+        if (!options.length) return nothing
+        return this.checkboxes(filter, value, scope, onChange)
       case 'tags':
-        return options.length ? this.checkboxes(filter, value, hide, onChange) : nothing
+        return options.length ? this.checkboxes(filter, value, scope, onChange) : nothing
       case 'select':
         if (!options.length) return nothing
         return html`<lintje-radio-group
@@ -539,7 +586,7 @@ export class LintjeFilterColumn extends LintjeElement {
           .max=${typeof filter.max === 'number' ? filter.max : undefined}
           .step=${filter.step ?? 1}
           unit=${filter.unit ?? nothing}
-          .stepper=${filter.unit === undefined}
+          ?no-stepper=${filter.unit !== undefined}
           @lintje-change=${(event: CustomEvent<{ value: number | null }>) => onChange(event.detail.value)}
         ></lintje-number-input>`
       case 'slider':
@@ -578,23 +625,29 @@ export class LintjeFilterColumn extends LintjeElement {
   private checkboxes(
     filter: FilterDefinition,
     value: FilterValue | undefined,
-    hide: boolean,
+    scope: Scope,
     onChange: (value: FilterValue) => void,
   ): TemplateResult {
-    return html`<lintje-checkbox-group
+    return html`${keyed(
+      scope === 'sheet' ? this.#sheetRound : 0,
+      html`<lintje-checkbox-group
       label=${filter.label}
-      ?hide-label=${hide}
+      ?hide-label=${nameAbove(scope)}
       variant=${filter.kind === 'tags' ? 'tags' : 'lines'}
+      fold
+      .maxItems=${this.maxItems}
       .options=${filter.options ?? []}
-      .selected=${chosenValues(value)}
+      .value=${chosenValues(value)}
       @lintje-change=${(event: CustomEvent<{ value: string[] }>) =>
         onChange(ordered(filter, event.detail.value))}
-    ></lintje-checkbox-group>`
+    ></lintje-checkbox-group>`,
+    )}`
   }
 
   /**
-   * Five rows behind a search field, the room kept when fewer match. The name above stands for
-   * both controls, which each carry it: the field as "Zoek in …", the rows as the group.
+   * The first rows under a search field, the room kept when fewer match, every choice past them with
+   * dots where rows are left out, and "Nog n tonen" for the rest. The name above stands for both
+   * controls, which each carry it: the field as "Zoek in …", the rows as the group.
    */
   private longList(
     filter: FilterDefinition,
@@ -605,7 +658,12 @@ export class LintjeFilterColumn extends LintjeElement {
     const id = `${scope}:${filter.key}`
     const query = this.queries[id] ?? ''
     const selected = chosenValues(value)
-    const shown = longListOptions(filter.options ?? [], selected, query)
+    const round = scope === 'sheet' ? this.#sheetRound : 0
+    const options = filter.options ?? []
+    const matches = longListOptions(options, query)
+    const max = givenMaxItems(this.maxItems) ?? MAX_ITEMS
+    // The button takes a row too.
+    const room = Math.min(max + 1, options.length)
     const search = (text: string): void => {
       this.queries = { ...this.queries, [id]: text }
     }
@@ -626,20 +684,25 @@ export class LintjeFilterColumn extends LintjeElement {
         @input=${(event: Event) => search((event.composedPath()[0] as HTMLInputElement).value ?? '')}
         @lintje-change=${(event: CustomEvent<{ value: string }>) => search(event.detail.value)}
       ></lintje-text-input>
-      <div class="lintje-filter-column__rows">
+      <div class="lintje-filter-column__rows" ${styleProps({ '--lintje-filter-column-rows': String(room) })}>
         ${
-          shown.length
-            ? html`<lintje-checkbox-group
+          matches.length
+            ? // Typing starts the rows over, folded, so a search never makes the list higher.
+              keyed(
+                `${round}:${query}`,
+                html`<lintje-checkbox-group
                 hide-label
                 label=${filter.label}
+                .maxItems=${max}
                 ?truncate=${nameAbove(scope)}
-                .options=${shown}
-                .selected=${selected}
+                .options=${matches}
+                .value=${selected}
                 @lintje-change=${(event: CustomEvent<{ value: string[] }>) =>
-                  // The group keeps a checked value its rows lack (search, the room of five).
+                  // The group keeps a checked value its rows lack (a search).
                   onChange(ordered(filter, [...new Set(event.detail.value)]))}
-              ></lintje-checkbox-group>`
-            : html`<p class="lintje-filter-column__none">Geen resultaten</p>`
+              ></lintje-checkbox-group>`,
+              )
+            : html`<p class="lintje-filter-column__none">${noResultsText(query)}</p>`
         }
       </div>
     </div>`
@@ -894,11 +957,21 @@ export class LintjeFilterColumn extends LintjeElement {
         icon="functioneel-filters"
         haspopup="dialog"
         accessible-name=${
-          chosen ? `Filters (${chosen}), ${chosen} ${chosen === 1 ? 'keuze' : 'keuzes'}` : nothing
+          chosen ? `Filters, ${chosen} ${chosen === 1 ? 'keuze' : 'keuzes'}` : nothing
         }
         .expanded=${this.sheetOpen}
         @click=${() => (this.sheetOpen = true)}
-        >${chosen ? `Filters (${chosen})` : 'Filters'}</lintje-button
+        ><span class="lintje-filter-column__open-label"
+          >Filters ${
+            chosen
+              ? renderBadge({
+                  value: chosen,
+                  variant: 'count',
+                  className: 'lintje-filter-column__open-count',
+                })
+              : nothing
+          }</span
+        ></lintje-button
       >
       ${count ? html`<span class="lintje-filter-column__count">${count}</span>` : nothing}
     </div>`
@@ -938,9 +1011,10 @@ export class LintjeFilterColumn extends LintjeElement {
         reset-label="Wissen"
         .restoreFocus=${!this.#toColumn}
         ?reset-disabled=${this.visible.every((filter) => sameValue(this.draft[filter.key], filter.default))}
-        @lintje-sheet-close=${() => (this.sheetOpen = false)}
+        @lintje-close=${this.#onSheetClose}
         @lintje-filters-reset=${() => {
           this.draft = this.defaults
+          this.#sheetRound += 1
           this.queries = this.#withoutScope(this.queries, 'sheet')
           this.periods = this.#withoutScope(this.periods, 'sheet')
         }}

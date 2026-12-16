@@ -19,6 +19,7 @@ import { seriesColor } from '../../shared/charts/shared/colors'
 import { seriesShape, seriesShapePath } from '../../shared/charts/shared/series-shapes'
 import { pointRadius } from '../../shared/charts/map-chart/marks'
 import type { MapData, MapValue } from '../../../types'
+import { readFileSync } from 'node:fs'
 
 interface MapTile extends HTMLElement {
   renderRoot: DocumentFragment | HTMLElement
@@ -344,10 +345,13 @@ describe('lintje-map series', () => {
     // A point without a figure is as small as the rest, not the picker's fixed size.
     expect(Number(point(alike, 'rtm').getAttribute('data-r'))).toBe(5)
     // Nothing to explain about size: the legend has no size key, only the layer and its series,
-    // without the rule that otherwise parts the key from them.
+    // which start the line and so draw no divider.
     expect(legendRows(alike)).toEqual([{ layer: 'Punten', key: '' }])
-    expect(alike.renderRoot.querySelector('.lintje-map-legend__rule')).toBeNull()
-    expect(legendLines(alike)).toEqual(['Op norm', 'Boven norm', 'geen gegevens'])
+    expect(
+      alike.renderRoot.querySelector('.lintje-map-legend__keys > .lintje-legend')!
+        .previousElementSibling,
+    ).toBeNull()
+    expect(legendLines(alike)).toEqual(['Op norm', 'Boven norm', 'Geen gegevens'])
   })
 
   it('marks a point that follows the zoom for the surface, with its radius', async () => {
@@ -388,7 +392,7 @@ describe('lintje-map series', () => {
     expect(shape('ams-e').getAttribute('d')).toBe(seriesShapePath('square', pointRadius(12, 21)))
     expect(shape('ein').getAttribute('d')).toBe(seriesShapePath('diamond', pointRadius(21, 21)))
     // The legend: one line per styled series, its marker in that shape.
-    expect(legendLines(element)).toEqual(['Bron A', 'Bron B', 'geen gegevens'])
+    expect(legendLines(element)).toEqual(['Bron A', 'Bron B', 'Geen gegevens'])
     const markers = [
       ...element.renderRoot.querySelectorAll<SVGPathElement>('.lintje-legend__marker--symbol path'),
     ].map((path) => path.getAttribute('d'))
@@ -440,7 +444,7 @@ describe('lintje-map series', () => {
     // gets no line; the hatched point that has no figure does get one. Only the series switch.
     // One layer too has its name, named by its variant, and the switch that goes with it.
     expect(legendRows(element)).toEqual([{ layer: 'Punten', key: '12 – 21 min' }])
-    expect(legendLines(element)).toEqual(['Op norm', 'Boven norm', 'geen gegevens'])
+    expect(legendLines(element)).toEqual(['Op norm', 'Boven norm', 'Geen gegevens'])
     expect(legend.querySelectorAll('.lintje-legend__button')).toHaveLength(2)
     expect(legend.querySelector('.lintje-map-legend__layer')?.getAttribute('aria-pressed')).toBe(
       'true',
@@ -505,7 +509,7 @@ describe('lintje-map series', () => {
   it('draws only what size means and the hatch without series labels', async () => {
     const element = await mapTile(tileData())
     expect(legendRows(element)).toEqual([{ layer: 'Punten', key: '12 – 21 min' }])
-    expect(legendLines(element)).toEqual(['geen gegevens'])
+    expect(legendLines(element)).toEqual(['Geen gegevens'])
     expect(element.renderRoot.querySelector('.lintje-legend__button')).toBeNull()
   })
 
@@ -752,7 +756,7 @@ describe('lintje-map area', () => {
     expect(tools(element)[0].getAttribute('aria-label')).toBe('Stop met selecteren')
     expect(tools(element)[0].hasAttribute('aria-pressed')).toBe(false)
     expect(tools(element)[0].hasAttribute('aria-haspopup')).toBe(false)
-    expect(tools(element)[0].classList).toContain('is-active')
+    expect(tools(element)[0].classList).toContain('is-pressed')
     // The circle's own path, from `functioneel-cirkelselectie`.
     expect(tools(element)[0].innerHTML).toContain('M12 2.5a9.5')
     expect(element.renderRoot.querySelector('.leaflet-container')?.classList).toContain(
@@ -765,15 +769,15 @@ describe('lintje-map area', () => {
     tools(element)[0].click()
     await element.updateComplete
     expect(rows(element)).toHaveLength(0)
-    expect(tools(element)[0].classList).not.toContain('is-active')
+    expect(tools(element)[0].classList).not.toContain('is-pressed')
     expect(tools(element)[0].getAttribute('aria-label')).toBe('Selecteren')
     expect(tools(element)[0].innerHTML).not.toContain('M12 2.5a9.5')
     // Drawing leaves the focus where it was: Escape is heard from anywhere on the page.
     await pickTool(element, 'Lasso')
-    expect(tools(element)[0].classList).toContain('is-active')
+    expect(tools(element)[0].classList).toContain('is-pressed')
     document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
     await element.updateComplete
-    expect(tools(element)[0].classList).not.toContain('is-active')
+    expect(tools(element)[0].classList).not.toContain('is-pressed')
     // The menu opens on the shape used last, so Enter goes straight on.
     tools(element)[0].click()
     await element.updateComplete
@@ -817,6 +821,22 @@ describe('lintje-map area', () => {
     expect(element.shadowRoot?.activeElement).toBe(button)
   })
 
+  it('moves to the shape that starts with a typed letter', async () => {
+    const element = await mapTile(tileData({ controls: { lasso: true, circle: true } }))
+    const [button] = tools(element)
+    button.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }))
+    await element.updateComplete
+    await element.renderRoot.querySelector('lintje-popover')!.updateComplete
+    await Promise.resolve()
+    const menu = element.renderRoot.querySelector<HTMLElement>('.lintje-map-chart__menu')!
+    const [lasso, circle] = rows(element)
+    expect(element.shadowRoot?.activeElement).toBe(lasso)
+    menu.dispatchEvent(new KeyboardEvent('keydown', { key: 'c', bubbles: true }))
+    expect(element.shadowRoot?.activeElement).toBe(circle)
+    menu.dispatchEvent(new KeyboardEvent('keydown', { key: 'L', bubbles: true }))
+    expect(element.shadowRoot?.activeElement).toBe(lasso)
+  })
+
   it("adopts the host's area: its marks are chosen, the area drawn and counted", async () => {
     const element = await mapTile(
       tileData({ controls: { lasso: true, circle: true }, selectedArea: CIRCLE }),
@@ -825,7 +845,7 @@ describe('lintje-map area', () => {
     expect(point(element, 'rtm').getAttribute('aria-pressed')).toBe('false')
     // What it did not choose steps back.
     expect(element.renderRoot.querySelector('.lintje-map-chart__data')?.classList).toContain(
-      'has-area',
+      'is-area',
     )
     expect(element.renderRoot.querySelector('path.lintje-map-chart__region')).not.toBeNull()
     expect(panel(element)?.textContent).toContain('1 op de kaart')
@@ -962,10 +982,10 @@ describe('lintje-map area', () => {
     escape()
     await element.updateComplete
     expect(draft()).toBeNull()
-    expect(tools(element)[0].classList).toContain('is-active')
+    expect(tools(element)[0].classList).toContain('is-pressed')
     escape()
     await element.updateComplete
-    expect(tools(element)[0].classList).not.toContain('is-active')
+    expect(tools(element)[0].classList).not.toContain('is-pressed')
     expect(element.shadowRoot!.activeElement).toBe(tools(element)[0])
   })
 
@@ -1215,7 +1235,7 @@ describe('lintje-map polygons', () => {
     const legend = element.renderRoot.querySelector('.lintje-map-legend')!
     expect(legend.querySelectorAll('.lintje-map-legend__ramp i')).toHaveLength(5)
     expect(legendRows(element)).toEqual([{ layer: 'Vlakken', key: '0 12 meldingen' }])
-    expect(legendLines(element)).toEqual(['geen gegevens'])
+    expect(legendLines(element)).toEqual(['Geen gegevens'])
     const modal = await mapTile({ ...POLYGONS, expandable: true })
     modal.renderRoot
       .querySelector('lintje-tile')!
@@ -1302,14 +1322,14 @@ describe('lintje-map plots', () => {
     expect(point(element, 'utr').getAttribute('aria-label')).toBe('Loket Utrecht: 40 min, Balie')
   })
 
-  it('gives every layer a legend line: its name, its key, its series, and "geen gegevens" where it has gaps', async () => {
+  it('gives every layer a legend line: its name, its key, its series, and "Geen gegevens" where it has gaps', async () => {
     const element = await mapTile(plots())
     expect(legendRows(element)).toEqual([
       { layer: 'Zones', key: '0 12 meldingen' },
       { layer: 'Loketten', key: '8 – 40 min' },
     ])
     // The zones have a gap, the desks have a series.
-    expect(legendLines(element)).toEqual(['geen gegevens', 'Balie'])
+    expect(legendLines(element)).toEqual(['Geen gegevens', 'Balie'])
     expect(element.renderRoot.querySelectorAll('.lintje-map-legend__layer')).toHaveLength(2)
   })
 
@@ -1620,7 +1640,9 @@ describe('lintje-map plain', () => {
     expect(element.renderRoot.querySelector('[role="status"]')?.textContent).toBe('Gegevens laden…')
     element.data = tileData({ state: 'empty', message: 'Geen loketten' })
     await element.updateComplete
-    expect(element.renderRoot.querySelector('lintje-empty-state')?.getAttribute('text')).toBe(
+    await new Promise(requestAnimationFrame)
+    await element.updateComplete
+    expect(element.renderRoot.querySelector('.lintje-empty-state')?.textContent?.trim()).toBe(
       'Geen loketten',
     )
     element.data = tileData({ state: 'error', message: 'Niet bereikbaar' })
@@ -1630,15 +1652,39 @@ describe('lintje-map plain', () => {
 
   it('says what is wrong in its own words when the host gives none', async () => {
     const element = await plainMap(tileData({ state: 'empty' }))
-    expect(element.renderRoot.querySelector('lintje-empty-state')?.getAttribute('text')).toBe(
-      'Geen gegevens.',
-    )
-    element.data = tileData({ state: 'error' })
+    await new Promise(requestAnimationFrame)
+    await element.updateComplete
+    // The tile's form: the same centred block, not a separate element.
+    expect(
+      element.renderRoot
+        .querySelector('.lintje-chart-state--empty .lintje-empty-state')
+        ?.textContent?.trim(),
+    ).toBe('Geen gegevens.')
+    element.data = tileData({ state: 'error', lastKnown: '12 om 07:45' })
     await element.updateComplete
     const announcement = element.renderRoot.querySelector('lintje-announcement') as
       | (HTMLElement & { data?: { text: string } })
       | null
     expect(announcement?.data?.text).toBe('Laden mislukt.')
+    expect(element.renderRoot.querySelector('.lintje-chart-state__last-known')?.textContent).toBe(
+      '12 om 07:45',
+    )
+  })
+
+  it('draws a returning empty state empty first, so it is announced again', async () => {
+    const element = await plainMap(tileData({ state: 'empty' }))
+    const said = () => element.renderRoot.querySelector('.lintje-empty-state')?.textContent?.trim()
+    await new Promise(requestAnimationFrame)
+    await element.updateComplete
+    expect(said()).toBe('Geen gegevens.')
+    element.data = tileData()
+    await element.updateComplete
+    element.data = tileData({ state: 'empty' })
+    await element.updateComplete
+    expect(said()).toBe('')
+    await new Promise(requestAnimationFrame)
+    await element.updateComplete
+    expect(said()).toBe('Geen gegevens.')
   })
 
   it('empties its live region once the map is loaded', async () => {
@@ -1656,5 +1702,46 @@ describe('lintje-map plain', () => {
     await click(element, element.renderRoot.querySelector('.lintje-map-chart__selection-close')!)
     await element.updateComplete
     expect((element.renderRoot as ShadowRoot).activeElement).toBe(point(element, 'ein'))
+  })
+})
+
+describe('lintje-map level', () => {
+  it('hands the heading level a host asks for to its tile', async () => {
+    const element = await mapTile(tileData())
+    const tile = (): Element | null => element.renderRoot.querySelector('lintje-tile')
+    expect(tile()?.hasAttribute('level')).toBe(false)
+    ;(element as MapTile & { level?: number }).level = 4
+    await element.updateComplete
+    expect(tile()?.getAttribute('level')).toBe('4')
+  })
+})
+
+describe('lintje-map zoom stack', () => {
+  it.each([
+    ['without tools', {}],
+    ['with a tool', { circle: true }],
+  ] as const)('is the shared stack, %s', async (_, controls) => {
+    const element = await mapTile(tileData({ controls }))
+    const root = element.renderRoot
+    expect(root.querySelector('.lintje-map-chart__zoom')?.classList).toContain('lintje-zoom-stack')
+    const tips = [...root.querySelectorAll('.lintje-map-chart__zoom > .lintje-zoom-stack__tip')]
+    expect(tips).toHaveLength(3)
+    for (const tip of tips) {
+      expect(tip.classList).toContain('lintje-map-chart__tip')
+      expect(tip.querySelector('button')?.classList).toContain('lintje-zoom-stack__button')
+    }
+    const tool = root.querySelector('.lintje-map-chart__tool')
+    if ('circle' in controls) {
+      expect(tool?.classList).toContain('lintje-zoom-stack__button')
+      // Its tooltip stands apart, so the stack's rounding ends on the reset.
+      expect(tool?.closest('lintje-tooltip')?.classList).not.toContain('lintje-zoom-stack__tip')
+    } else expect(tool).toBeNull()
+  })
+
+  it('keeps no copy of the shared stack or hint in its own sheet', () => {
+    const mapChartCss = readFileSync('src/components/shared/charts/map-chart/map-chart.css', 'utf8')
+    expect(mapChartCss).toContain('.lintje-map-chart__tool')
+    expect(mapChartCss).not.toMatch(/^\.lintje-map-chart__zoom-button\s*\{/m)
+    expect(mapChartCss).not.toMatch(/^\.lintje-map-chart__hint\s*\{/m)
   })
 })

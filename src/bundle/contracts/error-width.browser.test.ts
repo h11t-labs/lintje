@@ -10,10 +10,9 @@ import '../../components/inputs/range/range'
 import '../../components/inputs/select/select'
 import '../../components/inputs/text-input/text-input'
 import '../../components/inputs/time-input/time-input'
+import { frames } from '../../core/test-frames'
 
 type Lit = HTMLElement & { updateComplete: Promise<unknown> }
-
-const frame = (): Promise<void> => new Promise((resolve) => requestAnimationFrame(() => resolve()))
 
 const OPTIONS = [
   { value: 'a', label: 'Alfa' },
@@ -60,7 +59,7 @@ async function mount(tag: string, props: object, width = '600px'): Promise<Lit> 
   column.append(element)
   document.body.append(column)
   await element.updateComplete
-  await frame()
+  await frames()
   return element
 }
 
@@ -108,11 +107,11 @@ describe('two time fields on one line', () => {
       line.append(from, to)
       document.body.append(line)
       await to.updateComplete
-      await frame()
+      await frames()
       const restLeft = to.getBoundingClientRect().left
       from.error = 'Kies uiterlijk 18:00.'
       await from.updateComplete
-      await frame()
+      await frames()
       expect(to.getBoundingClientRect().left).toBe(restLeft)
     },
   )
