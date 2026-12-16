@@ -48,14 +48,14 @@ const INCIDENTS = {
     'fin-facturen': { state: 'error', reason: 'Timeout na 30 s bij lezen uit Financieel systeem' },
     'hr-contracten': { state: 'deviant', records: 15100 },
     'zs-documenten': { state: 'deviant', records: 47200 },
-    'dp-vergunningen': { state: 'late', late: '03:12' },
+    'dp-vergunningen': { state: 'late', late: '03:52' },
     'dp-archief': { state: 'busy', progress: 62 },
   },
 }
 
 /**
  * What one link did on one night. `records` is `null` when it wrote nothing; `reason` says in a
- * line why a run needs attention.
+ * line why a run needs attention, and `blockedBy` is the link a skipped run waited for.
  */
 export function runOf(link, night) {
   const incident = INCIDENTS[night]?.[link.id]
@@ -65,7 +65,7 @@ export function runOf(link, night) {
   const base = { link, night, start: link.start, duration, records, state: 'done' }
   if (incident?.state === 'error') return { ...base, state: 'error', records: null, duration: 31, reason: incident.reason }
   const blocked = link.after.map(linkOf).find((other) => ['error', 'skipped'].includes(runOf(other, night).state))
-  if (blocked) return { ...base, state: 'skipped', records: null, duration: null, reason: `Overgeslagen: ${blocked.name} is niet geslaagd` }
+  if (blocked) return { ...base, state: 'skipped', records: null, duration: null, blockedBy: blocked, reason: `Overgeslagen: ${blocked.name} is niet geslaagd` }
   if (incident?.state === 'busy') return { ...base, state: 'busy', records: null, duration: null, progress: incident.progress, reason: `Bezig: ${incident.progress}% verwerkt` }
   if (incident?.state === 'late') return { ...base, start: incident.late, reason: `Gestart om ${incident.late}, gewoonlijk ${link.start}`, state: 'late' }
   if (incident?.state === 'deviant') {
@@ -99,7 +99,8 @@ export function logOf(run) {
   const number = (n) => n.toLocaleString('nl-NL')
   say('info', `Start: ${link.system} naar het dataplatform, ${link.name.toLowerCase()}`)
   if (run.state === 'skipped') {
-    say('warning', run.reason)
+    // As it was that night: the reason beside the log moves on when the other link runs again.
+    say('warning', `Overgeslagen: ${run.blockedBy.name} is niet geslaagd`)
     return lines
   }
   say('debug', `Verbinding met ${link.system} geopend (pool 2 van 4)`)

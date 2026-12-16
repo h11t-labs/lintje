@@ -21,7 +21,7 @@ applySettings()
 // overview (`_shared/shortcuts.js`) shares the register of `core.js`.
 const { registerShortcut, setIconSource } = await import('../../dist-elements/core.js')
 await Promise.all(
-  ['frame', 'layout', 'overlays', 'actions', 'content', 'feedback', 'tables', 'charts'].map((category) => import(`../../dist-elements/${category}.js`)),
+  ['frame', 'layout', 'overlays', 'actions', 'content', 'feedback', 'tables', 'charts', 'inputs'].map((category) => import(`../../dist-elements/${category}.js`)),
 )
 setIconSource({ base: '../../dist-icons/' })
 const { shortcutOverview } = await import('../_shared/shortcuts.js')
@@ -67,8 +67,8 @@ const reruns = new Map()
 /** A link's run on a night, with a run started again in its place. */
 function runFor(link, night) {
   const again = night === TODAY ? reruns.get(link.id) : undefined
-  if (!again) return runOf(link, night)
   const base = runOf(link, night)
+  if (!again) return base.state === 'skipped' ? { ...base, reason: skippedReason(base) } : base
   const minutes = 8 * 60 + 40
   const start = `${pad(Math.floor(minutes / 60))}:${pad(minutes % 60)}`
   if (again.progress < 100) {
@@ -77,8 +77,20 @@ function runFor(link, night) {
   return { ...base, start, state: 'done', records: link.normal, duration: 212, reason: undefined, again: true }
 }
 
-/** Only last night's failed or skipped run starts again: an older night's data is long overwritten. */
-const canStartAgain = (run, night) => night === TODAY && ['error', 'skipped'].includes(run.state)
+/** Why a run was skipped, as the link it waited for stands now. */
+function skippedReason({ blockedBy, night }) {
+  const { state } = runFor(blockedBy, night)
+  if (state === 'busy') return `Overgeslagen: ${blockedBy.name} draait opnieuw`
+  if (state === 'done') return `Overgeslagen: ${blockedBy.name} mislukte en is nu geslaagd`
+  return `Overgeslagen: ${blockedBy.name} is niet geslaagd`
+}
+
+/**
+ * Only last night's run starts again, an older night's data is long overwritten: a failed one, or a
+ * skipped one once the link it waited for is done.
+ */
+const canStartAgain = (run, night) =>
+  night === TODAY && (run.state === 'error' || (run.state === 'skipped' && runFor(run.blockedBy, night).state === 'done'))
 
 function startAgain(link) {
   reruns.set(link.id, { progress: 0 })
@@ -158,7 +170,7 @@ function draw() {
   $('header').data = {
     title,
     description: attention.length
-      ? `Wat de koppelingen deden in ${nightText(night)}. ${attention.length} van de ${runs.length} vragen aandacht; de rest draaide zoals gewoonlijk.`
+      ? `Wat de koppelingen deden in ${nightText(night)}. ${attention.length} van de ${runs.length} ${attention.length === 1 ? 'vraagt' : 'vragen'} aandacht; de rest draaide zoals gewoonlijk.`
       : `Wat de koppelingen deden in ${nightText(night)}. Elke koppeling draaide zoals gewoonlijk.`,
   }
   document.title = `${title} — Koppelingenbeheer`
