@@ -4,7 +4,7 @@
  * does not fit behind "+n". A column that fits the window sticks; a taller one does not. The
  * focus never drops to the page when the line rearranges under it.
  */
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeAll, describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 import { deepActiveElement } from '../../../core/focus'
 import { setHostConfig } from '../../../core/host-config'
@@ -217,6 +217,12 @@ const heights = (element: LintjeFilterColumn): Record<string, number> =>
 
 const line = (element: LintjeFilterColumn): HTMLElement =>
   element.shadowRoot!.querySelector('.lintje-filter-column__line')!
+
+// A label that fits its row in RijksSans wraps in the fallback: the font arriving between two
+// measurements changes a height. `fonts.ready` does not wait for a font no text has asked for yet.
+beforeAll(async () => {
+  await document.fonts.load('400 16px RijksSans')
+})
 
 afterEach(async () => {
   document.body.replaceChildren()
