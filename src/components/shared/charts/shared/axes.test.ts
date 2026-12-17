@@ -1,6 +1,8 @@
+import { readFileSync, readdirSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { render, svg } from 'lit'
-import { renderAsOfMarker, renderLegend, thinLabels, type LegendItem } from './axes'
+import { renderAsOfMarker, renderLegend, thinLabels, thinNames, type LegendItem } from './axes'
+import { ChartController } from './controller'
 import { DEFAULT_PLOT_AREA } from './scale'
 
 // Without a canvas a character measures 6.5 px, so "wo 2 sep" is 52 px.
@@ -49,6 +51,16 @@ describe('thinLabels', () => {
   })
 })
 
+describe('thinNames', () => {
+  it('keeps what it leaves out, and forgets it once every name fits', () => {
+    const controller = new ChartController(() => {})
+    expect(thinNames(at(38), controller)).toEqual(thinLabels(at(38)))
+    expect(controller.thinnedLabels).toEqual(['do 3 sep', 'za 5 sep', 'ma 7 sep'])
+    thinNames(at(80), controller)
+    expect(controller.thinnedLabels).toEqual([])
+  })
+})
+
 describe('the legend', () => {
   const host = (items: LegendItem[], onToggle?: (key: string) => void) => {
     const element = document.createElement('div')
@@ -84,6 +96,16 @@ describe('the legend', () => {
       'var(--color-chart-mint-green-edge)',
       null,
     ])
+  })
+})
+
+describe('the hatch of what is missing', () => {
+  it('is written out once, whichever chart or map draws it', () => {
+    const charts = 'src/components/shared/charts'
+    const sources = readdirSync(charts, { recursive: true, encoding: 'utf8' })
+      .filter((file) => file.endsWith('.ts') && !file.endsWith('.test.ts'))
+      .filter((file) => readFileSync(`${charts}/${file}`, 'utf8').includes('<pattern'))
+    expect(sources).toEqual(['shared/axes.ts'])
   })
 })
 

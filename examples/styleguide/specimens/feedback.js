@@ -341,7 +341,7 @@ export default {
                 { label: 'Prioriteit', mine: 'Normaal', theirs: 'Hoog' },
               ]
               const save = (choice) => {
-                alert.busy = choice
+                alert.busyChoice = choice
                 setTimeout(() => alert.remove(), 1500)
               }
               alert.addEventListener('lintje-conflict-keep-mine', () => save('mine'))
@@ -467,6 +467,11 @@ export default {
           html: '<lintje-badge tone="live">Neemt op</lintje-badge>',
         },
         {
+          label: 'Met icoon',
+          note: 'Met `icon` staat een icoon van 12 px voor het woord, in de kleur van het woord.',
+          html: '<lintje-badge tone="success" icon="functioneel-vinkje">Klaar</lintje-badge>',
+        },
+        {
           label: 'Teller',
           note: 'De varianten `count` en `unread` tonen een aantal.',
           html: '<div class="guide__row"><span>Opmerkingen <lintje-badge variant="count" label="2 opmerkingen">2</lintje-badge></span><span>Ongelezen <lintje-badge variant="unread" label="12 ongelezen">12</lintje-badge></span></div>',
@@ -546,7 +551,7 @@ export default {
         },
         {
           label: 'Fout',
-          html: '<lintje-progress-bar label="Afgebroken bij 40%" value="40" state="error"><lintje-button variant="link">Hervatten</lintje-button></lintje-progress-bar>',
+          html: '<lintje-progress-bar label="Afgebroken bij 40%" value="40" state="error"><lintje-button variant="link" size="compact">Opnieuw</lintje-button></lintje-progress-bar>',
         },
         {
           label: 'Gepauzeerd',
@@ -587,6 +592,14 @@ export default {
           html: '<lintje-job-list></lintje-job-list>',
           setup(stage) {
             stage.querySelector('lintje-job-list').jobs = DONE_JOBS
+          },
+        },
+        {
+          label: 'Leeg',
+          note: 'Een lege wachtrij is één regel: de compacte lege toestand, met de tekst van de host in `empty-text`.',
+          html: '<lintje-job-list empty-text="Er lopen geen exports."></lintje-job-list>',
+          setup(stage) {
+            stage.querySelector('lintje-job-list').jobs = []
           },
         },
       ],
@@ -637,7 +650,7 @@ export default {
         },
         {
           label: 'Levend',
-          note: 'De tekst stroomt echt binnen, en Stoppen en Opnieuw werken.',
+          note: 'De tekst stroomt echt binnen, en Stoppen en Opnieuw proberen werken.',
           html: '<lintje-streaming-text label="Bezig met transcriberen"></lintje-streaming-text>',
           setup(stage) {
             const element = stage.querySelector('lintje-streaming-text')
@@ -698,6 +711,11 @@ export default {
           label: 'In stappen',
           note: 'Met `steps` tekent hij oplopende stappen in de lijnkleur van zijn toon; het woord is van de host.',
           html: '<div class="guide__row"><lintje-level-meter steps="4" level="1" tone="success" name="Verbinding" word="Goed"></lintje-level-meter><lintje-level-meter steps="4" level="0.5" tone="warning" name="Verbinding" word="Zwak"></lintje-level-meter><lintje-level-meter steps="4" level="0" tone="error" name="Verbinding" word="Verbroken"></lintje-level-meter></div>',
+        },
+        {
+          label: 'In stappen met andere tonen',
+          note: 'Elke toon licht in zijn eigen lijnkleur; `busy` en geen toon in de accentkleur.',
+          html: '<div class="guide__row"><lintje-level-meter steps="4" level="0.75" tone="info" name="Bronnen" word="Bijna compleet"></lintje-level-meter><lintje-level-meter steps="4" level="0.5" tone="neutral" name="Bronnen" word="Half"></lintje-level-meter><lintje-level-meter steps="4" level="0.5" name="Bronnen" word="Half"></lintje-level-meter></div>',
         },
       ],
     },

@@ -16,24 +16,22 @@
 }
 .lintje-log-viewer__filters.is-raw { justify-content: flex-end; }
 .lintje-log-viewer__find { margin-left: auto; }
-.lintje-log-viewer__tools { display: inline-flex; gap: var(--space-2); flex: none; }
+.lintje-log-viewer__tools { display: inline-flex; align-items: center; gap: var(--space-2); flex: none; }
 /* Folded, the select has the width the row reserved for it; the search and tools stay right. */
 .lintje-log-viewer__filters.is-compact { flex-wrap: nowrap; }
 .lintje-log-viewer__filters.is-compact .lintje-log-viewer__level { flex: 0 1 calc(12 * var(--space-4)); min-width: 0; }
-/* Narrow: the search over the full width, the level and the one menu on the line under it. */
+/* Narrow: the level and two tools on one line; the search opens over the full width under it. */
 .lintje-log-viewer__filters.is-narrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
-.lintje-log-viewer__filters.is-narrow .lintje-log-viewer__find { grid-column: 1 / -1; grid-row: 1; width: 100%; margin-left: 0; }
-.lintje-log-viewer__filters.is-narrow .lintje-log-viewer__level { grid-column: 1; grid-row: 2; }
-.lintje-log-viewer__filters.is-narrow .lintje-log-viewer__tools { grid-column: 2; grid-row: 2; }
-.lintje-log-viewer__filters.is-narrow.is-raw .lintje-log-viewer__tools { grid-row: 1; }
-.lintje-log-viewer__filters.is-narrow.is-raw .lintje-log-viewer__find { grid-column: 1; }
+.lintje-log-viewer__filters.is-narrow .lintje-log-viewer__find { width: 100%; margin-left: 0; }
+.lintje-log-viewer__filters.is-narrow:not(.is-raw) .lintje-log-viewer__find { grid-column: 1 / -1; }
 
-.lintje-log-viewer__frame { display: flex; flex-direction: column; min-width: 0; }
+.lintje-log-viewer__frame { container: lintje-log-frame / inline-size; display: flex; flex-direction: column; min-width: 0; }
 .lintje-log-viewer__log {
+  container: lintje-log / inline-size;
   height: calc(10 * var(--space-10));
   overflow: auto;
   overscroll-behavior: contain;
-  background: var(--color-bg-subtle);
+  background: var(--color-bg-surface);
   border: 1px solid var(--color-border-default);
   border-radius: var(--radius);
   font-family: var(--font-mono);
@@ -42,7 +40,6 @@
   color: var(--color-text-primary);
 }
 .lintje-log-viewer__log--expanded { height: var(--chart-h-expanded); }
-.lintje-log-viewer__log:focus-visible { outline-offset: var(--focus-inset); box-shadow: inset 0 0 0 var(--focus-offset) var(--lintje-focus-inner, var(--color-focus-inner)); }
 .lintje-log-viewer__rows { padding: var(--space-2) 0; min-width: 100%; }
 .lintje-log-viewer__log.is-nowrap .lintje-log-viewer__rows { width: max-content; }
 
@@ -52,8 +49,10 @@
   --lintje-log-viewer-edge: 3px;
   padding: var(--space-1) var(--space-4) var(--space-1) calc(var(--space-4) - var(--lintje-log-viewer-edge));
   border-left: var(--lintje-log-viewer-edge) solid transparent;
+  cursor: pointer;
+  transition: background var(--dur-hover) var(--ease-in-motion);
 }
-.lintje-log-viewer__row:focus-visible { outline-offset: var(--focus-inset); box-shadow: inset 0 0 0 var(--focus-offset) var(--lintje-focus-inner, var(--color-focus-inner)); }
+.lintje-log-viewer__row:not(.is-selected):hover { background: var(--color-bg-subtle); }
 .lintje-log-viewer__row--error { border-left-color: var(--color-error-line); }
 /* The chosen row is that of a list: its edge takes the left, and the error line moves in beside it.
    Both are shadows here, so the border gives its width back to the padding. */
@@ -88,20 +87,19 @@
 
 .lintje-log-viewer__toggle { flex: 0 0 var(--space-6); height: var(--space-6); }
 .lintje-log-viewer__open {
+  position: relative;
   display: flex; align-items: center; justify-content: center;
   width: var(--space-6); height: var(--space-6);
   color: var(--color-text-primary);
 }
+/* The row is dense: the hit area grows to its own row's height, never over the rows beside it. */
+.lintje-log-viewer__open::after { content: ''; position: absolute; inset: calc(-1 * var(--space-1)) 0; }
 .lintje-log-viewer__time {
   flex: 0 0 12.5ch;
   color: var(--color-text-muted);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
-.lintje-log-viewer__pick { font: inherit; color: inherit; text-align: left; 
-  transition: color var(--dur-hover) var(--ease-in-motion);
-}
-.lintje-log-viewer__pick:hover { color: var(--color-link); text-decoration: underline; }
 .lintje-log-viewer__level-cell { flex: 0 0 6.5rem; display: flex; min-height: var(--space-6); }
 /* A longer source wraps in its column: it stands whole nowhere else. */
 .lintje-log-viewer__source {
@@ -115,9 +113,17 @@
 .lintje-log-viewer__log.is-nowrap .lintje-log-viewer__message { flex: 0 0 auto; }
 .lintje-log-viewer__log.is-nowrap .lintje-log-viewer__body { white-space: pre; overflow-wrap: normal; }
 .lintje-log-viewer__more {
+  position: relative;
+  min-height: var(--h-target-text);
   margin-top: var(--space-1);
   font: var(--text-small); font-weight: 700;
   color: var(--color-link);
+}
+/* The line of text draws small; a transparent area gives it the target height. */
+.lintje-log-viewer__more::after {
+  content: '';
+  position: absolute;
+  inset: min(0px, calc((100% - var(--h-target)) / 2)) 0;
 }
 .lintje-log-viewer__more:hover { text-decoration: underline; }
 .lintje-log-viewer__details {
@@ -155,15 +161,6 @@
   font: var(--text-small);
   color: var(--color-text-muted);
 }
-.lintje-log-viewer__empty {
-  display: flex; flex-direction: column; align-items: center; gap: var(--space-2);
-  padding: var(--space-10) var(--space-6);
-  font: var(--text-ui);
-  color: var(--color-text-muted);
-  text-align: center;
-}
-.lintje-log-viewer__empty p { margin: 0; }
-.lintje-log-viewer__empty-title { font-weight: 700; color: var(--color-text-primary); }
 
 .lintje-log-viewer__foot {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
@@ -179,13 +176,13 @@
   color: var(--color-text-muted);
 }
 .lintje-log-viewer__foot.is-away,
-.lintje-log-viewer__foot.is-chosen {
+.lintje-log-viewer__foot.is-selected {
   background: var(--color-choice-active-bg);
   color: var(--color-text-primary);
   border-top-color: var(--color-accent-line);
 }
 /* Buttons at the end stand as far from the edge as from the top and bottom. */
-.lintje-log-viewer__foot.is-chosen { padding-right: var(--space-1); }
+.lintje-log-viewer__foot.is-selected { padding-right: var(--space-1); }
 /* As in the conversation: centred over the last lines, just above the bar. */
 .lintje-log-viewer__latest {
   position: absolute; left: 0; right: 0; bottom: calc(100% + var(--space-4));
@@ -204,7 +201,11 @@
 .lintje-log-viewer__sep { margin: 0 var(--space-2); }
 .lintje-log-viewer__state .lintje-badge { margin-right: var(--space-2); }
 .lintje-log-viewer__dot { width: var(--space-2); height: var(--space-2); border-radius: var(--radius-round); background: var(--color-error-line); }
-.lintje-log-viewer__foot-actions { display: inline-flex; align-items: center; gap: var(--space-1); }
+/* A row of buttons runs on to the next line instead of breaking each label in two. */
+.lintje-log-viewer__foot-actions {
+  display: inline-flex; flex: 1 1 auto; flex-wrap: wrap; align-items: center; justify-content: flex-end;
+  gap: var(--space-1);
+}
 .lintje-log-viewer__count { white-space: nowrap; }
 
 .lintje-log-viewer__skeleton { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-3) 0; }
@@ -214,11 +215,53 @@
   gap: var(--space-3);
 }
 
-@media screen and (max-width: 767px) {
-  .lintje-log-viewer__row .lintje-log-viewer__time,
-  .lintje-log-viewer__row .lintje-log-viewer__level-cell,
-  .lintje-log-viewer__row .lintje-log-viewer__source { flex: 0 0 auto; }
-  .lintje-log-viewer__row:not(.lintje-log-viewer__row--raw) .lintje-log-viewer__message { flex: 0 0 100%; }
-  .lintje-log-viewer__details { flex-basis: 100%; margin-left: 0; }
-  .lintje-log-viewer__log.is-nowrap .lintje-log-viewer__body { white-space: pre-wrap; }
+/* A narrow log: the time in the margin, the text beside it, the toggle at the end, centred on the
+   row. Only a line that is not plain info shows its level, as a word over its text. */
+@container lintje-log (max-width: 40rem) {
+  .lintje-log-viewer__row:not(.lintje-log-viewer__row--raw) {
+    position: relative;
+    display: grid;
+    grid-template-columns: auto auto minmax(0, 1fr) auto;
+    column-gap: 0;
+  }
+  .lintje-log-viewer__fraction { display: none; }
+  .lintje-log-viewer__time { grid-area: 1 / 1 / span 2; margin-right: var(--space-3); }
+  .lintje-log-viewer__level-cell { grid-area: 1 / 2; }
+  .lintje-log-viewer__level-cell .lintje-badge {
+    margin-right: var(--space-3);
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--color-text-primary);
+  }
+  .lintje-log-viewer__level-cell .lintje-badge--error { color: var(--color-error-text); }
+  .lintje-log-viewer__level-cell:empty { min-height: 0; }
+  /* Heard, not seen. */
+  .lintje-log-viewer__level-cell--info {
+    position: absolute;
+    width: 1px; height: 1px; min-height: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .lintje-log-viewer__source { grid-area: 1 / 3; }
+  .lintje-log-viewer__message { grid-area: 2 / 2 / auto / span 2; }
+  .lintje-log-viewer__toggle { grid-area: 1 / 4 / span 2; align-self: center; margin-left: var(--space-2); }
+  .lintje-log-viewer__toggle:not(:has(.lintje-log-viewer__open)) { display: none; }
+  .lintje-log-viewer__open::after { inset: calc(-1 * var(--space-1)) calc(-1 * var(--space-3)); }
+  .lintje-log-viewer__details { grid-area: 3 / 1 / auto / -1; margin-left: 0; }
+  .lintje-log-viewer__log.is-nowrap .lintje-log-viewer__rows { width: auto; }
+  .lintje-log-viewer__log.is-nowrap .lintje-log-viewer__body { white-space: pre-wrap; overflow-wrap: anywhere; }
+}
+
+/* The chosen line's bar, narrow: what is chosen and its cross on one line, the actions under it. */
+@container lintje-log-frame (max-width: 30rem) {
+  .lintje-log-viewer__foot.is-selected { justify-content: flex-start; row-gap: 0; }
+  .lintje-log-viewer__foot.is-selected .lintje-log-viewer__foot-actions { display: contents; }
+  .lintje-log-viewer__foot.is-selected .lintje-log-viewer__state {
+    flex: 1 0 calc(100% - var(--h-icon-button) - var(--space-3));
+  }
+  .lintje-log-viewer__deselect { order: 1; }
+  .lintje-log-viewer__foot.is-selected lintje-button { order: 2; }
+  /* Its word, not its box, stands under the text. */
+  .lintje-log-viewer__foot.is-selected lintje-button:first-child { margin-left: calc(-1 * var(--space-3)); }
 }

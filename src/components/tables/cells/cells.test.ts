@@ -83,7 +83,7 @@ describe('lintje-cells', () => {
     expect(meter.getAttribute('aria-hidden')).toBe('true')
     expect(meter.steps).toBe(4)
     expect(meter.tone).toBe('warning')
-    expect(meter.words).toBe(false)
+    expect(meter.noWords).toBe(true)
     expect(dd.textContent!.replace(/\s+/g, ' ')).toContain('Zwak, 2 van 4')
     expect(dd.querySelector('.lintje-cells__detail')!.textContent).toBe('3 seconden achter')
   })
@@ -108,13 +108,13 @@ describe('lintje-cells', () => {
       ],
     })
     const cells = element.shadowRoot!.querySelectorAll('.lintje-cells__cell')
-    expect(cells[0]!.classList.contains('is-warning')).toBe(true)
+    expect(cells[0]!.classList.contains('lintje-cells__cell--warning')).toBe(true)
     expect(cells[0]!.querySelector('dd .lintje-icon')).not.toBeNull()
     expect(cells[1]!.textContent).toContain('Aangepast')
     const action = cells[1]!.querySelector<HTMLAnchorElement>('.lintje-cells__action')!
     expect(action.textContent).toBe('Terugzetten')
     expect(action.getAttribute('aria-label')).toBe('Sprekers terugzetten')
-    expect(cells[2]!.querySelectorAll('.lintje-cells__tag')).toHaveLength(2)
+    expect(cells[2]!.querySelectorAll('.lintje-tags__tag')).toHaveLength(2)
   })
 
   it('sends a plain click on a link as lintje-navigate and lets the host cancel it', async () => {
@@ -178,6 +178,30 @@ describe('lintje-cells', () => {
     expect(due!.querySelector('svg')!.closest('[aria-hidden="true"]')).not.toBeNull()
     expect(speakers!.querySelector('.visually-hidden')).toBeNull()
     expect(language!.querySelector('.visually-hidden')).toBeNull()
+  })
+
+  it('draws the status dot for a tone without a glyph, with its word, and the glyph otherwise', async () => {
+    const root = (
+      await mount({
+        items: [
+          { label: 'Opname', value: 'Loopt', tone: 'live' },
+          { label: 'Upload', value: 'Bezig', tone: 'busy' },
+          { label: 'Bron', value: 'Onbekend', tone: 'neutral' },
+          { label: 'Resultaat', value: 'In orde', tone: 'success' },
+        ],
+      })
+    ).shadowRoot!
+    const [live, busy, neutral, success] = [...root.querySelectorAll('.lintje-cells__value')]
+    const word = (value: Element) => value.querySelector('.visually-hidden')!.textContent!.trim()
+    expect(live!.querySelector('.lintje-status__dot--live')).not.toBeNull()
+    expect(word(live!)).toBe('live')
+    expect(busy!.querySelector('.lintje-status__dot--busy')).not.toBeNull()
+    expect(word(busy!)).toBe('bezig')
+    expect(neutral!.querySelector('.lintje-status__dot--neutral')).not.toBeNull()
+    expect(word(neutral!)).toBe('onbekend')
+    expect(neutral!.querySelector('.lintje-status__dot')!.getAttribute('aria-hidden')).toBe('true')
+    expect(success!.querySelector('.lintje-icon')).not.toBeNull()
+    expect(success!.querySelector('.lintje-status__dot')).toBeNull()
   })
 
   it('draws keys as lintje-key, one per string, and "Geen" without any', async () => {

@@ -18,6 +18,7 @@ import type { LintjeShell } from './shell'
 import type { LintjeUserMenu } from '../user-menu/user-menu'
 import type { ShellData } from '../../../types'
 import { SHIFT_TAB, TAB } from '../../../core/test-keys'
+import { frames } from '../../../core/test-frames'
 
 const DATA: ShellData = {
   name: 'Dashboard Vergunningen',
@@ -307,7 +308,7 @@ describe('the foot of the side menu', () => {
       '.lintje-top-bar .lintje-share__button',
     )!
     await userEvent.hover(share)
-    await new Promise(requestAnimationFrame)
+    await frames()
     expect(shell.railExpanded).toBe(true)
 
     await userEvent.keyboard('{Escape}')
@@ -415,9 +416,6 @@ describe.skipIf(server.browser !== 'chromium')('a group in the bar under a finge
 })
 
 describe('the line a filter bar sticks to under the head’s tabs', () => {
-  const frame = (): Promise<void> =>
-    new Promise((resolve) => requestAnimationFrame(() => resolve()))
-
   /** Through every open shadow root. */
   function deep(root: ParentNode, selector: string): HTMLElement | null {
     const hit = root.querySelector<HTMLElement>(selector)
@@ -460,7 +458,7 @@ describe('the line a filter bar sticks to under the head’s tabs', () => {
       ],
     }
     document.body.append(element)
-    for (let i = 0; i < 6; i++) await frame()
+    await frames(6)
     const room = document.documentElement.style.scrollPaddingTop
     expect(room).toBe('400px')
 
@@ -470,7 +468,7 @@ describe('the line a filter bar sticks to under the head’s tabs', () => {
     })
     header.append(tabs)
     await expect.poll(() => tabs.getBoundingClientRect().height).toBeGreaterThan(0)
-    for (let i = 0; i < 6; i++) await frame()
+    await frames(6)
     expect(document.documentElement.style.scrollPaddingTop).toBe(room)
 
     // The sentinel between the top bar and the tabs' lower edge: past the new line, not the old.
@@ -492,9 +490,6 @@ describe('the line a filter bar sticks to under the head’s tabs', () => {
 })
 
 describe('a head with tabs over a filter bar in the earlier style', () => {
-  const frame = (): Promise<void> =>
-    new Promise((resolve) => requestAnimationFrame(() => resolve()))
-
   afterEach(() => {
     window.scrollTo(0, 0)
     document.body.style.margin = ''
@@ -525,7 +520,7 @@ describe('a head with tabs over a filter bar in the earlier style', () => {
       ],
     }
     document.body.append(element)
-    for (let i = 0; i < 6; i++) await frame()
+    await frames(6)
     expect(element.isNewStyle).toBe(false)
     const zone = (): Element =>
       bar
@@ -534,7 +529,7 @@ describe('a head with tabs over a filter bar in the earlier style', () => {
     const gaps: number[] = []
     for (let y = 0; y <= 400; y += 40) {
       window.scrollTo(0, y)
-      for (let i = 0; i < 3; i++) await frame()
+      for (let i = 0; i < 3; i++) await frames()
       gaps.push(
         Math.round(zone().getBoundingClientRect().top - tabs.getBoundingClientRect().bottom),
       )
@@ -588,4 +583,49 @@ describe('the landmarks', () => {
       await expect.poll(() => deepActiveElement()?.localName).toBe('main')
     },
   )
+})
+
+describe('the pin without its icon file', () => {
+  it('shows in its fill whether the menu is pinned', async () => {
+    const pin = document.createElement('button')
+    pin.className = 'lintje-nav__pin lintje-nav__pin--text'
+    const shell = await mount()
+    shell.shadowRoot!.append(pin)
+    const fill = (pinned: boolean): string => {
+      pin.setAttribute('aria-pressed', String(pinned))
+      for (const animation of pin.getAnimations()) animation.finish()
+      return getComputedStyle(pin).backgroundColor
+    }
+    expect(fill(true)).not.toBe(fill(false))
+  })
+})
+
+describe('the host’s language choice in the menu sheet', () => {
+  it('starts on the edge of the sheet’s title, clear of the first page', async () => {
+    await page.viewport(390, 800)
+    const shell = await mount()
+    const language = Object.assign(document.createElement('span'), {
+      slot: 'end',
+      textContent: 'Nederlands',
+    })
+    language.style.paddingInline = 'var(--space-2)'
+    shell.append(language)
+    const root = shell.shadowRoot!
+    await expect
+      .poll(() => root.querySelector('.lintje-mobile-header__button--menu'))
+      .not.toBeNull()
+    root.querySelector<HTMLElement>('.lintje-mobile-header__button--menu')!.click()
+    await expect.poll(() => root.querySelector('.lintje-mobile-menu__tools')).not.toBeNull()
+    await frames()
+    const textLeft = (node: Node): number => {
+      const range = document.createRange()
+      range.selectNodeContents(node)
+      return range.getBoundingClientRect().left
+    }
+    const title = root.querySelector('.lintje-mobile-menu__head .lintje-sheet__title')!
+    expect(textLeft(language)).toBeCloseTo(textLeft(title), 0)
+    // The room the panel has above its tools stands below them too, before the first page.
+    const list = root.querySelector('.lintje-mobile-menu__list')!.getBoundingClientRect()
+    expect(list.top - language.getBoundingClientRect().bottom).toBeCloseTo(8, 1)
+  })
 })

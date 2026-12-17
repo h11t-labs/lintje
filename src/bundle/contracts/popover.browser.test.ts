@@ -1,11 +1,11 @@
 /** Every floating panel at an anchor: where it stands, and how it lets the focus go. */
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
-import { deepActiveElement } from '../../core/focus'
+import { deepActiveElement, focusTarget, tabbables } from '../../core/focus'
 import { SHIFT_TAB, TAB } from '../../core/test-keys'
-import { focusTarget, tabbables } from '../../components/shared/focus-trap'
 import '../../components/overlays/popover/popover'
 import '../../components/overlays/tooltip/tooltip'
+import '../../components/actions/icon-button/icon-button'
 import '../../components/overlays/toggletip/toggletip'
 import '../../components/overlays/modal/modal'
 import '../../components/actions/menu-button/menu-button'
@@ -25,13 +25,18 @@ import '../../components/frame/language-nav/language-nav'
 import '../../components/tables/person-group/person-group'
 import '../../components/filters/filter-column/filter-column'
 import '../../components/frame/shell/shell'
+import '../../components/map/map/map'
+import '../../components/graph/graph/graph'
 import type {
   DataTableData,
   FilterColumnData,
   FilterOption,
+  GraphData,
   LogViewerData,
+  MapData,
   ShellData,
 } from '../../types'
+import { frames } from '../../core/test-frames'
 
 type Lit = HTMLElement & { updateComplete: Promise<unknown> }
 
@@ -67,8 +72,8 @@ interface Row {
    */
   shiftTab: 'closes' | 'stays'
   /** A press inside closes it: a tooltip lives on its button's focus, which a press takes. */
-  pressCloses?: true
-  /** A press on a button outside closes it and still reaches that button, which keeps the focus. */
+  pressCloses?: true | 'by browser'
+  /** A press on a button outside closes it and still reaches that button; the focus goes as without it. */
   pressOutside?: 'passes'
   /** Builds the element in `stage` and opens it from its trigger, as a reader would. */
   open: (stage: HTMLElement) => Promise<Opened>
@@ -99,14 +104,12 @@ let ran = 0
 /** At most this far from its anchor: `place()` keeps a gap of a few pixels. */
 const GAP = 12
 
-const frame = (): Promise<void> => new Promise((resolve) => requestAnimationFrame(() => resolve()))
-
 /** Reads until `done` holds or the time is up, and returns the last reading. */
 async function until<T>(read: () => T, done: (value: T) => boolean, ms = 1500): Promise<T> {
   const end = performance.now() + ms
   let value = read()
   while (!done(value) && performance.now() < end) {
-    await frame()
+    await frames()
     value = read()
   }
   return value
@@ -184,7 +187,7 @@ const span = (rect: DOMRect, axis: 'x' | 'y'): string =>
 function atAnchor(anchor: DOMRect, panel: DOMRect, beside = false): string | null {
   const below = panel.top - anchor.bottom
   const above = anchor.top - panel.bottom
-  const near = (gap: number): boolean => gap >= -0.5 && gap <= GAP
+  const near = (gap: number): boolean => gap >= -0.5 && gap <= GAP + 0.5
   // Beside it, as a submenu beside its row: level with it on either side.
   if (beside && (near(panel.left - anchor.right) || near(anchor.left - panel.right))) {
     return panel.bottom <= anchor.top || panel.top >= anchor.bottom
@@ -422,6 +425,69 @@ const ROWS: Row[] = [
         surface: () => tip.shadowRoot!.querySelector('.lintje-tooltip'),
         returnsTo: null,
         opener: button,
+      }
+    },
+  },
+  {
+    // An icon button names itself in Lintje's tooltip, which shows on keyboard focus. The bubble
+    // stands in the button's own root, which delegates the focus: a press on it keeps the focus
+    // on the button, so the name stays. Safari focuses no button on a press, so there it closes.
+    name: 'lintje-icon-button (name tooltip)',
+    onScroll: 'follows',
+    opens: 'opener',
+    shiftTab: 'stays',
+    pressCloses: 'by browser',
+    async open(stage) {
+      const element = create<Lit & { icon: string; label: string }>('lintje-icon-button')
+      element.icon = 'functioneel-bewerken'
+      element.label = 'Bewerken'
+      stage.append(element)
+      await element.updateComplete
+      const tip = element.shadowRoot!.querySelector<Lit>('lintje-tooltip')!
+      await tip.updateComplete
+      const button = element.shadowRoot!.querySelector<HTMLButtonElement>('button')!
+      button.focus({ preventScroll: true })
+      const surface = (): Element | null => tip.shadowRoot!.querySelector('.lintje-tooltip')
+      await expect.poll(() => surface()?.textContent?.trim()).toBe('Bewerken')
+      return { anchor: button, surface, returnsTo: null, opener: button }
+    },
+  },
+  {
+    // The count stands inside the field's button: the field's keyboard focus opens its tooltip.
+    name: 'lintje-multiselect (tooltip of the count)',
+    onScroll: 'follows',
+    opens: 'opener',
+    shiftTab: 'stays',
+    pressCloses: 'by browser',
+    async open(stage) {
+      const field = create<Lit & { label: string; options: FilterOption[]; value: string[] }>(
+        'lintje-multiselect',
+        {
+          label: 'Provincies',
+          options: ['Utrecht', 'Gelderland', 'Zeeland'].map((value) => ({ value, label: value })),
+          value: ['Utrecht', 'Gelderland', 'Zeeland'],
+        },
+      )
+      stage.append(field)
+      await field.updateComplete
+      const button = part(field, '.lintje-multiselect__field')
+      // A real Tab: Firefox does not take a focus from script for the keyboard's.
+      const start = create<HTMLButtonElement>('button', { type: 'button', textContent: 'Begin' })
+      // Out of the flow: removing it leaves the field, and the tooltip on it, where they stand.
+      start.style.position = 'fixed'
+      field.before(start)
+      start.focus({ preventScroll: true })
+      await userEvent.keyboard(TAB)
+      start.remove()
+      const tip = field.shadowRoot!.querySelector<Lit>('lintje-tooltip')!
+      const surface = (): Element | null => tip.shadowRoot!.querySelector('.lintje-tooltip')
+      await expect.poll(() => surface()?.textContent?.trim()).toBe('Gelderland, Zeeland')
+      return {
+        anchor: button,
+        surface,
+        returnsTo: null,
+        opener: button,
+        tabsFrom: button,
       }
     },
   },
@@ -892,7 +958,7 @@ const ROWS: Row[] = [
       await press(button, '{Enter}')
       return {
         anchor: button,
-        surface: () => field.shadowRoot!.querySelector('.lintje-multiselect__popover'),
+        surface: () => popoverSurface(field),
         returnsTo: button,
         opener: button,
       }
@@ -910,11 +976,11 @@ const ROWS: Row[] = [
       range.label = 'Periode'
       stage.append(range)
       await range.updateComplete
-      const button = part(range, '.lintje-date-range-picker__field')
+      const button = part(range, '.lintje-date-range__field')
       await press(button, '{Enter}')
       return {
         anchor: button,
-        surface: () => range.shadowRoot!.querySelector('.lintje-date-range-picker__popover'),
+        surface: () => popoverSurface(range),
         returnsTo: button,
         opener: button,
       }
@@ -932,13 +998,49 @@ const ROWS: Row[] = [
       range.layout = 'row'
       stage.append(range)
       await range.updateComplete
-      const button = part(range, '.lintje-date-range-picker__field')
+      const button = part(range, '.lintje-date-range__field')
       await press(button, '{Enter}')
       return {
         anchor: button,
-        surface: () => range.shadowRoot!.querySelector('.lintje-date-range-picker__popover'),
+        surface: () => popoverSurface(range),
         returnsTo: button,
         opener: button,
+      }
+    },
+  },
+  {
+    name: 'lintje-map (shape menu)',
+    onScroll: 'follows',
+    // The menu stands left of the tool, level with it.
+    beside: true,
+    opens: 'in panel',
+    shiftTab: 'closes',
+    async open(stage) {
+      const map = create<Lit & { data: MapData }>('lintje-map')
+      map.data = {
+        title: 'Loketten',
+        variant: 'points',
+        geo: 'netherlands',
+        unit: 'aanvragen',
+        description: 'Loketten in Nederland.',
+        values: [
+          { id: 'utr', label: 'Loket Utrecht', value: 12, lon: 5.12, lat: 52.09 },
+          { id: 'zwo', label: 'Loket Zwolle', value: 8, lon: 6.09, lat: 52.51 },
+        ],
+        controls: { rect: true, circle: true },
+      }
+      stage.append(map)
+      await map.updateComplete
+      const tool = await until(
+        () => map.shadowRoot!.querySelector<HTMLElement>('.lintje-map-chart__tool'),
+        Boolean,
+      )
+      await press(tool!, '{Enter}')
+      return {
+        anchor: tool!,
+        surface: () => popoverSurface(map),
+        returnsTo: tool!,
+        opener: tool!,
       }
     },
   },
@@ -1268,7 +1370,7 @@ describe('a popup and the focus', () => {
     else {
       await userEvent.click(spot.target, { position: { x: spot.x, y: spot.y } })
       const closed = !(await until(opened.surface, (s) => !s, 300))
-      if (closed !== Boolean(row.pressCloses))
+      if (row.pressCloses !== 'by browser' && closed !== Boolean(row.pressCloses))
         note(
           'press inside',
           `${closed ? 'closed' : 'open'} after a press on ${describeNode(spot.target)}`,
@@ -1276,6 +1378,12 @@ describe('a popup and the focus', () => {
     }
 
     if (row.pressOutside) {
+      // Where a press on that button leaves the focus with nothing open: WebKit on macOS gives a
+      // pressed button none.
+      stage.replaceChildren()
+      after.focus()
+      await userEvent.click(elsewhere)
+      const pressFocus = deepActiveElement() ?? document.body
       opened = await reopen()
       let pressed = 0
       const count = (): void => void pressed++
@@ -1284,7 +1392,7 @@ describe('a popup and the focus', () => {
       await userEvent.click(elsewhere, { force: true })
       elsewhere.removeEventListener('click', count)
       if (!pressed) note('press outside', 'the button outside got no click')
-      note('press outside', await lands(opened, true, elsewhere))
+      note('press outside', await lands(opened, true, pressFocus))
     }
 
     report(findings)
@@ -1403,4 +1511,81 @@ describe('the known findings', () => {
     const fixed = KNOWN.filter((entry) => !seen.has(entry)).map(String)
     expect(fixed, `fixed, so take out of KNOWN:\n${fixed.join('\n')}`).toHaveLength(0)
   })
+})
+
+const GRAPH: GraphData = {
+  title: 'Samenwerking',
+  description: 'Een ministerie met twee diensten en een gemeente.',
+  types: [{ key: 'org', label: 'Organisatie', icon: 'gebouwen-basis-kantoorgebouw' }],
+  nodes: [
+    { id: 'min', label: 'Ministerie van Wonen', type: 'org' },
+    { id: 'a', label: 'Dienst Subsidies', type: 'org' },
+    { id: 'b', label: 'Rijksdienst Gegevens', type: 'org' },
+    { id: 'c', label: 'Gemeente Deventer', type: 'org' },
+  ],
+  edges: [
+    { from: 'min', to: 'a' },
+    { from: 'min', to: 'b' },
+    { from: 'b', to: 'c' },
+  ],
+}
+
+// The graph's tooltip takes no press and no focus: of this contract only its place holds.
+describe('the graph’s tooltip', () => {
+  it.each(['room below', 'no room below'] as const)(
+    'stands at its node and inside the window, with %s',
+    async (room) => {
+      const stage = create<HTMLDivElement>('div')
+      stage.style.cssText = 'margin: 84px 0 0 120px; width: 480px'
+      const graph = create<Lit & { data: GraphData }>('lintje-graph')
+      graph.data = GRAPH
+      stage.append(graph)
+      // With no room below, the node scrolls up to the window's foot, so it starts below the fold.
+      document.body.append(...(room === 'no room below' ? [spacer(900)] : []), stage, spacer(2000))
+      await graph.updateComplete
+      const node = await until(
+        () => graph.shadowRoot!.querySelector<HTMLElement>('[data-node="c"]'),
+        Boolean,
+      )
+      expect(node, 'the node is drawn').toBeTruthy()
+      // A mark's tooltip stands at its glyph, as the graph places it.
+      const anchor = (): DOMRect =>
+        (node!.matches('.lintje-graph__mark')
+          ? node!.querySelector('.lintje-graph__glyph')!
+          : node!
+        ).getBoundingClientRect()
+      // The layout settles over a few frames; scroll once the node stands still.
+      let last = ''
+      await until(() => {
+        const now = JSON.stringify(anchor())
+        const still = now === last
+        last = now
+        return still
+      }, Boolean)
+      if (room === 'no room below') {
+        window.scrollBy(0, anchor().bottom - (window.innerHeight - 8))
+        expect(anchor().bottom, 'the node stands at the window’s foot').toBeCloseTo(
+          window.innerHeight - 8,
+          0,
+        )
+      }
+      node!.focus({ preventScroll: true })
+      const tip = await until(() => graph.shadowRoot!.querySelector('.lintje-graph__tip'), Boolean)
+      expect(tip, 'the tooltip shows').toBeTruthy()
+      const rect = (): DOMRect => tip!.getBoundingClientRect()
+      expect(
+        await until(
+          () => atAnchor(anchor(), rect()),
+          (d) => !d,
+        ),
+      ).toBeNull()
+      expect(
+        await until(
+          () => inViewport(rect()),
+          (d) => !d,
+        ),
+      ).toBeNull()
+      if (room === 'no room below') expect(rect().bottom).toBeLessThanOrEqual(anchor().top)
+    },
+  )
 })

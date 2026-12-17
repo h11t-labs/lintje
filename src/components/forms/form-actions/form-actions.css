@@ -57,7 +57,7 @@
 }
 .lintje-form-actions__check {
   flex: none;
-  color: var(--color-success);
+  color: var(--color-success-line);
 }
 
 .lintje-form-actions__buttons {

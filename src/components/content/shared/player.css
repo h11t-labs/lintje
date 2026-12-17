@@ -9,7 +9,8 @@
 
 .lintje-player__play { width: var(--h-touch); height: var(--h-touch); padding: 0; flex: none; }
 
-.lintje-player__icon-button { width: var(--h-touch); height: var(--h-touch); }
+/* The tools of the bar share the text colour, as its menus do. */
+.lintje-player__icon-button { width: var(--h-touch); height: var(--h-touch); --lintje-icon-button-ink: var(--color-text-primary); }
 
 .lintje-player__time {
   flex: none;
@@ -66,4 +67,11 @@
   .lintje-player__bar-handle { background: Highlight; outline: 1px solid Canvas; }
   .lintje-player__bar.is-disabled,
   .lintje-player__bar.is-disabled .lintje-player__bar-fill { background: GrayText; }
+}
+
+/* Paper cannot be played: the buttons stay off it; the bar and the times say where it stands. */
+@media print {
+  .lintje-player__tip,
+  .lintje-player__play,
+  .lintje-player__icon-button { display: none; }
 }

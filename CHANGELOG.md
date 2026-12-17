@@ -11,6 +11,235 @@ hernoemen of verwijderen is een brekende wijziging en begint hier met **Brekend:
 
 ## [Unreleased]
 
+## [0.28.0] - 2026-12-15
+
+### Toegevoegd
+
+- `type="tel"` op `lintje-text-input`: een telefoonnummer, waarvoor een telefoon het toetsenblok met
+  cijfers opent. (#604)
+- Drie skills voor een AI-assistent, te installeren met `npx skills add h11t-labs/lintje`, of met
+  `npx lintje skills` in de versie van je pakket, zonder GitHub nodig te hebben. `lintje` bouwt een
+  pagina en werkt je code bij na een nieuwe versie, `lintje-review` kijkt een pagina na zonder haar te
+  wijzigen en `lintje-migrate` zet een bestaande applicatie over. (#603)
+- Twee handleidingen: `pages.md` (welke soort pagina maak je, en hoe is die opgebouwd) en `skills.md`
+  (werken met een AI-assistent). (#603)
+- Voortgang tegen een doel (`target-progress`) kent `targetLabel`: de eigen naam van het doel bij de lijn, in de legenda, de tooltip en de CSV. (#601)
+- De tooltip van een grafiek met twee assen en van een spreidingsdiagram noemt de norm, zolang de lijn aan staat. (#601)
+
+### Gewijzigd
+
+- De controle `check.mjs` van de skill meldt ook een tag, attribuut, waarde, slot, event of icoon dat
+  niet bestaat, en een pagina die `lintje.js` naast losse bestanden laadt. Draai je hem in je CI, dan
+  kan hij nieuwe fouten vinden. (#603)
+- Het npm-pakket bevat ook `skills/` en `CHANGELOG.md`. (#603)
+- In de nieuwe huisstijl hebben een platte `lintje-icon-button`, de toelichtingsknop en de pijlen bij een dag of een maand de kleur van de tertiaire knop. Op een band in de primaire kleur zijn ze wit. In de balk van een speler en in de bovenbalk naast een zijmenu houden ze de tekstkleur. (#601)
+- De knoppen min en plus, de kalender- en klokknop, de pijlen bij een dag of een maand en het wiskruisje van een tekstveld tonen hun naam in de tooltip van Lintje, onder de aanwijzer en bij focus met het toetsenbord. (#601)
+- Op een telefoon staan de knoppen van `lintje-modal` onder elkaar over de volle breedte, het antwoord bovenaan en een download onderaan, zoals in de dialoog en de lade. (#601)
+- `lintje-card` toont bij een status met een toon zonder icoon (bezig, live, neutraal, rustig) een stip. (#601)
+- De regels van `lintje-log-viewer` staan op het oppervlak, zodat de regel onder de aanwijzer en de gekozen regel opvallen. (#601)
+- Een smal `lintje-log-viewer` zet de tijd in de kantlijn, zonder milliseconden, en het bericht ernaast. Alleen een regel die geen gewone info is toont zijn niveau, boven het bericht. Het pijltje voor de details staat aan het eind, in het midden van de regel. Dat geldt ook voor een smalle tegel op een breed scherm. (#601)
+- Zoeken in een smal `lintje-log-viewer` opent met een knop naast het niveau. (#601)
+- De balk onder een gekozen regel in een smal `lintje-log-viewer` telt twee regels in plaats van drie: het kruisje staat naast de tekst, de acties eronder. (#601)
+- Velden in een `lintje-drawer` staan 20 px uit elkaar, zoals in een formulier en een dialoog. (#601)
+- Een chip in `lintje-multiselect` is dezelfde chip als in `lintje-tag-input`, en ook het kruisje van `lintje-attachment` is zo groot. Een bestand met een kruisje is nu even hoog als een bestand zonder. (#601)
+- Het wiskruisje van `lintje-find` ziet eruit als dat van het zoekveld en heet "Wissen" in plaats van "Zoektekst wissen". (#601)
+- Een histogram toont `thresholdLabel` en `medianLabel` in de legenda zoals je ze schrijft, zonder er een hoofdletter van te maken. (#601)
+- De titel van `lintje-explainer` staat even hoog als die van een tegel of een uitklapkaart ernaast. (#601)
+
+### Opgelost
+
+- In een staande `lintje-stepper` staat het teken van een stap weer naast de eerste regel van een lange naam. (#601)
+- De tooltip van horizontale staven gebruikt je eigen `thresholdLabel`, en een norm of doel heeft er het streepje van de legenda in plaats van een gevuld blokje. (#601)
+- Een grafiektegel met een titel over twee regels houdt op de telefoon zijn hoogte als de cijfers opnieuw laden. (#601)
+- In de kaartlegenda blijft geen losse streep meer staan als de reeksen naar een volgende regel gaan, en "Nog n lagen" is even makkelijk te raken als de andere schakelaars. (#601)
+- Een gekozen bron in een sankey op de telefoon blijft zichtbaar gekozen als de toetsenbordfocus erop staat. (#601)
+- Een brede `lintje-announcement` houdt haar ruime marge, ook in een venster smaller dan 768 px. (#601)
+- Een dichte uitklapper met een ondertitel en het pijltje vooraan heeft boven en onder evenveel ruimte. (#601)
+- De taalkeuze in het menu op de telefoon staat op de lijn van de titel, met boven en onder evenveel ruimte. (#601)
+- Zonder icoonbestand laat de vastzetknop van het menu zien of het menu vaststaat. (#601)
+- In `lintje-chat-questions` blijft "Versturen" in de eerdere huisstijl op de hoogte van het veld als daar een fout bij staat. (#601)
+- De pijlen bij een dag of een maand, "Naar vandaag", de voorkeuzes van een periode en het kruisje op een chip in `lintje-multiselect` komen niet meer op papier. (#601)
+- Het potlood bij de titel van `lintje-page-header` is leesbaar als de kop een band in de primaire kleur is. (#601)
+
+## [0.27.0] - 2026-12-15
+
+### Toegevoegd
+
+- `npx lintje styleguide` en `npx lintje examples`: de stijlgids en de voorbeelden zitten in het
+  npm-pakket en draaien op je eigen computer, in de versie die je gebruikt. Hun broncode staat in
+  `node_modules/lintje/examples/`. De download groeit daarmee van 2,5 naar 3,0 MB. (#595)
+- Een voorbeeld van een publieke website, `examples/afspraak/`: een afspraak maken aan het loket, met een hero, de taalkeuze, veelgestelde vragen in een accordeon, vier stappen met de tijdkiezer en een controlestap met "Wijzigen" per antwoord, de fouten samengevat boven het formulier bij meer dan één, een toggletip, een bevestiging met een agendabestand, een QR-code om je aan te melden en een tijdlijn van wat er nu gebeurt, de afspraak verzetten of annuleren, en een 404-pagina. (#553)
+- `hide-status` op `lintje-form` en `lintje-form-actions`: een formulier dat één keer verstuurt en niets bewaart, zoals een aanvraag of een afspraak, toont in de actiebalk niets over opslaan; de knoppen volgen de stand nog. (#553)
+- `caption` op `lintje-qr-code`: een kort nummer groot onder de code, op één regel, om voor te lezen of over te typen als er geen camera is. (#553)
+
+### Gewijzigd
+
+- De CI draait na elke merge ook op `main`, en een pull request hoeft niet meer bij te zijn met `main` om te mergen. `CONTRIBUTING.md` zegt wanneer bijwerken nog nodig is. Aan wat een host ziet verandert hierdoor niets. (#599)
+- `lintje-combobox` toont het `icon` van de gekozen optie ook in het veld, voor de tekst. Tijdens het
+  typen en in een leeg veld staat er geen icoon. (#597)
+- `lintje-multiselect` toont zoveel chips als er heel in het veld passen, in plaats van hoogstens twee.
+  Er staat altijd minstens één chip; alleen die ene kort af als hij te breed is. De tooltip van "+n"
+  noemt de andere waarden als je hem aanwijst, en onder het veld bij focus met het toetsenbord. (#596)
+- De toetsen van een open menu staan op één plek voor `lintje-menu-button`, `lintje-user-menu`,
+  `lintje-language-nav` en het vormmenu van de kaart. Tab gaat nu in elk van de vier naar het
+  volgende bedieningselement, ook in Safari, dat knoppen bij Tab standaard overslaat; dat deed
+  alleen `lintje-menu-button` al. (#594)
+- `value` van een KPI en van een cijfer in `items` mag ook `null` zijn. (#593)
+- De handleiding over modus en thema zegt wat `data-mode` op een deel van de pagina doet. (#593)
+- De ontwikkelafhankelijkheden zijn bij: Vite 8.4.3, Playwright 1.66.0 (het CI-image gaat mee), oxlint 1.98, oxfmt 0.83 en dagre 3.1.5. Dependabot opent voortaan elke week een pull request met de updates van npm en de GitHub Actions. Aan wat een host ziet verandert hierdoor niets. (#591)
+- De iconen in de balk van `lintje-document-viewer` en de drie puntjes van `lintje-video-player` zijn
+  even groot als de iconen ernaast, en de puntjes hebben dezelfde kleur. (#586)
+- Een bijschrift dat in `lintje-cells` onder zijn waarde valt, staat er dichter bij. (#586)
+- `lintje-slot-picker` toont onder 768 px één dag tegelijk: een rij met de dagen, elk met het aantal vrije tijden, kiest welke. Hij opent op de dag van de gekozen tijd, anders op de eerste met een vrije tijd. (#553)
+- `lintje-form` toont bij één fout geen foutsamenvatting meer: de melding staat onder het veld en de focus gaat erheen. De samenvatting komt er vanaf twee fouten, bij een fout van het formulier, of als geen veld in beeld de fout toont. (#553)
+- `lintje-error-summary` zet geen dubbele punt na een label dat op een vraagteken of punt eindigt ("Waarvoor kom je? Kies er een"). (#553)
+
+### Opgelost
+
+- `lintje-number-input` zonder stapknoppen zet zijn waarde links, zoals een tekstveld, ook zonder
+  prefix of eenheid. Met stapknoppen blijft de waarde gecentreerd. (#598)
+- `lintje-combobox` houdt het label van de waarde als de opties vervangen worden, bijvoorbeeld door een
+  zoekopdracht, ook als de applicatie die waarde zelf had gezet. Bij een onbekende waarde toont het veld
+  niet meer het label van de vorige keuze. (#597)
+- Een open tooltip verdwijnt in Firefox ook als zijn element in de pagina verplaatst of eruit gaat. (#596)
+- De focus slaat een `<summary>` en een speler met bediening niet meer over als een menu, een venster
+  of een ander element hem doorgeeft. (#594)
+- Een KPI zonder waarde toont een streep zonder eenheid in plaats van alleen de eenheid, en een
+  schermlezer leest "geen gegevens". (#593)
+- De open filtersheet van `lintje-filter-bar` en `lintje-filter-column` loopt mee als de pagina haar
+  filters verandert, zoals bij Terug. Een keuze die de lezer nog niet heeft toegepast, blijft staan. (#593)
+- Een lange lijst in `lintje-filter-column` toont weer alle opties zodra je de zoektekst wist met het
+  kruisje of met Escape. `lintje-text-input` stuurt bij wissen nu ook een `input`-event, net als bij
+  typen; `lintje-change` verandert niet. (#592)
+- Shift+Tab in het open menu van `lintje-user-menu` en `lintje-language-nav` zet de focus altijd terug op de eigen knop. In Firefox kon hij op een andere knop terechtkomen, omdat het menu al sloot voordat de browser de focus verplaatste. (#591)
+- Een tabel met duizenden rijen tekent in één frame in plaats van een halve seconde, ook bij elke
+  volgende wijziging van zijn `data`: `formatNumber` bouwde per cijfer een nieuwe
+  `Intl.NumberFormat` en houdt er nu één per aantal decimalen vast. Een tabel van 5.000 rijen ging
+  van 289 ms naar 16,6 ms, een van 20.000 van 1,1 s naar 28 ms. De cijfers zelf zijn ongewijzigd.
+  (#590)
+- De grafiek met twee assen, het spreidingsdiagram en het gestapelde vlak tekenen waarden onder nul:
+  twee assen delen één nullijn, het spreidingsdiagram krijgt er zo nodig een staande bij en een
+  vlak stapelt per richting van nul af. (#587)
+- "Naar nieuwste" in `lintje-chat` scrolt helemaal naar het laatste antwoord in plaats van een klein
+  stukje. Na een klik of tik gaat de focus naar dat antwoord, niet naar het tikveld, zodat op een
+  telefoon geen toetsenbord opent; met het toetsenbord gaat hij naar het tikveld. (#586)
+- De vraag van `lintje-chat` plakt op een pagina zonder `lintje-shell` tegen de bovenrand; het antwoord
+  schuift er niet meer boven langs. (#586)
+- De zin van `lintje-filter-bar` en de tabs van `lintje-page-header` plakken op een pagina zonder
+  `lintje-shell` ook tegen de bovenrand, op elke breedte. Heeft de pagina een eigen vaste balk, zet dan
+  `--lintje-shell-top` op zijn hoogte; dat geldt ook voor `lintje-chat`. (#586)
+- Een formulier verstuurt geen volle tijd van `lintje-slot-picker` en geen uitgeschakelde optie van
+  `lintje-checkbox-group` meer, ook als die pas na het kiezen dichtging, en een verplicht veld ziet
+  zo'n waarde als leeg. Het vinkje van een uitgeschakelde optie staat uit; een vaste keuze die altijd
+  meegaat, voegt de host zelf toe. (#585)
+- Een `lintje-attachment` met `download` geeft het bestand zijn eigen naam mee, ook vanaf een `blob:`-adres. (#553)
+- In het mobiele menu begint de taalkeuze in het slot `end` waar de woorden van de rijen beginnen, niet tegen de rand; een tweede element in `end` staat er direct naast. (#553)
+
+## [0.26.0] - 2026-12-14
+
+### Toegevoegd
+
+- Een lange lijst in `lintje-filter-column` zegt hoeveel opties er nog zijn: "Nog 7 tonen" opent ze op hun plek, "Minder tonen" klapt ze weer in, allebei met beweging. Elke keuze blijft in beeld, met puntjes waar opties zijn overgeslagen. (#584)
+- In een filter van de soort `tree` geldt hetzelfde voor de hoofdopties en per ouder voor de kinderen, vanaf acht. (#584)
+- `max-items` op `lintje-filter-column` en `lintje-checkbox-group`: het aantal rijen dat elke lijst vinkjes toont, hoofdopties en kinderen. (#584)
+- `fold` op `lintje-checkbox-group`: toont een lange lijst in delen, vijf rijen vanaf acht opties. (#584)
+- `<lintje-chart>` meldt het als namen onder de as wegvallen omdat ze niet passen: het element draagt dan `data-labels-thinned` en `thinnedLabels` geeft de staven zonder naam. Zo kan een host of een controle het melden waar niemand kan aanwijzen, zoals op een dia of in een pdf. (#574)
+- `keys` op een menurij: een sneltoets als getekende toets. (#572)
+- `color` op voortgang naar een doel. (#572)
+- Een regel onder de stapper op een telefoon die naar de eerste stap met fouten linkt. (#572)
+- `small` op de taartgrafiek en de heatmap, zoals op de andere grafieken. (#571)
+- `inverted` op een `change`-kolom van `lintje-data-table`, waar stijgen slecht is. (#571)
+- `lintje-chat-composer` stuurt `lintje-answer-stop` als iemand op Stoppen drukt. (#571)
+- `lintje-copy-button` neemt `variant` en `size` zoals de menuknop. (#571)
+- `reason` op `lintje-copy-button`, `lintje-icon-button` en `lintje-menu-button`: waarom de knop uitstaat. (#570)
+- `level`, het kopniveau, op `lintje-chart`, `lintje-explainer`, `lintje-note`, `lintje-map` en `lintje-data-table`. (#570)
+
+### Gewijzigd
+
+- Een lange lijst in `lintje-filter-column` houdt haar volgorde: een gekozen optie gaat niet meer naar boven. (#584)
+- `lintje-kpi-row` kiest zijn kolommen naar zijn eigen breedte in plaats van die van het venster: onder 832 px hooguit drie, onder 624 px hooguit twee. In een smalle kolom op een breed scherm loopt geen cijfer meer over de rand. (#582)
+- In donker is het vlak in de primaire kleur (`lintje-hero tone="primary"`, de paginakop bij een
+  licht menu) lichter dan de waas van een gewone hero en voller van kleur, in elk thema en beide
+  huisstijlen. Ze waren even licht en verschilden alleen in tint (#577).
+- In donker is het grijs van een vergelijking stiller dan de datakleur ernaast; het haalt 3:1 op de tegel, de pagina en de kaart. (#575)
+- **Brekend:** `lintje-toggle` stuurt geen waarde meer naar een formulier en `required` doet niets meer; de ontwikkelversie waarschuwt. Gebruik `lintje-checkbox` voor een waarde die op een knop wacht. (#572)
+- Voortgang naar een doel kleurt niet meer naar de uitkomst: elke staaf heeft één kleur en het doel is de lijn. (#572)
+- Een norm, doel of trend staat in de legenda; een norm, doel of mediaan krijgt een eigen kolom in de CSV-download. (#572)
+- Een grafiek houdt zijn hoogte bij laden, leeg en fout. (#572)
+- Een knop met alleen een icoon toont zijn naam in de tooltip van Lintje. (#572)
+- Een filterlabel is een gewoon veldlabel, en een afwijkende waarde is niet meer vet; `bold` op `lintje-segmented`, `lintje-select` en `lintje-date-range` tekent niets meer. (#572)
+- Elk veld dat een lijst opent heeft hetzelfde pijlvak, behalve de bronkeuze in het vraagvak, en opent met pijl omlaag en omhoog. (#572)
+- In de nieuwe huisstijl staan de knoppen van `lintje-drawer` links, het antwoord eerst. (#572)
+- Inhoud die niet laadt, is in de audiospeler, documentviewer en videospeler een fout, geen storing. (#572)
+- In `lintje-log-viewer` kies je een regel door op de hele rij te klikken. (#572)
+- Eén naam per begrip: onder meer `value` voor de waarde van elk veld, `level` voor een kopniveau, `plain` voor zonder kader, `busy` voor lopend werk en `row`/`column` voor `layout`. De oude namen werken tot 1.0.0 en staan in de referentie als verouderd. (#571)
+- `lintje-date-range` neemt `value`, `min` en `max` in ISO; `range` en `maxDate` werken tot 1.0.0. (#571)
+- Booleans staan standaard uit: `no-dividers`, `no-stepper`, `no-words` en `show-label` vervangen de namen die je op `false` zette, die werken tot 1.0.0. (#571)
+- `iconColor` van een knoop in `lintje-tree-view` is een kleurnaam, zoals bij kaart, lijst en tegel; een `var(...)`-waarde werkt nog tot 1.0.0. (#571)
+- Een kopieerknop met alleen een icoon is een vierkante knop van 48 of 40 px. (#571)
+
+### Verouderd
+
+- `legendBelow` in de data van een tegel en `legend-below` op `lintje-tile` zijn verouderd: de legenda staat boven de grafiek. Ze vervallen in 1.0.0. (#563)
+
+### Opgelost
+
+- Staven, gegroepeerde, horizontale en gestapelde staven en lijnen tekenen waarden onder nul: de as
+  loopt door, de staven beginnen bij de nullijn en de namen blijven aan de rand. Eerst verdween een
+  negatieve staaf en liep een lijn de tegel uit. (#583)
+- Eén Escape sluit een venster ook als de focus op een zoomknop, de vormknop van een kaart of "Kolommen kiezen" staat, en wist meteen een half getekende vorm; de naam van de knop vraagt geen Escape meer voor zichzelf. (#582)
+- De vier Firefox-shards van de CI hebben elk een eigen Vite-cache. Ze deelden er één en hernoemden
+  daar soms tegelijk dezelfde map, waarna de job uitviel terwijl de code goed was. (#578)
+- De waardekolommen van een heatmap zijn even breed, ook als de getallen of de labels in lengte
+  verschillen. Een lang kolomlabel breekt af in zijn kolom, en op een telefoon staan de rijlabels
+  niet meer letter voor letter onder elkaar. (#576)
+- Spreidingsgrafiek: de naam van een punt net onder de norm staat onder het punt, zodat de normlijn er niet meer doorheen loopt. Een naam dekt ook het woord bij de normlijn niet meer af. (#573)
+- Vinkjes, kruisjes en streepjes zijn overal iconen, een icoon in een knop is overal 16 px, en een pijl vooraan wijst › dicht en ⌄ open. (#570)
+- Uitgeschakeld en mislukt zien er in elk element hetzelfde uit; een fout draagt het rondje met kruis. (#570)
+- Op een telefoon blijven de rijnamen van de heatmap, de uren op de as en de knoppen van het zijpaneel leesbaar, en toont het menu dezelfde tellers als de tabbalk. (#570)
+- Een norm in een grafiek is overal dezelfde streeplijn en noemt zijn eenheid. (#570)
+- Een losse `lintje-data-table` die niet laadt, toont dat en blijft niet leeg. (#570)
+- De focus valt niet meer naar `body` als een menuknop bezig of uitgeschakeld wordt, als de host een datum-, tijd- of meerkeuzeveld met open paneel uitzet (ook via een `<fieldset disabled>`), of als de host een rij uit een boom weghaalt; Spatie kiest een taal met een link. Menu's en vensters uit een primaire band dragen de gewone ring en knoppen. Gegroepeerde, gestapelde en horizontale staaf, doelvoortgang en taart tonen een ontbrekende waarde als "geen gegevens" in plaats van te crashen, en alleen nullen geven geen `NaN` meer. De CSV-download zet geen formules in het bestand, de tabel sorteert "Loket 2" vóór "Loket 10", en "Je ziet" zegt niet meer "alle" bij een waarde die de host niet meer aanbiedt. De tag-referentie geeft de juiste inhoud van events. (#563)
+
+## [0.25.1] - 2026-12-09
+
+### Gewijzigd
+
+- De browsertests wachten op frames met één gedeelde helper, `frames(n)` uit `src/core/test-frames.ts`, in plaats van een eigen kopie per bestand. De test van het submenu van de menuknop meet nu pas als het paneel is ingeschoven. (#558)
+
+### Opgelost
+
+- De bovenbalk springt in de nieuwe huisstijl even ver in als de inhoud: op desktop één lint, zoals de huisstijl de pagina indeelt. Op een telefoon staan de inhoud en de mobiele header op de 20 px van de huisstijl. (#560)
+- Een paginakop of hero wordt alleen nog de band in de primaire kleur als hij direct in een slot van de shell staat. Voorbeelden in de stijlgids nemen het lichte menu van de stijlgids niet meer over en krijgen geen dubbele marge meer. (#559)
+- Een live log en een chat met een antwoord dat groeit, blijven staan als je omhoog scrolt, ook als er in hetzelfde frame iets bijkomt of het element net zelf naar zijn einde sprong. In het log verschijnt dan de knop "Naar nieuwste". (#557)
+- De paginakop tekent geen eigen vlak meer, behalve als hij met tabs plakt of de band in de primaire kleur is: op een oppervlak, zoals een voorbeeld in de stijlgids, stond de tekst strak tegen een blok in de paginakleur. (#556)
+- Een grafiek of kaart die in beeld staat terwijl zijn box nog 0 px breed is, tekent in zodra de box zijn breedte krijgt, bijvoorbeeld in een tab die later tekent. (#555)
+- De referentie in de stijlgids toont geen events meer die een element niet stuurt, en een eigenschap krijgt haar eigen type, standaard en uitleg, ook als het element een privéveld met dezelfde naam heeft. Elke eigenschap heeft nu een beschrijving, en de gids over events noemt de tien events die ontbraken. (#552)
+
+## [0.25.0] - 2026-12-08
+
+### Toegevoegd
+
+- `<lintje-filter-column>`: de filters van een lijst in een kolom ernaast, voor een pagina die dingen opsomt; de filterbalk blijft voor pagina's met cijfers. Elke optie toont haar aantal, een keuze geldt meteen, en boven de lijst staat één regel met een chip per keuze, "+n" voor wat niet past, "Filters wissen" en het aantal. Boven de kolom staat het woord "Filters", zodat de eerste groep op de hoogte van het eerste resultaat begint; `heading: false` laat het weg. De naam van elke groep opent en sluit haar; een filter met `collapsed` begint dicht, en een dichte groep noemt hoeveel van haar keuzes gelden. Onder 768 px opent één knop "Filters" het filterblad met "Toepassen". Nieuw in het contract: de soorten `tree` (een indeling, één laag diep) en `tags` (trefwoorden als knoppen), `children` op een optie, `presets` (vaste perioden) en `distribution` (de verdeling boven een schaal) en `collapsed` op een filter, en `FilterColumnData`. De filterbalk tekent `tree` en `tags` als multiselect. (#548)
+- Een aantal (`count`) aan het eind van een rij met een vinkje, een radio of een schakelaar; `lintje-checkbox-group` met één laag nesting (`children`) en als trefwoorden (`variant="tags"`); `truncate` op `lintje-checkbox` en `lintje-checkbox-group`, voor labels op één regel; `lintje-range` met de verdeling als staafjes boven de schaal (`distribution`); `hint` en `reset-label` op `lintje-filter-sheet`. (#548)
+- `framed` op `lintje-empty-state`: het volle lege blok in een kader. `lintje-card-list` met `empty-heading` (en `empty-icon`) tekent het zo, voor een lijst die filters leeg maakten; zonder blijft leeg één regel. De catalogus gebruikt het, met "Alle filters wissen" als knop. (#548)
+- Een rij van de sorteerbare lijst kan openen: greep, pijl en titel in de kop, met onderregel, status en eigen actie, en de inhoud van de host eronder. Een opgetilde rij klapt dicht tot haar kop en opent weer waar ze landt. (#546)
+- De contracten voor contrast, geforceerde kleuren en print toetsen het icoon op een kleurvlak: in de paginakop als band, met een rand in de tekstkleur waar de vulling wegvalt, en met zijn kleur op papier. (#544)
+- `<lintje-date-stepper>`, de dagkiezer: een dag terug, de datum als knop die de kalender opent, een dag verder. De host houdt `value` vast en hoort `lintje-date-change`; bij `min` of `max` doet de pijl niets, onder 768 px is de datum afgekort. (#534)
+
+### Gewijzigd
+
+- Een liggende kaart (`layout="horizontal"` op `lintje-card-list`) is minstens 448 px breed in plaats van 480 (`--w-card-wide`), zodat er op 1280 px twee naast een filterkolom passen. (#549)
+- De beelden van de oude en de nieuwe huisstijl in de README en de handleiding over thema's tonen de catalogus met de filters in een kolom naast de kaarten. (#549)
+- Het pijltje vóór de titel van een uitklapper en van een rij in `lintje-sortable-list` wijst dicht naar de titel en open omlaag (› ⌄); een pijltje aan het eind van de rij blijft ⌄ ⌃. (#548)
+- `lintje-checkbox-group` volgt `disabled` per optie. (#548)
+- De chip van een gekozen filter staat op één plek, voor de werkbalk van `lintje-data-table` en de regel van de filterkolom; hij tekent zoals hij deed. (#548)
+- Het ontwerpsysteem legt vast dat een icoon op een kleurvlak op het gewone oppervlak hoort: op de band in de primaire kleur en in een gekozen rij verandert het niet. (#547)
+
+### Opgelost
+
+- Een icoon op een kleurvlak zonder bestand houdt de naam van de soort als verborgen tekst, in de lijst, de kaart, de tegel en de paginakop; een lijstrij of tegelkop zonder bestand houdt geen lege kolom voor het icoon. (#545)
+
 ## [0.24.0] - 2026-12-07
 
 ### Toegevoegd
@@ -1083,7 +1312,12 @@ hernoemen of verwijderen is een brekende wijziging en begint hier met **Brekend:
   (`src/categories.json`), met zes thema's in licht en donker, de styleguide, de handleidingen in
   `docs/guides/` en de voorbeeldapplicaties met fictieve data.
 
-[unreleased]: https://github.com/h11t-labs/lintje/compare/v0.24.0...HEAD
+[unreleased]: https://github.com/h11t-labs/lintje/compare/v0.28.0...HEAD
+[0.28.0]: https://github.com/h11t-labs/lintje/compare/v0.27.0...v0.28.0
+[0.27.0]: https://github.com/h11t-labs/lintje/compare/v0.26.0...v0.27.0
+[0.26.0]: https://github.com/h11t-labs/lintje/compare/v0.25.1...v0.26.0
+[0.25.1]: https://github.com/h11t-labs/lintje/compare/v0.25.0...v0.25.1
+[0.25.0]: https://github.com/h11t-labs/lintje/compare/v0.24.0...v0.25.0
 [0.24.0]: https://github.com/h11t-labs/lintje/compare/v0.23.0...v0.24.0
 [0.23.0]: https://github.com/h11t-labs/lintje/compare/v0.22.0...v0.23.0
 [0.22.0]: https://github.com/h11t-labs/lintje/compare/v0.21.0...v0.22.0

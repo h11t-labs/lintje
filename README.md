@@ -23,6 +23,7 @@
   <a href="https://h11t-labs.github.io/lintje/examples/"><strong>Voorbeelden</strong></a> ·
   <a href="https://h11t-labs.github.io/lintje/examples/styleguide/"><strong>Stijlgids</strong></a> ·
   <a href="#gebruiken"><strong>Gebruiken</strong></a> ·
+  <a href="#met-een-ai-assistent"><strong>Met een AI-assistent</strong></a> ·
   <a href="#lintje-slides-en-zensical"><strong>Slides en Zensical</strong></a>
 </p>
 
@@ -50,7 +51,7 @@ AA als ondergrens. De elementen zijn standaard webcomponenten (custom elements),
 als statisch bestand of als JavaScript-applicatie. Ze kennen geen domein: wat ze tonen, geeft je
 pagina ze mee.
 
-Zes voorbeeldapplicaties laten zien wat dat oplevert. Ze draaien online, met fictieve gegevens:
+Zeven voorbeeldapplicaties laten zien wat dat oplevert. Ze draaien online, met fictieve gegevens:
 
 - [**een dashboard**](https://h11t-labs.github.io/lintje/examples/dashboard/) met filters,
   kerncijfers, grafieken, een kaart en een tabel;
@@ -59,6 +60,8 @@ Zes voorbeeldapplicaties laten zien wat dat oplevert. Ze draaien online, met fic
   concept bewaart en zijn fouten op één plek samenvat;
 - [**een productcatalogus**](https://h11t-labs.github.io/lintje/examples/catalogus/) met filters en
   een pagina per product;
+- [**een publieke website**](https://h11t-labs.github.io/lintje/examples/afspraak/) waarop je een
+  afspraak maakt, in vier stappen;
 - [**een chat met je gegevens**](https://h11t-labs.github.io/lintje/examples/chat/), met het
   antwoord in cijfers en grafieken;
 - [**een transcriptie**](https://h11t-labs.github.io/lintje/examples/transcriptie/): een opname die
@@ -68,6 +71,17 @@ Zes voorbeeldapplicaties laten zien wat dat oplevert. Ze draaien online, met fic
 
 Elk element los, in al zijn toestanden en met zijn code, staat in de
 [stijlgids](https://h11t-labs.github.io/lintje/examples/styleguide/).
+
+De stijlgids en de voorbeelden zitten ook in het npm-pakket, met hun broncode in
+`node_modules/lintje/examples/`. Zo draai je ze op je eigen computer, in de versie die je gebruikt:
+
+```bash
+npx lintje styleguide
+npx lintje examples
+```
+
+Neem je een voorbeeld over in je eigen project, pas dan de paden aan
+([zo doe je dat](examples/README.md#ze-draaien)).
 
 > **Over de naam**
 >
@@ -160,12 +174,14 @@ verandert en hoe je de lezer laat kiezen, staat in [thema's](docs/guides/theming
 
 | Oud (standaard) | Nieuw (`data-style-version="new"`) |
 |---|---|
-| ![De catalogus in de oude huisstijl: een gevuld menu in de primaire kleur en rechte hoeken.](https://raw.githubusercontent.com/h11t-labs/lintje/main/docs/images/huisstijl-oud.png) | ![De catalogus in de nieuwe huisstijl: een wit menu, de paginakop als rechte band in de primaire kleur van rand tot rand, kleine ronde hoeken op knoppen en velden.](https://raw.githubusercontent.com/h11t-labs/lintje/main/docs/images/huisstijl-nieuw.png) |
+| ![De catalogus, met de filters in een kolom naast de kaarten, in de oude huisstijl: een gevuld menu in de primaire kleur en rechte hoeken.](https://raw.githubusercontent.com/h11t-labs/lintje/main/docs/images/huisstijl-oud.png) | ![De catalogus, met de filters in een kolom naast de kaarten, in de nieuwe huisstijl: een wit menu, de paginakop als rechte band in de primaire kleur van rand tot rand, kleine ronde hoeken op knoppen en velden.](https://raw.githubusercontent.com/h11t-labs/lintje/main/docs/images/huisstijl-nieuw.png) |
 
 Verder lezen:
 
 - [Thema's](docs/guides/theming.md): het thema van je organisatie, licht of donker, en oud of
   nieuw.
+- [Welke pagina maak je?](docs/guides/pages.md): per soort pagina — register, detailpagina, taak,
+  dashboard — de opbouw, en wat voor elke pagina geldt.
 - [De indeling van een pagina](docs/guides/start.md#de-indeling-van-een-pagina): het grid van 12
   kolommen, `span` en `span-mobile`, en wat er op een telefoon verandert.
 - [Eigen iconen](docs/guides/icons.md), [een dashboard](docs/guides/dashboard.md),
@@ -174,8 +190,27 @@ Verder lezen:
 - De [stijlgids](https://h11t-labs.github.io/lintje/) (in deze repository
   [`examples/styleguide/`](examples/styleguide/)): per element zijn voorbeelden, hun code en wat
   je kunt instellen — attributen, eigenschappen, events en de plekken voor eigen inhoud.
-- [`skills/lintje/`](skills/lintje/SKILL.md): bouw je met een AI-assistent, dan helpt deze skill
-  hem de elementen en de tokens op te zoeken en je eigen CSS te controleren.
+
+### Met een AI-assistent
+
+Bouw je met Claude Code, Codex, Cursor of een andere assistent, geef hem dan de skills van Lintje.
+Dat zijn instructies die hij leest als je vraag erbij past. In de map van je applicatie:
+
+```bash
+npx skills add h11t-labs/lintje
+```
+
+Dat zet de laatste skills van GitHub neer voor de assistenten die je gebruikt. Heb je Lintje uit npm,
+dan geeft `npx lintje skills` je de skills die bij jouw versie horen, zonder GitHub nodig te hebben.
+
+| Skill | Wat je assistent ermee doet |
+|---|---|
+| [`lintje`](skills/lintje/SKILL.md) | een pagina bouwen of wijzigen: de soort pagina kiezen, de elementen opzoeken en het resultaat controleren. Ook je code bijwerken na een nieuwe versie |
+| [`lintje-review`](skills/lintje-review/SKILL.md) | een pagina nakijken zonder haar te wijzigen, ook in donker, op een telefoon en met het toetsenbord |
+| [`lintje-migrate`](skills/lintje-migrate/SKILL.md) | een bestaande applicatie overzetten, pagina voor pagina |
+
+Hoe je ze bijwerkt, en hoe je de controle van de tags en je eigen CSS in je CI draait, staat in de
+[handleiding](docs/guides/skills.md).
 
 ## Lintje, Slides en Zensical
 

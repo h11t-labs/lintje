@@ -238,6 +238,13 @@ describe('lintje-job-list', () => {
     expect(heading.getAttribute('aria-level')).toBe('4')
   })
 
+  it('passes level to the list', async () => {
+    const element = await mount(JOBS.map((job) => ({ ...job, group: 'Vandaag' })))
+    element.level = 4
+    await element.updateComplete
+    expect(list(element)!.level).toBe(4)
+  })
+
   it('gives a done job without a result neither a link nor an action in sight', async () => {
     const element = await mount([{ id: 'd', name: 'Klaar.m4a', state: 'done' }])
     const row = rows(element)[0]!
@@ -249,6 +256,30 @@ describe('lintje-job-list', () => {
     const element = await mount([])
     expect(list(element)).toBeNull()
     expect(element.shadowRoot!.querySelector('[role="status"]')).not.toBeNull()
+  })
+
+  it('says an empty queue in one line, the compact empty state', async () => {
+    const element = await mount([])
+    const empty = element.shadowRoot!.querySelector('lintje-empty-state[compact]')
+    expect(empty?.getAttribute('text')).toBe('Er staan geen taken in de lijst.')
+  })
+
+  it("says the host's empty-text for an empty queue", async () => {
+    const element = Object.assign(document.createElement('lintje-job-list'), {
+      jobs: [],
+      emptyText: 'Er lopen geen exports.',
+    })
+    document.body.append(element)
+    await element.updateComplete
+    const empty = element.shadowRoot!.querySelector('lintje-empty-state')
+    expect(empty?.getAttribute('text')).toBe('Er lopen geen exports.')
+  })
+
+  it('draws no empty state before the host loads its jobs', async () => {
+    const element = document.createElement('lintje-job-list')
+    document.body.append(element)
+    await element.updateComplete
+    expect(element.shadowRoot!.querySelector('lintje-empty-state')).toBeNull()
   })
 
   it('leaves "Klaar" out where every job is done', async () => {

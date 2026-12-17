@@ -171,7 +171,7 @@ const deskScatter = (missing = false) => ({
   axisTitle: 'gemiddelde wachttijd in minuten', unit: 'min',
   xTitle: 'aanvragen per kwartaal',
   threshold: meta.thresholds.wait_time_threshold,
-  dataLabels: ['Amsterdam Centrum'],
+  namedPoints: ['Amsterdam Centrum'],
   series: DESK_SERIES.map((kind) => ({
     label: kind.label,
     color: kind.color,
@@ -508,6 +508,15 @@ const CHARTS = [
     },
   },
   {
+    id: 'line-negative', title: 'Verschil met de planning',
+    description: 'Lijn, verschil met de planning per week, in dagen. Van 40 dagen voor in week 1 naar 55 achter in week 5, en weer 50 voor in week 8.',
+    spec: {
+      kind: 'line', axisTitle: 'dagen',
+      labels: ['wk 1', 'wk 2', 'wk 3', 'wk 4', 'wk 5', 'wk 6', 'wk 7', 'wk 8'],
+      series: [{ label: 'Verschil', values: [40, 65, 20, -30, -55, -10, 35, 50], area: true }],
+    },
+  },
+  {
     id: 'bar', title: 'Staven met datalabels en trendlijn',
     description: 'Afgehandelde aanvragen per dag deze week, met de vorige week als trendlijn.',
     spec: {
@@ -524,6 +533,15 @@ const CHARTS = [
       axisTitle: 'Afgehandelde aanvragen per dag',
       // Wednesday and Saturday are missing: two pieces of line and a lone point on Sunday.
       trend: daily.map((row, i) => (i === 2 || i === 5 ? null : row.requests_last_week)),
+    },
+  },
+  {
+    id: 'bar-names', title: 'Aanvragen per loket',
+    description: 'Aanvragen per loket: Utrecht Centraal Station 412, Amersfoort 260, Zwolle 198, Deventer 174, Apeldoorn 221, Arnhem 243, Nijmegen 236 en Ede 142.',
+    spec: {
+      kind: 'bar', axisTitle: 'Aanvragen',
+      labels: ['Utrecht Centraal Station', 'Amersfoort', 'Zwolle', 'Deventer', 'Apeldoorn', 'Arnhem', 'Nijmegen', 'Ede'],
+      values: [412, 260, 198, 174, 221, 243, 236, 142],
     },
   },
   {
@@ -564,6 +582,14 @@ const CHARTS = [
     })(),
   },
   {
+    id: 'bar-negative', title: 'Saldo ten opzichte van de begroting',
+    description: 'Staven, saldo ten opzichte van de begroting per maand, × € 1.000. Januari 120, februari 80, maart 45 onder nul, april 60, mei 90 onder nul en juni 30.',
+    spec: {
+      kind: 'bar', labels: ['jan', 'feb', 'mrt', 'apr', 'mei', 'jun'], values: [120, 80, -45, 60, -90, 30],
+      axisTitle: 'Saldo × € 1.000',
+    },
+  },
+  {
     id: 'horizontal-bar', title: 'Horizontale staven met norm',
     description: 'Wachttijd in het laatste uur per loket, tegen de norm van 15 minuten.',
     spec: {
@@ -573,12 +599,35 @@ const CHARTS = [
     },
   },
   {
+    id: 'horizontal-bar-negative', title: 'Verandering ten opzichte van vorig jaar',
+    description: 'Horizontale staven, verandering in procenten. Vergunningen 12, subsidies 4 onder nul, bezwaren 8, inspecties 9 onder nul en meldingen 3.',
+    spec: {
+      kind: 'horizontal-bar', unit: '%', color: 'sky-blue',
+      rows: [
+        { label: 'Vergunningen', value: 12 },
+        { label: 'Subsidies', value: -4 },
+        { label: 'Bezwaren', value: 8 },
+        { label: 'Inspecties', value: -9 },
+        { label: 'Meldingen', value: 3 },
+      ],
+    },
+  },
+  {
     id: 'target-progress', title: 'Voortgang tegen een doel',
-    description: 'Bezetting per regio als percentage van de norm; de stippellijn is de norm van 100 %.',
+    description: 'Bezetting per regio als percentage van de norm; de gestreepte lijn is het doel van 100 %.',
     spec: {
       kind: 'target-progress',
       rows: breakdown('staffing_per_region').map((row) => ({ label: row.label, value: row.value })),
       target: 100,
+    },
+  },
+  {
+    id: 'target-progress-yellow', title: 'Voortgang tegen een doel, in geel',
+    description: 'Bezetting per regio als percentage van de norm, in geel; de gestreepte lijn is de norm van 100 %.',
+    spec: {
+      kind: 'target-progress', color: 'yellow',
+      rows: breakdown('staffing_per_region').map((row) => ({ label: row.label, value: row.value })),
+      target: 100, targetLabel: 'norm',
     },
   },
   {
@@ -589,6 +638,17 @@ const CHARTS = [
       series: [
         { label: 'Deze week', values: daily.map((row) => row.requests), color: 'sky-blue' },
         { label: 'Vorige week', values: daily.map((row) => row.requests_last_week), comparison: true },
+      ],
+    },
+  },
+  {
+    id: 'grouped-bar-negative', title: 'Saldo, dit jaar en vorig jaar',
+    description: 'Gegroepeerde staven, saldo per maand × € 1.000, dit jaar naast vorig jaar. Dit jaar zijn maart en mei onder nul, vorig jaar februari en maart.',
+    spec: {
+      kind: 'grouped-bar', labels: ['jan', 'feb', 'mrt', 'apr', 'mei', 'jun'], axisTitle: 'Saldo × € 1.000',
+      series: [
+        { label: 'Dit jaar', values: [120, 80, -45, 60, -90, 30], color: 'sky-blue' },
+        { label: 'Vorig jaar', values: [70, -20, -60, 40, 25, 55], comparison: true },
       ],
     },
   },
@@ -639,6 +699,18 @@ const CHARTS = [
     },
   },
   {
+    id: 'stacked-bar-negative', title: 'Dossiers erbij en eraf',
+    description: 'Gestapelde staven, dossiers per maand: erbij boven de nullijn, afgerond en vervallen eronder. In maart gaat er het meeste af.',
+    spec: {
+      kind: 'stacked-bar', labels: ['jan', 'feb', 'mrt', 'apr', 'mei', 'jun'], axisTitle: 'Dossiers',
+      series: [
+        { label: 'Nieuw', values: [70, 90, 60, 80, 50, 75], color: 'sky-blue' },
+        { label: 'Afgerond', values: [-40, -55, -80, -45, -70, -60], color: 'dark-yellow' },
+        { label: 'Vervallen', values: [-8, -12, -15, -6, -10, -9], color: 'other' },
+      ],
+    },
+  },
+  {
     id: 'stacked-area', title: 'Aanvragen per kanaal',
     subtitle: 'Per week, week 24 tot en met 35',
     description: 'Aanvragen per week naar kanaal, week 24 tot en met 35. Online groeit van 610 naar 735, balie, post en telefoon dalen licht. Van de post in week 29 zijn geen gegevens, dus die week ontbreekt het totaal.',
@@ -646,6 +718,18 @@ const CHARTS = [
       kind: 'stacked-area', axisTitle: 'aanvragen',
       labels: Array.from({ length: 12 }, (_, i) => `wk ${24 + i}`),
       series: CHANNELS,
+    },
+  },
+  {
+    id: 'stacked-area-negative', title: 'Saldo per onderdeel',
+    description: 'Gestapelde vlakken, saldo per maand × € 1.000. Vergunningen blijft boven nul, inspecties onder nul en subsidies zakt in maart van 30 boven naar 35 onder nul, tot ze in juni weer op 20 staat.',
+    spec: {
+      kind: 'stacked-area', labels: ['jan', 'feb', 'mrt', 'apr', 'mei', 'jun'], axisTitle: 'Saldo × € 1.000',
+      series: [
+        { label: 'Vergunningen', values: [60, 75, 55, 70, 80, 65] },
+        { label: 'Subsidies', values: [40, 30, -35, -50, -15, 20] },
+        { label: 'Inspecties', values: [-20, -25, -30, -20, -35, -25] },
+      ],
     },
   },
   {
@@ -669,6 +753,14 @@ const CHARTS = [
     description: 'Afwijzingen naar grond: onvolledig dossier 14, niet aan voorwaarden voldaan 9, termijn verstreken 6, onjuiste gegevens 5, overig 3.',
     spec: {
       kind: 'pie', labelHeader: 'Grond', color: 'dark-blue',
+      segments: breakdown('rejection_grounds').map((row) => ({ label: row.label, value: row.value })),
+    },
+  },
+  {
+    id: 'pie-small', title: 'Kleine taart',
+    description: 'Afwijzingen naar grond: onvolledig dossier 14, niet aan voorwaarden voldaan 9, termijn verstreken 6, onjuiste gegevens 5, overig 3.',
+    spec: {
+      kind: 'pie', small: true, labelHeader: 'Grond',
       segments: breakdown('rejection_grounds').map((row) => ({ label: row.label, value: row.value })),
     },
   },
@@ -717,9 +809,40 @@ const CHARTS = [
     },
   },
   {
+    id: 'dual-axis-negative', title: 'Saldo en groei',
+    description: 'Saldo per maand als staven op de linkeras, × € 1.000, en de groei van het aantal aanvragen als lijn op de rechteras. Maart en mei hebben een saldo onder nul; de groei staat in februari en maart onder nul.',
+    spec: {
+      kind: 'dual-axis', labels: ['jan', 'feb', 'mrt', 'apr', 'mei', 'jun'],
+      left: { label: 'Saldo', values: [120, 80, -45, 60, -90, 30], unit: '× € 1.000', color: 'sky-blue' },
+      right: { label: 'Groei', values: [4, -2, -3, 5, 8, 6], unit: '%', color: 'dark-yellow' },
+    },
+  },
+  {
     id: 'scatter', title: 'Wachttijd tegen drukte',
     description: 'Gemiddelde wachttijd tegen het aantal aanvragen per loket, voor loketten en servicepunten, tegen de norm van 15 minuten. Amsterdam Centrum is het drukst en wacht het langst, 18 minuten.',
     spec: deskScatter(),
+  },
+  {
+    id: 'scatter-norm', title: 'Wachttijd tegen drukte',
+    description: 'Gemiddelde wachttijd tegen het aantal aanvragen per loket, met de namen van Rotterdam en Amsterdam Centrum. Rotterdam blijft met 14 minuten net onder de norm van 15 minuten, Amsterdam Centrum zit er met 18 minuten boven.',
+    spec: { ...deskScatter(), namedPoints: ['Rotterdam', 'Amsterdam Centrum'] },
+  },
+  {
+    id: 'scatter-negative', title: 'Verandering in wachttijd en drukte',
+    description: 'Verandering ten opzichte van vorig jaar per loket: aanvragen op de liggende as, wachttijd op de staande. Utrecht werd drukker en sneller, Den Haag rustiger en trager.',
+    spec: {
+      kind: 'scatter', axisTitle: 'wachttijd, verandering in minuten', unit: 'min',
+      xTitle: 'aanvragen, verandering in %', xUnit: '%',
+      namedPoints: ['Utrecht', 'Den Haag'],
+      series: [{
+        label: 'Loket', color: 'sky-blue',
+        points: [
+          { label: 'Amsterdam', x: 12, y: 4 }, { label: 'Rotterdam', x: 6, y: 1 }, { label: 'Utrecht', x: 18, y: -3 },
+          { label: 'Den Haag', x: -9, y: 2 }, { label: 'Groningen', x: -4, y: -2 }, { label: 'Maastricht', x: -14, y: -4 },
+          { label: 'Zwolle', x: 3, y: -1 }, { label: 'Arnhem', x: 8, y: 3 },
+        ],
+      }],
+    },
   },
   {
     id: 'radar', title: 'Kwaliteit van de dienstverlening',
@@ -913,6 +1036,11 @@ const CHARTS = [
     spec: processingTime(processingDays),
   },
   {
+    id: 'histogram-gap', title: 'Doorlooptijd van aanvragen, met een ontbrekende klasse',
+    description: 'Doorlooptijd van afgehandelde aanvragen in klassen van twee dagen; van de klasse 6 tot 8 dagen ontbreken de gegevens.',
+    spec: processingTime(processingDays.map((bin, i) => (i === 3 ? { ...bin, count: null } : bin))),
+  },
+  {
     id: 'histogram-two', title: 'Doorlooptijd van aanvragen, dit jaar en vorig jaar',
     description: 'Doorlooptijd van 1.900 afgehandelde aanvragen in klassen van twee dagen, dit jaar en vorig jaar. Dit jaar ligt de piek bij 6 tot 8 dagen, vorig jaar bij 10 tot 12 dagen; 153 aanvragen duurden dit jaar 22 dagen of langer, vorig jaar 205.',
     spec: {
@@ -977,27 +1105,39 @@ const VARIANT_NAMES = {
   'line-forecast-gap': 'Raming met een ontbrekend jaar',
   'line-forecast-comparison': 'Raming met een vergelijking',
   'line-forecast-last': 'Raming van alleen het laatste jaar',
+  'line-negative': 'Onder nul',
   bar: 'Met trendlijn',
+  'bar-negative': 'Onder nul',
   'bar-forecast': 'Met raming en marge',
   'bar-forecast-chosen': 'Geraamde staaf met link en keuze',
   'bar-forecast-gap': 'Een ontbrekende geraamde staaf',
   'bar-trend-gap': 'Trendlijn met ontbrekende dagen',
+  'bar-names': 'Namen die niet allemaal passen',
   'horizontal-bar': 'Met norm',
+  'horizontal-bar-negative': 'Onder nul',
   'target-progress': 'Tegen een doel van 100 %',
+  'target-progress-yellow': 'In een lichte kleur',
   'grouped-bar': 'Twee reeksen per groep',
+  'grouped-bar-negative': 'Onder nul',
   'stacked-bar': 'In aantallen',
   'stacked-bar-normalized': 'Op 100 %',
   'stacked-bar-other': 'Met overig en de rest',
   'stacked-bar-seven': 'Zeven delen',
+  'stacked-bar-negative': 'Erbij en eraf',
   'stacked-area': 'Per kanaal met een ontbrekende week',
+  'stacked-area-negative': 'Onder nul',
   pie: 'Taart',
   donut: 'Donut met legendatabel',
   'pie-color': 'In de kleur van haar variabele',
+  'pie-small': 'Klein',
   'pie-legend': 'Zonder legendatabel',
   'pie-folded': 'Meer dan vijf delen',
   'donut-remainder': 'Donut met de rest van een geheel',
   'dual-axis': 'Aantallen en wachttijd met norm',
+  'dual-axis-negative': 'Onder nul',
   scatter: 'Wachttijd tegen drukte met norm',
+  'scatter-norm': 'Naam bij de norm',
+  'scatter-negative': 'Onder nul',
   radar: 'Eén variabele met vergelijking en norm',
   'radar-layers': 'Drie lagen',
   heatmap: 'Met klassenlegenda',
@@ -1013,6 +1153,7 @@ const VARIANT_NAMES = {
   'dumbbell-phone-long': 'Een lange naam op een telefoon',
   'heatmap-labels': 'Met lange rijlabels',
   histogram: 'Met mediaan en termijn',
+  'histogram-gap': 'Met een ontbrekende klasse',
   'histogram-two': 'Twee sets',
   'histogram-two-colour': 'Twee variabelen',
   'histogram-translucent': 'Twee doorzichtige sets',
@@ -1044,6 +1185,8 @@ const VARIANT_NAMES = {
 
 // What a label cannot say, for the note under it.
 const VARIANT_NOTES = {
+  'pie-small': 'Met `small: true` de kleine standaardmaat, zoals elke soort met `small`.',
+  'target-progress-yellow': 'Op een lichte kleur staat het getal in de staaf in donkere inkt.',
   'histogram-translucent': 'Beide sets zijn een doorzichtig vlak, elk met een doorgetrokken lijn: de lijn draagt het contrast, het vlak alleen haalt dat niet.',
   'histogram-lines': 'Zonder vulling zijn de staven een trap die aan beide uiteinden naar de as zakt; de vergelijking is gestreept.',
   'histogram-two-colour': 'Zuid is een tweede variabele: een doorgetrokken trap in donkergeel, met haar donkere rand. Zonder kleur zou ze een vergelijking zijn.',
@@ -1055,11 +1198,13 @@ const VARIANT_NOTES = {
   'line-forecast-two': 'Wijs een reeks aan in de legenda: haar marge kleurt en de andere reeks stapt terug.',
   'line-forecast-plain': 'Een raming zonder marge: alleen de stippels en de sleutel "Raming".',
   'line-forecast-gap': 'Voor 2028 is er geen raming: de stippels en de marge breken af.',
+  'bar-names': 'Raken twee namen onder de as elkaar, dan krijgt om de zoveel staven er een zijn naam; de andere namen staan in de tooltip. Het element draagt dan `data-labels-thinned` en noemt ze in `thinnedLabels`. Moet elke naam er staan, kies dan horizontale staven.',
   'bar-forecast': 'Een geraamde staaf is open, met haar marge als lijn met kapjes.',
   'stacked-area': 'Van de post in week 29 zijn geen gegevens, dus die week ontbreekt het totaal.',
   'pie-folded': 'De taart houdt de vier grootste delen en vouwt de rest in “Overig”.',
   'stacked-bar-seven': 'Een stapel houdt de vier grootste delen in hun volgorde en vouwt de rest in “Overig”, bovenop: geen twee delen krijgen dezelfde tint. De tooltip noemt de gevouwen delen, de CSV elk deel.',
   'pie-legend': 'De legenda staat boven de taart; aantal en aandeel staan in de tooltip.',
+  'scatter-norm': 'Rotterdam zit net onder de norm. De naam staat onder het punt, zodat de lijn er niet doorheen loopt.',
   'radar-layers': 'Wijs een regio aan in de legenda: haar vlak kleurt en de andere lagen stappen terug.',
   'dumbbell-unchanged': 'Zonder verandering valt de stip binnen de ring; bij een klein verschil ligt ze erover.',
   'dumbbell-short': 'Een halter draagt een positie, geen lengte: de host mag de as inkorten.',
@@ -1206,6 +1351,57 @@ const missingValues = [
   },
   {
     label: 'Ontbrekende waarde',
+    note: 'De plek van deze week op donderdag is gearceerd; vorige week staat ernaast.',
+    description: 'Afgehandelde aanvragen per dag, deze week naast vorige week. Van deze week ontbreekt donderdag.',
+    chart: {
+      kind: 'grouped-bar', labels: weekdays, axisTitle: 'Afgehandelde aanvragen per dag',
+      series: [
+        { label: 'Deze week', values: share(1), color: 'sky-blue' },
+        { label: 'Vorige week', values: daily.map((row) => row.requests_last_week), comparison: true },
+      ],
+    },
+  },
+  {
+    label: 'Ontbrekende waarde',
+    note: 'Het servicepunt ontbreekt op donderdag: de balie eronder blijft staan, erboven is het gearceerd.',
+    description: 'Afgehandelde aanvragen per dag aan de balie en bij het servicepunt. Van het servicepunt ontbreekt donderdag.',
+    chart: {
+      kind: 'stacked-bar', labels: weekdays, axisTitle: 'Afgehandelde aanvragen per dag',
+      series: [
+        { label: 'Balie', values: daily.map((row) => Math.round(row.requests * 0.6)) },
+        { label: 'Servicepunt', values: share(0.4) },
+      ],
+    },
+  },
+  {
+    label: 'Ontbrekende waarde',
+    note: 'Het tweede loket heeft geen wachttijd: de rij is gearceerd.',
+    description: 'Wachttijd in het laatste uur per loket, tegen de norm van 15 minuten. Van één loket ontbreekt de wachttijd.',
+    chart: {
+      kind: 'horizontal-bar', unit: 'min', threshold: meta.thresholds.wait_time_threshold,
+      rows: breakdown('wait_time_last_hour').map((row, i) => ({ label: row.label, value: i === 1 ? null : row.value })),
+    },
+  },
+  {
+    label: 'Ontbrekende waarde',
+    note: 'De tweede regio heeft geen bezetting: de rij is gearceerd.',
+    description: 'Bezetting per regio als percentage van de norm. Van één regio ontbreekt de bezetting.',
+    chart: {
+      kind: 'target-progress', target: 100,
+      rows: breakdown('staffing_per_region').map((row, i) => ({ label: row.label, value: i === 1 ? null : row.value })),
+    },
+  },
+  {
+    label: 'Ontbrekende waarde',
+    note: 'Van de derde grond zijn geen gegevens: ze is geen stuk en staat als "geen gegevens" in de tabel.',
+    description: 'Afwijzingen naar grond. Van de derde grond zijn geen gegevens.',
+    chart: {
+      kind: 'pie', labelHeader: 'Grond',
+      segments: breakdown('rejection_grounds').map((row, i) => ({ label: row.label, value: i === 2 ? null : row.value })),
+    },
+  },
+  {
+    label: 'Ontbrekende waarde',
     note: 'Loketten die vertraagd aanleveren, missen hun wachttijd en staan er niet in.',
     description: `Gemiddelde wachttijd tegen het aantal aanvragen per loket. ${lateDesks.join(' en ')} leveren vertraagd aan: hun wachttijd ontbreekt, dus ze staan niet in de grafiek.`,
     chart: deskScatter(true),
@@ -1260,6 +1456,14 @@ export default {
           html: '<lintje-kpi-row></lintje-kpi-row>',
           setup: (stage) => {
             stage.querySelector('lintje-kpi-row').data = { kpis: KPIS.slice(0, 3) }
+          },
+        },
+        {
+          label: 'In een smalle kolom',
+          note: 'De rij kijkt naar zijn eigen breedte: onder 624 px staan er hooguit twee naast elkaar, ook op een breed scherm.',
+          html: '<div style="max-width: 480px"><lintje-kpi-row></lintje-kpi-row></div>',
+          setup: (stage) => {
+            stage.querySelector('lintje-kpi-row').data = { kpis: KPIS.slice(0, 4) }
           },
         },
         {
@@ -1345,7 +1549,7 @@ export default {
         },
         {
           label: 'Boog met een lang getal',
-          note: 'Een getal dat niet in de boog past, ook door de tekstgrootte of tekstafstand van de lezer, staat erboven, zoals bij de balk.',
+          note: 'Een getal dat niet in de boog past, ook door de tekstgrootte of tekstafstand van de lezer, staat erboven, zoals bij de balk. Het doel staat op het eind, dus het eindgetal vervalt: het doellabel noemt het.',
           html: '<lintje-kpi></lintje-kpi>',
           setup: single({
             label: 'Behandeld', variable: 'sky-blue', value: '1.180', suffix: 'van 1.240',
@@ -1361,6 +1565,12 @@ export default {
           label: 'Op een schaal zonder waarde',
           html: '<lintje-kpi state="empty"></lintje-kpi>',
           setup: single({ label: GAUGE_LINEAR.label, variable: 'dark-yellow', gauge: GAUGE_LINEAR.gauge }),
+        },
+        {
+          label: 'Zonder waarde',
+          note: 'Een ontbrekend cijfer is een streep zonder eenheid, nooit een nul; een schermlezer leest "geen gegevens".',
+          html: '<lintje-kpi></lintje-kpi>',
+          setup: single({ label: 'Afwijzingen', variable: 'red', suffix: 'stuks', note: 'De cijfers van vandaag volgen om 9.00 uur' }),
         },
         {
           label: 'Laden',
@@ -1379,7 +1589,7 @@ export default {
 {
       tag: 'lintje-chart',
       wide: true,
-      title: 'Een grafiek in haar tegel: veertien soorten, één tag',
+      title: 'Een grafiek in haar tegel: zestien soorten, één tag',
       // One kind at a time, chosen by the question it answers; the states switch on its specimens.
       groups: {
         label: 'Soort',

@@ -63,11 +63,22 @@ describe('lintje-qr-code', () => {
     expect(image.getAttribute('src')).toBe(SRC)
   })
 
+  it('shows a caption under the code only when it has one', async () => {
+    const element = await mount({ value: 'AF-2027-04812' })
+    expect(element.shadowRoot!.querySelector('.lintje-qr-code__caption')).toBeNull()
+    element.caption = 'AF-2027-04812'
+    await element.updateComplete
+    expect(element.shadowRoot!.querySelector('.lintje-qr-code__caption')?.textContent).toBe(
+      'AF-2027-04812',
+    )
+  })
+
   it('says so when the text is too long for a code', async () => {
     const element = await mount({ value: `https://example.nl/?q=${'x'.repeat(3000)}` })
     expect(element.shadowRoot!.querySelector('img')).toBeNull()
     expect(element.shadowRoot!.textContent).toContain('te lang voor een QR-code')
     expect(button(element).hasAttribute('disabled')).toBe(true)
+    expect(button(element).getAttribute('reason')).toBe('Deze link is te lang voor een QR-code.')
   })
 
   it('draws every dark module and nothing else, without a margin', () => {
@@ -87,6 +98,7 @@ describe('lintje-qr-code', () => {
     const element = await mount({})
     expect(element.shadowRoot!.querySelector('img')).toBeNull()
     expect(button(element).hasAttribute('disabled')).toBe(true)
+    expect(button(element).getAttribute('reason')).toBe('Er is nog geen QR-code.')
   })
 
   it('puts a PNG on the clipboard, says so and sends lintje-copy', async () => {

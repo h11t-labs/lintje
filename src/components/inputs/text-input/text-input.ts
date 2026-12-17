@@ -1,5 +1,5 @@
 /**
- * `<lintje-text-input>` — a text field: text, search, password or email.
+ * `<lintje-text-input>` — a text field: text, search, password, email or telephone.
  *
  * It checks nothing itself: the host sets `error`. It commits on `change` (leaving the field,
  * Enter), since every commit is a URL change and a tile reload, and never commits the same value
@@ -10,7 +10,8 @@
  *
  * Events: `lintje-change` `{ value: string }`, `lintje-values-change` `{ [name]: value }` (with a
  * `name`), `lintje-reset` (the reset link was pressed), `lintje-action` `{ value }` (the button was
- * pressed, after the typed text was committed).
+ * pressed, after the typed text was committed). The browser's own `input` event comes with every
+ * key and with a clear (the cross, Escape in a search), for a host that follows the typing.
  */
 import {
   html,
@@ -25,6 +26,7 @@ import { shadowCss } from '../../../core/styles'
 import { iconStyles, renderIcon } from '../../../icons/render'
 import '../../actions/button/button'
 import { addonDescribedBy, renderAddon } from '../shared/addon'
+import { nameTip } from '../../shared/name-tip'
 import { renderFieldFoot } from '../shared/field-foot'
 import { LintjeFormInputElement } from '../shared/input'
 import inputCss from '../shared/input.css?inline'
@@ -32,7 +34,7 @@ import { Debounce } from '../../shared/debounce'
 import textInputCss from './text-input.css?inline'
 import { answerEscape, isFreshEscape } from '../../../core/escape'
 
-export type TextInputType = 'text' | 'search' | 'password' | 'email'
+export type TextInputType = 'text' | 'search' | 'password' | 'email' | 'tel'
 /** When a typed value is committed: on leaving the field, or 300 ms after the last key. */
 export type CommitOn = 'change' | 'input'
 
@@ -53,11 +55,15 @@ export class LintjeTextInput extends LintjeFormInputElement {
     revealed: { state: true },
   }
 
+  /** Current text of the field; defaults to an empty string. */
   value: string = ''
+  /** Prompt shown when the text field is empty. */
   placeholder: string = ''
   /** Shows the clear button once there is text. A search always has it. */
   clearable: boolean = false
+  /** Gives the field full width and touch height, as in a filter sheet. */
   stacked: boolean = false
+  /** Field type: `text` (default), `search`, `password`, `email` or `tel` (the keypad on a phone). */
   type: TextInputType = 'text'
   /**
    * The attribute `commit`; `commit()` is the method every input commits through. `input`
@@ -134,13 +140,19 @@ export class LintjeTextInput extends LintjeFormInputElement {
     }
   }
 
-  // Sends nothing when the text was never committed: it was never the host's value.
+  // The `input` event tells who follows the typing. The commit sends nothing when the text was
+  // never committed: it was never the host's value.
   private clear(): void {
     if (this.readonly) return
+    const control = this.nativeControl as HTMLInputElement | null
+    if (control) {
+      control.value = ''
+      control.dispatchEvent(new Event('input', { bubbles: true, composed: true }))
+    }
     this.typing.cancel()
     this.value = ''
     this.send('')
-    this.nativeControl?.focus()
+    control?.focus()
   }
 
   private reveal(): void {
@@ -171,7 +183,7 @@ export class LintjeTextInput extends LintjeFormInputElement {
 
   private get inputType(): string {
     if (this.type === 'password') return this.revealed ? 'text' : 'password'
-    return this.type === 'search' || this.type === 'email' ? this.type : 'text'
+    return ['search', 'email', 'tel'].includes(this.type) ? this.type : 'text'
   }
 
   protected override render(): TemplateResult {
@@ -193,7 +205,6 @@ export class LintjeTextInput extends LintjeFormInputElement {
           'lintje-text-input': true,
           'lintje-text-input--clearable': clearable,
           'lintje-text-input--search': search,
-          'lintje-text-input--password': password,
           'lintje-text-input--button': password || action,
         })}
       >
@@ -219,11 +230,11 @@ export class LintjeTextInput extends LintjeFormInputElement {
             <input
               type=${this.inputType}
               id=${this.controlId}
-              class="lintje-text-input__control lintje-field__control focus-inset"
+              class="lintje-text-input__control lintje-field__control"
               .value=${this.value}
               placeholder=${this.placeholder}
               role=${search ? 'searchbox' : nothing}
-              inputmode=${this.type === 'email' ? 'email' : nothing}
+              inputmode=${this.type === 'email' || this.type === 'tel' ? this.type : nothing}
               enterkeyhint=${search ? 'search' : nothing}
               autocomplete=${this.autocomplete || nothing}
               aria-labelledby=${this.labelId}
@@ -239,7 +250,9 @@ export class LintjeTextInput extends LintjeFormInputElement {
             />
             ${
               clearable
-                ? html`<button
+                ? nameTip(
+                    'Wissen',
+                    html`<button
                   type="button"
                   class="lintje-text-input__clear"
                   aria-label="Wissen"
@@ -247,7 +260,11 @@ export class LintjeTextInput extends LintjeFormInputElement {
                   @click=${this.clear}
                 >
                   ${renderIcon('functioneel-kruis', { size: 16 })}
-                </button>`
+                </button>`,
+                    {
+                      className: 'lintje-text-input__tip',
+                    },
+                  )
                 : nothing
             }
           </div>

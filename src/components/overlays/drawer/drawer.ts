@@ -3,8 +3,12 @@
  * or (`side="left"`) the left, with the one corner of the new house style (`--radius-corner`)
  * at its top towards the page.
  *
- * The host holds `open`: Escape, the close button and the scrim only ask. While `busy` none
- * of them asks. Focus goes to the first field, else the close button.
+ * The host holds `open` and puts its buttons in `actions`, a sentence about the result in
+ * `footer`. Buttons in `footer` still stand in the button row until 1.0.0 (deprecated, with a
+ * warning in development). Escape, the close button and the scrim only ask. While `busy` none of
+ * them asks. Focus goes to the slotted element with `autofocus`, else the first field, else the
+ * close button. Below 768 px the buttons stack with the last on top, as in `<lintje-dialog>`: put
+ * the safe one first.
  *
  * Events: `lintje-close` `{ reason: 'escape' | 'button' | 'scrim' }`.
  */
@@ -15,12 +19,16 @@ import {
   type PropertyValues,
   type TemplateResult,
 } from 'lit'
+import { classMap } from 'lit/directives/class-map.js'
 import { LintjeElement, define } from '../../../core/element'
+import { MediaController, MOBILE } from '../../../core/media'
 import { shadowCss } from '../../../core/styles'
 import { iconStyles, renderIcon } from '../../../icons/render'
+import { AttributeHold, PropertyHold } from '../../shared/controls'
 import { DialogHold } from '../../shared/dialog'
-import { focusTarget, tabbables } from '../../shared/focus-trap'
+import { focusTarget, tabbables } from '../../../core/focus'
 import drawerCss from './drawer.css?inline'
+import bandResetCss from '../../shared/band-reset.css?inline'
 import dialogCloseCss from '../../shared/dialog-close.css?inline'
 
 export type DrawerCloseReason = 'escape' | 'button' | 'scrim'
@@ -30,9 +38,25 @@ const FIELD =
   'input:not([type="hidden"], [type="checkbox"], [type="radio"]), select, textarea, [contenteditable]'
 /** The dialog's name when the host gave no heading. */
 const FALLBACK_NAME = 'Zijpaneel'
+// The buttons a host put in `footer` before it held a sentence.
+const LEGACY_BUTTON = 'lintje-button, lintje-menu-button, lintje-copy-button, button'
+
+/** Whether a slot holds anything but white space and hidden elements. */
+function filled(slot: HTMLSlotElement | null): boolean {
+  return (slot?.assignedNodes({ flatten: true }) ?? []).some((node) =>
+    node.nodeType === Node.TEXT_NODE
+      ? (node.textContent ?? '').trim() !== ''
+      : !(node instanceof HTMLElement && node.hidden),
+  )
+}
 
 export class LintjeDrawer extends LintjeElement {
-  static override styles = [iconStyles, shadowCss(dialogCloseCss), shadowCss(drawerCss)]
+  static override styles = [
+    iconStyles,
+    shadowCss(dialogCloseCss),
+    shadowCss(bandResetCss),
+    shadowCss(drawerCss),
+  ]
 
   static override properties: PropertyDeclarations = {
     open: { type: Boolean, reflect: true },
@@ -41,6 +65,9 @@ export class LintjeDrawer extends LintjeElement {
     subtitle: { type: String },
     busy: { type: Boolean, reflect: true },
     footerSlotted: { state: true },
+    actionsSlotted: { state: true },
+    noteSlotted: { state: true },
+    legacyFooter: { state: true },
   }
 
   /**
@@ -52,13 +79,27 @@ export class LintjeDrawer extends LintjeElement {
   side: 'right' | 'left' = 'right'
   /** The title and the dialog's accessible name; without it the dialog is "Zijpaneel". */
   heading: string = ''
+  /** Optional secondary text beneath the drawer's heading. */
   declare subtitle?: string
-  /** Saving: every way of closing is blocked. */
+  /**
+   * Saving: nothing asks to close, the last primary or danger button in `actions` (until 1.0.0
+   * also in `footer`) turns busy and the others disabled.
+   */
   busy: boolean = false
+  /** Whether the foot shows at all: a sentence, buttons or both. */
   protected footerSlotted: boolean = false
+  protected actionsSlotted: boolean = false
+  protected noteSlotted: boolean = false
+  /** Only buttons in `footer`: they stand in the button row, as before `actions`. */
+  protected legacyFooter: boolean = false
+  #warnedFooter = false
 
   /** Only the dialog on top answers Escape: a confirmation over the drawer goes first. */
   readonly #hold = new DialogHold(() => this.close('escape'))
+  readonly #mobile = new MediaController(this, MOBILE)
+  readonly #busy = new PropertyHold('busy')
+  readonly #disabled = new PropertyHold('disabled')
+  readonly #block = new AttributeHold('block')
 
   private close(reason: DrawerCloseReason): void {
     if (this.busy) return
@@ -69,10 +110,37 @@ export class LintjeDrawer extends LintjeElement {
     return this.renderRoot.querySelector<HTMLElement>('.lintje-drawer')
   }
 
-  private onFooterSlotChange(event: Event): void {
-    const nodes = (event.target as HTMLSlotElement).assignedNodes({ flatten: true })
-    this.footerSlotted = nodes.some(
-      (node) => node.nodeType !== Node.TEXT_NODE || (node.textContent ?? '').trim() !== '',
+  private get buttons(): HTMLElement[] {
+    return Array.from(
+      this.querySelectorAll<HTMLElement>(
+        ':scope > lintje-button[slot="actions"], :scope > lintje-button[slot="footer"]',
+      ),
+    )
+  }
+
+  #legacy(nodes: Element[]): boolean {
+    return nodes.length > 0 && nodes.every((node) => node.matches(LEGACY_BUTTON))
+  }
+
+  private onFooterSlotChange(): void {
+    const footer = this.renderRoot.querySelector<HTMLSlotElement>('slot[name="footer"]')
+    const actions = this.renderRoot.querySelector<HTMLSlotElement>('slot[name="actions"]')
+    this.noteSlotted = filled(footer)
+    this.actionsSlotted = filled(actions)
+    this.footerSlotted = this.noteSlotted || this.actionsSlotted
+    const text = (footer?.assignedNodes({ flatten: true }) ?? []).some(
+      (node) => node.nodeType === Node.TEXT_NODE && (node.textContent ?? '').trim() !== '',
+    )
+    this.legacyFooter = !text && this.#legacy(footer?.assignedElements({ flatten: true }) ?? [])
+    this.#warnLegacy()
+    this.#holdButtons()
+  }
+
+  #warnLegacy(): void {
+    if (!this.legacyFooter || this.#warnedFooter || !import.meta.env?.DEV) return
+    this.#warnedFooter = true
+    console.warn(
+      '<lintje-drawer>: buttons in slot "footer" are deprecated; put them in "actions". They stay in the button row until 1.0.0.',
     )
   }
 
@@ -80,7 +148,11 @@ export class LintjeDrawer extends LintjeElement {
   protected override willUpdate(changed: PropertyValues<this>): void {
     super.willUpdate(changed)
     if (changed.has('open') && this.open) {
-      this.footerSlotted = this.querySelector(':scope > [slot="footer"]') !== null
+      this.footerSlotted =
+        this.querySelector(':scope > [slot="footer"], :scope > [slot="actions"]') !== null
+      this.actionsSlotted = this.querySelector(':scope > [slot="actions"]') !== null
+      this.noteSlotted = this.querySelector(':scope > [slot="footer"]') !== null
+      this.legacyFooter = this.#legacy([...this.querySelectorAll(':scope > [slot="footer"]')])
     }
   }
 
@@ -93,6 +165,7 @@ export class LintjeDrawer extends LintjeElement {
     super.updated(changed)
     if (this.open && !this.#hold.held) this.#open()
     else if (!this.open && this.#hold.held) this.#release()
+    this.#holdButtons()
   }
 
   private focusFirst(): void {
@@ -124,6 +197,33 @@ export class LintjeDrawer extends LintjeElement {
 
   #release(): void {
     this.#hold.release()
+    this.#busy.release()
+    this.#disabled.release()
+    this.#block.release()
+  }
+
+  /** The dialog's hold. A button the host already set busy or disabled stays the host's. */
+  #holdButtons(): void {
+    if (!this.open) return
+    const buttons = this.buttons
+    if (this.busy) {
+      const answers = buttons.filter((button) =>
+        ['primary', 'danger'].includes(button.getAttribute('variant') ?? ''),
+      )
+      const answer = answers.at(-1) ?? buttons.at(-1)
+      const own = (button: HTMLElement, property: string): boolean =>
+        (button as unknown as Record<string, unknown>)[property] !== true
+      this.#busy.apply(answer && own(answer, 'busy') ? [answer] : [], true)
+      this.#disabled.apply(
+        buttons.filter((button) => button !== answer && own(button, 'disabled')),
+        true,
+      )
+    } else {
+      this.#busy.release()
+      this.#disabled.release()
+    }
+    if (this.#mobile.matches) this.#block.apply(buttons, true)
+    else this.#block.release()
   }
 
   protected override render(): TemplateResult | typeof nothing {
@@ -155,7 +255,7 @@ export class LintjeDrawer extends LintjeElement {
           <button
             type="button"
             class="lintje-dialog-close lintje-drawer__close"
-            aria-label="Sluiten"
+            aria-label=${`${named ? this.heading.trim() : FALLBACK_NAME} sluiten`}
             aria-disabled=${this.busy ? 'true' : nothing}
             @click=${() => this.close('button')}
           >
@@ -164,7 +264,18 @@ export class LintjeDrawer extends LintjeElement {
         </header>
         <div class="lintje-drawer__body"><slot></slot></div>
         <footer class="lintje-drawer__footer" ?hidden=${!this.footerSlotted}>
-          <slot name="footer" @slotchange=${this.onFooterSlotChange}></slot>
+          <div
+            class=${classMap({
+              'lintje-drawer__note': !this.legacyFooter,
+              'lintje-drawer__actions': this.legacyFooter,
+            })}
+            ?hidden=${!this.noteSlotted}
+          >
+            <slot name="footer" @slotchange=${this.onFooterSlotChange}></slot>
+          </div>
+          <div class="lintje-drawer__actions" ?hidden=${!this.actionsSlotted}>
+            <slot name="actions" @slotchange=${this.onFooterSlotChange}></slot>
+          </div>
         </footer>
       </div>`
   }

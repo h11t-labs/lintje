@@ -44,6 +44,16 @@ describe('lintje-person', () => {
     expect(root.querySelector('.lintje-person__name')!.textContent).toBe('Nog niemand')
   })
 
+  it('takes its word for nobody as `empty-text`', async () => {
+    const element = document.createElement('lintje-person')
+    element.setAttribute('empty-text', 'Nog niemand')
+    document.body.append(element)
+    await element.updateComplete
+    expect(element.shadowRoot!.querySelector('.lintje-person__name')!.textContent).toBe(
+      'Nog niemand',
+    )
+  })
+
   it('makes circle and name one link with `href`, and a plain click sends lintje-navigate', async () => {
     const element = await mount({ person: { ...JV, href: '/mensen/jv' } })
     const links = element.shadowRoot!.querySelectorAll('a')

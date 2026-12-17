@@ -5,10 +5,11 @@
 import { html, nothing, type TemplateResult } from 'lit'
 import { classMap } from 'lit/directives/class-map.js'
 import { renderIcon } from '../../../icons/render'
-import { renderBadge } from '../../feedback/badge/badge'
 import { isPlainClick } from '../../../core/links'
 import type { ShellGroup, ShellLink } from '../../../types'
-import { hasPage, isAction, unavailableWord } from './header'
+import { hasPage, isAction } from './header'
+import { navBadge } from './navigation'
+import { noAccessMark, unavailableWord } from '../shared/unavailable'
 import type { LintjeShell } from './shell'
 
 /** The shell's parts that can stand as a tab instead of in the bar at the top. */
@@ -59,15 +60,7 @@ function label(text: string): TemplateResult {
 
 /** The menu's badge, on the glyph's corner: "Nieuw" becomes a dot, as in the folded rail. */
 function badge(item: ShellLink, muted: boolean): TemplateResult | undefined {
-  if (!item.badge) return undefined
-  return renderBadge({
-    value: item.badge.value,
-    variant: item.badge.tone === 'new' ? 'label' : 'unread',
-    surface: item.badge.tone === 'action' && !muted ? undefined : 'nav',
-    muted,
-    label: item.badge.label,
-    className: `lintje-tab-bar__badge lintje-tab-bar__badge--${item.badge.tone}`,
-  })
+  return navBadge(item, muted, 'lintje-tab-bar')
 }
 
 function pageTab(shell: LintjeShell, item: ShellLink): TemplateResult {
@@ -75,7 +68,7 @@ function pageTab(shell: LintjeShell, item: ShellLink): TemplateResult {
   if (isAction(item)) {
     return html`<button
       type="button"
-      class=${classMap({ 'lintje-tab-bar__tab': true, 'focus-inset': true, 'is-active': active })}
+      class=${classMap({ 'lintje-tab-bar__tab': true, 'focus-inset': true, 'is-current': active })}
       aria-current=${active ? 'page' : nothing}
       @click=${() => {
         shell.closeTabSheets()
@@ -86,13 +79,26 @@ function pageTab(shell: LintjeShell, item: ShellLink): TemplateResult {
     </button>`
   }
   if (!hasPage(item)) {
-    return html`<span class="lintje-tab-bar__tab is-muted" aria-disabled="true">
-      ${glyph(item.icon, item.iconSrc, badge(item, true))} ${label(item.label)}
-      ${unavailableWord(item)}
+    return html`<span
+      class=${classMap({
+        'lintje-tab-bar__tab': true,
+        'is-no-page': !item.noAccess,
+        'is-no-access': Boolean(item.noAccess),
+      })}
+      aria-disabled="true"
+    >
+      ${glyph(
+        item.icon,
+        item.iconSrc,
+        item.noAccess
+          ? noAccessMark('lintje-tab-bar__lock-word', 'lintje-tab-bar__lock')
+          : badge(item, true),
+      )}
+      ${label(item.label)} ${item.noAccess ? nothing : unavailableWord(item)}
     </span>`
   }
   return html`<a
-    class=${classMap({ 'lintje-tab-bar__tab': true, 'focus-inset': true, 'is-active': active })}
+    class=${classMap({ 'lintje-tab-bar__tab': true, 'focus-inset': true, 'is-current': active })}
     href=${item.href as string}
     aria-current=${active ? 'page' : nothing}
     @click=${(event: MouseEvent) => {

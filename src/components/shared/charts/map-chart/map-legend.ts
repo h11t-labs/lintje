@@ -7,7 +7,7 @@ import { html, svg, nothing, type TemplateResult } from 'lit'
 import { formatCompactNumber, formatNumber } from '../../../../core/format'
 import { styleProps } from '../../../../core/style-props'
 import { renderIcon } from '../../../../icons/render'
-import { renderLegend, type LegendItem } from '../shared/axes'
+import { NO_DATA_KEY, renderLegend, type LegendItem } from '../shared/axes'
 import { seriesStyle } from './series-style'
 import { CLASSES, pointRadius, seriesKey } from './marks'
 import { assumed, figureless, withUnit, type MapDrawing } from './drawings'
@@ -129,7 +129,7 @@ function renderWidths(drawing: MapDrawing): TemplateResult {
 
 /**
  * A layer of points whose figure is no size, or a route, whose stops have none, has no size to
- * explain: no key, no rule before its series.
+ * explain: no key before its series.
  */
 function sizeless(drawing: MapDrawing): boolean {
   return (drawing.variant === 'points' && drawing.size?.by === 'none') || figureless(drawing)
@@ -175,8 +175,7 @@ function seriesItems(drawing: MapDrawing, hiddenSeries: string[]): LegendItem[] 
         color: 'var(--color-chart-default)',
         fixed: true,
       })
-  } else if (drawing.values.some((value) => value.value == null))
-    items.push({ label: 'geen gegevens', shape: 'hatch', fixed: true })
+  } else if (drawing.values.some((value) => value.value == null)) items.push(NO_DATA_KEY)
   return items
 }
 
@@ -184,7 +183,7 @@ export function renderMapLegend(options: MapLegendOptions): TemplateResult {
   const { drawings, hiddenLayers, hiddenSeries, expanded, mobile, open } = options
   const folded = !expanded && !open && drawings.length > LEGEND_ROWS
   const shown = folded ? drawings.slice(0, LEGEND_ROWS) : drawings
-  const classes = ['lintje-map-legend', mobile ? 'lintje-map-legend--narrow' : ''].join(' ')
+  const classes = ['lintje-map-legend', mobile ? 'is-phone' : ''].join(' ')
   return html`
     <div class=${classes} role="group" aria-label="Legenda">
       ${shown.map((drawing) => {
@@ -203,11 +202,7 @@ export function renderMapLegend(options: MapLegendOptions): TemplateResult {
           </button>
           <div class="lintje-map-legend__keys ${off ? 'is-off' : ''}">
             ${renderKey(drawing, expanded)}
-            ${
-              items.length > 0
-                ? html`${sizeless(drawing) ? nothing : html`<span class="lintje-map-legend__rule" aria-hidden="true"></span>`}${renderLegend({ items, onToggle: options.onSeries })}`
-                : nothing
-            }
+            ${items.length > 0 ? renderLegend({ items, onToggle: options.onSeries }) : nothing}
           </div>
         `
       })}
@@ -216,7 +211,7 @@ export function renderMapLegend(options: MapLegendOptions): TemplateResult {
           ? html`<button type="button" class="lintje-map-legend__more" aria-expanded=${!folded}
                    @click=${() => options.onOpen(folded)}>
               ${folded ? `Nog ${drawings.length - LEGEND_ROWS} ${drawings.length - LEGEND_ROWS === 1 ? 'laag' : 'lagen'}` : 'Minder lagen'}
-              ${renderIcon('functioneel-delta-omlaag', { size: 12, rotate: folded ? undefined : 180 })}
+              ${renderIcon('functioneel-delta-omlaag', { size: 16, rotate: folded ? undefined : 180 })}
             </button>`
           : nothing
       }

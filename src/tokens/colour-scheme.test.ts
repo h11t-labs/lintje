@@ -703,6 +703,49 @@ describe('the fill of a chosen period', () => {
   })
 })
 
+describe('the two planes of a hero', () => {
+  const lintblauw = set(THEMES, (s) => s.startsWith(":root[data-style-version='new']"))
+  // Rijksoverheid in the new style is lintblauw, which `tokensFor` does not read.
+  const PLANES: [string, Style, Record<string, string>][] = [
+    ...STYLES.flatMap((style) =>
+      THEME_NAMES.map((theme): [string, Style, Record<string, string>] => [
+        theme,
+        style,
+        THEME_BLOCKS[theme],
+      ]),
+    ),
+    ['lintblauw', 'new', { ...THEME_BLOCKS['rijksoverheid'], ...lintblauw }],
+  ]
+  const planes = (mode: 'light' | 'dark', style: Style, theme: Record<string, string>) =>
+    resolveTokens({ ...theme, ...layered(mode, style) })
+  // The wash is the plane it is told from; the subtle grey beside it only needs to show an edge.
+  const APART: [string, number][] = [
+    ['--color-hero-bg', 1.2],
+    ['--color-bg-page', 1.2],
+    ['--color-bg-surface', 1.2],
+    ['--color-bg-inset', 1.2],
+    ['--color-bg-subtle', 1.1],
+  ]
+
+  for (const [name, style, theme] of PLANES) {
+    it(`tells the primary plane from the wash and every ground by lightness in ${name}, ${style}`, () => {
+      for (const mode of ['light', 'dark'] as const) {
+        const values = planes(mode, style, theme)
+        for (const [ground, least] of APART) {
+          expect(
+            contrast(values['--color-hero-primary-bg'], values[ground]),
+            `${mode}: on ${ground}`,
+          ).toBeGreaterThanOrEqual(least)
+        }
+        expect(
+          contrast(values['--color-hero-primary-text'], values['--color-hero-primary-bg']),
+          `${mode}: its word`,
+        ).toBeGreaterThanOrEqual(4.5)
+      }
+    })
+  }
+})
+
 describe('the edge of a chosen day', () => {
   // As far apart as dark's primary tint is from its fill, which is where the edge came from.
   it('stands apart from its primary fill, in every theme and mode', () => {
@@ -865,14 +908,14 @@ describe('contrast', () => {
         const values = tokensFor(mode, theme)
         const band = values['--color-hero-primary-bg']
         const word = values['--color-hero-primary-text']
-        // In light the primary itself; in dark its hue on the wash's lightness, damped but with
-        // more of the theme in it than the wash.
+        // In light the primary itself; in dark its hue on one lightness, damped but with more of
+        // the theme in it than the wash.
         if (mode === 'light') expect(band).toBe(values['--primary'])
         else {
           const [l, c, h] = oklch(band)
           const [, ownChroma, ownHue] = oklch(values['--primary'])
-          expect(l).toBeCloseTo(0.3, 2)
-          expect(c).toBeLessThanOrEqual(0.051)
+          expect(l).toBeCloseTo(0.36, 2)
+          expect(c).toBeLessThanOrEqual(0.082)
           expect(c).toBeGreaterThan(oklch(values['--primary-wash'])[1])
           if (ownChroma > 0.02) expect(h).toBeCloseTo(ownHue, 1)
         }
@@ -1165,11 +1208,6 @@ describe('the status words', () => {
       ['src/components/inputs/shared/input.css', '.lintje-field__error', 'error'],
       ['src/components/inputs/textarea/textarea.css', '.lintje-textarea__counter.is-over', 'error'],
       [
-        'src/components/content/attachment/attachment.css',
-        '.lintje-attachment.is-error .lintje-attachment__detail',
-        'error',
-      ],
-      [
         'src/components/feedback/progress-bar/progress-bar.css',
         '.lintje-progress--error .lintje-progress__label',
         'error',
@@ -1331,7 +1369,7 @@ describe('a mark on a surface other than the plain one', () => {
       ...['success', 'info', 'attention', 'warning', 'error'].flatMap((tone) =>
         ['link', 'action'].map((part): [string, string, string, string] => [
           `${C}/tables/cells/cells.css`,
-          `.lintje-cells__cell.is-${tone} .lintje-cells__${part}`,
+          `.lintje-cells__cell--${tone} .lintje-cells__${part}`,
           'color',
           '--color-link-on-status',
         ]),
@@ -1404,13 +1442,13 @@ describe('a mark on a surface other than the plain one', () => {
       ],
       [
         `${C}/forms/stepper/stepper.css`,
-        '.lintje-stepper__marker--done.is-error',
+        '.lintje-stepper__marker.is-done.is-error',
         'border-color',
         '--color-error-line',
       ],
       [
         `${C}/forms/stepper/stepper.css`,
-        '.lintje-stepper__marker--done.is-error',
+        '.lintje-stepper__marker.is-done.is-error',
         'color',
         '--color-error-text',
       ],
@@ -1432,7 +1470,6 @@ describe('a mark on a surface other than the plain one', () => {
         '--lintje-range-edge',
         '--color-error-line',
       ],
-      [`${C}/charts/kpi/kpi.css`, '.lintje-kpi__dot', 'background', '--color-error-line'],
       [
         `${C}/feedback/status-dot/status-dot.css`,
         '.lintje-status__dot--error',
@@ -1487,13 +1524,13 @@ describe('a mark on a surface other than the plain one', () => {
         `${C}/chat/chat-steps/chat-steps.css`,
         '.lintje-chat-steps__square',
         'background',
-        '--color-border-field',
+        '--color-text-muted',
       ],
       [
         `${C}/chat/chat-steps/chat-steps.css`,
         '.lintje-chat-steps__square--open',
         'border',
-        '--color-border-field',
+        '--color-text-muted',
       ],
       [
         `${C}/content/audio-player/audio-player.css`,
@@ -1530,7 +1567,7 @@ describe('a mark on a surface other than the plain one', () => {
           ['inputs/shared/input.css', '.lintje-field__box.is-error'],
           ['inputs/segmented/segmented.css', '.lintje-segmented.is-error'],
           ['inputs/number-input/number-input.css', '.lintje-number-input.is-error'],
-          ['inputs/date-range/date-range.css', '.lintje-date-range-picker__field.is-error'],
+          ['inputs/date-range/date-range.css', '.lintje-date-range__field.is-error'],
           ['inputs/text-editor/text-editor.css', '.lintje-text-editor.is-error'],
           ['inputs/combobox/combobox.css', '.lintje-combobox__control.is-error'],
           ['inputs/textarea/textarea.css', '.lintje-textarea__control.is-error'],
@@ -1880,13 +1917,9 @@ describe('data and status colour', () => {
       // thing on a dark page to read.
       const light = tokensFor('light', theme)
       expect([light['--data-comparison'], light['--data-other']]).toEqual(['#475569', '#94A3B8'])
-      for (const mode of ['light', 'dark'] as const) {
-        const values = tokensFor(mode, theme)
-        expect(values['--data-comparison']).toBe(values['--neutral-5'])
-      }
+      expect(light['--data-comparison']).toBe(light['--neutral-5'])
       expect(light['--data-other']).toBe(light['--neutral-4'])
       const dark = tokensFor('dark', theme)
-      expect(contrast(dark['--data-comparison'], DARK_PAGE)).toBeGreaterThanOrEqual(4.5)
       // A stacked bar writes ink on "Overig": in dark the gray takes the smallest whole share of
       // neutral-5 that carries it at 4.5:1.
       const other = (n: number) => mix(dark['--neutral-5'], n / 100, dark['--neutral-4'])
@@ -1902,6 +1935,42 @@ describe('data and status colour', () => {
         ).toBeGreaterThanOrEqual(4.5)
       }
     })
+
+    for (const style of STYLES) {
+      it(`keeps the comparison quieter than the data in dark, for ${theme} in the ${style} style`, () => {
+        const dark = tokensFor('dark', theme, style)
+        const grounds = [
+          '--color-bg-surface',
+          '--color-bg-page',
+          '--color-map-land',
+          '--color-chart-forecast-ground',
+        ].map((token) => dark[token])
+        // A colour under 3:1 itself, such as red or violet, cannot lie above a grey that reaches it.
+        const leading = DATA.map((name) => dark[`--data-${name}`]).filter((colour) =>
+          grounds.every((ground) => contrast(colour, ground) >= 3),
+        )
+        expect(leading).toContain(dark['--color-chart-default'])
+        const quiet = (grey: string) =>
+          leading.every((colour) =>
+            grounds.every((ground) => contrast(grey, ground) < contrast(colour, ground)),
+          )
+
+        const comparison = dark['--color-chart-secondary']
+        expect(comparison).toBe(dark['--data-comparison'])
+        expect(quiet(comparison)).toBe(true)
+        for (const ground of grounds) {
+          expect(contrast(comparison, ground), ground).toBeGreaterThanOrEqual(3)
+        }
+        // The largest whole share of neutral-4 over neutral-3 that stays under them.
+        const grey = (n: number) => mix(dark['--neutral-4'], n / 100, dark['--neutral-3'])
+        const share = [...Array(101).keys()].filter((n) => quiet(grey(n))).at(-1)
+        expect(comparison).toBe(grey(share!))
+        // Still its own grey beside "Overig", the hatch and the grid.
+        for (const token of ['--color-chart-other', '--color-chart-hatch', '--color-chart-grid']) {
+          expect(contrast(comparison, dark[token]), token).toBeGreaterThanOrEqual(1.15)
+        }
+      })
+    }
   }
 
   for (const [mode, surface] of [

@@ -2,8 +2,9 @@
  * `<lintje-modal>` — the large window for content: a title, the content and a footer. A question
  * or a short form goes in the small `<lintje-dialog>`.
  *
- * The host holds `open`: Escape, the close button and the scrim only ask. It is `position: fixed`
- * above the app frame, so no ancestor may carry a `transform`, `filter` or `contain`.
+ * The host holds `open`: Escape, the close button and the scrim only ask. Focus goes to the
+ * slotted element with `autofocus`, else the window itself. It is `position: fixed` above the app
+ * frame, so no ancestor may carry a `transform`, `filter` or `contain`.
  *
  * Events: `lintje-close` `{ reason: 'escape' | 'scrim' | 'button' }`, `lintje-download-csv`,
  * `lintje-download-png`.
@@ -14,14 +15,26 @@ import { shadowCss } from '../../../core/styles'
 import { iconStyles, renderIcon } from '../../../icons/render'
 import '../../actions/button/button'
 import '../../actions/icon-button/icon-button'
+import { focusTarget } from '../../../core/focus'
+import { MediaController, MOBILE } from '../../../core/media'
+import { AttributeHold } from '../../shared/controls'
 import { DialogHold, ScrimClick } from '../../shared/dialog'
 import modalCss from './modal.css?inline'
+import bandResetCss from '../../shared/band-reset.css?inline'
 import dialogCloseCss from '../../shared/dialog-close.css?inline'
 
 export type ModalCloseReason = 'escape' | 'scrim' | 'button'
 
+/** The dialog's name when the host gave no heading. */
+const FALLBACK_NAME = 'Venster'
+
 export class LintjeModal extends LintjeElement {
-  static override styles = [iconStyles, shadowCss(dialogCloseCss), shadowCss(modalCss)]
+  static override styles = [
+    iconStyles,
+    shadowCss(dialogCloseCss),
+    shadowCss(bandResetCss),
+    shadowCss(modalCss),
+  ]
 
   static override properties: PropertyDeclarations = {
     open: { type: Boolean, reflect: true },
@@ -37,9 +50,11 @@ export class LintjeModal extends LintjeElement {
   open: boolean = false
   /** The dialog's accessible name and its title line; without it the dialog is "Venster". */
   heading: string = ''
+  /** Optional secondary text beneath the modal's heading. */
   declare subtitle?: string
   /** The footer's CSV and PNG buttons, for content that can be downloaded. */
   csv: boolean = false
+  /** Shows the PNG action, which sends `lintje-download-png` for the host to handle. */
   png: boolean = false
 
   // The footer is hidden, not unrendered, when empty: an unrendered slot never reports again.
@@ -49,6 +64,7 @@ export class LintjeModal extends LintjeElement {
   private onActionsSlotChange(event: Event): void {
     this.actionsSlotted =
       (event.target as HTMLSlotElement).assignedElements({ flatten: true }).length > 0
+    this.#holdButtons()
   }
 
   private onFooterSlotChange(event: Event): void {
@@ -58,6 +74,8 @@ export class LintjeModal extends LintjeElement {
     )
   }
 
+  readonly #mobile = new MediaController(this, MOBILE)
+  readonly #block = new AttributeHold('block')
   readonly #hold = new DialogHold(() => this.close('escape'))
   readonly #scrim = new ScrimClick()
   #bodySize: ResizeObserver | null = null
@@ -70,7 +88,17 @@ export class LintjeModal extends LintjeElement {
   protected override updated(): void {
     if (this.open && !this.#hold.held) this.#open()
     else if (!this.open && this.#hold.held) this.#release()
-    if (this.open) this.#fit()
+    if (!this.open) return
+    this.#holdButtons()
+    this.#fit()
+  }
+
+  /** On a phone the host's actions stand full width, as the small dialog's. */
+  #holdButtons(): void {
+    if (!this.open) return
+    const buttons = this.querySelectorAll<HTMLElement>(':scope > [slot="actions"]')
+    if (this.#mobile.matches) this.#block.apply(buttons, true)
+    else this.#block.release()
   }
 
   /**
@@ -116,12 +144,22 @@ export class LintjeModal extends LintjeElement {
       foot: this.renderRoot.querySelector<HTMLElement>('.lintje-modal__footer'),
     })
     dialog.focus()
+    const chosen = this.querySelector<HTMLElement>('[autofocus]')
+    if (!chosen) return
+    // The chosen element takes the focus once the slotted elements have drawn their own roots.
+    const drawn = Array.from(this.querySelectorAll('*'), (element) =>
+      'updateComplete' in element ? (element.updateComplete as Promise<unknown>) : null,
+    ).filter((promise) => promise !== null)
+    void Promise.all(drawn).then(() => {
+      if (this.open && this.#hold.isTopmost()) focusTarget(chosen).focus()
+    })
   }
 
   #release(): void {
     if (!this.#hold.held) return
     this.#bodySize?.disconnect()
     this.#bodySize = null
+    this.#block.release()
     this.#hold.release()
   }
 
@@ -139,7 +177,7 @@ export class LintjeModal extends LintjeElement {
         class="lintje-modal"
         role="dialog"
         aria-modal="true"
-        aria-label=${this.heading.trim() || 'Venster'}
+        aria-label=${this.heading.trim() || FALLBACK_NAME}
         tabindex="-1"
       >
         <header class="lintje-modal__header">
@@ -156,7 +194,7 @@ export class LintjeModal extends LintjeElement {
           <button
             type="button"
             class="lintje-dialog-close lintje-modal__close"
-            aria-label="Sluiten"
+            aria-label=${`${this.heading.trim() || FALLBACK_NAME} sluiten`}
             @click=${() => this.close('button')}
           >
             ${renderIcon('functioneel-kruis', { size: 16 })}
@@ -178,6 +216,8 @@ export class LintjeModal extends LintjeElement {
                 ${
                   this.csv
                     ? html`<lintje-button
+                      class="lintje-modal__download"
+                      ?block=${this.#mobile.matches}
                       variant="tertiary"
                       size="compact"
                       icon="functioneel-downloaden"
@@ -190,6 +230,8 @@ export class LintjeModal extends LintjeElement {
                 ${
                   this.png
                     ? html`<lintje-button
+                      class="lintje-modal__download"
+                      ?block=${this.#mobile.matches}
                       variant="tertiary"
                       size="compact"
                       icon="functioneel-downloaden"

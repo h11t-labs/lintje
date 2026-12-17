@@ -7,16 +7,22 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import '../../components/inputs/combobox/combobox'
 import '../../components/inputs/date-input/date-input'
+import '../../components/inputs/date-range/date-range'
 import '../../components/inputs/file-upload/file-upload'
+import '../../components/inputs/find/find'
 import '../../components/inputs/multiselect/multiselect'
+import '../../components/inputs/number-input/number-input'
 import '../../components/inputs/radio-group/radio-group'
 import '../../components/inputs/segmented/segmented'
 import '../../components/inputs/select/select'
+import '../../components/inputs/tag-input/tag-input'
+import '../../components/inputs/text-editor/text-editor'
 import '../../components/inputs/text-input/text-input'
+import '../../components/inputs/textarea/textarea'
+import '../../components/inputs/time-input/time-input'
+import { frames } from '../../core/test-frames'
 
 type Lit = HTMLElement & { updateComplete: Promise<unknown> }
-
-const frame = (): Promise<void> => new Promise((resolve) => requestAnimationFrame(() => resolve()))
 
 const OPTIONS = [
   { value: 'a', label: 'Alfa' },
@@ -29,6 +35,8 @@ interface Row {
   props?: object
   surface: string
   text: string
+  /** The part that draws the border, where it is not the surface: the editor's frame. */
+  edge?: string
   /** The drop zone has a 2 px dashed edge of its own and no pointer of its own. */
   zone?: boolean
 }
@@ -54,7 +62,7 @@ const ROWS: Row[] = [
   },
   {
     tag: 'lintje-multiselect',
-    props: { options: OPTIONS, value: ['a'] },
+    props: { options: OPTIONS, selected: ['a'] },
     surface: '.lintje-multiselect__field',
     text: '.lintje-multiselect__field',
   },
@@ -68,7 +76,49 @@ const ROWS: Row[] = [
     tag: 'lintje-segmented',
     props: { options: OPTIONS, value: 'a' },
     surface: '.lintje-segmented',
-    text: '.lintje-segmented__option:not(.is-active)',
+    text: '.lintje-segmented__option:not(.is-pressed)',
+  },
+  {
+    tag: 'lintje-number-input',
+    props: { value: 3 },
+    surface: '.lintje-number-input',
+    text: '.lintje-number-input__control',
+  },
+  {
+    tag: 'lintje-textarea',
+    props: { value: 'Toelichting' },
+    surface: '.lintje-textarea__control',
+    text: '.lintje-textarea__control',
+  },
+  {
+    tag: 'lintje-tag-input',
+    props: { value: ['plan'] },
+    surface: '.lintje-tag-input',
+    text: '.lintje-tag-input__chip',
+  },
+  {
+    tag: 'lintje-find',
+    props: { value: 'plan' },
+    surface: '.lintje-find',
+    text: '.lintje-find__control',
+  },
+  {
+    tag: 'lintje-date-range',
+    surface: '.lintje-date-range__field',
+    text: '.lintje-date-range__field',
+  },
+  {
+    tag: 'lintje-time-input',
+    props: { value: '09:30' },
+    surface: '.lintje-time-input__control',
+    text: '.lintje-time-input__control',
+  },
+  {
+    tag: 'lintje-text-editor',
+    props: { value: 'Toelichting' },
+    surface: '.lintje-text-editor__surface',
+    text: '.lintje-text-editor__surface',
+    edge: '.lintje-text-editor',
   },
   {
     tag: 'lintje-file-upload',
@@ -82,7 +132,7 @@ async function mount(tag: string, props: object): Promise<Lit> {
   const element = Object.assign(document.createElement(tag), props) as Lit
   document.body.append(element)
   await element.updateComplete
-  await frame()
+  await frames()
   return element
 }
 
@@ -136,16 +186,17 @@ describe.each(ROWS)('$tag', (row) => {
       look(style, mode)
       const element = await mount(row.tag, { ...row.props, ...extra, disabled: true })
       const surface = getComputedStyle(part(element, row.surface))
+      const edge = getComputedStyle(part(element, row.edge ?? row.surface))
       const text = part(element, row.text)
       expect(surface.backgroundColor).toBe(token('--color-bg-subtle'))
-      expect(surface.borderTopColor).toBe(token('--color-border-strong'))
-      expect(surface.borderLeftColor).toBe(token('--color-border-strong'))
+      expect(edge.borderTopColor).toBe(token('--color-border-strong'))
+      expect(edge.borderLeftColor).toBe(token('--color-border-strong'))
       expect(getComputedStyle(text).color).toBe(token('--color-text-disabled'))
       expect(opacityOf(text)).toBe(1)
       if (row.zone) {
-        expect(surface.borderTopStyle).toBe('dashed')
+        expect(edge.borderTopStyle).toBe('dashed')
       } else {
-        expect(surface.borderTopWidth).toBe('1px')
+        expect(edge.borderTopWidth).toBe('1px')
         expect(getComputedStyle(text).cursor).toBe('not-allowed')
       }
     })

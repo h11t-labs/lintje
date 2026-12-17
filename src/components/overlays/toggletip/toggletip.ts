@@ -18,11 +18,12 @@ import { LintjeElement, define } from '../../../core/element'
 import { shadowCss } from '../../../core/styles'
 import { iconStyles, renderIcon } from '../../../icons/render'
 import { EDGE, place, samePlace, stand, viewport, type Place } from '../../shared/place'
-import { ownsEscape } from '../../shared/focus-trap'
+import { nameTip } from '../../shared/name-tip'
 import { answerEscape, isFreshEscape, isTopLayer, setLayerOpen } from '../../../core/escape'
-import { standsIn } from '../../../core/focus'
+import { ownsEscape, standsIn } from '../../../core/focus'
 import iconButtonCss from '../../actions/icon-button/icon-button.css?inline'
 import toggletipCss from './toggletip.css?inline'
+import bandResetCss from '../../shared/band-reset.css?inline'
 import { uniqueId } from '../../../core/id'
 
 export type ToggletipPlacement = 'bottom-start' | 'bottom-end'
@@ -30,7 +31,12 @@ export type ToggletipPlacement = 'bottom-start' | 'bottom-end'
 const GAP = 4
 
 export class LintjeToggletip extends LintjeElement {
-  static override styles = [iconStyles, shadowCss(iconButtonCss), shadowCss(toggletipCss)]
+  static override styles = [
+    iconStyles,
+    shadowCss(iconButtonCss),
+    shadowCss(bandResetCss),
+    shadowCss(toggletipCss),
+  ]
 
   static override properties: PropertyDeclarations = {
     label: { type: String },
@@ -40,7 +46,9 @@ export class LintjeToggletip extends LintjeElement {
 
   /** The trigger's accessible name and tooltip. */
   label: string = 'Toelichting'
+  /** Preferred alignment below the trigger: `bottom-start` (default) or `bottom-end`. */
   placement: ToggletipPlacement = 'bottom-start'
+  /** Whether the tip is open; the element updates it and sends `lintje-toggle`. */
   open: boolean = false
   /** Where the explanation stands, written onto it; `null` while closed. */
   #spot: Place | null = null
@@ -150,7 +158,10 @@ export class LintjeToggletip extends LintjeElement {
     const asText = glyph === nothing
     // A `<button>` in this root, not a `<lintje-icon-button>`: `aria-controls` cannot cross a
     // shadow boundary. The status region is always there: filling one that exists is announced.
-    return html`<button
+    // The name tip steps aside while the toggletip shows, so the two never stand on one spot.
+    return html`${nameTip(
+      asText || this.open ? '' : this.label,
+      html`<button
         type="button"
         class=${classMap({
           'lintje-icon-button': true,
@@ -158,14 +169,14 @@ export class LintjeToggletip extends LintjeElement {
           'lintje-icon-button--text': asText,
           'lintje-toggletip__trigger': true,
         })}
-        title=${this.label}
         aria-label=${this.label}
         aria-expanded=${String(this.open)}
         aria-controls=${this.popoverId}
         @click=${() => this.setOpen(!this.open)}
       >
         ${asText ? html`<span class="lintje-icon-button__label">${this.label}</span>` : glyph}
-      </button>
+      </button>`,
+    )}
       <div
         id=${this.popoverId}
         class=${classMap({

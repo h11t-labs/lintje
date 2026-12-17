@@ -442,3 +442,42 @@ describe('a refusal while a pointer is down', () => {
     expect(error(element)).not.toBeNull()
   })
 })
+
+describe('the calendar button', () => {
+  it('names the calendar while it is open, in its own root', async () => {
+    const element = await mount()
+    expect(toggle(element).hasAttribute('aria-controls')).toBe(false)
+    toggle(element).click()
+    await element.updateComplete
+    const id = toggle(element).getAttribute('aria-controls')!
+    expect(element.shadowRoot!.getElementById(id)?.getAttribute('panel-role')).toBe('dialog')
+  })
+})
+
+describe('the calendar when the field is turned off', () => {
+  it.each(['disabled', 'readonly'] as const)(
+    'closes when %s, and stays closed when it is on again',
+    async (off) => {
+      const element = await mount({ value: '2026-10-03', open: true })
+      element[off] = true
+      await element.updateComplete
+      expect(element.open).toBe(false)
+      expect(element.hasAttribute('open')).toBe(false)
+      element[off] = false
+      await element.updateComplete
+      expect(element.open).toBe(false)
+      expect(element.shadowRoot!.querySelector('lintje-popover')!.hasAttribute('open')).toBe(false)
+    },
+  )
+})
+
+describe('the calendar button’s name', () => {
+  it('stands in Lintje’s tooltip, quiet while the calendar is open', async () => {
+    const element = await mount()
+    const tip = () => toggle(element).closest('lintje-tooltip')?.getAttribute('text')
+    expect(tip()).toBe('Kalender openen')
+    toggle(element).click()
+    await element.updateComplete
+    expect(tip()).toBe('')
+  })
+})

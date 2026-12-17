@@ -146,17 +146,24 @@ describe('lintje-segmented', () => {
     const [list, , map] = optionButtons(element)
     expect(list.querySelector('.lintje-icon + .lintje-segmented__label')?.textContent).toBe('Lijst')
     expect(list.hasAttribute('title')).toBe(false)
+    expect((list.parentElement as HTMLElement & { text: string }).text).toBe('')
     expect(map.classList.contains('has-icon')).toBe(false)
   })
 
   it('names an option by its tooltip with `icon-only`, and keeps the label as its name', async () => {
     const element = await mount({ options: ICONS, value: 'lijst', iconOnly: true })
     expect(frame(element).classList.contains('lintje-segmented--icons')).toBe(true)
-    expect(optionButtons(element).map((option) => option.title)).toEqual(['Lijst', 'Kalender'])
+    expect(optionButtons(element).some((option) => option.hasAttribute('title'))).toBe(false)
+    expect(
+      optionButtons(element).map(
+        (option) => (option.parentElement as HTMLElement & { text: string }).text,
+      ),
+    ).toEqual(['Lijst', 'Kalender'])
     expect(optionButtons(element)[0].textContent?.trim()).toBe('Lijst')
     element.iconOnly = false
     await element.updateComplete
-    expect(optionButtons(element)[0].hasAttribute('title')).toBe(false)
+    const [first] = optionButtons(element)
+    expect((first.parentElement as HTMLElement & { text: string }).text).toBe('')
   })
 
   const PARTS = [

@@ -1,6 +1,6 @@
 /** The overview's arithmetic: its map and size, whether all is in view, and the rule for its room. */
 import { describe, expect, it } from 'vitest'
-import { overviewFits, overviewMap, overviewSize, wholeInView } from './overview'
+import { frameStyle, overviewFits, overviewMap, overviewSize, wholeInView } from './overview'
 
 describe('the overview', () => {
   it('scales the whole drawing into the overview', () => {
@@ -14,6 +14,31 @@ describe('the overview', () => {
     expect(overviewSize({ x: 0, y: 0, width: 360, height: 170 })).toEqual({
       width: 180,
       height: 100,
+    })
+  })
+
+  it('puts the frame on what is in view, inside the box when it is given', () => {
+    const map = { scale: 0.5, x: 10, y: 10 }
+    const seen = { x: 20, y: 20, width: 100, height: 60 }
+    expect(frameStyle(map, seen)).toEqual({
+      left: '20px',
+      top: '20px',
+      width: '50px',
+      height: '30px',
+    })
+    // A view wider than the drawing: its sides stand on the edge, within the 1 px border.
+    const wide = { x: -40, y: 20, width: 300, height: 60 }
+    expect(frameStyle(map, wide)).toEqual({
+      left: '-10px',
+      top: '20px',
+      width: '150px',
+      height: '30px',
+    })
+    expect(frameStyle(map, wide, { width: 96, height: 100 })).toEqual({
+      left: '0px',
+      top: '20px',
+      width: '94px',
+      height: '30px',
     })
   })
 

@@ -9,24 +9,18 @@ import {
 import { classMap } from 'lit/directives/class-map.js'
 import { renderIcon } from '../../../icons/render'
 import { renderBadge } from '../../feedback/badge/badge'
-import {
-  HOME_LABEL,
-  hasPage,
-  isAction,
-  noAccessMark,
-  unavailableNote,
-  unavailableWord,
-  type NavGroup,
-} from './header'
+import { HOME_LABEL, hasPage, isAction, type NavGroup } from './header'
+import { noAccessMark, unavailableNote, unavailableWord } from '../shared/unavailable'
+import { versionText } from '../shared/version'
 import type { ShellData, ShellLink } from '../../../types'
 import type { LintjeShell } from './shell'
 import type { LintjeUserMenu } from '../user-menu/user-menu'
 import { isPlainClick } from '../../../core/links'
-import { deepActiveElement, holdsFocus } from '../../../core/focus'
-import { focusTarget, tabbables } from '../../shared/focus-trap'
+import { deepActiveElement, focusTarget, holdsFocus, tabbables } from '../../../core/focus'
 import { lengthPx } from '../../../core/length'
 import { titleWhenCut } from '../../shared/cut-text'
 import { answerEscape, isFreshEscape } from '../../../core/escape'
+import { nameTip } from '../../shared/name-tip'
 
 /** The pin's name stays the same; `aria-pressed` says whether the menu is pinned. */
 export const PIN_LABEL = 'Menu vastzetten'
@@ -206,8 +200,6 @@ export class NavScrollbar implements ReactiveController {
   }
 }
 
-export const versionText = (version: string): string => `v${version.replace(/^v/, '')}`
-
 export const feedbackLabel = (feedback: NonNullable<ShellData['feedback']>): string =>
   feedback.label ?? 'Vragen of feedback'
 
@@ -241,6 +233,27 @@ export function homeLink(
   >`
 }
 
+/**
+ * The menu's badge as the rail, the tab bar and the phone menu draw it. A bare "3" means nothing
+ * read aloud: with a label the figure is only seen and the label only heard. `action` is the
+ * unread counter, `count` the menu's counter, `new` the word.
+ */
+export function navBadge(
+  item: ShellLink,
+  muted: boolean,
+  block: string,
+): TemplateResult | undefined {
+  if (!item.badge) return undefined
+  return renderBadge({
+    value: item.badge.value,
+    variant: item.badge.tone === 'new' ? 'label' : 'unread',
+    surface: item.badge.tone === 'action' && !muted ? undefined : 'nav',
+    muted,
+    label: item.badge.label,
+    className: `${block}__badge ${block}__badge--${item.badge.tone}`,
+  })
+}
+
 export function navRow(shell: LintjeShell, item: ShellLink, open: boolean): TemplateResult {
   const page = hasPage(item)
   const action = isAction(item)
@@ -268,57 +281,50 @@ export function navRow(shell: LintjeShell, item: ShellLink, open: boolean): Temp
       // only heard, and so are they. An action is a button: nothing to say.
       page || action || open ? nothing : unavailableWord(item)
     }
-    ${
-      // A bare "3" means nothing read aloud: with a label the figure is only seen and the
-      // label only heard. `action` is the unread counter, `count` the menu's counter, `new` the word.
-      item.badge
-        ? renderBadge({
-            value: item.badge.value,
-            variant: item.badge.tone === 'new' ? 'label' : 'unread',
-            surface: item.badge.tone === 'action' && !muted ? undefined : 'nav',
-            muted,
-            label: item.badge.label,
-            className: `lintje-nav__badge lintje-nav__badge--${item.badge.tone}`,
-          })
-        : nothing
-    }
+    ${navBadge(item, muted, 'lintje-nav') ?? nothing}
   `
+  // In the folded rail only the icon shows: the label is its name tip.
+  const tip = (row: TemplateResult): TemplateResult =>
+    nameTip(open ? '' : item.label, row, { className: 'lintje-nav__tip' })
   if (action) {
-    return html`<button
+    return tip(html`<button
       type="button"
       class=${classMap({
         'lintje-nav__item': true,
         'lintje-nav__item--action': true,
-        'is-active': Boolean(item.active),
+        'focus-inset': true,
+        'is-current': Boolean(item.active),
       })}
       aria-current=${item.active ? 'page' : nothing}
-      title=${open ? nothing : item.label}
       @click=${() => shell.act(item)}
     >
       ${content}
-    </button>`
+    </button>`)
   }
   if (page) {
-    return html`<a
+    return tip(html`<a
       href=${item.href as string}
-      class=${classMap({ 'lintje-nav__item': true, 'is-active': Boolean(item.active) })}
+      class=${classMap({
+        'lintje-nav__item': true,
+        'focus-inset': true,
+        'is-current': Boolean(item.active),
+      })}
       aria-current=${item.active ? 'page' : nothing}
       @click=${(event: MouseEvent) => {
         if (isPlainClick(event)) shell.follow(item.href as string, event)
       }}
       >${content}</a
-    >`
+    >`)
   }
-  return html`<span
+  return tip(html`<span
     class=${classMap({
       'lintje-nav__item': true,
       'is-no-page': !item.noAccess,
       'is-no-access': Boolean(item.noAccess),
     })}
     aria-disabled="true"
-    title=${open ? nothing : item.label}
     >${content}</span
-  >`
+  >`)
 }
 
 export function renderNavigation(
@@ -355,12 +361,13 @@ export function renderNavigation(
         ${homeLink(shell, 'lintje-nav__home', 44)}
         ${
           open && isWide
-            ? html`<button
+            ? nameTip(
+                pin.asText ? '' : PIN_LABEL,
+                html`<button
               type="button"
               class=${classMap({ 'lintje-nav__pin': true, 'lintje-nav__pin--text': pin.asText })}
               aria-pressed=${menu === 'pinned'}
               aria-label=${pin.asText ? nothing : PIN_LABEL}
-              title=${PIN_LABEL}
               @click=${(event: MouseEvent) => {
                 shell.changeView({ menu: menu === 'pinned' ? 'unpinned' : 'pinned' })
                 // From the keyboard the menu stays an expanded rail around the focus, either way,
@@ -370,7 +377,8 @@ export function renderNavigation(
               }}
             >
               ${pin.content}
-            </button>`
+            </button>`,
+              )
             : nothing
         }
       </div>
@@ -440,10 +448,11 @@ export function renderNavigation(
  */
 export function renderNavMeta(shell: LintjeShell, open: boolean): TemplateResult | typeof nothing {
   const data = shell.data
-  const version = data?.version ? versionText(data.version) : null
+  // With a user the version stands in their menu, as in the phone's menu.
+  const version = data?.version && !data.user ? versionText(data.version) : null
   if (data?.feedback) {
     const label = feedbackLabel(data.feedback)
-    return html`<a class="lintje-nav__item lintje-nav__feedback" href=${data.feedback.href}>
+    return html`<a class="lintje-nav__item lintje-nav__feedback focus-inset" href=${data.feedback.href}>
       ${renderIcon('functioneel-mail', { size: 20, label: open ? undefined : label })}
       ${open ? html`<span class="lintje-nav__label" @pointerenter=${titleWhenCut}>${label}</span>` : nothing}
       ${

@@ -8,7 +8,9 @@ Het npm-pakket `lintje` (`npm install lintje`) bevat dezelfde map, met een naam 
 `lintje` is `lintje.js`, `lintje/core` is `core.js`, `lintje/<category>` een categorie,
 `lintje/tag/<name>` één tag, en `lintje/tokens.css`, `/fonts.css`, `/prose.css` en `/icons/<name>.svg` de
 bestanden ernaast. Het heeft geen verplichte afhankelijkheden: Lit, Leaflet, dagre en d3-force zitten in de bestanden. `lit` 3 is een optionele
-`peerDependency`, alleen voor de typen van de geërfde leden van een element.
+`peerDependency`, alleen voor de typen van de geërfde leden van een element. Ook de stijlgids en de
+voorbeelden zitten erin (`npx lintje styleguide`, `npx lintje examples`), en de skills voor een
+AI-assistent (`npx lintje skills`, [met een AI-assistent](skills.md)); je pagina laadt daar niets van.
 
 ## Twee manieren van laden, en een pagina kiest er één
 
@@ -28,7 +30,7 @@ bestanden ernaast. Het heeft geen verplichte afhankelijkheden: Lit, Leaflet, dag
 | `tokens.json` | elk token dat een pagina mag noemen, met zijn groep en zijn commentaar uit `tokens.css`; zonder waarde, want die hangt af van modus en thema |
 | `*.d.ts`, `types/` | de typen: een `.d.ts` naast elk bestand hierboven, en de datavormen in `types/types.d.ts`, die je importeert uit `lintje`. Die van het entiteitendiagram, met wat zijn events dragen, komen ook uit `lintje/graph` en `lintje/tag/graph`. Met `lit` 3 als devDependency zijn ook de geërfde leden van een element getypeerd |
 | `guides/` | deze handleidingen |
-| `skills/lintje/` | een skill voor een AI-assistent die met Lintje bouwt: kopieer de map naar de skills-map van je assistent, bij Claude Code `.claude/skills/` van je applicatie. Hij leest `custom-elements.json` en `tokens.json`, en controleert de eigen CSS van je applicatie |
+| `skills/` | de skills voor een AI-assistent die met Lintje werkt ([installeren](skills.md)) |
 
 De iconen staan niet in `dist-elements/`: je serveert zelf een kopie van `dist-icons/`
 ([iconen](#iconen)). Het npm-pakket brengt die map mee.

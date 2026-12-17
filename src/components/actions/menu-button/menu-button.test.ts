@@ -4,13 +4,7 @@
  */
 import { describe, expect, it } from 'vitest'
 import './menu-button'
-import {
-  nextRow,
-  rowByLetter,
-  type LintjeMenuButton,
-  type MenuEntry,
-  type MenuItem,
-} from './menu-button'
+import type { LintjeMenuButton, MenuEntry } from './menu-button'
 
 const ITEMS: MenuEntry[] = [
   { value: 'dupliceren', label: 'Dupliceren', icon: 'functioneel-kopieren' },
@@ -94,6 +88,15 @@ describe('lintje-menu-button', () => {
     expect(element.shadowRoot!.querySelectorAll('[role="separator"]')).toHaveLength(1)
   })
 
+  it('draws a shortcut as framed keys at the end of the row', async () => {
+    const element = await mount({
+      open: true,
+      items: [{ value: 'opslaan', label: 'Opslaan', keys: ['Ctrl', 'S'] }],
+    })
+    const keys = [...rows(element)[0]!.querySelectorAll('.lintje-menu__keys kbd.lintje-key')]
+    expect(keys.map((key) => key.textContent)).toEqual(['Ctrl', 'S'])
+  })
+
   it('sends the value and closes when a row is chosen', async () => {
     const element = await mount({ open: true })
     const actions: string[] = []
@@ -149,6 +152,30 @@ describe('lintje-menu-button', () => {
     expect(element.open).toBe(false)
   })
 
+  it('reads why the trigger is disabled with it, only while disabled and not busy', async () => {
+    const element = await mount({ disabled: true, reason: 'Kies eerst een zaak.' })
+    const why = () => trigger(element).getAttribute('aria-describedby')
+    expect(element.shadowRoot!.getElementById(why()!)?.textContent).toBe('Kies eerst een zaak.')
+    element.busyLabel = 'Bezig'
+    await element.updateComplete
+    expect(why()).toBeNull()
+    element.busyLabel = ''
+    element.disabled = false
+    await element.updateComplete
+    expect(why()).toBeNull()
+  })
+
+  it('takes a focus on the host on its first button: the trigger, or a split own half', async () => {
+    const plain = await mount()
+    plain.focus()
+    expect(plain.shadowRoot!.activeElement).toBe(trigger(plain))
+    const split = await mount({ split: true, label: 'Downloaden', action: 'docx' })
+    split.focus()
+    expect(split.shadowRoot!.activeElement).toBe(
+      split.shadowRoot!.querySelector('.lintje-menu-button__main'),
+    )
+  })
+
   it('puts the disabled row with its reason in a tooltip the arrows reach', async () => {
     const element = await mount({ open: true })
     const disabled = rows(element)[2]!
@@ -178,7 +205,8 @@ describe('lintje-menu-button', () => {
     const element = await mount({ iconOnly: true, label: 'Meer acties' })
     expect(classes(element)).toContain('lintje-menu-button__trigger--square')
     expect(trigger(element).getAttribute('aria-label')).toBe('Meer acties')
-    expect(trigger(element).getAttribute('title')).toBe('Meer acties')
+    expect(trigger(element).hasAttribute('title')).toBe(false)
+    expect(trigger(element).closest('lintje-tooltip')!.getAttribute('text')).toBe('Meer acties')
     expect(trigger(element).querySelector('.lintje-button__label')).toBeNull()
     expect(icons(element)).toBe(1)
   })
@@ -405,27 +433,51 @@ describe('lintje-menu-button', () => {
     await element.updateComplete
     expect(element.open).toBe(false)
   })
+
+  it('is busy with busy alone: aria-busy, refuses to open, the ring without a sentence', async () => {
+    const element = await mount({ open: true })
+    element.busy = true
+    await element.updateComplete
+    expect(element.open).toBe(false)
+    expect(trigger(element).getAttribute('aria-disabled')).toBe('true')
+    expect(trigger(element).getAttribute('aria-busy')).toBe('true')
+    const status = element.shadowRoot!.querySelector('[role="status"]')!
+    expect(status.querySelector('lintje-spinner')).not.toBeNull()
+    expect(status.textContent!.trim()).toBe('')
+    trigger(element).click()
+    await element.updateComplete
+    expect(element.open).toBe(false)
+    element.busyLabel = 'Het Word-document wordt gemaakt'
+    await element.updateComplete
+    expect(status.textContent!.trim()).toBe('Het Word-document wordt gemaakt')
+  })
+
+  it('keeps the colours of a busy trigger, and greys it only when disabled', async () => {
+    for (const props of [{ busyLabel: 'Bezig' }, { busy: true }]) {
+      const element = await mount(props)
+      const button = trigger(element)
+      expect(button.classList.contains('is-working')).toBe(true)
+      expect(button.classList.contains('is-disabled')).toBe(false)
+      expect(button.getAttribute('aria-disabled')).toBe('true')
+      expect(button.getAttribute('aria-busy')).toBe('true')
+      button.click()
+      await element.updateComplete
+      expect(element.open).toBe(false)
+    }
+    const both = trigger(await mount({ busy: true, disabled: true }))
+    expect(both.classList.contains('is-disabled')).toBe(true)
+    expect(both.classList.contains('is-working')).toBe(false)
+  })
+
+  it("turns a split button's icon into the ring with busy alone", async () => {
+    const element = await mount({ split: true, label: 'Downloaden', action: 'docx', busy: true })
+    const main = element.shadowRoot!.querySelector('.lintje-menu-button__main')!
+    expect(main.querySelector('.lintje-menu-button__busy')).not.toBeNull()
+    expect(main.getAttribute('aria-busy')).toBe('true')
+  })
 })
 
-describe('row arithmetic', () => {
-  const list = ITEMS.filter((entry): entry is MenuItem => entry !== 'separator')
-
-  it('reaches a disabled row, so its reason can be read, and wraps round', () => {
-    expect(nextRow(list, 1, 1)).toBe(2)
-    expect(nextRow(list, 3, 1)).toBe(0)
-    expect(nextRow(list, 0, -1)).toBe(3)
-    expect(nextRow(list, -1, 1)).toBe(0)
-    expect(nextRow(list, list.length, -1)).toBe(3)
-    expect(nextRow([], -1, 1)).toBe(-1)
-  })
-
-  it('jumps to the next row that starts with a letter', () => {
-    expect(rowByLetter(list, 0, 'v')).toBe(3)
-    expect(rowByLetter(list, 0, 'o')).toBe(2)
-    expect(rowByLetter(list, 0, 'q')).toBe(-1)
-    expect(rowByLetter(list, 3, 'D')).toBe(0)
-  })
-
+describe('a row with items', () => {
   it('draws a row with items as a menuitem that opens a submenu, never an action', async () => {
     const element = await mount({
       items: [

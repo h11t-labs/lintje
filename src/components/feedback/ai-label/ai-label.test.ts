@@ -12,7 +12,7 @@ async function mount(props: Record<string, unknown> = {}): Promise<ShadowRoot> {
 }
 
 const words = (root: ShadowRoot): string =>
-  root.querySelector('.lintje-ai-label__badge')!.textContent!.trim()
+  root.querySelector('.lintje-badge__value')!.textContent!.trim()
 const hint = (root: ShadowRoot): string | undefined =>
   root.querySelector('.lintje-ai-label__hint')?.textContent?.trim()
 
@@ -23,7 +23,7 @@ describe('lintje-ai-label', () => {
     expect(root.querySelector('.lintje-badge')!.classList.contains('lintje-badge--neutral')).toBe(
       true,
     )
-    expect(root.querySelector('svg')).not.toBeNull()
+    expect(root.querySelector('svg.lintje-badge__icon')).not.toBeNull()
     expect(hint(root)).toBe('Controleer de tekst voor je hem gebruikt')
   })
 

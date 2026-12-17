@@ -45,7 +45,9 @@ export class LintjeBreadcrumbs extends LintjeElement {
     label: { type: String },
   }
 
+  /** Path from the first ancestor to the current page, in order. */
   items: Crumb[] = []
+  /** Accessible name of the breadcrumb navigation; defaults to `Kruimelpad`. */
   label: string = 'Kruimelpad'
 
   #mobile = new MediaController(this, MOBILE)

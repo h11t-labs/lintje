@@ -6,8 +6,8 @@
  * `href` is followed as a link, so a page per language works without script. In `lintje-shell` it
  * goes in the `end` slot, at the end of the bar.
  *
- * Events: `lintje-language-change` `{ code }`, `lintje-navigate` `{ href }` (a language with an
- * `href`).
+ * Events: `lintje-language-change` `{ value }` (the chosen language's code; `code` carries the same
+ * until 1.0.0, deprecated), `lintje-navigate` `{ href }` (a language with an `href`).
  */
 import { html, nothing, type PropertyDeclarations, type TemplateResult } from 'lit'
 import { classMap } from 'lit/directives/class-map.js'
@@ -17,12 +17,13 @@ import { iconStyles, renderIcon } from '../../../icons/render'
 import { isPlainClick } from '../../../core/links'
 import { standsIn } from '../../../core/focus'
 import { uniqueId } from '../../../core/id'
+import { answerMenuKey } from '../../shared/menu-keys'
 import '../../overlays/popover/popover'
 import menuCss from '../../shared/menu.css?inline'
 import languageNavCss from './language-nav.css?inline'
 
 export interface Language {
-  /** The BCP 47 tag, `nl` or `en`: what `lintje-language-change` carries and the row's `lang`. */
+  /** The BCP 47 tag, `nl` or `en`: the `value` of `lintje-language-change` and the row's `lang`. */
   code: string
   /** The language's name in that language: "Nederlands", "English". */
   label: string
@@ -40,11 +41,13 @@ export class LintjeLanguageNav extends LintjeElement {
     open: { type: Boolean, reflect: true },
   }
 
+  /** Languages listed in the menu, identified by their codes. */
   languages: Language[] = []
   /** The code of the language the page is in. */
   current: string = ''
   /** The name of the choice for a screen reader, before the current language. */
   label: string = 'Taal'
+  /** Whether the menu is open; set it to open it, and the element sets it as the reader toggles. */
   open: boolean = false
 
   readonly #menuId = uniqueId('lintje-language-nav')
@@ -93,32 +96,17 @@ export class LintjeLanguageNav extends LintjeElement {
   }
 
   private onListKeydown(event: KeyboardEvent): void {
-    const rows = this.rowElements()
-    const current = rows.findIndex((row) => row === this.shadowRoot?.activeElement)
-    const count = rows.length
-    const to = (index: number): void => {
-      event.preventDefault()
-      rows[((index % count) + count) % count]?.focus()
-    }
-    switch (event.key) {
-      case 'ArrowDown':
-        return to(current + 1)
-      case 'ArrowUp':
-        return to(current - 1)
-      case 'Home':
-        return to(0)
-      case 'End':
-        return to(count - 1)
-      case 'Tab':
-        // Tab goes on from the button, past the list that stands after it.
-        if (!event.shiftKey) this.trigger?.focus()
-        this.hide(false)
-    }
+    answerMenuKey(event, {
+      rows: this.rowElements(),
+      trigger: this.trigger,
+      around: this,
+      close: () => this.hide(false),
+    })
   }
 
   private choose(language: Language, event: MouseEvent): void {
     this.hide(true)
-    this.emit('lintje-language-change', { code: language.code })
+    this.emit('lintje-language-change', { value: language.code, code: language.code })
     if (language.href && isPlainClick(event)) this.followLink(language.href, event)
   }
 

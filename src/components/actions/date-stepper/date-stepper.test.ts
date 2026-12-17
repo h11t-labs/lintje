@@ -107,6 +107,22 @@ describe('lintje-date-stepper', () => {
     expect(element.shadowRoot!.activeElement).toBe(date(element))
   })
 
+  it('takes a focus on the host on the date, not on the first arrow', async () => {
+    const element = await mount()
+    element.focus()
+    expect(element.shadowRoot!.activeElement).toBe(date(element))
+  })
+
+  it('draws its icons at 16 px and turns the chevron up while the calendar is open', async () => {
+    const element = await mount()
+    const icons = () => [...date(element).querySelectorAll('svg')]
+    expect(icons().map((icon) => icon.getAttribute('width'))).toEqual(['16', '16'])
+    expect(icons()[1]!.classList.contains('lintje-icon--rotate-180')).toBe(false)
+    date(element).click()
+    await element.updateComplete
+    expect(icons()[1]!.classList.contains('lintje-icon--rotate-180')).toBe(true)
+  })
+
   it('does not pick a day past max, and picking the shown day asks nothing', async () => {
     const element = await mount({ value: '2026-12-03', max: '2026-12-07' })
     const seen = listen(element)
@@ -196,5 +212,25 @@ describe('lintje-date-stepper', () => {
     await element.updateComplete
     cell(element, 7).click()
     expect(seen).toEqual(['2026-12-07'])
+  })
+})
+
+describe('the date button', () => {
+  it('names the calendar while it is open, in its own root', async () => {
+    const element = await mount({ value: '2026-12-03' })
+    expect(date(element).hasAttribute('aria-controls')).toBe(false)
+    date(element).click()
+    await element.updateComplete
+    const id = date(element).getAttribute('aria-controls')!
+    expect(element.shadowRoot!.getElementById(id)?.getAttribute('panel-role')).toBe('dialog')
+  })
+})
+
+describe('the day arrows’ names', () => {
+  it('stand in Lintje’s tooltip', async () => {
+    const element = await mount()
+    expect(
+      steps(element).map((step) => step.closest('lintje-tooltip')?.getAttribute('text')),
+    ).toEqual(['Vorige dag', 'Volgende dag'])
   })
 })

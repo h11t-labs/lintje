@@ -39,7 +39,7 @@ const HOURS = ['08:00', '10:00', '12:00', '14:00', '16:00', '18:00']
 /** Waiting-time norms in minutes: one handle, and its value is the chosen step itself. */
 const NORMS = [5, 10, 15, 20, 30]
 
-const PERIOD = { from: '01-09-2026', to: '08-09-2026' }
+const PERIOD = { from: '2026-09-01', to: '2026-09-08' }
 
 const INSTRUCTION = [
   'Een aanvraag komt binnen via het portaal of per post. Een aanvraag per post scant de postkamer dezelfde dag.',
@@ -89,8 +89,6 @@ function findInText(stage) {
   draw()
 }
 
-const LAST_DAY = new Date(2026, 8, 8)
-
 /** A field beside a disabled text input, so a disabled field reads as every other one. */
 const besideText = (field, error = '') =>
   `<div class="guide__fields">${field}<lintje-text-input label="Naam" value="Jansen" disabled${error ? ` error="${error}"` : ''}></lintje-text-input></div>`
@@ -123,16 +121,16 @@ const setSteps = (tag, steps) => (stage) => {
 const setSelected = (options, selected) => (stage) => {
   const control = stage.querySelector('lintje-multiselect')
   control.options = options
-  control.selected = selected
-  control.addEventListener('lintje-change', ({ detail }) => (control.selected = detail.value))
+  control.value = selected
+  control.addEventListener('lintje-change', ({ detail }) => (control.value = detail.value))
 }
 
 const setRange = (stage) => {
   const control = stage.querySelector('lintje-date-range')
-  control.range = PERIOD
-  control.today = LAST_DAY
-  control.maxDate = LAST_DAY
-  control.addEventListener('lintje-change', ({ detail }) => (control.range = detail.value))
+  control.value = PERIOD
+  control.today = '2026-09-08'
+  control.max = '2026-09-08'
+  control.addEventListener('lintje-change', ({ detail }) => (control.value = detail.value))
 }
 
 /** Three days of half-hour slots: one taken on each day with times, and Wednesday has none. */
@@ -242,7 +240,7 @@ const BIJLAGEN = [
 function bijlagen(stage, selected) {
   const group = stage.querySelector('lintje-checkbox-group')
   group.options = BIJLAGEN
-  group.selected = selected
+  group.value = selected
 }
 
 const CHANNELS = [
@@ -258,7 +256,7 @@ function channels(stage, chosen, text = '') {
   group.options = CHANNELS
   group.otherText = text
   if (group.localName === 'lintje-radio-group') group.value = chosen
-  else group.selected = chosen ? [chosen] : []
+  else group.value = chosen ? [chosen] : []
 }
 
 /** Writes the stage's choice and its "Anders" text into a log line under it. */
@@ -302,7 +300,7 @@ export default {
         },
         {
           label: 'Afwijkend van standaard',
-          html: '<lintje-field label="Regio" modified><lintje-select label="Regio" hide-label bold></lintje-select></lintje-field>',
+          html: '<lintje-field label="Regio" modified><lintje-select label="Regio" hide-label></lintje-select></lintje-field>',
           setup: setOptions('lintje-select', REGIONS, 'reg-zuid'),
         },
         {
@@ -346,6 +344,10 @@ export default {
         {
           label: 'Onvolledig e-mailadres',
           html: '<lintje-text-input type="email" label="E-mailadres" value="j.devries@" error="Vul een volledig e-mailadres in"></lintje-text-input>',
+        },
+        {
+          label: 'Telefoonnummer',
+          html: '<lintje-text-input type="tel" label="Telefoonnummer" value="06 12345678" autocomplete="tel" hint="Op een telefoon opent het toetsenblok met cijfers."></lintje-text-input>',
         },
         {
           label: 'Wachtwoord',
@@ -477,9 +479,8 @@ export default {
         },
         {
           label: 'Met label en hint',
-          note: 'Het label staat uit het zicht tot de host `hideLabel = false` zet.',
-          html: '<lintje-find label="Zoeken in de werkinstructie" hint="Ook in de bijlagen" value="aanvraag" total="7" current="2"></lintje-find>',
-          setup: (stage) => (stage.querySelector('lintje-find').hideLabel = false),
+          note: 'Het label staat uit het zicht tot de host `show-label` zet.',
+          html: '<lintje-find label="Zoeken in de werkinstructie" show-label hint="Ook in de bijlagen" value="aanvraag" total="7" current="2"></lintje-find>',
         },
         {
           label: 'Zoeken in een tekst',
@@ -564,11 +565,14 @@ export default {
           html: '<lintje-number-input name="p.drempel-min" label="Op de ondergrens" value="0" min="0" max="20" modified></lintje-number-input>',
         },
         {
+          label: 'Zonder stapknoppen',
+          note: 'Met `no-stepper` staat de waarde links, zoals in een tekstveld.',
+          html: '<lintje-number-input name="p.dossiers" label="Aantal dossiers" value="1234" no-stepper></lintje-number-input>',
+        },
+        {
           label: 'Eenheid zonder stapknoppen',
-          note: 'De stapknoppen gaan alleen uit als property: `stepper = false`.',
-          html: '<lintje-number-input name="p.norm" label="Norm zonder stepper" value="15" unit="min"></lintje-number-input>',
-          // A Boolean whose default is `true` can only be turned off as a property.
-          setup: (stage) => (stage.querySelector('lintje-number-input').stepper = false),
+          note: 'Een eenheid of prefix staat om de waarde.',
+          html: '<lintje-number-input name="p.norm" label="Norm zonder stepper" value="15" unit="min" no-stepper></lintje-number-input>',
         },
         {
           label: 'Uitgeschakeld',
@@ -604,13 +608,11 @@ export default {
         },
         {
           label: 'Prefix zonder stapknoppen',
-          html: '<lintje-number-input name="p.tarief" label="Tarief" value="85" prefix="€"></lintje-number-input>',
-          setup: (stage) => (stage.querySelector('lintje-number-input').stepper = false),
+          html: '<lintje-number-input name="p.tarief" label="Tarief" value="85" prefix="€" no-stepper></lintje-number-input>',
         },
         {
           label: 'Prefix en eenheid',
-          html: '<lintje-number-input name="p.uurtarief" label="Uurtarief" value="85" prefix="€" unit="per uur"></lintje-number-input>',
-          setup: (stage) => (stage.querySelector('lintje-number-input').stepper = false),
+          html: '<lintje-number-input name="p.uurtarief" label="Uurtarief" value="85" prefix="€" unit="per uur" no-stepper></lintje-number-input>',
         },
       ],
     },
@@ -628,9 +630,9 @@ export default {
           },
         },
         {
-          label: 'Afwijkend en vet',
-          note: 'Met `bold` staat een waarde die van de standaard afwijkt vet.',
-          html: '<lintje-select label="Regio" modified bold></lintje-select>',
+          label: 'Afwijkend',
+          note: 'Met `modified` staat de stip van "wijkt af van de standaard" bij het label, met zijn tekst voor een schermlezer.',
+          html: '<lintje-select label="Regio" modified></lintje-select>',
           setup: setOptions('lintje-select', REGIONS, 'reg-zuid'),
         },
         {
@@ -704,6 +706,16 @@ export default {
           },
         },
         {
+          label: 'Gekozen met een icoon',
+          note:
+            'Het icoon van de gekozen optie staat ook in het veld. Tijdens het typen is het weg: ' +
+            'dan staat er een zoekwoord, geen keuze.',
+          html: '<lintje-combobox label="Persoon of plek" value="l:1"></lintje-combobox>',
+          setup(stage) {
+            stage.querySelector('lintje-combobox').options = JANSEN
+          },
+        },
+        {
           label: 'Afwijkend van standaard',
           html: '<lintje-combobox label="Locatie" value="tr" modified></lintje-combobox>',
           setup(stage) {
@@ -722,8 +734,16 @@ export default {
           setup: setSelected(SOURCES, ['balie', 'online', 'telefoon']),
         },
         {
+          label: 'Keuzes in een breed veld',
+          note: 'Er staan zoveel chips als er heel passen. Maak het venster smaller: het getal telt de rest.',
+          html: '<lintje-multiselect label="Bron van de aanvraag" style="width: 100%"></lintje-multiselect>',
+          setup: setSelected(SOURCES, ['balie', 'online', 'telefoon', 'post']),
+        },
+        {
           label: 'Keuzes in een smal veld',
-          note: 'Onder 18rem staat er één chip, en telt het getal de rest.',
+          note:
+            'Er staat altijd minstens één chip. Een tooltip noemt de rest: boven het getal als je het ' +
+            'aanwijst, onder het veld bij focus met het toetsenbord.',
           html: '<lintje-multiselect label="Bron van de aanvraag"></lintje-multiselect>',
           setup: setSelected(SOURCES, ['balie', 'online', 'telefoon']),
         },
@@ -928,8 +948,8 @@ export default {
               { value: 'api', label: 'Koppelvlakken', count: 0 },
               { value: 'dash', label: 'Dashboards', count: null },
             ]
-            group.selected = ['data']
-            group.addEventListener('lintje-change', (event) => (group.selected = event.detail.value))
+            group.value = ['data']
+            group.addEventListener('lintje-change', (event) => (group.value = event.detail.value))
           },
         },
         {
@@ -942,6 +962,27 @@ export default {
               { value: 'bedrijfsvoering', label: 'Directie Bedrijfsvoering en Informatievoorziening Rijk', count: 2 },
               { value: 'toezicht', label: 'Directie Toezicht', count: 1 },
             ]
+          },
+        },
+        {
+          label: 'Een lange lijst in delen',
+          note: 'Met `max-items="3"` toont elke lijst drie opties en elke keuze verderop, met puntjes waar opties zijn overgeslagen: de hoofdlijst en de kinderen van elke ouder. De knop opent de rest op haar plek. `fold` zonder getal toont er vijf, vanaf acht opties.',
+          html: '<div style="max-width: var(--w-filter-column); --lintje-choice-height: var(--h-option)"><lintje-checkbox-group name="p.indeling-deel" label="Indeling" max-items="3"></lintje-checkbox-group></div>',
+          setup(stage) {
+            const group = stage.querySelector('lintje-checkbox-group')
+            group.options = [
+              {
+                value: 'bv',
+                label: 'Directie Bedrijfsvoering',
+                children: ['Financiën', 'Inkoop', 'HR-informatie', 'Vastgoed', 'Communicatie', 'Juridisch', 'Archief', 'Facilitair', 'Loketten', 'Dataplatform'].map(
+                  (name) => ({ value: name, label: `Team ${name}` }),
+                ),
+              },
+              ...['Dienst Vergunningen', 'Dienst Subsidies', 'Directie Toezicht', 'Directie Beleid'].map(
+                (label) => ({ value: label, label }),
+              ),
+            ]
+            group.value = ['Facilitair', 'Directie Beleid']
           },
         },
         {
@@ -972,9 +1013,9 @@ export default {
                 ],
               },
             ]
-            group.selected = ['hr']
+            group.value = ['hr']
             logChanges(stage, 'lintje-checkbox-group')
-            group.addEventListener('lintje-change', (event) => (group.selected = event.detail.value))
+            group.addEventListener('lintje-change', (event) => (group.value = event.detail.value))
           },
         },
         {
@@ -992,8 +1033,8 @@ export default {
               { value: 'financien', label: 'Financiën', count: 1 },
               { value: 'vastgoed', label: 'Vastgoed', count: 0 },
             ]
-            group.selected = ['personeel']
-            group.addEventListener('lintje-change', (event) => (group.selected = event.detail.value))
+            group.value = ['personeel']
+            group.addEventListener('lintje-change', (event) => (group.value = event.detail.value))
           },
         },
         {
@@ -1006,7 +1047,7 @@ export default {
               { value: 'personeel', label: 'Personeel', count: 3 },
               { value: 'taal', label: 'Taal', count: 3 },
             ]
-            group.selected = ['personeel']
+            group.value = ['personeel']
           },
         },
       ],
@@ -1185,6 +1226,7 @@ export default {
         },
         {
           label: 'Als instellingsrij',
+          wide: true,
           note: 'Met `layout="row"` staan naam en hint links en de schakelaar rechts.',
           html: '<lintje-toggle layout="row" label="Zachte spraak versterken" hint="Voor iemand die zacht of ver van de microfoon praat." checked></lintje-toggle>',
         },
@@ -1228,7 +1270,7 @@ export default {
         {
           label: 'Afwijkend',
           note: 'Met `modified` staat de stip van "wijkt af van de standaard" bij het label, met zijn tekst voor een schermlezer.',
-          html: '<lintje-segmented label="Soort loket" modified bold></lintje-segmented>',
+          html: '<lintje-segmented label="Soort loket" modified></lintje-segmented>',
           setup: setOptions('lintje-segmented', KINDS, 'mobile'),
         },
         {
@@ -1310,12 +1352,6 @@ export default {
             element.options = ['Vergadering', 'Hoorzitting', 'Briefing', 'Interview', 'Dictaat'].map((label) => ({ value: label.toLowerCase(), label }))
             element.value = 'hoorzitting'
           },
-        },
-        {
-          label: 'Afwijkend en vet',
-          note: 'Met `bold` staat een waarde die van de standaard afwijkt vet.',
-          html: '<lintje-segmented label="Soort loket" modified bold></lintje-segmented>',
-          setup: setOptions('lintje-segmented', KINDS, 'service'),
         },
         {
           label: 'Fout',
@@ -1497,9 +1533,9 @@ export default {
         },
         {
           label: 'In een rij naast een keuzelijst',
-          note: 'Het tijdveld houdt zijn breedte; de keuzelijst neemt de rest van de regel. Past de rij niet, dan schuift de keuzelijst eronder.',
+          note: 'Het tijdveld houdt zijn breedte; de keuzelijst neemt de rest van de regel. Zonder standaardhint (`hint=""`) staan de vakken in beide huisstijlen op één lijn. Past de rij niet, dan schuift de keuzelijst eronder.',
           html: `<div style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--space-4)">
-              <lintje-time-input label="Tijdstip" value="19:30"></lintje-time-input>
+              <lintje-time-input label="Tijdstip" value="19:30" hint=""></lintje-time-input>
               <lintje-select label="Regio" style="flex: 1 1 10rem"></lintje-select>
             </div>`,
           setup: setOptions('lintje-select', REGIONS, 'alle'),
@@ -1508,7 +1544,7 @@ export default {
     },
     {
       tag: 'lintje-date-range',
-      title: 'Een periode kiezen met de kalender en zes vaste keuzes',
+      title: 'Een periode kiezen met de kalender en vaste keuzes',
       specimens: [
         {
           label: 'Rust',
@@ -1521,8 +1557,8 @@ export default {
         },
         {
           label: 'Afwijkend van standaard',
-          note: 'Met `bold` staat een periode die van de standaard afwijkt vet, zoals bij de keuzelijst.',
-          html: '<lintje-date-range label="Periode" modified bold></lintje-date-range>',
+          note: 'Met `modified` staat de stip van "wijkt af van de standaard" bij het label, zoals bij de keuzelijst.',
+          html: '<lintje-date-range label="Periode" modified></lintje-date-range>',
           setup: setRange,
         },
         {
@@ -1537,6 +1573,7 @@ export default {
         },
         {
           label: 'Als instellingsrij',
+          wide: true,
           note: 'Met `layout="row"` staan het label en de hint links en het veld rechts, zoals bij elk veld.',
           html: '<lintje-date-range layout="row" label="Standaardperiode" hint="Waarmee een nieuw overzicht opent."></lintje-date-range>',
           setup: setRange,
@@ -1549,7 +1586,7 @@ export default {
             setRange(stage)
             const element = stage.querySelector('lintje-date-range')
             await element.updateComplete
-            element.shadowRoot.querySelector('.lintje-date-range-picker__field').click()
+            element.shadowRoot.querySelector('.lintje-date-range__field').click()
           },
         },
         {
@@ -1561,7 +1598,7 @@ export default {
             const element = stage.querySelector('lintje-date-range')
             element.today = new Date(2026, 8, 4)
             await element.updateComplete
-            element.shadowRoot.querySelector('.lintje-date-range-picker__field').click()
+            element.shadowRoot.querySelector('.lintje-date-range__field').click()
           },
         },
       ],
@@ -1577,7 +1614,7 @@ export default {
             'Eronder staat wat de host hoort.',
           html: '<lintje-slot-picker name="afspraak" label="Kies een tijd" hint="Een gesprek duurt een half uur."></lintje-slot-picker>',
           setup(stage) {
-            setDays(stage, '2026-10-12T09:30')
+            setDays(stage, '2026-10-12T09:00')
             hearValues(stage, 'lintje-slot-picker')
           },
         },
@@ -1596,7 +1633,7 @@ export default {
           note: 'Met `reset-label` staat er een link onder het veld die `lintje-reset` stuurt.',
           html: '<lintje-slot-picker label="Kies een tijd" modified reset-label="Terugzetten naar maandag 09:00"></lintje-slot-picker>',
           setup(stage) {
-            setDays(stage, '2026-10-13T10:00')
+            setDays(stage, '2026-10-13T09:30')
             const picker = stage.querySelector('lintje-slot-picker')
             picker.addEventListener('lintje-reset', () => {
               picker.value = '2026-10-12T09:00'

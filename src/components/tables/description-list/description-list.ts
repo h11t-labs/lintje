@@ -12,11 +12,14 @@ import { classMap } from 'lit/directives/class-map.js'
 import { define } from '../../../core/element'
 import { LintjeGridItemElement, spanStyles } from '../../shared/grid-item-element'
 import { shadowCss } from '../../../core/styles'
+import tagCss from '../shared/tag.css?inline'
 import descriptionListCss from './description-list.css?inline'
 import { isPlainClick } from '../../../core/links'
-import { TONE_ICON, TONE_WORD, type Tone } from '../../shared/tone'
-import { iconStyles, renderIcon } from '../../../icons/render'
+import { TONE_WORD, type Tone } from '../../shared/tone'
+import { iconStyles } from '../../../icons/render'
+import { toneMark } from '../shared/tone-mark'
 import { badgeStyles, renderBadge } from '../../feedback/badge/badge'
+import { statusDotStyles } from '../../feedback/status-dot/status-dot'
 import '../../content/key/key'
 
 /** A link on the right of the value, for changing it ("Locatie wijzigen" as accessible name). */
@@ -38,9 +41,9 @@ export interface DescriptionItem {
   /** The value as keyboard keys, one `lintje-key` each (`keyLabels()`); `value` is then left out. */
   keys?: string[]
   /**
-   * `changed`: differs from the default, and says "Aangepast". A shared tone carries its glyph
-   * when it has one, with a hidden word for what the glyph says; the rest of the words are the
-   * host's (in the value or its slot).
+   * `changed`: differs from the default, and says "Aangepast". A shared tone draws its glyph, or
+   * the status dot where it has none (busy, live, neutral, subtle), with its word read before the
+   * value; the rest of the words are the host's (in the value or its slot).
    */
   tone?: DescriptionTone
   /**
@@ -54,13 +57,21 @@ export type DescriptionTone = 'changed' | Tone
 export type DescriptionListLayout = 'row' | 'column'
 
 export class LintjeDescriptionList extends LintjeGridItemElement {
-  static override styles = [iconStyles, badgeStyles, spanStyles, shadowCss(descriptionListCss)]
+  static override styles = [
+    iconStyles,
+    badgeStyles,
+    statusDotStyles,
+    spanStyles,
+    shadowCss(tagCss),
+    shadowCss(descriptionListCss),
+  ]
 
   static override properties: PropertyDeclarations = {
     items: { attribute: false },
     layout: { type: String, reflect: true },
   }
 
+  /** Term and description items, in display order. */
   items: DescriptionItem[] = []
   /** `column` keeps the label above the value at every width; `row` only below 768 px. */
   layout: DescriptionListLayout = 'row'
@@ -85,8 +96,8 @@ export class LintjeDescriptionList extends LintjeGridItemElement {
     }
     if (item.tags) {
       return item.tags.length
-        ? html`<ul class="lintje-description-list__tags" role="list">
-            ${item.tags.map((tag) => html`<li class="lintje-description-list__tag">${tag}</li>`)}
+        ? html`<ul class="lintje-tags" role="list">
+            ${item.tags.map((tag) => html`<li class="lintje-tags__tag">${tag}</li>`)}
           </ul>`
         : html`<span class="lintje-description-list__missing">Geen</span>`
     }
@@ -125,11 +136,10 @@ export class LintjeDescriptionList extends LintjeGridItemElement {
     const tone = item.tone
     // The glyph is hidden; its word is read before the value, once, also while the icon loads.
     const shared = tone && tone !== 'changed' ? tone : undefined
-    const glyph = shared && TONE_ICON[shared]
     return html`<div
       class=${classMap({
         'lintje-description-list__row': true,
-        [`is-${tone}`]: Boolean(tone),
+        [`lintje-description-list__row--${tone}`]: Boolean(tone),
       })}
     >
       <dt class="lintje-description-list__label">${item.label}</dt>
@@ -140,8 +150,8 @@ export class LintjeDescriptionList extends LintjeGridItemElement {
             ? nothing
             : html`<span class="lintje-description-list__main">
                 ${
-                  shared && glyph
-                    ? html`${renderIcon(glyph, { size: 16 })}<span class="visually-hidden"
+                  shared
+                    ? html`${toneMark(shared)}<span class="visually-hidden"
                         >${TONE_WORD[shared]}</span
                       >`
                     : nothing

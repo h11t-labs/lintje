@@ -27,6 +27,14 @@ export interface ErrorSummaryItem {
   message: string
 }
 
+/** "Titel: Vul een titel in"; a label that ends in a question mark needs no colon after it. */
+export function lineOf(item: ErrorSummaryItem): string {
+  if (!item.label) return item.message
+  return /[?!.:]$/.test(item.label)
+    ? `${item.label} ${item.message}`
+    : `${item.label}: ${item.message}`
+}
+
 export function summaryHeading(count: number): string {
   return `Controleer ${count} ${count === 1 ? 'veld' : 'velden'}`
 }
@@ -100,7 +108,10 @@ export class LintjeErrorSummary extends LintjeElement {
       aria-labelledby="lintje-error-summary-heading"
       tabindex="-1"
     >
-      ${renderIcon(statusIcon('error', this.isNewStyle), { size: 20, className: 'lintje-error-summary__icon' })}
+      <div class="lintje-error-summary__inner">
+      <span class="lintje-error-summary__icon"
+        >${renderIcon(statusIcon('error', this.isNewStyle), { size: 16 })}</span
+      >
       <div class="lintje-error-summary__body">
         <h3 id="lintje-error-summary-heading" class="lintje-error-summary__heading">${heading}</h3>
         ${
@@ -115,7 +126,7 @@ export class LintjeErrorSummary extends LintjeElement {
                           class="lintje-error-summary__link"
                           href="#${item.field}"
                           @click=${(event: Event) => this.goTo(event, item)}
-                          >${item.label ? `${item.label}: ${item.message}` : item.message}</a
+                          >${lineOf(item)}</a
                         >`
                         : item.message
                     }
@@ -130,7 +141,10 @@ export class LintjeErrorSummary extends LintjeElement {
               ${this.message}
               ${
                 this.retry
-                  ? html`<lintje-button variant="link" @click=${() => this.emit('lintje-retry')}
+                  ? html`<lintje-button
+                    class="lintje-error-summary__retry"
+                    variant="link"
+                    @click=${() => this.emit('lintje-retry')}
                     >${this.retry}</lintje-button
                   >`
                   : nothing
@@ -138,6 +152,7 @@ export class LintjeErrorSummary extends LintjeElement {
             </p>`
             : nothing
         }
+      </div>
       </div>
     </div>`
   }

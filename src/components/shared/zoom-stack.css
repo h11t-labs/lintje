@@ -1,0 +1,64 @@
+/* The zoom buttons top right of a drawing the reader zooms and pans, and the hint along its
+   bottom (`zoom-stack.ts`). The element sets the buttons' size and line (`--lintje-zoom-size`,
+   `--lintje-zoom-line`) and the layer the stack stands in. */
+.lintje-zoom-stack {
+  position: absolute;
+  top: var(--space-2); right: var(--space-2);
+  display: flex; flex-direction: column;
+  --zoom-line: var(--lintje-zoom-line, 1px);
+}
+/* Each button sits in its tooltip, which says on hover and focus what it does; the buttons touch,
+   overlapping by their line. */
+.lintje-zoom-stack__tip { display: flex; margin-top: calc(var(--zoom-line) * -1); }
+.lintje-zoom-stack__tip:first-child { margin-top: 0; }
+.lintje-zoom-stack__button {
+  position: relative;
+  width: var(--lintje-zoom-size, var(--h-button-chrome));
+  height: var(--lintje-zoom-size, var(--h-button-chrome));
+  display: flex; align-items: center; justify-content: center;
+  background: var(--color-bg-surface);
+  color: var(--color-text-primary);
+  border: var(--zoom-line) solid var(--color-border-strong);
+  cursor: pointer;
+  transition: background var(--dur-hover) var(--ease-in-motion);
+}
+/* Each button is its own target along the stack; across it a transparent hit area reaches
+   `--h-target`. */
+.lintje-zoom-stack__button::after {
+  content: '';
+  position: absolute;
+  inset: 0 min(0px, calc((100% - var(--h-target)) / 2));
+}
+.lintje-zoom-stack__button:hover { background: var(--color-bg-subtle); }
+/* The focused button lies over its neighbour, ring and all. */
+.lintje-zoom-stack__button:focus-visible { z-index: 1; }
+/* Only the outer corners of the stack are round. */
+.lintje-zoom-stack__tip:first-child .lintje-zoom-stack__button {
+  border-top-left-radius: var(--radius-control); border-top-right-radius: var(--radius-control);
+}
+.lintje-zoom-stack__tip:not(:has(+ .lintje-zoom-stack__tip)) .lintje-zoom-stack__button {
+  border-bottom-left-radius: var(--radius-control); border-bottom-right-radius: var(--radius-control);
+}
+
+/* How the wheel zooms, or how to draw, along the bottom, out of the way of the data. It lets the
+   pointer through to what lies under it, and wraps inside the area at every width. */
+.lintje-zoom-hint {
+  position: absolute; z-index: 2;
+  left: 50%; bottom: var(--space-2);
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100% - 2 * var(--space-4));
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  font: var(--text-small);
+  background: var(--color-bg-surface);
+  color: var(--color-text-primary);
+  border: 1px solid var(--color-border-strong);
+  text-align: center;
+  pointer-events: none;
+}
+
+@media print {
+  .lintje-zoom-stack,
+  .lintje-zoom-hint { display: none; }
+}

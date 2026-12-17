@@ -152,6 +152,16 @@ describe('lintje-chat-composer', () => {
     expect(sent).toHaveLength(1)
   })
 
+  it('send-only: only "Versturen", without the menu of options', async () => {
+    const element = document.createElement('lintje-chat-composer') as LintjeChatComposer
+    element.setAttribute('send-only', '')
+    document.body.append(element)
+    await element.updateComplete
+    expect(element.sendOnly).toBe(true)
+    expect(element.renderRoot.querySelector('lintje-menu-button')).toBeNull()
+    expect(element.renderRoot.querySelector('.lintje-chat-composer__send')).not.toBeNull()
+  })
+
   it('does not send an empty question', async () => {
     const element = await composer()
     const sent = heard(element, 'lintje-message-send')
@@ -205,6 +215,8 @@ describe('lintje-chat-composer', () => {
     stop?.click()
     await press(element, { key: 'Escape' })
     expect(stops).toHaveLength(2)
+    // A plain signal, as the events rule says: no detail.
+    expect(stops).toEqual([null, null])
   })
 
   it('gives the focus to the field when "Stoppen" leaves from under it', async () => {
@@ -241,6 +253,30 @@ describe('lintje-chat-composer', () => {
     expect(field(element).textContent).toBe('Hoe was de bezetting ')
     expect(sent).toEqual([])
     expect(element.renderRoot.querySelector('[role="option"]')).toBeNull()
+  })
+
+  it('stops the completions at their ends, and jumps to them with Home and End', async () => {
+    const element = await composer({
+      vocabulary: [
+        { label: 'bezetting', kind: 'Definitie' },
+        { label: 'bezoek', kind: 'Definitie' },
+        { label: 'bezwaar', kind: 'Definitie' },
+      ],
+    })
+    await type(element, 'Hoe was de bez')
+    const active = (): string | null | undefined =>
+      element.renderRoot
+        .querySelector(`#${field(element).getAttribute('aria-activedescendant')}`)
+        ?.querySelector('span')?.textContent
+    expect(active()).toBe('bezetting')
+    await press(element, { key: 'ArrowUp' })
+    expect(active()).toBe('bezetting')
+    await press(element, { key: 'End' })
+    expect(active()).toBe('bezwaar')
+    await press(element, { key: 'ArrowDown' })
+    expect(active()).toBe('bezwaar')
+    await press(element, { key: 'Home' })
+    expect(active()).toBe('bezetting')
   })
 
   it('takes a completion on its click, and keeps the focus in the field on the press', async () => {

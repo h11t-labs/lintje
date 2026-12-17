@@ -22,7 +22,7 @@
 }
 
 /* Flush: the bar the page draws is the frame; the content keeps its own rhythm. */
-.lintje-audio-player--flush { padding-inline: 0; border: 0; background: none; }
+.lintje-audio-player--plain { padding-inline: 0; border: 0; background: none; }
 
 /* Play stands in the middle of the row, whatever stands beside it; on a narrow row the sides
    keep their content and the middle gives way a little. */
@@ -153,7 +153,12 @@
 .lintje-audio-player--compact .lintje-audio-player__bar,
 .lintje-audio-player--compact .lintje-audio-player__skeleton,
 .lintje-audio-player--compact .lintje-audio-player__alert { flex: 1 1 240px; min-width: 0; }
-.lintje-audio-player__speed { flex: none; }
+/* The speed's label never breaks: "1×" over two lines reads as two values. */
+.lintje-audio-player__speed {
+  flex: none; min-width: max-content;
+  /* The bar's tools share the text colour; the menu's tertiary word would stand out in the accent. */
+  --color-action-tertiary-text: var(--color-text-primary);
+}
 
 /* Forced colours drop fills; the bars keep their drawing in system colours. */
 @media (forced-colors: active) {
@@ -172,4 +177,8 @@
 @media screen and (max-width: 767px) {
   .lintje-audio-player__controls,
   .lintje-audio-player__transport { gap: 0; }
+}
+
+@media print {
+  .lintje-audio-player__level { display: none; }
 }

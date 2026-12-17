@@ -11,6 +11,7 @@ import { setHostConfig } from '../../../core/host-config'
 import './filter-column'
 import type { LintjeFilterColumn } from './filter-column'
 import type { FilterColumnData, FilterDefinition, FilterValue } from '../../../types'
+import { frames } from '../../../core/test-frames'
 
 const OWNERS = [
   'Dienst Vergunningen',
@@ -52,8 +53,8 @@ const FORMS: [FilterDefinition, FilterValue][] = [
       default: [],
       options: options(OWNERS),
     },
-    // More chosen than the room of five: the rest stand in the chips only.
-    ['v0', 'v1', 'v2', 'v3', 'v4', 'v5'],
+    // The five rows that stand there in rest.
+    ['v3', 'v4', 'v5', 'v6', 'v7'],
   ],
   [
     {
@@ -170,8 +171,6 @@ const FORMS: [FilterDefinition, FilterValue][] = [
   ],
 ]
 
-const frame = (): Promise<void> => new Promise((resolve) => requestAnimationFrame(() => resolve()))
-
 /** Every element inside, through every shadow root. */
 function deep(root: ParentNode, found: Element[] = []): Element[] {
   for (const element of root.querySelectorAll('*')) {
@@ -190,8 +189,7 @@ async function settled(element: LintjeFilterColumn): Promise<void> {
         (inner) => (inner as Partial<LintjeFilterColumn>).updateComplete,
       ),
     )
-    await frame()
-    await frame()
+    await frames(2)
   }
 }
 
@@ -247,7 +245,7 @@ describe('lintje-filter-column in a real layout', () => {
       '.lintje-filter-column__group[data-key="eigenaar"] lintje-checkbox-group',
     ) as HTMLElement & { options: unknown[] }
     expect(rows.options).toHaveLength(1)
-    // Six chosen and no search: five rows, the room unchanged.
+    // All five chosen and no search: the room unchanged.
     element.queries = {}
     await settled(element)
     expect(heights(element).eigenaar).toBeCloseTo(rest.eigenaar!, 0)
@@ -347,8 +345,8 @@ describe('lintje-filter-column in a real layout', () => {
       kind: 'multiselect',
       value,
       default: [],
-      // The long name counts least: it stands in the five rows only once it is chosen.
-      options: [...OWNERS.slice(0, 7), long].map((label, index) => ({
+      // The long name counts most: it stands first.
+      options: [long, ...OWNERS.slice(0, 7)].map((label, index) => ({
         value: label,
         label,
         count: 8 - index,
@@ -366,6 +364,57 @@ describe('lintje-filter-column in a real layout', () => {
     expect(label.textContent).toContain(long)
     expect(label.scrollWidth).toBeGreaterThan(label.clientWidth)
     expect(heights(element).eigenaar).toBeCloseTo(rest, 0)
+  })
+
+  it('opens a long list in place, and brings its button back into view when it folds', async () => {
+    await page.viewport(1440, 600)
+    const labels = Array.from({ length: 40 }, (_, index) => `Loket ${index + 1}`)
+    const office: FilterDefinition = {
+      key: 'loket',
+      label: 'Loket',
+      kind: 'multiselect',
+      value: [],
+      default: [],
+      options: options(labels),
+    }
+    const [, kind] = FORMS.map(([filter]) => filter)
+    const element = await mount({ filters: [office, kind!], count: '12 producten' })
+    const rest = heights(element).loket!
+    const button = (): HTMLElement =>
+      element
+        .shadowRoot!.querySelector('lintje-checkbox-group')!
+        .shadowRoot!.querySelector('.lintje-checkbox-group__more')!
+    button().click()
+    await settled(element)
+    expect(heights(element).loket! - rest).toBeCloseTo(35 * 40, 0)
+    // A choice in the whole list moves nothing. `v3` counts low: it stands far past the first five.
+    element.data = { filters: [{ ...office, value: ['v3'] }, kind!], count: '4 producten' }
+    await settled(element)
+    expect(heights(element).loket! - rest).toBeCloseTo(35 * 40, 0)
+    button().scrollIntoView({ block: 'center' })
+    button().click()
+    await settled(element)
+    // Folded, the choice keeps its row, under the dots.
+    const folded = heights(element).loket!
+    expect(folded - rest).toBeGreaterThan(40)
+    expect(folded - rest).toBeLessThan(80)
+    const gap = element
+      .shadowRoot!.querySelector('lintje-checkbox-group')!
+      .shadowRoot!.querySelector('.lintje-checkbox-group__gap')!
+    expect(gap.getBoundingClientRect().height).toBeGreaterThan(0)
+    // Unchecked, it goes back behind the button.
+    element
+      .shadowRoot!.querySelector('lintje-checkbox-group')!
+      .shadowRoot!.querySelector<HTMLElement>('lintje-checkbox[data-value="v3"]')!
+      .shadowRoot!.querySelector('input')!
+      .click()
+    element.data = { filters: [office, kind!], count: '12 producten' }
+    await settled(element)
+    expect(heights(element).loket).toBeCloseTo(rest, 0)
+    const { top, bottom } = button().getBoundingClientRect()
+    expect(top).toBeGreaterThanOrEqual(0)
+    expect(bottom).toBeLessThanOrEqual(600)
+    window.scrollTo(0, 0)
   })
 
   it('starts its first group level with the first result, with and without chips', async () => {
@@ -456,6 +505,41 @@ describe('lintje-filter-column in a real layout', () => {
     expect(box.right).toBeGreaterThan(right)
     const over = document.elementFromPoint((right + box.right) / 2, box.top + box.height / 2)
     expect(over).toBe(element)
+  })
+})
+
+describe('lintje-filter-column: the search of a long list', () => {
+  it.each(['cross', 'Escape'])('shows every option again after a clear by %s', async (way) => {
+    document.body.innerHTML = '<lintje-filter-column></lintje-filter-column>'
+    const element = document.querySelector<LintjeFilterColumn>('lintje-filter-column')!
+    const options = OWNERS.map((label) => ({ value: label, label }))
+    element.data = {
+      filters: [
+        {
+          key: 'eigenaar',
+          label: 'Eigenaar',
+          kind: 'multiselect',
+          value: [],
+          default: [],
+          options,
+        },
+      ],
+    }
+    await frames()
+    const long = element.shadowRoot!.querySelector('.lintje-filter-column__long')!
+    const field = long.querySelector('lintje-text-input')!
+    const shown = () => long.querySelector('lintje-checkbox-group')!.options!.length
+    expect(shown()).toBe(OWNERS.length)
+    field.focus()
+    await userEvent.keyboard('toezicht')
+    await expect.poll(shown).toBe(1)
+    if (way === 'cross') {
+      await userEvent.click(field.shadowRoot!.querySelector('.lintje-text-input__clear')!)
+    } else {
+      await userEvent.keyboard('{Escape}')
+    }
+    await expect.poll(shown).toBe(OWNERS.length)
+    expect(field.value).toBe('')
   })
 })
 

@@ -112,4 +112,14 @@ describe('lintje-person-group', () => {
     expect(root.querySelector('.lintje-avatar.is-empty')).not.toBeNull()
     expect(root.querySelector('.lintje-person-group__empty')!.textContent).toBe('Niemand')
   })
+
+  it('takes its word for nobody as `empty-text`', async () => {
+    const element = document.createElement('lintje-person-group')
+    element.setAttribute('empty-text', 'Nog niemand')
+    document.body.append(element)
+    await element.updateComplete
+    expect(element.shadowRoot!.querySelector('.lintje-person-group__empty')!.textContent).toBe(
+      'Nog niemand',
+    )
+  })
 })

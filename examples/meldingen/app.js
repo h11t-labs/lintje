@@ -266,7 +266,7 @@ function renderShell() {
     navigation: [{ label: 'Overzicht', href: link(), active: true }],
     user: { name: ME, role: 'Teamleider · Facilitair Bedrijf', initials: 'RV' },
     userMenu: [
-      { value: 'sneltoetsen', label: 'Sneltoetsen', hint: '?' },
+      { value: 'sneltoetsen', label: 'Sneltoetsen', keys: ['?'] },
       { value: 'start', label: 'Lintje-startpagina' },
     ],
     // "Weergave": mode and theme; an application's menu always stands above the page.
@@ -1231,11 +1231,11 @@ search.addEventListener('lintje-close', async (event) => {
   openDrawer(id)
 })
 search.addEventListener('lintje-search', (event) => {
-  search.loading = true
+  search.busy = true
   clearTimeout(search.timer)
   search.timer = setTimeout(() => {
     search.groups = answer(event.detail.query)
-    search.loading = false
+    search.busy = false
   }, 300)
 })
 search.addEventListener('lintje-action', (event) => {

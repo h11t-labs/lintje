@@ -1,6 +1,7 @@
 /**
  * The explainer's heading level. It sits in a page section, under the page
- * title's `h2`, so its title is an `h3` — the same level as a tile's.
+ * title's `h2`, so its title is an `h3` — the same level as a tile's — unless the host asks for
+ * another, as it can for a tile.
  */
 import { afterEach, describe, expect, it } from 'vitest'
 import './explainer'
@@ -27,5 +28,15 @@ describe('lintje-explainer', () => {
     const button = heading.querySelector(':scope > button.lintje-disclosure__header')!
     expect(button.hasAttribute('aria-expanded')).toBe(true)
     expect(button.querySelector('h3')).toBeNull()
+  })
+
+  it('takes the heading level a host asks for, as a tile does', async () => {
+    const element = document.createElement('lintje-explainer') as LintjeExplainer
+    element.level = 2
+    element.data = { title: 'Over deze cijfers', items: [] }
+    document.body.append(element)
+    mounted.push(element)
+    await element.updateComplete
+    expect(element.shadowRoot!.querySelector('h2.lintje-disclosure__heading')).not.toBeNull()
   })
 })

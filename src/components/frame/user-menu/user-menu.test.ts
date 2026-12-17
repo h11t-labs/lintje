@@ -75,6 +75,16 @@ describe('lintje-user-menu', () => {
     expect(root.querySelector('.lintje-user-menu__version')!.textContent).toBe('Versie 2.4.1')
   })
 
+  it('draws a shortcut as framed keys at the end of the row', async () => {
+    const element = await mount({
+      open: true,
+      items: [{ value: 'opslaan', label: 'Opslaan', keys: ['Ctrl', 'S'] }],
+    })
+    const row = element.shadowRoot!.querySelector('[role="menuitem"]')!
+    const keys = [...row.querySelectorAll('.lintje-menu__keys kbd.lintje-key')]
+    expect(keys.map((key) => key.textContent)).toEqual(['Ctrl', 'S'])
+  })
+
   it('sends a row’s value and, for a link row, lintje-navigate; it closes after a choice', async () => {
     const element = await mount({ open: true })
     const actions: unknown[] = []
@@ -104,6 +114,61 @@ describe('lintje-user-menu', () => {
     expect(root.activeElement?.textContent?.trim()).toBe('Weergave')
     press('End')
     expect(root.activeElement?.getAttribute('aria-label')).toBe('Afmelden')
+  })
+
+  it('closes the sheet when the viewport widens to 768 px, and gives the trigger the focus', async () => {
+    const viewport = (width: number): void =>
+      (
+        window as unknown as { happyDOM: { setViewport(size: { width: number }): void } }
+      ).happyDOM.setViewport({ width })
+    try {
+      const element = await mount()
+      viewport(390)
+      await element.updateComplete
+      trigger(element).click()
+      await element.updateComplete
+      expect(element.open).toBe(true)
+      viewport(1024)
+      await element.updateComplete
+      expect(element.open).toBe(false)
+      expect(element.shadowRoot!.activeElement).toBe(trigger(element))
+    } finally {
+      viewport(1024)
+    }
+  })
+
+  it('moves to the next row that starts with a typed letter', async () => {
+    const element = await mount({ open: true })
+    const root = element.shadowRoot!
+    const panel = root.querySelector('.lintje-user-menu__panel')!
+    const press = (key: string): void => {
+      panel.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }))
+    }
+    const label = () => root.activeElement?.querySelector('.lintje-menu__label')?.textContent
+    press('Home')
+    press('s')
+    expect(label()).toBe('Sneltoetsen')
+    press('V')
+    expect(label()).toBe('Vragen of feedback')
+    press('a')
+    expect(root.activeElement?.getAttribute('aria-label')).toBe('Afmelden')
+  })
+
+  it('puts Shift+Tab on the trigger itself, before the closing menu takes its row away', async () => {
+    const element = await mount({ open: true })
+    const root = element.shadowRoot!
+    const row = root.querySelector<HTMLElement>('.lintje-menu__row')!
+    row.focus()
+    const tab = new KeyboardEvent('keydown', {
+      key: 'Tab',
+      shiftKey: true,
+      bubbles: true,
+      cancelable: true,
+    })
+    row.dispatchEvent(tab)
+    expect(tab.defaultPrevented).toBe(true)
+    expect(root.activeElement).toBe(trigger(element))
+    expect(element.open).toBe(false)
   })
 
   it('asks to log out without logout-action, and posts a form with the token with it', async () => {

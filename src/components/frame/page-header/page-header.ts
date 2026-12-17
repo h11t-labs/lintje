@@ -26,16 +26,17 @@ import { shadowCss } from '../../../core/styles'
 import { lengthPx } from '../../../core/length'
 import { MOBILE, MediaController } from '../../../core/media'
 import { setTitleHidden } from '../../../core/frame-state'
-import { iconStyles, renderKindIcon } from '../../../icons/render'
+import { iconStyles, renderIcon, renderKindIcon } from '../../../icons/render'
 import { OverflowController } from '../../shared/overflow'
 import '../../feedback/announcement/announcement'
 import '../../actions/menu-button/menu-button'
 import '../../actions/icon-button/icon-button'
+import bandInkCss from '../shared/band-ink.css?inline'
 import headerCss from './page-header.css?inline'
 import type { PageHeaderData } from '../../../types'
 
 export class LintjePageHeader extends LintjeElement {
-  static override styles = [iconStyles, shadowCss(headerCss)]
+  static override styles = [iconStyles, shadowCss(bandInkCss), shadowCss(headerCss)]
 
   static override properties: PropertyDeclarations = {
     data: { attribute: false },
@@ -47,13 +48,14 @@ export class LintjePageHeader extends LintjeElement {
     narrow: { type: Boolean, reflect: true },
   }
 
+  /** The page's head: title, breadcrumbs, actions (`PageHeaderData`). */
   declare data?: PageHeaderData | null
   /**
    * In `lintje-shell`'s `header` slot: an application's title row, flush in the content column,
    * with no band and no top bar to tell.
    */
   inShell: boolean = false
-  /** In a shell with a light menu, in any slot: the band in the primary colour, read from the shell's `data-tone`. */
+  /** In a shell with a light menu, in any of its slots: the band in the primary colour, read from the shell's `data-tone`. */
   band: boolean = false
   /** An empty actions slot takes no place, so a long title never wraps onto an empty line. */
   hasActions: boolean = false
@@ -94,7 +96,8 @@ export class LintjePageHeader extends LintjeElement {
   override connectedCallback(): void {
     super.connectedCallback()
     this.inShell = this.slot === 'header' && this.parentElement?.localName === 'lintje-shell'
-    const shell = this.closest('lintje-shell')
+    // Only a direct child: a head deeper in the content, such as a specimen, keeps its own surface.
+    const shell = this.parentElement?.localName === 'lintje-shell' ? this.parentElement : null
     if (shell) {
       const read = (): void => {
         this.band = shell.dataset.tone === 'light'
@@ -179,7 +182,7 @@ export class LintjePageHeader extends LintjeElement {
       meta.push(html`<span aria-hidden="true"> · </span>`)
       meta.push(
         html`<a href=${more.href} class="lintje-page-header__more"
-          >${more.label ?? 'Meer over deze cijfers'} ›</a
+          >${more.label ?? 'Meer over deze cijfers'}${renderIcon('functioneel-delta-rechts', { size: 16 })}</a
         >`,
       )
     }

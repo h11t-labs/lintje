@@ -60,6 +60,20 @@ describe('lintje-stepper', () => {
     expect(first.querySelector('.lintje-stepper__errors')!.textContent).toBe('2 fouten')
   })
 
+  it('carries the state of each step as an is-* class on the step and its marker', async () => {
+    const element = await mount(STEPS)
+    for (const [index, item] of element.shadowRoot!.querySelectorAll('li').entries()) {
+      const state = `is-${STEPS[index]!.state}`
+      expect(item.classList.contains(state)).toBe(true)
+      expect(item.querySelector('.lintje-stepper__marker')!.classList.contains(state)).toBe(true)
+    }
+  })
+
+  it('draws nothing without steps, not an empty navigation', async () => {
+    const element = await mount([])
+    expect(element.shadowRoot!.querySelector('nav')).toBeNull()
+  })
+
   it('stands in a column when vertical, with the description and the meta line', async () => {
     const element = await mount(
       [

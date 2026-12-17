@@ -27,6 +27,8 @@
 .lintje-announcement__text { font: var(--text-ui); line-height: 1.45; color: var(--color-text-primary); }
 .lintje-announcement__meta { font: var(--text-small); color: var(--color-text-muted); }
 .lintje-announcement__link { color: var(--color-link-on-status); font-weight: 700; }
+/* On the status tint the link's colour equals its hover colour in dark, so the line thickens. */
+.lintje-announcement__link:hover { text-decoration-thickness: 2px; }
 /* The `action` slot keeps its own width: under the text, or beside it where the announcement is wide. */
 .lintje-announcement__action::slotted(*) { align-self: flex-start; margin-left: calc(var(--space-5) + var(--space-2)); }
 .lintje-announcement__media::slotted(*) { flex: none; max-width: 40%; height: auto; }
@@ -43,7 +45,6 @@
   --lintje-close-pull: calc((var(--space-5) - var(--h-icon-button)) / 2);
   margin: var(--lintje-close-pull) var(--lintje-close-pull) var(--lintje-close-pull) 0;
 }
-.lintje-announcement__close:hover { color: var(--color-text-primary); }
 
 .lintje-announcement--warning { background: var(--color-alert-warning-bg); border-color: var(--color-alert-warning-line); }
 .lintje-announcement--warning .lintje-announcement__icon { color: var(--color-alert-warning-line); }
@@ -56,11 +57,6 @@
 .lintje-announcement--ok { background: var(--color-success-bg); border-color: var(--color-success-line); }
 .lintje-announcement--ok .lintje-announcement__icon { color: var(--color-success-line); }
 
-@media screen and (max-width: 767px) {
-  .lintje-announcement__inner { padding: var(--space-3); }
-  .lintje-announcement__text { font: var(--text-small); }
-}
-
 /* Forced colours drop the fill, so the announcement takes an outline. */
 @media (forced-colors: active) {
   .lintje-announcement { outline: 1px solid CanvasText; outline-offset: -1px; }
@@ -68,4 +64,5 @@
 
 @media print {
   .lintje-announcement { break-inside: avoid; }
+  .lintje-announcement__close { display: none; }
 }

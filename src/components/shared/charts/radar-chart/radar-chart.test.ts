@@ -262,7 +262,7 @@ describe('the keyboard on a radar', () => {
       't.o.v. Q3 2025 −0,5',
       't.o.v. norm −0,9',
     ])
-    expect(host.querySelector('.lintje-radar__spoke.is-active')).not.toBeNull()
+    expect(host.querySelector('.lintje-radar__spoke.is-hovered')).not.toBeNull()
   })
 
   it('draws the comparison as a solid grey line: dashed is the norm alone', () => {

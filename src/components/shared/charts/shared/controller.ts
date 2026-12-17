@@ -198,6 +198,8 @@ export class ChartController {
   /** Where the next arrow key starts while no category is shown: the place before new data. */
   keyFrom: number | null = null
   hiddenSeries: string[] = []
+  /** The categories whose bar the last drawing left without its name under the axis. */
+  thinnedLabels: string[] = []
   /** The series the reader points at or focuses in the legend; `null` for none. */
   emphasis: string | null = null
   /** The layers of a stacked map switched off in its legend, by their place in the stack. */
@@ -257,6 +259,7 @@ export class ChartController {
   private measuring: MeasureSpec = {}
   private resizeObserver: FrameResizeObserver | null = null
   private intersectionObserver: IntersectionObserver | null = null
+  private emptyBoxObserver: ResizeObserver | null = null
 
   constructor(requestUpdate: () => void) {
     this.notify = requestUpdate
@@ -359,6 +362,7 @@ export class ChartController {
     this.unwatchEscape()
     this.resizeObserver?.disconnect()
     this.intersectionObserver?.disconnect()
+    this.unwatchEmptyBox()
     this.resizeObserver = null
     this.intersectionObserver = null
     this.element = null
@@ -675,7 +679,11 @@ export class ChartController {
         // A chart without a size is not seen, though the observer counts a box of no area as
         // wholly inside: one folded away in a tile on a phone would draw in unseen.
         const { width, height } = entry.boundingClientRect
-        if (!entry.isIntersecting || width === 0 || height === 0) return
+        if (width === 0 || height === 0) {
+          this.watchEmptyBox(element)
+          return
+        }
+        if (!entry.isIntersecting) return
         const viewport = entry.rootBounds?.height ?? window.innerHeight
         if (
           entry.intersectionRatio >= VISIBLE_SHARE ||
@@ -689,9 +697,31 @@ export class ChartController {
     this.intersectionObserver.observe(element)
   }
 
+  /**
+   * A box that gets its size while it stays in view crosses no threshold, so the observer
+   * sends nothing new; observing again makes it report the box as it now stands.
+   */
+  private watchEmptyBox(element: HTMLElement): void {
+    if (this.emptyBoxObserver || typeof ResizeObserver === 'undefined') return
+    this.emptyBoxObserver = new ResizeObserver(() => {
+      const { width, height } = element.getBoundingClientRect()
+      if (width === 0 || height === 0) return
+      this.unwatchEmptyBox()
+      this.intersectionObserver?.unobserve(element)
+      this.intersectionObserver?.observe(element)
+    })
+    this.emptyBoxObserver.observe(element)
+  }
+
+  private unwatchEmptyBox(): void {
+    this.emptyBoxObserver?.disconnect()
+    this.emptyBoxObserver = null
+  }
+
   private enter(): void {
     this.intersectionObserver?.disconnect()
     this.intersectionObserver = null
+    this.unwatchEmptyBox()
     if (this.inView) return
     this.inView = true
     this.requestUpdate()

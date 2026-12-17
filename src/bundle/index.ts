@@ -17,7 +17,10 @@ export type * from '../types'
 /** Every tag this bundle defines, for a host that wants to check. */
 export const LINTJE_TAGS: readonly string[] = CATEGORIES.flatMap(tagsOf)
 
-/** The views a host mounts: the tags that take a `data` object straight from the host. */
+/**
+ * The views a host mounts: tags that take their whole state, frame settings included, as one
+ * `data` object. Other tags may take a `data` object too (footer, card), usually through a view.
+ */
 export const LINTJE_VIEWS = [
   'shell',
   'page-header',

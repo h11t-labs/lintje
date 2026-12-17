@@ -5,10 +5,10 @@
  *
  * With `columns` the cells stand in an aligned grid, two below 30 rem; without, each takes its
  * own width, the row wraps and each line fills out. A tone fills its field and sets a glyph
- * before the value. On a wash (`surface`) the fields take the surface and the wash is the seam. A missing
- * value is a muted dash, never 0. A cell marked `live` says a change of its value; the rest
- * change too often, or too little, to be said. A plain click on a link is cancelled and sent as
- * `lintje-navigate`.
+ * before the value. On a wash (`surface`) the fields take the surface and the wash is the seam.
+ * A missing value is a muted dash, never 0. A cell marked `live` says a change of its value; the
+ * rest change too often, or too little, to be said. A plain click on a link is cancelled and sent
+ * as `lintje-navigate`.
  *
  * Events: `lintje-navigate` `{ href }`.
  */
@@ -25,13 +25,16 @@ import { LintjeGridItemElement, spanStyles } from '../../shared/grid-item-elemen
 import { shadowCss } from '../../../core/styles'
 import { isPlainClick } from '../../../core/links'
 import { styleProps } from '../../../core/style-props'
-import { TONE_ICON, TONE_WORD, type Tone } from '../../shared/tone'
+import { TONE_WORD, type Tone } from '../../shared/tone'
 import { iconStyles, renderIcon } from '../../../icons/render'
+import { toneMark } from '../shared/tone-mark'
 import { badgeStyles, renderBadge } from '../../feedback/badge/badge'
 import { levelWord, litSteps } from '../../feedback/level-meter/level-meter'
+import { statusDotStyles } from '../../feedback/status-dot/status-dot'
 import '../../feedback/level-meter/level-meter'
 import '../../content/key/key'
 import { LiveMessage } from '../../shared/live-message'
+import tagCss from '../shared/tag.css?inline'
 import cellsCss from './cells.css?inline'
 
 /** A link beside the value, for changing it ("Behandelaar wijzigen" as accessible name). */
@@ -103,9 +106,9 @@ export interface CellItem {
   /** The value as keyboard keys, one `lintje-key` each (`keyLabels()`); `value` is then left out. */
   keys?: string[]
   /**
-   * `changed`: differs from the default, and says "Aangepast". A shared tone carries its glyph
-   * before the value, with a hidden word for what the glyph says; the rest of the words are the
-   * host's.
+   * `changed`: differs from the default, and says "Aangepast". A shared tone draws its glyph, or
+   * the status dot where it has none (busy, live, neutral, subtle), with its word read before the
+   * value; the rest of the words are the host's.
    */
   tone?: CellTone
   meter?: CellMeter
@@ -124,7 +127,14 @@ const isMissing = (value: CellItem['value']): boolean =>
   value === null || value === undefined || value === ''
 
 export class LintjeCells extends LintjeGridItemElement {
-  static override styles = [iconStyles, badgeStyles, spanStyles, shadowCss(cellsCss)]
+  static override styles = [
+    iconStyles,
+    badgeStyles,
+    statusDotStyles,
+    spanStyles,
+    shadowCss(tagCss),
+    shadowCss(cellsCss),
+  ]
 
   static override properties: PropertyDeclarations = {
     items: { attribute: false },
@@ -132,6 +142,7 @@ export class LintjeCells extends LintjeGridItemElement {
     surface: { type: Boolean, reflect: true },
   }
 
+  /** Cells in reading order, with their contents and layout options. */
   items: CellItem[] = []
   /** An aligned grid of this many cells side by side where there is room; without, a free row. */
   declare columns?: number
@@ -168,8 +179,8 @@ export class LintjeCells extends LintjeGridItemElement {
     }
     if (item.tags) {
       return item.tags.length
-        ? html`<ul class="lintje-cells__tags" role="list">
-            ${item.tags.map((tag) => html`<li class="lintje-cells__tag">${tag}</li>`)}
+        ? html`<ul class="lintje-tags" role="list">
+            ${item.tags.map((tag) => html`<li class="lintje-tags__tag">${tag}</li>`)}
           </ul>`
         : html`<span class="lintje-cells__missing">Geen</span>`
     }
@@ -201,7 +212,7 @@ export class LintjeCells extends LintjeGridItemElement {
       .level=${meter.level}
       .steps=${meter.steps}
       .tone=${meter.tone}
-      .words=${false}
+      no-words
     ></lintje-level-meter>`
   }
 
@@ -236,14 +247,13 @@ export class LintjeCells extends LintjeGridItemElement {
     const tone = item.tone
     // The glyph is hidden; its word is read before the value, once, also while the icon loads.
     const shared = tone && tone !== 'changed' ? tone : undefined
-    const glyph = shared && TONE_ICON[shared]
     return html`<div
       class=${classMap({
         'lintje-cells__cell': true,
         'is-wide': item.span === 2,
         'is-fill': Boolean(fill),
         'is-large': Boolean(item.large),
-        [`is-${tone}`]: Boolean(tone),
+        [`lintje-cells__cell--${tone}`]: Boolean(tone),
       })}
       ${styleProps(
         fill
@@ -256,13 +266,15 @@ export class LintjeCells extends LintjeGridItemElement {
       >
       <dd class="lintje-cells__value">
         ${
-          shared && glyph
-            ? html`${renderIcon(glyph, { size: 16 })}<span class="visually-hidden"
-                >${TONE_WORD[shared]}</span
+          shared
+            ? html`<span class="lintje-cells__main"
+                >${toneMark(shared)}<span class="visually-hidden">${TONE_WORD[shared]}</span>
+                ${item.meter ? this.meter(item.meter) : nothing}
+                ${this.value(item)}${this.count(item)}</span
               >`
-            : nothing
+            : html`${item.meter ? this.meter(item.meter) : nothing}
+              ${this.value(item)}${this.count(item)}`
         }
-        ${item.meter ? this.meter(item.meter) : nothing} ${this.value(item)}${this.count(item)}
         ${item.detail ? html`<span class="lintje-cells__detail">${item.detail}</span>` : nothing}
         ${
           tone === 'changed'

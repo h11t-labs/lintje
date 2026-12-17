@@ -77,12 +77,14 @@ export class LintjeNotifications extends LintjeElement {
     emptyText: { type: String, attribute: 'empty-text' },
   }
 
+  /** Notifications in display order; unread items count towards the counter. */
   items: NotificationItem[] = []
   /**
    * The highest figure the counter shows; above it the figure gets a plus, "9+". The bell's name
    * says the exact count.
    */
   max: number = 9
+  /** Whether the panel is open; set it to open it, and the element sets it as the reader toggles. */
   open: boolean = false
   /** `tab`: the bell is a tab of the shell's tab bar below 768 px, with the word Meldingen. */
   declare variant?: 'tab'

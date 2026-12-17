@@ -641,8 +641,8 @@ export default {
         },
         {
           label: 'Zonder eigen kader',
-          note: 'Met `flush` is de balk van de pagina het kader.',
-          html: `<div style="background: var(--color-bg-surface); border-top: 1px solid var(--color-border-default); padding: 0 var(--space-4)">${audio().replace('<lintje-audio-player', '<lintje-audio-player flush no-legend')}</div>`,
+          note: 'Met `plain` is de balk van de pagina het kader.',
+          html: `<div style="background: var(--color-bg-surface); border-top: 1px solid var(--color-border-default); padding: 0 var(--space-4)">${audio().replace('<lintje-audio-player', '<lintje-audio-player plain no-legend')}</div>`,
           setup(stage) {
             const player = stage.querySelector('lintje-audio-player')
             player.peaks = PEAKS
@@ -773,7 +773,7 @@ export default {
           html: `<lintje-transcript>
             <lintje-ai-label slot="note-label" hint=""></lintje-ai-label>
             <span slot="note">Het transcript en de AI-bewerkingen zijn automatisch gemaakt en kunnen fouten bevatten. Controleer ze voordat je ze gebruikt.</span>
-            <lintje-expander slot="lead" flat columns heading="Samenvatting" subtitle="AI-bewerking · 09:31" open>
+            <lintje-expander slot="lead" plain columns heading="Samenvatting" subtitle="AI-bewerking · 09:31" open>
               <lintje-icon-button slot="actions" icon="functioneel-kruis" label="Samenvatting verbergen" variant="flat"></lintje-icon-button>
               <lintje-prose text="De ochtenddienst begint maandag om zes uur; of dat is afgestemd, wordt vandaag nagevraagd."></lintje-prose>
             </lintje-expander>
@@ -948,7 +948,7 @@ export default {
                 { value: 'verwijder', label: 'Logs van deze batch verwijderen…', danger: true },
               ],
             }).viewer
-            viewer.addEventListener('lintje-log-action', (event) => say(`lintje-log-action: ${event.detail.value}`))
+            viewer.addEventListener('lintje-action', (event) => say(`lintje-action: ${event.detail.value}`))
           },
         },
         {
@@ -1011,7 +1011,7 @@ export default {
           },
         },
         {
-          label: 'Bezig',
+          label: 'Laden',
           html: '<lintje-document-viewer name="Brief gemeente.pdf"></lintje-document-viewer>',
         },
         {

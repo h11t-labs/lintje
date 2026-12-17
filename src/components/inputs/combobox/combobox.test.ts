@@ -122,6 +122,14 @@ describe('lintje-combobox', () => {
     expect(seen).toEqual([])
   })
 
+  it('says no results for the typed words by default', async () => {
+    const element = await mount()
+    await type(element, 'perron')
+    expect(element.renderRoot.querySelector('.lintje-combobox__empty')?.textContent).toBe(
+      'Geen resultaten voor “perron”',
+    )
+  })
+
   it('says so when nothing matches, instead of an empty list', async () => {
     const element = await mount({ emptyLabel: 'Geen locatie gevonden voor' })
     await type(element, 'perron')
@@ -212,7 +220,7 @@ describe('the option the keys stand on', () => {
     // Read from disk: vitest does not run the CSS pipeline, so an `?inline` import is empty.
     const css = readFileSync('src/components/inputs/combobox/combobox.css', 'utf8')
     expect(css).toMatch(
-      /__option\.is-active \{\s*outline: var\(--focus-width\) solid var\(--color-focus\);\s*outline-offset: var\(--focus-inset\);/,
+      /__option\.is-active \{\s*outline: var\(--focus-width\) solid var\(--lintje-focus, var\(--color-focus\)\);\s*outline-offset: var\(--focus-inset\);/,
     )
   })
 })
@@ -267,7 +275,7 @@ describe('an icon before the label', () => {
     const [, , unknown, plain] = options(element)
     expect(unknown!.querySelector('.lintje-combobox__icon')!.children).toHaveLength(0)
     expect(plain!.querySelector('.lintje-combobox__icon')).toBeNull()
-    expect(plain!.classList.contains('lintje-combobox__option--icon')).toBe(false)
+    expect(plain!.classList.contains('has-icon')).toBe(false)
     expect(plain!.textContent?.trim()).toBe('Jansen zonder icoon')
   })
 
@@ -312,5 +320,89 @@ describe('an icon before the label', () => {
     element.options = PEOPLE
     await element.updateComplete
     expect(element.renderRoot.querySelectorAll('.lintje-combobox__icon svg')).toHaveLength(2)
+  })
+
+  const chosenIcon = (element: LintjeCombobox): Element | null =>
+    element.renderRoot.querySelector('.lintje-combobox__icon--chosen svg')
+  const steppedIn = (element: LintjeCombobox): boolean =>
+    field(element).classList.contains('has-icon')
+
+  it('draws the chosen one in the field, hidden from a reader', async () => {
+    const element = await mount({ options: PEOPLE, value: 'p:1' })
+    expect(chosenIcon(element)?.closest('[aria-hidden="true"]')).not.toBeNull()
+    expect(steppedIn(element)).toBe(true)
+    expect(field(element).value).toBe('J. Jansen (1989)')
+  })
+
+  it('draws none in an empty field, for an option without one, or for a name without a file', async () => {
+    const element = await mount({ options: PEOPLE })
+    for (const value of [null, 'x', 'o:1', 'onbekend']) {
+      element.value = value
+      await element.updateComplete
+      expect(chosenIcon(element)).toBeNull()
+      expect(steppedIn(element)).toBe(false)
+    }
+  })
+
+  it('takes it away while the reader types, and puts it back with the previous value', async () => {
+    const element = await mount({ options: PEOPLE, value: 'p:1' })
+    await type(element, 'perron')
+    expect(chosenIcon(element)).toBeNull()
+    expect(steppedIn(element)).toBe(false)
+    await press(element, 'Escape')
+    expect(field(element).value).toBe('J. Jansen (1989)')
+    expect(chosenIcon(element)).not.toBeNull()
+  })
+
+  it('leaves with the value when the field is emptied', async () => {
+    const element = await mount({ options: PEOPLE, value: 'p:1' })
+    await type(element, '')
+    field(element).dispatchEvent(new Event('blur'))
+    await element.updateComplete
+    expect(element.value).toBeNull()
+    expect(chosenIcon(element)).toBeNull()
+  })
+
+  it('keeps the icon and label of the value when a search replaces the options', async () => {
+    const element = await mount({ remote: true, options: PEOPLE, value: 'p:1' })
+    element.options = [{ value: 'y', label: 'Iemand anders' }]
+    await element.updateComplete
+    expect(field(element).value).toBe('J. Jansen (1989)')
+    expect(chosenIcon(element)).not.toBeNull()
+    // Another value is not the remembered option: its icon and its label go together.
+    element.value = 'z'
+    await element.updateComplete
+    expect(field(element).value).toBe('z')
+    expect(chosenIcon(element)).toBeNull()
+    // The host clears the value and puts it back, as an undo does.
+    element.value = null
+    await element.updateComplete
+    element.value = 'p:1'
+    await element.updateComplete
+    expect(field(element).value).toBe('J. Jansen (1989)')
+    expect(chosenIcon(element)).not.toBeNull()
+  })
+})
+
+describe('the arrow box', () => {
+  it('draws one box with the chevron after the field, hidden from a reader', async () => {
+    const element = await mount()
+    const boxes = element.renderRoot.querySelectorAll('.lintje-combobox__box')
+    expect(boxes).toHaveLength(1)
+    expect(boxes[0].getAttribute('aria-hidden')).toBe('true')
+    expect(boxes[0].querySelector('svg, .lintje-icon')).not.toBeNull()
+    expect(boxes[0].previousElementSibling).toBe(field(element))
+  })
+  it('turns the chevron up while open, as a trailing chevron does', async () => {
+    const element = await mount()
+    const turned = (): Element | null =>
+      element.renderRoot.querySelector('.lintje-combobox__box .lintje-icon--rotate-180')
+    expect(turned()).toBeNull()
+    element.open = true
+    await element.updateComplete
+    expect(turned()).not.toBeNull()
+    element.open = false
+    await element.updateComplete
+    expect(turned()).toBeNull()
   })
 })

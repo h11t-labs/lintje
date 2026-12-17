@@ -268,7 +268,7 @@
   --text-kpi-mobile: 700 1.5rem/1.1 var(--font-ui);
   --text-kpi-secondary: 700 1.25rem/1.1 var(--font-ui);
   /* The value of a fact in a cell: one step above the body, bold, under the key figure. */
-  --text-cell: 700 1.125rem/1.3 var(--font-ui);
+  --text-cell: 700 1.25rem/1.25 var(--font-ui);
   --text-body: 400 1rem/1.5 var(--font-ui);
   /* Larger than body, read at a glance: the text being translated, a hero's introduction, a
      transcript in its large size. */
@@ -304,6 +304,7 @@
   /* --- Component sizes --------------------------------------------------- */
   --h-topbar: 3.5rem;
   --h-contextbar: 3rem;
+  /* Deprecated and not drawn: the mobile header is --h-topbar. It goes at 1.0.0. */
   --h-mobile-header: 4.5rem;
   /* One tab of the tab bar below 768 px: the glyph, the label and the line under them. */
   --h-tab-bar: 4rem;
@@ -357,7 +358,7 @@
   /* The narrowest a card gets in a card list before the list drops a column. */
   --w-card: 320px;
   /* The same for a horizontal card, whose picture takes a column of its own. */
-  --w-card-wide: 480px;
+  --w-card-wide: 448px;
   --w-card-media: 200px;
   --w-card-logo: 3.5rem;
   --w-card-logo-wide: 5rem;
@@ -482,7 +483,8 @@
 
   /* --- Semantic: borders ------------------------------------------------- */
   --color-border-default: var(--neutral-3);
-  --color-border-strong: var(--neutral-3);
+  /* The former name of the default border: the same line. It goes at 1.0.0. */
+  --color-border-strong: var(--color-border-default);
   --color-border-filter: oklch(from var(--neutral-3) l 0 h);
   --color-border-heavy: var(--neutral-4);
   /* The resting edge of a field box: 3:1 (WCAG 1.4.11) on the surface and the filter band. */
@@ -680,6 +682,7 @@
   --expander-radius: var(--radius);
   --expander-pad: var(--tile-pad-y) var(--tile-pad-x);
   --color-expander-title: var(--color-text-primary);
+  --color-expander-chevron: currentColor;
   --color-expander-content: var(--color-text-secondary);
   /* The current page in the pagination: the filled square, or the light tint with a dark digit. */
   --color-pagination-current-bg: var(--color-action-primary);
@@ -720,11 +723,20 @@
   --prose-h3-font: var(--text-h2);
   --prose-h4-font: var(--text-tile-title);
   --prose-h5-font: var(--text-body);
+  /* The two largest headings wrap as they come, or hold their room, balanced on their lines.
+     `initial` leaves `text-wrap` unset, so the heading inherits it. */
+  --prose-heading-wrap: initial;
+  /* The logo's name below the ribbon's top, in 48ths of the ribbon: rijksoverheid.nl's header,
+     or the capitals at 0.55 of the ribbon as the logo's specification has them. Unitless, as
+     `--lintje-ribbon` is set on the logo itself. */
+  --logo-name-top: 53;
   /* The page's head: inside the padded content, or above it, padding its words to the column
      itself; with tabs, as the band, and the band below 768 px. */
   --page-header-tabs-inset: 0px;
   --page-header-band-inset: var(--space-6);
   --page-header-band-inset-narrow: var(--page-pad-x);
+  /* The page's side margin on a phone, for the content and the mobile header. */
+  --shell-phone-pad-x: var(--space-4);
   /* A field's label: the host's font at the label's size, or the body font, as the house
      style's form field has it. `initial` leaves `font` unset, so the label inherits the host's. */
   --field-label-font: initial;
@@ -1022,6 +1034,7 @@
   --expander-radius: 0px;
   --expander-pad: var(--space-1) 0;
   --color-expander-title: var(--color-accent-text);
+  --color-expander-chevron: var(--color-accent-text);
   --color-alert-warning-bg: var(--color-warning-bg);
   /* The compact foot on the primary's wash, as the house style tints it. */
   --color-footer-compact-bg: var(--primary-wash);
@@ -1053,9 +1066,12 @@
   --prose-h3-font: var(--text-section);
   --prose-h4-font: var(--text-h2);
   --prose-h5-font: var(--text-tile-title);
+  --prose-heading-wrap: balance;
+  --logo-name-top: 49.5;
   --page-header-tabs-inset: calc(var(--page-pad-x) + var(--page-gutter));
   --page-header-band-inset: calc(var(--page-pad-x) + var(--page-gutter));
   --page-header-band-inset-narrow: calc(var(--page-pad-x) + var(--page-gutter));
+  --shell-phone-pad-x: var(--page-pad-x);
   --field-label-font: var(--text-ui);
   --field-label-size: 1rem;
   --select-width: 100%;
@@ -1102,9 +1118,10 @@
        a panel or tab on it is lighter than its ground. */
     --primary-wash: oklch(from var(--primary) 0.241 min(c, 0.02) h);
     /* The band in the primary colour is damped, as the house style damps a communication colour
-       in dark: on the wash's lightness, a step above the page, with more of the theme's hue in it
-       than the wash has and white on it in every theme. */
-    --color-hero-primary-bg: oklch(from var(--primary) 0.3 min(c, 0.05) h);
+       in dark, yet reads as the theme's colour, with white on it. It is a step lighter than the
+       wash: on the wash's own lightness only the hue told the two heroes apart. A higher cap
+       leaves sRGB on Rijksoverheid's donkerblauw. */
+    --color-hero-primary-bg: oklch(from var(--primary) 0.36 min(c, 0.08) h);
     --color-hero-primary-text: var(--neutral-6);
 
     /* The filter zone must read as a band, so in dark it steps UP to neutral-2 (neutral-1 turned
@@ -1205,6 +1222,10 @@
     --color-chart-pink-edge: var(--data-pink);
     --color-chart-yellow-edge: var(--data-yellow);
     --color-chart-light-blue-edge: var(--data-light-blue);
+    /* The comparison stays the quiet one: neutral-5 drew louder than the series it is compared
+       with. The largest share of neutral-4 that stays under every data colour that reaches 3:1
+       itself, so a dashed line keeps what contrast it can have (3.2:1 on #282828). */
+    --data-comparison: color-mix(in srgb, var(--neutral-4) 90%, var(--neutral-3));
     /* A label on "Overig" is ink: neutral-4 holds it at 4.16:1, so the gray takes the smallest
        share of neutral-5 that reaches 4.5:1. */
     --data-other: color-mix(in srgb, var(--neutral-5) 11%, var(--neutral-4));

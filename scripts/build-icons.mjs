@@ -57,11 +57,11 @@ const COMPONENT_ICONS = [
   'functioneel-downloaden', // the tile's Download
   'functioneel-kruis', // modal, sheet, chip, announcement, toast
   'functioneel-vinkje', // selected
-  'functioneel-delta-omlaag', // select, accordion, table sort, filter toggle
+  'functioneel-delta-omlaag', // select, accordion, filter toggle, tree, chat strip
   'functioneel-delta-rechts', // drilldown, pagination
   'gereedschap-tandwielen', // timeline: who did it, when that is no person ("Systeem")
   'functioneel-waarschuwing', // the warning announcement's mark, error state, input error
-  'functioneel-foutmelding', // the outage announcement's and the error toast's mark
+  'functioneel-foutmelding', // the outage announcement's and the error toast's mark; a failed step
   'functioneel-info', // the info announcement's mark; inline alert
   'functioneel-cirkel-vinkje', // the ok announcement's and the ok toast's mark
   // The coloured marks of the house style: the shape in the status colour, the glyph white.
@@ -72,9 +72,9 @@ const COMPONENT_ICONS = [
   'functioneel-zoek', // search field
   'functioneel-kalender', // date range
   'lichaam-oog', // the "Je ziet" sentence
-  'functioneel-externe-link', // share menu: link to this view
+  'functioneel-externe-link', // card: an action that opens in a new tab
   'functioneel-menu', // mobile header
-  'functioneel-refresh', // map: the reset, whole area and nothing chosen
+  'functioneel-refresh', // map: the reset; chat: answer again; video player: load again
   'functioneel-lasso', // map: choose with a lasso
   'functioneel-cirkelselectie', // map: choose with a circle
   'functioneel-rechthoekselectie', // map: choose with a rectangle
@@ -82,7 +82,7 @@ const COMPONENT_ICONS = [
   'functioneel-locatiemarker', // map: set as scope
   'functioneel-minus', // the number field's stepper (also the map's zoom out, the graph's counter)
   'functioneel-plus', // the number field's stepper (also the map's zoom in, the graph's counter)
-  'functioneel-vergrootglas-plus', // graph: zoom to the chosen node
+  'functioneel-vergrootglas-plus', // graph: zoom to the chosen node; document viewer: zoom in
   'functioneel-filters', // the filter bar
   'functioneel-trechter', // the funnel in a filterable table column's head
   'functioneel-kolommen', // the table's column chooser
@@ -98,34 +98,29 @@ const COMPONENT_ICONS = [
   'functioneel-delen', // top bar: the Delen button
   'functioneel-uitloggen', // Afmelden, in the user block
   'functioneel-upload', // file upload
-  'functioneel-kopieren', // copy button; chat: copy an answer
+  'functioneel-kopieren', // copy button; chat: copy an answer; share menu: link to this view
   'functioneel-wissel-horizontaal', // translator: swap the languages
-  'functioneel-klok', // time input; recording status: the running time
-  'beeld-en-geluid-microfoon', // recording status: the sound
+  'functioneel-klok', // time input
   'functioneel-verwijderen', // repeater row, menu: remove
   'functioneel-meer', // row menu, list row actions
   'functioneel-sleep', // sortable list: the grip
-  'functioneel-vergrootglas-plus', // document viewer: zoom in
   'functioneel-vergrootglas-minus', // document viewer: zoom out
   'functioneel-bewerken', // editable cell, transcript segment; chat: edit a sent question
   'functioneel-bel', // notifications
   'functioneel-dubbel-delta-rechts', // audio player: skip 15 s (flipped for back)
-  'functioneel-geluid-aan', // audio player: mute
-  'functioneel-geluid-uit', // audio player: muted
+  'functioneel-geluid-aan', // audio and video player: mute
+  'functioneel-geluid-uit', // audio and video player: sound on again
   'multimedia-player-vooruitspoelen', // audio player: before the speed
   'multimedia-player-afspelen', // audio and video player: play
   'multimedia-player-pauze', // audio and video player: pause
   'multimedia-player-full-screen', // video player: full screen
   'multimedia-player-full-screen-uitgaan', // video player: leave full screen
-  'functioneel-geluid-aan', // video player: mute
-  'functioneel-geluid-uit', // video player: sound on again
   'functioneel-ondertiteling', // the video player's captions
   'op-kantoor-document-blanco', // file upload: a file row; attachment: any other file
   'op-kantoor-document-met-lijnen', // attachment: a document or text
   'op-kantoor-document-met-vlakken-en-lijnen-erop', // attachment: a spreadsheet
   'op-kantoor-document-met-tekst-csv', // attachment: a CSV
   'functioneel-paperclip', // chat: add an attachment
-  'functioneel-refresh', // chat: answer again, try again; video player: load again
   'lichaam-duim-omhoog', // chat: a good answer
   'lichaam-duim-omlaag', // chat: a bad answer
   'functioneel-verzenden', // chat: send the question

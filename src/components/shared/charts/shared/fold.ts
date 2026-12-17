@@ -15,8 +15,9 @@ export interface OtherPart<S> {
   folded: S[]
 }
 
-const total = (values: readonly (number | null)[]): number =>
-  values.reduce<number>((sum, value) => sum + (value ?? 0), 0)
+/** A part's size in the stack, up or down: one below zero is no small part. */
+const size = (values: readonly (number | null)[]): number =>
+  values.reduce<number>((sum, value) => sum + Math.abs(value ?? 0), 0)
 
 export const isOtherPart = <S>(row: S | OtherPart<S>): row is OtherPart<S> =>
   Array.isArray((row as OtherPart<S>).folded)
@@ -46,7 +47,7 @@ export function foldStack<S extends { label: string; values: readonly (number | 
   // "Overig" is a rung too, so beside the host's own there is room for four.
   if (ladder.length + (own ? 1 : 0) <= LADDER_PARTS) return [...series]
   const kept = new Set(
-    [...ladder].sort((a, b) => total(b.values) - total(a.values)).slice(0, LADDER_PARTS - 1),
+    [...ladder].sort((a, b) => size(b.values) - size(a.values)).slice(0, LADDER_PARTS - 1),
   )
   const folded = ladder.filter((row) => !kept.has(row))
   const joined = own ? [own, ...folded] : folded

@@ -10,7 +10,9 @@ import { passFocus } from '../../../../core/focus'
 import { styleProps } from '../../../../core/style-props'
 import { formatNumber } from '../../../../core/format'
 import { isNewTabClick } from '../../../../core/links'
-import { chartIcon, ZOOM_CONTROLS } from '../shared/chart-icons'
+import { chartIcon } from '../shared/chart-icons'
+import { renderZoomHint, renderZoomStack, zoomButtons } from '../../zoom-stack'
+import { nameTip } from '../../name-tip'
 import { renderIcon } from '../../../../icons/render'
 import { renderTooltip } from '../shared/tooltip'
 import { drawingRole } from '../shared/axes'
@@ -21,7 +23,8 @@ import { lengthPx } from '../../../../core/length'
 import { seriesShapePath } from '../shared/series-shapes'
 import { DEFAULT_SERIES_COLOR, lineCasing } from '../shared/colors'
 import { seriesStyle } from './series-style'
-import { nextRow, type MenuItem } from '../../../actions/menu-button/menu-button'
+import type { MenuItem } from '../../../actions/menu-button/menu-button'
+import { answerMenuKey } from '../../menu-keys'
 import type { ChartController, ChartOptions } from '../shared/controller'
 import type { Mode } from '../../../../core/element'
 import { figureless, mapDrawings, routeStep, withUnit, type MapDrawing } from './drawings'
@@ -392,9 +395,17 @@ export function renderMap(data: MapSpec, options: MapOptions): TemplateResult {
     reveal,
   })
 
-  const buttons = ZOOM_CONTROLS.filter((control) =>
-    control.action === 'home' ? controls.reset : controls.zoom,
-  )
+  const buttons = zoomButtons({
+    in: () => leaflet.zoomIn(),
+    out: () => leaflet.zoomOut(),
+    home: () => {
+      // The reset: the whole area in view, and nothing chosen, drawn or being drawn.
+      controller.mapTool = null
+      clear()
+      clearArea()
+      leaflet.home()
+    },
+  }).filter((button) => (button.action === 'home' ? controls.reset : controls.zoom))
   const scale = controls.scale ? leaflet.scaleBar() : null
   const overview = overviewOn
     ? renderAreaOverview(leaflet, {
@@ -404,17 +415,6 @@ export function renderMap(data: MapSpec, options: MapOptions): TemplateResult {
         basemap: Boolean(basemap),
       })
     : nothing
-  const onZoom = (action: (typeof ZOOM_CONTROLS)[number]['action']) => {
-    if (action === 'in') leaflet.zoomIn()
-    else if (action === 'out') leaflet.zoomOut()
-    else {
-      // The reset: the whole area in view, and nothing chosen, drawn or being drawn.
-      controller.mapTool = null
-      clear()
-      clearArea()
-      leaflet.home()
-    }
-  }
 
   /* --- The tools: one button, or a split button with the menu of them ------------- */
 
@@ -445,32 +445,13 @@ export function renderMap(data: MapSpec, options: MapOptions): TemplateResult {
   const menuRows = (menu: Element) => [...menu.querySelectorAll<HTMLElement>('.lintje-menu__row')]
   const onMenuKeydown = (event: KeyboardEvent) => {
     const menu = event.currentTarget as Element
-    const elements = menuRows(menu)
-    const focused = (menu.getRootNode() as Document | ShadowRoot).activeElement
-    const current = elements.findIndex((row) => row === focused)
-    const focus = (index: number) => {
-      if (index >= 0) elements[index]?.focus()
-    }
-    switch (event.key) {
-      case 'ArrowDown':
-        event.preventDefault()
-        return focus(nextRow(rows, current, 1))
-      case 'ArrowUp':
-        event.preventDefault()
-        return focus(nextRow(rows, current < 0 ? rows.length : current, -1))
-      case 'Home':
-        event.preventDefault()
-        return focus(nextRow(rows, -1, 1))
-      case 'End':
-        event.preventDefault()
-        return focus(nextRow(rows, rows.length, -1))
-      case 'Tab':
-        // Tab goes on from the button, past the menu that stands after it.
-        if (!event.shiftKey) trigger()?.focus()
-        return closeMenu(false)
-      default:
-        return
-    }
+    // The map's other tools stand around the menu, and Tab goes on to them.
+    answerMenuKey(event, {
+      rows: menuRows(menu),
+      trigger: trigger() ?? null,
+      around: menu,
+      close: () => closeMenu(false),
+    })
   }
   // The rows are the popover's slotted content: the first takes the focus once it has drawn.
   const focusMenu = (menu: Element | undefined) => {
@@ -517,9 +498,11 @@ export function renderMap(data: MapSpec, options: MapOptions): TemplateResult {
       html`<span class="lintje-map-chart__tool-icon">${chartIcon(name, on || !menu ? shown.text : 'Kies')}</span>`,
     )
     return html`
-      <lintje-tooltip class="lintje-map-chart__tip ${first}" text=${label} placement="left" no-describe>
-        <button type="button"
-                class="lintje-map-chart__zoom-button lintje-map-chart__tool ${menu ? 'lintje-map-chart__tool--menu' : ''} ${on ? 'is-active' : ''}"
+      ${nameTip(
+        // Silent while the menu it opens stands open: one Escape shuts the menu.
+        menu && !on && open ? '' : label,
+        html`<button type="button"
+                class="lintje-zoom-stack__button lintje-map-chart__zoom-button lintje-map-chart__tool ${menu ? 'lintje-map-chart__tool--menu' : ''} ${on ? 'is-pressed' : ''}"
                 aria-label=${label} aria-pressed=${menu ? nothing : String(on)}
                 aria-haspopup=${menu && !on ? 'menu' : nothing} aria-expanded=${menu && !on ? String(open) : nothing}
                 aria-controls=${menu && !on ? menuId : nothing}
@@ -532,8 +515,9 @@ export function renderMap(data: MapSpec, options: MapOptions): TemplateResult {
                   if (!menu || on || (event.key !== 'ArrowDown' && event.key !== 'ArrowUp')) return
                   event.preventDefault()
                   openMenu(true, event.key === 'ArrowDown' ? 'first' : 'last')
-                }}>${icon}</button>
-      </lintje-tooltip>
+                }}>${icon}</button>`,
+        { placement: 'left', className: `lintje-map-chart__tip ${first}` },
+      )}
       ${menu ? renderMenu(open) : nothing}
     `
   }
@@ -572,9 +556,9 @@ export function renderMap(data: MapSpec, options: MapOptions): TemplateResult {
           <span class="lintje-map-chart__selection-title">Geselecteerd</span>
           <!-- The way out of a selection that is always there, for mouse and
                keyboard alike; the focus goes back to the mark it had. -->
-          <button type="button" class="lintje-map-chart__selection-close"
+          <button type="button" class="lintje-dialog-close lintje-map-chart__selection-close"
                   aria-label="Selectie opheffen"
-                  @click=${() => clear()}>${renderIcon('functioneel-kruis', { size: 14 })}</button>
+                  @click=${() => clear()}>${renderIcon('functioneel-kruis', { size: 16 })}</button>
           <b>${selection.label}</b>
           ${
             seriesLabelOf(selection)
@@ -598,7 +582,7 @@ export function renderMap(data: MapSpec, options: MapOptions): TemplateResult {
             <button type="button" class="lintje-map-chart__set-scope"
                     @click=${(event: MouseEvent) => setScope(event, selection)}
                     @auxclick=${(event: MouseEvent) => setScope(event, selection)}>
-              ${selectLabel} ${renderIcon('functioneel-locatiemarker', { size: 14 })}
+              ${selectLabel} ${renderIcon('functioneel-locatiemarker', { size: 16 })}
             </button>
           `
               : nothing
@@ -609,9 +593,9 @@ export function renderMap(data: MapSpec, options: MapOptions): TemplateResult {
       return html`
         <div class="lintje-map-chart__selection ${below}">
           <span class="lintje-map-chart__selection-title">Geselecteerd</span>
-          <button type="button" class="lintje-map-chart__selection-close"
+          <button type="button" class="lintje-dialog-close lintje-map-chart__selection-close"
                   aria-label="Selectie opheffen"
-                  @click=${() => clearArea()}>${renderIcon('functioneel-kruis', { size: 14 })}</button>
+                  @click=${() => clearArea()}>${renderIcon('functioneel-kruis', { size: 16 })}</button>
           <b>${chosenWords(chosen.length)}</b>
           <span class="lintje-map-chart__selection-value">${areaWords(area)}</span>
         </div>
@@ -667,7 +651,7 @@ export function renderMap(data: MapSpec, options: MapOptions): TemplateResult {
   }
 
   return html`
-    <div class="lintje-map-chart ${mobile ? 'lintje-map-chart--mobile' : ''} ${basemap ? 'lintje-map-chart--basemap' : ''}"
+    <div class="lintje-map-chart ${mobile ? 'is-phone' : ''} ${basemap ? 'lintje-map-chart--basemap' : ''}"
          ${ref(controller.attach)} ?data-in-view=${controller.inView}
          @focusin=${onFocusIn} @focusout=${onFocusOut}
          @keydown=${(event: KeyboardEvent) => {
@@ -722,7 +706,7 @@ export function renderMap(data: MapSpec, options: MapOptions): TemplateResult {
             ${layers.map(
               (item) => html`
               <button type="button"
-                      class="lintje-map-chart__layer ${item.value === layer ? 'is-active' : ''}"
+                      class="lintje-map-chart__layer ${item.value === layer ? 'is-selected' : ''}"
                       aria-pressed=${item.value === layer}
                       @click=${() => onLayerChange?.(item.value)}>${item.label}</button>
             `,
@@ -736,17 +720,15 @@ export function renderMap(data: MapSpec, options: MapOptions): TemplateResult {
         ${
           buttons.length + tools.length > 0
             ? html`
-        <div class="lintje-map-chart__zoom">
-          ${buttons.map(
-            (control) => html`
-            <lintje-tooltip class="lintje-map-chart__tip" text=${control.label} placement="left" no-describe>
-              <button type="button" class="lintje-map-chart__zoom-button" aria-label=${control.label}
-                      @click=${() => onZoom(control.action)}>${chartIcon(control.name, control.text, 16, 'flip' in control ? control.flip : undefined)}</button>
-            </lintje-tooltip>
-          `,
-          )}
-          ${renderTools()}
-        </div>
+        ${renderZoomStack(
+          buttons,
+          {
+            stack: 'lintje-map-chart__zoom',
+            tip: 'lintje-map-chart__tip',
+            button: 'lintje-map-chart__zoom-button',
+          },
+          renderTools(),
+        )}
         `
             : nothing
         }
@@ -757,7 +739,7 @@ export function renderMap(data: MapSpec, options: MapOptions): TemplateResult {
         ${controller.mapTool ? html`<span class="lintje-map-chart__crosshair" aria-hidden="true"></span>` : nothing}
         ${renderTooltip(controller)}
 
-        ${hint ? html`<p class="lintje-map-chart__hint" role="status">${hint}</p>` : nothing}
+        ${renderZoomHint(hint, 'lintje-map-chart__hint')}
 
         <!-- The scale bottom right: a round distance, and a bracket as long as it on the map. -->
         ${

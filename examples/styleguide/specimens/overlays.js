@@ -76,12 +76,11 @@ function drawer(stage, busy = false) {
     button.addEventListener('click', () => (element.open = false))
   }
   if (busy) {
-    const save = element.querySelector('[data-save]')
-    const cancel = element.querySelector('[data-close]')
-    save.addEventListener('click', () => {
-      element.busy = save.busy = cancel.disabled = true
+    // `busy` holds the buttons too: Opslaan turns busy, Annuleren disabled.
+    element.querySelector('[data-save]').addEventListener('click', () => {
+      element.busy = true
       setTimeout(() => {
-        element.busy = save.busy = cancel.disabled = false
+        element.busy = false
         element.open = false
       }, 1500)
     })
@@ -91,8 +90,8 @@ function drawer(stage, busy = false) {
 }
 
 const DRAWER_FOOTER = `
-  <lintje-button slot="footer" variant="tertiary" data-close>Annuleren</lintje-button>
-  <lintje-button slot="footer" variant="primary" data-save>Opslaan</lintje-button>`
+  <lintje-button slot="actions" variant="tertiary" data-close>Annuleren</lintje-button>
+  <lintje-button slot="actions" variant="primary" data-save>Opslaan</lintje-button>`
 
 export default {
   elements: [
@@ -169,7 +168,8 @@ export default {
           label: 'Kort formulier',
           note:
             'Met `wide` is het venster zo breed als een formulier. ' +
-            'In de voet staat links een zin en rechts de knoppen.',
+            'In de voet staan een zin en de knoppen; in de nieuwe huisstijl de knoppen links, ' +
+            'het antwoord eerst, en de zin erachter.',
           html: `<lintje-button variant="secondary" data-open>Naam wijzigen</lintje-button>
             <lintje-dialog wide heading="Naam wijzigen">
               <lintje-text-input label="Naam van de opname" value="Teamoverleg 2 oktober"></lintje-text-input>
@@ -254,10 +254,19 @@ export default {
         },
         {
           label: 'Bezig',
-          note: 'Druk op Opslaan: zolang het paneel bezig is, gaat het niet dicht.',
+          note:
+            'Druk op Opslaan: zolang het paneel bezig is, gaat het niet dicht; Opslaan is bezig ' +
+            'en Annuleren niet beschikbaar.',
           html: `<lintje-button variant="secondary" data-open>Opslaan proberen</lintje-button>
             <lintje-drawer heading="Betrokkene">${DRAWER_BODY}${DRAWER_FOOTER}</lintje-drawer>`,
           setup: (stage) => drawer(stage, true),
+        },
+        {
+          label: 'Met een zin in de voet',
+          note: 'Een zin over het resultaat staat in `footer`, de knoppen in `actions`, zoals in de dialoog.',
+          html: `<lintje-button variant="secondary" data-open>Betrokkene bewerken</lintje-button>
+            <lintje-drawer heading="Betrokkene">${DRAWER_BODY}<span slot="footer">Wordt bewaard in het zaaksysteem.</span>${DRAWER_FOOTER}</lintje-drawer>`,
+          setup: (stage) => drawer(stage),
         },
         {
           label: 'Van links',

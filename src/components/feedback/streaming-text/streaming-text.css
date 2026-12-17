@@ -24,7 +24,6 @@
   gap: var(--space-2);
   font: var(--text-ui);
 }
-.lintje-streaming-text__waiting { color: var(--color-text-muted); }
 
 .lintje-streaming-text__caret {
   display: inline-block;
@@ -65,3 +64,5 @@
 }
 .lintje-streaming-text__note { font: var(--text-small); color: var(--color-text-muted); }
 .lintje-streaming-text__note--error { font: var(--text-small); font-weight: 700; color: var(--color-error-text); }
+/* The error's glyph, as on every inline error line: the tone is never colour alone. */
+.lintje-streaming-text__mark { margin-right: var(--space-1); vertical-align: -0.125em; color: var(--color-error-line); }

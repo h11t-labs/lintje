@@ -56,7 +56,7 @@
   min-height: var(--space-6);
   margin-left: auto;
   color: var(--color-link);
-  font-size: 0.875rem; font-weight: 700;
+  font-size: var(--label-size); font-weight: var(--label-weight);
   text-decoration: underline;
   transition: color var(--dur-hover) var(--ease-in-motion);
 }
@@ -94,8 +94,8 @@
 }
 .lintje-notifications__title:hover { color: var(--color-link-hover); }
 .lintje-notifications__item.is-unread .lintje-notifications__title { font-weight: 700; }
-.lintje-notifications__text { margin: 0; font-size: 0.875rem; overflow-wrap: anywhere; }
-.lintje-notifications__when { margin: 0; font-size: 0.875rem; color: var(--color-text-muted); }
+.lintje-notifications__text { margin: 0; font: var(--text-small); overflow-wrap: anywhere; }
+.lintje-notifications__when { margin: 0; font: var(--text-small); color: var(--color-text-muted); }
 
 /* The empty line's own padding plus this is the room the panel had for it. */
 .lintje-notifications__empty { padding-block: var(--space-2); }

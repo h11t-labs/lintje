@@ -17,7 +17,7 @@ import {
   type TemplateResult,
 } from 'lit'
 import { LintjeElement, define } from '../../../core/element'
-import { holdsFocus } from '../../../core/focus'
+import { focusTarget, holdsFocus } from '../../../core/focus'
 import { shadowCss } from '../../../core/styles'
 import '../../actions/button/button'
 import '../../actions/icon-button/icon-button'
@@ -31,8 +31,7 @@ import '../../tables/data-table/data-table'
 import '../../charts/kpi-row/kpi-row'
 import '../../content/prose/prose'
 import '../../content/attachment/attachment'
-import { ANNOUNCE_GAP, COPIED_FOR } from '../../shared/copied'
-import { focusTarget } from '../../shared/focus-trap'
+import { ANNOUNCE_GAP, COPIED_FOR, copyText } from '../../shared/copied'
 import { sentenceEnd } from '../../shared/sentence-end'
 import chatAnswerCss from './chat-answer.css?inline'
 import type {
@@ -69,11 +68,15 @@ export class LintjeChatAnswer extends LintjeElement {
     spoken: { state: true },
   }
 
+  /** The answer's state; defaults to `ready`, which shows the finished answer's actions. */
   state: ChatAnswerState = 'ready'
   /** The first sentence, drawn bold. */
   declare lead?: string
+  /** The answer's main prose, after the lead and before any blocks. */
   declare text?: string
+  /** Additional blocks of the answer, in display order. */
   declare blocks?: ChatBlock[]
+  /** The strip of values, choices and expandable details shown when the answer is `ready`. */
   declare strip?: ChatStripData
   /** `streaming`: the step that is running; not drawn when `steps` has one. */
   declare status?: string
@@ -157,7 +160,7 @@ export class LintjeChatAnswer extends LintjeElement {
 
   private async copy(): Promise<void> {
     try {
-      await navigator.clipboard.writeText(this.plainText)
+      await copyText(this.plainText)
       this.say('Gekopieerd', COPIED_FOR)
     } catch {
       this.say('Kopiëren is niet gelukt')
@@ -261,7 +264,7 @@ export class LintjeChatAnswer extends LintjeElement {
 
   private renderError(): TemplateResult {
     const notice: AnnouncementData = {
-      kind: 'warning',
+      kind: 'error',
       // The answer failed just now: the announcement is a live region, so it is spoken.
       live: true,
       title: this.error?.title ?? 'Het antwoord is niet geladen',
@@ -277,6 +280,7 @@ export class LintjeChatAnswer extends LintjeElement {
               class="lintje-chat-answer__retry"
               slot="action"
               variant="secondary"
+              size="compact"
               icon="functioneel-refresh"
               @click=${() => this.retry()}
               >Opnieuw proberen</lintje-button

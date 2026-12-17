@@ -7,7 +7,8 @@
  * items again.
  *
  * Events: `lintje-strip-change` `{ turnId, key, value }` (`value` is the chosen option's value, or
- * the suggestion's new `pressed`).
+ * the suggestion's new `pressed`), `lintje-toggle` `{ turnId, open }` after the reader opens or
+ * closes the details.
  */
 import { html, nothing, type PropertyDeclarations, type TemplateResult } from 'lit'
 import { classMap } from 'lit/directives/class-map.js'
@@ -30,13 +31,17 @@ export class LintjeChatStrip extends LintjeElement {
     open: { type: Boolean, reflect: true },
   }
 
+  /** Fixed values, choices or suggestions to switch on. */
   declare items?: ChatStripItem[]
+  /** Term and description pairs in the expandable details; unset omits the disclosure. */
   declare details?: { term: string; description: string }[]
+  /** Label of the details disclosure; defaults to `Berekening`. */
   detailsLabel: string = 'Berekening'
   /** Every value is plain text and untaken suggestions are left out: the answer is a record. */
   disabled: boolean = false
   /** The turn this strip belongs to; it comes back in the event. */
   declare turnId?: string
+  /** Whether the details are open; set it to open them, and the element sets it as the reader toggles. */
   open: boolean = false
 
   private change(key: string, value: string | boolean): void {
@@ -118,6 +123,7 @@ export class LintjeChatStrip extends LintjeElement {
               aria-controls="details"
               @click=${() => {
                 this.open = !this.open
+                this.emit('lintje-toggle', { turnId: this.turnId ?? null, open: this.open })
               }}
             >
               <span>${this.detailsLabel}</span>

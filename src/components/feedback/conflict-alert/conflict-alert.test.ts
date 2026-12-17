@@ -87,6 +87,30 @@ describe('lintje-conflict-alert', () => {
     expect(compare.disabled).toBe(true)
   })
 
+  it('takes the busy choice as busy-choice too', async () => {
+    const element = await mount({ busyChoice: 'mine' })
+    const [compare, mine, theirs] = buttons(element)
+    expect(mine.busy).toBe(true)
+    expect(theirs.disabled).toBe(true)
+    expect(compare.disabled).toBe(true)
+  })
+
+  it('reads the busy-choice attribute and clears with an empty choice', async () => {
+    const element = await mount()
+    element.setAttribute('busy-choice', 'theirs')
+    await element.updateComplete
+    let [compare, mine, theirs] = buttons(element)
+    expect(theirs.busy).toBe(true)
+    expect(mine.disabled).toBe(true)
+    expect(compare.disabled).toBe(true)
+    element.busyChoice = ''
+    await element.updateComplete
+    ;[compare, mine, theirs] = buttons(element)
+    expect(theirs.busy).toBe(false)
+    expect(mine.disabled).toBe(false)
+    expect(compare.disabled).toBe(false)
+  })
+
   it('shows the differences as the two versions with a legend', async () => {
     const element = await mount({
       changes: [{ label: 'Omschrijving', mine: 'vergaderzaal 1', theirs: 'vergaderzaal 2' }],

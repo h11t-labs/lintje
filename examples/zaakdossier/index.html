@@ -12,7 +12,7 @@
       plays the server. The documents, photos and recording are stand-ins drawn in the browser:
       page images on a canvas, the grey photo of the style guide and a silent recording.
 
-      Serve the repository root with any static server and open /examples/zaakdossier/.
+      `npx lintje examples` serves it, at /examples/zaakdossier/.
         (no query)               Mijn zaken: the list of cases
         ?zaak=SUB-2026-01482     a case; an unknown number is the page that says it does not exist
         &tab=dossier             the part shown: overzicht (default), dossier, inspectie,
@@ -24,7 +24,7 @@
         ?mode=dark, ?theme=…, ?style=classic   as in the other examples
     -->
     <link rel="icon" type="image/svg+xml" href="../favicon.svg" />
-    <link rel="stylesheet" href="../../src/tokens/fonts.css" />
+    <link rel="stylesheet" href="../../dist-elements/fonts.css" />
     <link rel="stylesheet" href="../../dist-elements/tokens.css" />
     <style>
       body {

@@ -80,7 +80,7 @@ export class LintjeRadioGroup extends LintjeChoiceGroupElement {
         'lintje-choice': true,
         'lintje-radio-group__card': cards,
         'lintje-radio-group__other': other,
-        'is-chosen': cards && chosen,
+        'is-selected': cards && chosen,
         'is-disabled': disabled,
       })}
     >

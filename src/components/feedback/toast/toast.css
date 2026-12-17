@@ -10,6 +10,7 @@
   /* Where a toast's words start: after the bar, the padding, the mark and the gap. */
   --lintje-toast-text-start: calc(var(--tone-bar-width) + var(--space-4) + var(--space-4) + var(--space-3));
 }
+:host([hidden]) { display: none; }
 
 /* ------------------------------------------------------------------------ */
 
@@ -95,13 +96,13 @@
 .lintje-toast--warning .lintje-toast__icon { color: var(--color-alert-warning-line); }
 
 .lintje-toast__body { flex: 1; display: flex; flex-direction: column; }
-.lintje-toast__heading { font-weight: 700; }
+/* A title as on every status block. */
+.lintje-toast__heading { font: var(--text-tile-title); }
 .lintje-toast__body .lintje-toast__action { align-self: flex-start; margin-top: var(--space-1); }
 .lintje-toast__action { position: relative; font-weight: 700; text-decoration: underline; color: var(--color-link-on-status); flex: none; }
 /* The action and the small close reach the target height through a transparent hit area; the
    gap between them keeps the hit areas apart. */
 .lintje-toast__close { font: inherit; margin-block: calc((1lh - var(--space-8)) / 2); }
-.lintje-toast__close:hover { color: var(--color-text-primary); }
 .lintje-toast__action::after {
   content: '';
   position: absolute;
@@ -142,11 +143,23 @@
     opacity calc(var(--dur-toast-move) * 0.12) var(--ease-fade);
 }
 .lintje-toast__more { text-align: left; }
-.lintje-toast__more:focus-visible { outline-offset: var(--focus-inset); }
+.lintje-toast__more:focus-visible {
+  outline-offset: var(--focus-inset);
+  box-shadow: inset 0 0 0 var(--focus-offset) var(--lintje-focus-inner, var(--color-focus-inner));
+}
 .lintje-toast__foot { background: var(--color-bg-surface); box-shadow: var(--shadow-popover); }
-.lintje-toast__fold { display: flex; align-items: center; gap: var(--space-2); height: 100%; font: inherit; color: inherit; }
+.lintje-toast__fold { position: relative; display: flex; align-items: center; gap: var(--space-2); height: 100%; font: inherit; color: inherit; }
 .lintje-toast__label { font-weight: 700; }
-.lintje-toast__all { margin-left: auto; height: 100%; font: inherit; font-weight: 700; text-decoration: underline; color: var(--color-link); }
+.lintje-toast__all { position: relative; margin-left: auto; height: 100%; font: inherit; font-weight: 700; text-decoration: underline; color: var(--color-link); }
+/* The row and the foot's buttons reach the target height downwards only, into the gap under the
+   stack: the lowest open toast lies right on top of them. */
+.lintje-toast__more::after,
+.lintje-toast__fold::after,
+.lintje-toast__all::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 min(0px, calc(100% - var(--h-target))) 0;
+}
 .lintje-toast__more:hover .lintje-toast__label,
 .lintje-toast__fold:hover .lintje-toast__label { text-decoration: underline; }
 /* Under a stack that scrolls: the column from the window's top to the foot takes the wheel and

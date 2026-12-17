@@ -1,6 +1,6 @@
 /** Handing the focus on: before a control goes, the focus goes to a place that stays. */
 import { afterEach, describe, expect, it } from 'vitest'
-import { deepActiveElement, landFocus, passFocus } from './focus'
+import { deepActiveElement, landFocus, passFocus, stopAfter } from './focus'
 
 function button(label: string): HTMLButtonElement {
   const element = document.createElement('button')
@@ -147,5 +147,19 @@ describe('landFocus()', () => {
     elsewhere.focus()
     expect(landFocus(lost, within)).toBe(false)
     expect(deepActiveElement()).toBe(elsewhere)
+  })
+})
+
+describe('stopAfter()', () => {
+  it('counts a summary and a player with controls, not one taken out of the order', () => {
+    const trigger = button('Menu')
+    const rest = document.createElement('div')
+    rest.innerHTML =
+      '<details><summary tabindex="-1">Uit</summary></details><audio></audio>' +
+      '<details><summary>Meer</summary></details><video controls></video>'
+    document.body.append(trigger, rest)
+    const summary = rest.querySelectorAll('summary')[1]!
+    expect(stopAfter(trigger, trigger)).toBe(summary)
+    expect(stopAfter(summary, summary)).toBe(rest.querySelector('video'))
   })
 })

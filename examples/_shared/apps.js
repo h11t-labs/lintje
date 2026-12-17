@@ -37,7 +37,14 @@ export const APPS = [
     label: 'Productcatalogus',
     action: 'Open de catalogus',
     text: 'Alle producten van een dataplatform op één plek, ook waar je nog geen toegang toe hebt: een startpagina met een vraag, de catalogus met filters en een productpagina.',
-    tags: 'lintje-hero · lintje-card-list · lintje-card · lintje-filter-bar · lintje-description-list',
+  },
+  {
+    href: 'afspraak/',
+    icon: 'functioneel-kalender',
+    label: 'Afspraak maken',
+    action: 'Maak een afspraak',
+    text: 'Een publieke website: een startpagina met veelgestelde vragen, een afspraak in vier stappen met een tijd kiezen, de fouten boven het formulier en een pagina die niet bestaat.',
+    tags: 'lintje-hero · lintje-language-nav · lintje-accordion · lintje-stepper · lintje-slot-picker · lintje-form · lintje-timeline · lintje-qr-code · lintje-dialog · lintje-error-page',
   },
   {
     href: 'zaakdossier/',
@@ -45,9 +52,8 @@ export const APPS = [
     label: 'Zaakdossier',
     action: 'Open de zaak',
     text: 'De zaken van een behandelaar, en per zaak een pagina met tabs: het overzicht met gegevens en behandelaars, het dossier als één lijst per map met documenten in een venster, de inspectie met foto’s en een opname, een gedeelde notitie en het logboek tot het besluit.',
-    tags: 'lintje-list · lintje-tabs · lintje-document-viewer · lintje-timeline · lintje-conflict-alert',
   },
 ]
 
 /** The applications whose menu always stands above the page: `menu` and `layout` mean nothing there. */
-export const APP_PAGES = ['meldingen/', 'transcriptie/', 'vertalen/', 'catalogus/', 'zaakdossier/']
+export const APP_PAGES = ['meldingen/', 'transcriptie/', 'vertalen/', 'catalogus/', 'afspraak/', 'zaakdossier/']

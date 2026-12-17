@@ -12,22 +12,30 @@
  *
  * Events: `lintje-navigate` `{ href }` (the action).
  */
-import { html, nothing, type PropertyDeclarations, type TemplateResult } from 'lit'
+import {
+  html,
+  nothing,
+  type PropertyDeclarations,
+  type PropertyValues,
+  type TemplateResult,
+} from 'lit'
 import { classMap } from 'lit/directives/class-map.js'
 import { LintjeElement, define } from '../../../core/element'
 import { shadowCss } from '../../../core/styles'
 import { isPlainClick } from '../../../core/links'
 import { iconStyles, renderIcon } from '../../../icons/render'
+import bandInkCss from '../shared/band-ink.css?inline'
 import heroCss from './hero.css?inline'
 
 export class LintjeHero extends LintjeElement {
-  static override styles = [iconStyles, shadowCss(heroCss)]
+  static override styles = [iconStyles, shadowCss(bandInkCss), shadowCss(heroCss)]
 
   static override properties: PropertyDeclarations = {
     heading: { type: String },
     tone: { type: String, reflect: true },
     narrow: { type: Boolean, reflect: true },
     band: { state: true },
+    intro: { type: String },
     description: { type: String },
     action: { type: String },
     href: { type: String },
@@ -37,6 +45,7 @@ export class LintjeHero extends LintjeElement {
     hasBackdrop: { state: true },
   }
 
+  /** Heading of the hero. */
   heading: string = ''
   /**
    * `wash`: the start page's band in the primary's wash. `primary`: the page's head in the
@@ -49,14 +58,15 @@ export class LintjeHero extends LintjeElement {
    * without it the band runs edge to edge and is square. With a `backdrop` the photo carries
    * that corner and the text's block is square. */
   narrow: boolean = false
-  /** In a shell with a light menu: primary unless the host chose a tone, read from the shell's `data-tone`. */
+  /** In a shell with a light menu, in any of its slots: primary unless the host chose a tone, read from the shell's `data-tone`. */
   band: boolean = false
   /** Watches the shell's effective tone (`data-tone`), so the band follows a change of it. */
   #tone: MutationObserver | null = null
 
   override connectedCallback(): void {
     super.connectedCallback()
-    const shell = this.closest('lintje-shell')
+    // Only a direct child: a hero deeper in the content, such as a specimen, keeps its own tone.
+    const shell = this.parentElement?.localName === 'lintje-shell' ? this.parentElement : null
     if (!shell) return
     const read = (): void => {
       this.band = shell.dataset.tone === 'light'
@@ -71,14 +81,23 @@ export class LintjeHero extends LintjeElement {
     this.#tone = null
     super.disconnectedCallback()
   }
+  /** The introduction below the heading, a few sentences, drawn. */
+  declare intro?: string
+  /** @deprecated The old name of `intro`; it sets that until 1.0.0. */
   declare description?: string
   /** The one link onward under the introduction; drawn only with `href`. */
   declare action?: string
+  /** Destination for the hero action; the link appears when `action` is also set. */
   declare href?: string
   protected hasOverlap: boolean = false
   protected hasAside: boolean = false
   protected hasPanel: boolean = false
   protected hasBackdrop: boolean = false
+
+  protected override willUpdate(changed: PropertyValues<this>): void {
+    super.willUpdate(changed)
+    if (changed.has('description') && this.description != null) this.intro = this.description
+  }
 
   private onOverlapChange(event: Event): void {
     this.hasOverlap = (event.target as HTMLSlotElement).assignedElements().length > 0
@@ -120,11 +139,7 @@ export class LintjeHero extends LintjeElement {
           <slot name="status"></slot>
           <div class="lintje-hero__heading">
             <h2 class="lintje-hero__title">${this.heading}</h2>
-            ${
-              this.description
-                ? html`<p class="lintje-hero__description">${this.description}</p>`
-                : nothing
-            }
+            ${this.intro ? html`<p class="lintje-hero__description">${this.intro}</p>` : nothing}
           </div>
           <slot></slot>
           ${

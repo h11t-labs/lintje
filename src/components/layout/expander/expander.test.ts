@@ -36,6 +36,7 @@ type Expander = HTMLElement & {
   heading: string
   card: boolean
   flat: boolean
+  plain: boolean
   leading: boolean
   updateComplete: Promise<unknown>
 }
@@ -142,18 +143,14 @@ describe('the icon a heading may carry', () => {
     await tile.updateComplete
     expect(tile.shadowRoot!.querySelector('.lintje-tile__icon')).toBeNull()
     expect(
-      tile
-        .shadowRoot!.querySelector('.lintje-tile__heading')!
-        .classList.contains('lintje-tile__heading--icon'),
+      tile.shadowRoot!.querySelector('.lintje-tile__heading')!.classList.contains('has-icon'),
     ).toBe(false)
 
     tile.icon = 'activiteiten-lopende-personen-met-koffer'
     await tile.updateComplete
     expect(tile.shadowRoot!.querySelector('.lintje-tile__icon')).not.toBeNull()
     expect(
-      tile
-        .shadowRoot!.querySelector('.lintje-tile__heading')!
-        .classList.contains('lintje-tile__heading--icon'),
+      tile.shadowRoot!.querySelector('.lintje-tile__heading')!.classList.contains('has-icon'),
     ).toBe(true)
   })
 
@@ -174,7 +171,7 @@ describe('the icon a heading may carry', () => {
     expect(kpis[0].getAttribute('icon')).toBe('functioneel-klok')
     expect(kpis[1].hasAttribute('icon')).toBe(false)
     expect(
-      kpis[0].shadowRoot!.querySelector('.lintje-kpi--icon > .lintje-kpi__icon'),
+      kpis[0].shadowRoot!.querySelector('.lintje-kpi.has-icon > .lintje-kpi__icon'),
     ).not.toBeNull()
     expect(kpis[1].shadowRoot!.querySelector('.lintje-kpi__icon')).toBeNull()
   })
@@ -234,5 +231,22 @@ describe('the form of lintje-expander', () => {
     } finally {
       delete document.documentElement.dataset.styleVersion
     }
+  })
+})
+
+describe('plain on lintje-expander', () => {
+  it('draws no surface of its own and is no card, under its new name and its old one', async () => {
+    const element = document.createElement('lintje-expander') as Expander
+    element.heading = 'Toelichting op de meting'
+    element.setAttribute('plain', '')
+    element.card = true
+    document.body.append(element)
+    await element.updateComplete
+    expect(section(element).classList.contains('lintje-expander--plain')).toBe(true)
+    expect(section(element).classList.contains('lintje-expander--card')).toBe(false)
+
+    const old = await expander(false, { flat: true, card: true })
+    expect(section(old).classList.contains('lintje-expander--plain')).toBe(true)
+    expect(section(old).classList.contains('lintje-expander--card')).toBe(false)
   })
 })

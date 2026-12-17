@@ -23,6 +23,7 @@ import { standsIn } from '../../../core/focus'
 import { shadowCss } from '../../../core/styles'
 import { iconStyles, renderIcon } from '../../../icons/render'
 import { LintjeInputElement } from '../shared/input'
+import { nameTip } from '../../shared/name-tip'
 import '../../overlays/popover/popover'
 import inputCss from '../shared/input.css?inline'
 import timeInputCss from './time-input.css?inline'
@@ -53,6 +54,7 @@ export class LintjeTimeInput extends LintjeInputElement {
     focusTime: { state: true },
   }
 
+  /** Selected time in `HH:mm` format; `null` leaves the field empty. */
   value: string | null = null
   /** The earliest time, `HH:MM`; the list starts here, else at 00:00. */
   declare min?: string
@@ -60,9 +62,11 @@ export class LintjeTimeInput extends LintjeInputElement {
   declare max?: string
   /** The minutes between the times in the list, and that PageUp and PageDown move in the field. */
   step: number = 15
+  /** Prompt shown when the time field is empty. */
   placeholder: string = ''
   /** Shown, focusable and posted, but not to be changed: the list does not open. */
   readonly: boolean = false
+  /** Gives the field full width and touch height, as in a filter sheet. */
   stacked: boolean = false
   /** Whether the list is open. Reflected, so a sheet can leave Escape to it. */
   open: boolean = false
@@ -97,6 +101,11 @@ export class LintjeTimeInput extends LintjeInputElement {
 
   protected override willUpdate(changed: PropertyValues<this>): void {
     super.willUpdate(changed)
+    // Closed, not only hidden: switched on again, the field does not reopen it unasked.
+    if (this.open && (this.isDisabled || this.readonly)) {
+      this.leavePanel(this.renderRoot.querySelector('lintje-popover'))
+      this.open = false
+    }
     if (changed.has('value')) {
       this.text = isTime(this.value) ? this.value : ''
       this.refuse('')
@@ -241,6 +250,7 @@ export class LintjeTimeInput extends LintjeInputElement {
   // scroller a tab stop of its own, and Shift+Tab from a time would land on it.
   private renderList(): TemplateResult {
     return html`<div class="lintje-time-input__panel"><div
+      id="lintje-time-input-list"
       class="lintje-time-input__list"
       role="listbox"
       tabindex="-1"
@@ -251,7 +261,7 @@ export class LintjeTimeInput extends LintjeInputElement {
         (time) => html`<button
           type="button"
           role="option"
-          class=${classMap({ 'lintje-time-input__option': true, 'is-selected': time === this.value })}
+          class=${classMap({ 'lintje-time-input__option': true, 'focus-inset': true, 'is-selected': time === this.value })}
           tabindex=${time === this.focusTime ? '0' : '-1'}
           aria-selected=${time === this.value ? 'true' : 'false'}
           @click=${() => this.pick(time)}
@@ -295,17 +305,23 @@ export class LintjeTimeInput extends LintjeInputElement {
           @change=${this.onChange}
           @keydown=${this.onKeydown}
         />
-        <button
+        ${nameTip(
+          // Quiet while its own layer is open.
+          this.open ? '' : 'Tijden openen',
+          html`<button
           type="button"
           class="lintje-time-input__toggle lintje-field__toggle"
           aria-label="Tijden openen"
           aria-haspopup="listbox"
           aria-expanded=${this.open ? 'true' : 'false'}
+          aria-controls=${this.open ? 'lintje-time-input-list' : nothing}
           ?disabled=${this.isDisabled || this.readonly}
           @click=${this.toggle}
         >
-          ${renderIcon('functioneel-klok', { size: 18 })}
-        </button>
+          ${renderIcon('functioneel-klok', { size: 16 })}
+        </button>`,
+          { className: 'lintje-field__toggle-tip' },
+        )}
       </div>
       <lintje-popover
         ?open=${this.open && !this.isDisabled && !this.readonly}

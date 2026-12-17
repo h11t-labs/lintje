@@ -87,6 +87,7 @@ export class LintjeElement extends LitElement {
     resolvedCorner: { state: true },
   }
 
+  /** Light or dark for this element alone; unset: the nearest `data-mode` above it, then its `data`, else light. */
   declare mode?: Mode
 
   resolvedMode: Mode = 'light'

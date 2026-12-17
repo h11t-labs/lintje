@@ -33,6 +33,7 @@ export class LintjeTooltip extends LintjeElement {
     open: { state: true },
   }
 
+  /** Tooltip text; an empty string keeps the tip from opening. */
   text: string = ''
   /** The text is already the element's accessible name: it is not given as its description too. */
   noDescribe: boolean = false
@@ -41,6 +42,8 @@ export class LintjeTooltip extends LintjeElement {
   open: boolean = false
   /** Where the bubble stands, written onto it; `null` for a bubble not yet placed. */
   #spot: Place | null = null
+  /** The control the bubble stands under instead of over its element; see `showUnder`. */
+  #under: Element | null = null
 
   private timer: ReturnType<typeof setTimeout> | undefined
   private reflowFrame: number = 0
@@ -49,6 +52,17 @@ export class LintjeTooltip extends LintjeElement {
 
   private get target(): Element | null {
     return this.firstElementChild
+  }
+
+  // For Lintje's own elements, so without JSDoc: the reference would offer it to a host. Opens at
+  // once under `control`, the field that has the keyboard's focus for an element inside it: over
+  // that element the bubble would cover the field's label.
+  showUnder(control: Element): void {
+    clearTimeout(this.timer)
+    if (!this.text) return
+    this.#under = control
+    this.open = true
+    this.measure()
   }
 
   private show(delay: number): void {
@@ -61,7 +75,7 @@ export class LintjeTooltip extends LintjeElement {
     this.timer = setTimeout(() => (this.open = true), delay)
   }
 
-  private hide(): void {
+  hide(): void {
     clearTimeout(this.timer)
     this.open = false
   }
@@ -83,7 +97,9 @@ export class LintjeTooltip extends LintjeElement {
    */
   private readonly onKeydown = (event: KeyboardEvent): void => {
     if (!isFreshEscape(event) || !this.open) return
-    answerEscape(event)
+    // A name tip (`nameTip`) stands where a `title` stood, which never took an Escape: the
+    // layer its control stands in closes on the same press.
+    if (!this.classList.contains('lintje-name-tip')) answerEscape(event)
     this.hide()
   }
   /** Fixed to the viewport, so it is placed again when what holds its element scrolls. */
@@ -104,6 +120,9 @@ export class LintjeTooltip extends LintjeElement {
     window.addEventListener('keydown', this.onKeydown, true)
     window.addEventListener('scroll', this.onReflow, { capture: true, passive: true })
     window.addEventListener('resize', this.onReflow)
+    // Its slot exists at once: until then the wrapped control is not drawn, and a host that
+    // focuses it in the same update would lose the focus to `body`.
+    if (!this.hasUpdated) this.performUpdate()
   }
 
   override disconnectedCallback(): void {
@@ -116,16 +135,18 @@ export class LintjeTooltip extends LintjeElement {
     window.removeEventListener('resize', this.onReflow)
     if (this.reflowFrame) cancelAnimationFrame(this.reflowFrame)
     this.reflowFrame = 0
-    clearTimeout(this.timer)
+    // Firefox sends no `focusout` for a control that leaves the page: moved, the bubble would stay.
+    this.hide()
     super.disconnectedCallback()
   }
 
   private measure(): void {
-    const target = this.target
+    const target = this.#under ?? this.target
     const bubble = this.renderRoot.querySelector<HTMLElement>('.lintje-tooltip')
     if (!target || !bubble) return
     const rect = target.getBoundingClientRect()
-    const side = this.placement === 'left' ? 'left-center' : 'top-center'
+    const over = this.placement === 'left' ? 'left-center' : 'top-center'
+    const side = this.#under ? 'bottom-start' : over
     // A new bubble first stands at its element, so it takes the size it will have there.
     if (!this.#spot) stand(bubble, place(rect, { width: 0, height: 0 }, viewport(), side, 8))
     const box = { width: bubble.offsetWidth, height: bubble.offsetHeight }
@@ -138,6 +159,8 @@ export class LintjeTooltip extends LintjeElement {
   protected override willUpdate(changed: PropertyValues<this>): void {
     super.willUpdate(changed)
     if (changed.has('text') || changed.has('noDescribe')) this.describe()
+    // An open bubble never stands empty: a text taken away shuts it.
+    if (changed.has('text') && !this.text) this.hide()
   }
 
   // Placed after the render, before the paint: the bubble exists only now. A closed one leaves
@@ -145,7 +168,7 @@ export class LintjeTooltip extends LintjeElement {
   protected override updated(changed: PropertyValues<this>): void {
     super.updated(changed)
     if (this.open) this.measure()
-    else this.#spot = null
+    else this.#spot = this.#under = null
   }
 
   /**
@@ -166,9 +189,12 @@ export class LintjeTooltip extends LintjeElement {
       const host = target as Element & { description?: string }
       if (text) host.description = text
       else if (host.description === this.#described) host.description = undefined
-      this.#described = text
     } else if (text) target.setAttribute('aria-description', text)
-    else target.removeAttribute('aria-description')
+    // Takes back only its own: a control can carry a description of its own (`no-describe`).
+    else if (this.#described && target.getAttribute('aria-description') === this.#described) {
+      target.removeAttribute('aria-description')
+    }
+    this.#described = text
   }
 
   protected override render(): TemplateResult {

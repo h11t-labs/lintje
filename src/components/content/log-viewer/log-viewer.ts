@@ -8,8 +8,9 @@
  * drawn as plain output. A danger action is the host's to confirm.
  *
  * Events: `lintje-log-filter-change` `{ level, search, onlyHits }`, `lintje-log-select` `{ id }`
- * (the chosen line, `null` for none), `lintje-log-action` `{ value }` (one of `actions`),
- * `lintje-log-retry`.
+ * (the chosen line, `null` for none), `lintje-action` `{ value }` (one of `actions`),
+ * `lintje-retry`. `lintje-log-action` and `lintje-log-retry` are the old names of those two; they
+ * are still sent until 1.0.0 (deprecated).
  */
 import {
   html,
@@ -36,6 +37,8 @@ import '../../layout/tile/tile'
 import '../../actions/menu-button/menu-button'
 import type { MenuEntry } from '../../actions/menu-button/menu-button'
 import '../../feedback/announcement/announcement'
+import '../../feedback/empty-state/empty-state'
+import '../../feedback/toast/toast'
 import '../../inputs/find/find'
 import '../../inputs/segmented/segmented'
 import '../../inputs/select/select'
@@ -43,7 +46,7 @@ import '../code/code'
 import '../highlight/highlight'
 import { LintjeContentTileElement } from '../../shared/content-tile'
 import { FrameResizeObserver } from '../../shared/frame-resize-observer'
-import { COPIED_FOR } from '../../shared/copied'
+import { COPIED_FOR, COPY_FAILED, copyText } from '../../shared/copied'
 import { atEndAfterScroll } from '../../shared/follow'
 import { LiveMessage } from '../../shared/live-message'
 import { downloadCsv, downloadText } from '../../shared/download'
@@ -114,10 +117,13 @@ export class LintjeLogViewer extends LintjeContentTileElement {
     opened: { state: true },
     activeId: { state: true },
     copied: { state: true },
+    failed: { state: true },
     fit: { state: true },
+    searching: { state: true },
   }
 
-  declare data?: LogViewerData
+  /** Log entries, filters, selected line and viewer options (`LogViewerData`). */
+  declare data?: LogViewerData | null
   protected view: View = {
     wrap: true,
     fold: true,
@@ -137,7 +143,11 @@ export class LintjeLogViewer extends LintjeContentTileElement {
   /** The line the arrow keys stand on. */
   protected activeId: string | null = null
   protected copied: 'menu' | 'line' | 'link' | null = null
+  /** The last copy failed: the error toast stands until it is closed. */
+  protected failed: boolean = false
   protected fit: Fit = 'wide'
+  /** In a narrow row the search opens from its button. */
+  protected searching: boolean = false
 
   readonly #mobile = new MediaController(this)
   #lastTop = 0
@@ -218,6 +228,7 @@ export class LintjeLogViewer extends LintjeContentTileElement {
 
   protected override willUpdate(changed: PropertyValues<this>): void {
     super.willUpdate(changed)
+    this.noticeScrollUp()
     if (!changed.has('data')) return
     // A new term goes to its first hit, also the one a page opens with.
     if (this.term !== this.#lastTerm) {
@@ -270,7 +281,7 @@ export class LintjeLogViewer extends LintjeContentTileElement {
       this.#jump = false
       this.reveal(log.querySelector<HTMLElement>('lintje-highlight[current]'), log)
     } else if (this.following) {
-      log.scrollTop = log.scrollHeight
+      this.toEnd(log)
     }
     if (changed.has('data') && this.#asked) {
       this.#asked = false
@@ -329,7 +340,8 @@ export class LintjeLogViewer extends LintjeContentTileElement {
     this.#growth?.disconnect()
     this.#growth = new ResizeObserver(() => {
       const log = this.log
-      if (this.following && log) log.scrollTop = log.scrollHeight
+      this.noticeScrollUp()
+      if (this.following && log) this.toEnd(log)
     })
     this.#growth.observe(rows)
     this.#grown = rows
@@ -381,11 +393,28 @@ export class LintjeLogViewer extends LintjeContentTileElement {
     this.#lastTop = log.scrollTop
   }
 
+  // A scroll up whose event has not come yet still stops the log before a new line moves it back.
+  // Only the scroll event follows again: a step or a key may stop the log without scrolling.
+  private noticeScrollUp(): void {
+    const log = this.log
+    if (!log || !this.following) return
+    const beyond = log.scrollHeight - log.scrollTop - log.clientHeight
+    if (atEndAfterScroll(true, log.scrollTop, this.#lastTop, beyond)) return
+    this.following = false
+    this.#lastTop = log.scrollTop
+  }
+
+  /** Its own scroll counts as where the reader stands, also before its scroll event comes. */
+  private toEnd(log: HTMLElement): void {
+    log.scrollTop = log.scrollHeight
+    this.#lastTop = log.scrollTop
+  }
+
   private toLatest(scroll = true): void {
     this.following = true
     this.unreadFrom = null
     const log = this.log
-    if (scroll && log) log.scrollTop = log.scrollHeight
+    if (scroll && log) this.toEnd(log)
   }
 
   /* Host requests ----------------------------------------------------------- */
@@ -423,10 +452,17 @@ export class LintjeLogViewer extends LintjeContentTileElement {
 
   private async copy(text: string, which: 'menu' | 'line' | 'link'): Promise<void> {
     try {
-      await navigator.clipboard?.writeText(text)
+      await copyText(text)
     } catch {
+      // A "Gekopieerd" from an earlier copy would claim this one too.
+      if (this.#copiedTimer) clearTimeout(this.#copiedTimer)
+      this.copied = null
+      this.failed = true
+      // The toast is a live region of its own; saying it here too would announce it twice.
+      this.#live.clear()
       return
     }
+    this.failed = false
     this.copied = which
     if (this.#copiedTimer) clearTimeout(this.#copiedTimer)
     this.#copiedTimer = setTimeout(() => (this.copied = null), COPIED_FOR)
@@ -488,7 +524,13 @@ export class LintjeLogViewer extends LintjeContentTileElement {
       this.#live.say(`Venster leeggemaakt, ${lineCount(hidden)} verborgen`)
       return
     }
+    this.emit('lintje-action', { value: event.detail.value })
     this.emit('lintje-log-action', { value: event.detail.value })
+  }
+
+  private retry(): void {
+    this.emit('lintje-retry')
+    this.emit('lintje-log-retry')
   }
 
   /** In a narrow row the three menus are one: what does not fit beside the level folds into "Meer". */
@@ -670,13 +712,37 @@ export class LintjeLogViewer extends LintjeContentTileElement {
       ${this.renderExpandModal(this.expanded ? this.renderLines(raw, mobile, 'modal') : nothing, {
         heading: data.title,
         subtitle: data.subtitle,
-      })}`
+      })}${
+        this.failed
+          ? html`<lintje-toast
+              kind="error"
+              @lintje-close=${(event: Event) => {
+                event.stopPropagation()
+                this.failed = false
+              }}
+              >${COPY_FAILED}</lintje-toast
+            >`
+          : nothing
+      }`
   }
 
   /** Three squares at the height of the fields beside them, so the row has one height. */
   private renderTools(raw: boolean): TemplateResult {
     if (this.fit === 'narrow') {
+      // Raw output has no level, so the search keeps its place and needs no button.
       return html`<span class="lintje-log-viewer__tools">
+        ${
+          raw
+            ? nothing
+            : html`<lintje-icon-button
+                class="lintje-log-viewer__search"
+                icon="functioneel-zoek"
+                label="Zoeken in log"
+                variant="flat"
+                .expanded=${this.findOpen}
+                @click=${this.onSearchToggle}
+              ></lintje-icon-button>`
+        }
         <lintje-menu-button
           icon-only
           label="Weergave, kopiëren en meer"
@@ -739,9 +805,9 @@ export class LintjeLogViewer extends LintjeContentTileElement {
       >
         <lintje-button
           slot="action"
-          variant="tertiary"
+          variant="secondary"
           size="compact"
-          @click=${() => this.emit('lintje-log-retry')}
+          @click=${() => this.retry()}
           >Opnieuw proberen</lintje-button
         >
       </lintje-announcement>`
@@ -749,6 +815,23 @@ export class LintjeLogViewer extends LintjeContentTileElement {
     return data.notice
       ? html`<lintje-announcement slot="notice" .data=${data.notice}></lintje-announcement>`
       : nothing
+  }
+
+  /** A term keeps the field open: the marks in the lines never stand without what they mark. */
+  private get findOpen(): boolean {
+    return this.searching || Boolean(this.filter.search)
+  }
+
+  private readonly onSearchToggle = (): void => {
+    if (this.findOpen) {
+      this.searching = false
+      if (this.filter.search) this.askFilter({ search: '' })
+      return
+    }
+    this.searching = true
+    void this.updateComplete.then(() =>
+      this.renderRoot.querySelector<HTMLElement>('.lintje-log-viewer__find')?.focus(),
+    )
   }
 
   private renderFilters(raw: boolean): TemplateResult {
@@ -789,20 +872,26 @@ export class LintjeLogViewer extends LintjeContentTileElement {
               this.askFilter({ level: event.detail.value as LogLevel | 'all' })
             }}
           ></lintje-segmented>`
+    // Narrow, the search opens on its own line under the level: last in the source too, so Tab goes
+    // as it shows.
+    const below = this.fit === 'narrow' && !raw
+    // Hidden, not gone: WebKit leaves the media queries of an element that is not on the page as they
+    // were, so a field drawn anew in a wide row would keep the phone's form.
     const find = html`<lintje-find
       class="lintje-log-viewer__find"
+      ?hidden=${below && !this.findOpen}
       label="Zoeken in log"
       .value=${search}
       .total=${this.term ? total : null}
       .current=${total ? Math.min(this.hit, total) : 0}
       @lintje-change=${(event: CustomEvent<{ value: string }>) => {
         event.stopPropagation()
+        // Emptied from inside, a field that a term held open stays under the reader's hands.
+        this.searching = true
         this.askFilter({ search: event.detail.value })
       }}
       @lintje-find-step=${this.onStep}
     ></lintje-find>`
-    // Narrow, the search stands above the level: first in the source too, so Tab goes as it shows.
-    const narrow = this.fit === 'narrow'
     return html`<div
       class=${classMap({
         'lintje-log-viewer__filters': true,
@@ -810,7 +899,7 @@ export class LintjeLogViewer extends LintjeContentTileElement {
         'is-raw': raw,
       })}
     >
-      ${narrow ? find : nothing}${levels}${narrow ? nothing : find} ${this.renderTools(raw)}
+      ${levels}${below ? nothing : find} ${this.renderTools(raw)}${below ? find : nothing}
     </div>`
   }
 
@@ -845,6 +934,7 @@ export class LintjeLogViewer extends LintjeContentTileElement {
     return html`<div
         class=${classMap({
           'lintje-log-viewer__log': true,
+          'focus-inset': true,
           'lintje-log-viewer__log--expanded': !inTile,
           'is-nowrap': !this.view.wrap && !mobile,
         })}
@@ -919,12 +1009,15 @@ export class LintjeLogViewer extends LintjeContentTileElement {
 
   private renderEmpty(): TemplateResult {
     if (this.filtered && !this.entries.length) {
-      return html`<div class="lintje-log-viewer__empty">
-        <p class="lintje-log-viewer__empty-title">Geen regels voor dit filter</p>
-        <p>Kies een ander niveau of pas de zoektekst aan.</p>
+      // The log's own window is the frame that holds the lines' place.
+      return html`<lintje-empty-state
+        class="lintje-log-viewer__empty"
+        heading="Geen regels voor dit filter"
+        icon="functioneel-zoek"
+        text="Kies een ander niveau of pas de zoektekst aan."
+      >
         <lintje-button
           variant="secondary"
-          size="compact"
           @click=${() => {
             this.#asked = true
             this.#toActive = true
@@ -932,11 +1025,13 @@ export class LintjeLogViewer extends LintjeContentTileElement {
           }}
           >Filter wissen</lintje-button
         >
-      </div>`
+      </lintje-empty-state>`
     }
-    return html`<div class="lintje-log-viewer__empty">
-      <p>${this.clearedAfter ? 'Wachten op nieuwe regels…' : 'Wachten op de eerste regel…'}</p>
-    </div>`
+    return html`<lintje-empty-state
+      class="lintje-log-viewer__empty"
+      compact
+      text=${this.clearedAfter ? 'Wachten op nieuwe regels…' : 'Wachten op de eerste regel…'}
+    ></lintje-empty-state>`
   }
 
   private renderRow(
@@ -992,6 +1087,7 @@ export class LintjeLogViewer extends LintjeContentTileElement {
     }<div
       class=${classMap({
         'lintje-log-viewer__row': true,
+        'focus-inset': true,
         'lintje-log-viewer__row--error': entry.level === 'error',
         'lintje-log-viewer__row--raw': o.raw,
         'is-selected': selected,
@@ -1001,12 +1097,13 @@ export class LintjeLogViewer extends LintjeContentTileElement {
       tabindex=${tab}
       aria-selected=${String(selected)}
       @focus=${() => (this.activeId = entry.id)}
+      @click=${(event: MouseEvent) => this.onRowClick(event, entry.id, o.place)}
     >
       ${
         o.raw
           ? html`<span class="lintje-log-viewer__number" role="gridcell">${entry.line ?? ''}</span
               ><span class="lintje-log-viewer__message" role="gridcell">${message}</span>`
-          : this.renderCells(entry, message, tab, details, o.place)
+          : this.renderCells(entry, message, tab, details)
       }
       ${
         details && entry.details
@@ -1018,17 +1115,29 @@ export class LintjeLogViewer extends LintjeContentTileElement {
     </div>`
   }
 
+  // The row is the pointer's target, as in a list; a control inside it and a text selection are not.
+  private onRowClick(event: MouseEvent, id: string, place: Place): void {
+    if (
+      (event.target as Element).closest('button, a, lintje-code, lintje-button, lintje-icon-button')
+    )
+      return
+    if (document.getSelection()?.isCollapsed === false) return
+    this.select(this.data?.selected === id ? null : id, place)
+  }
+
   private renderCells(
     entry: LogEntry,
     message: TemplateResult,
     tab: string,
     details: boolean,
-    place: Place,
   ): TemplateResult {
     const { columns, time } = this.view
     const first = this.entries.find((line) => line.at)
     const moment = time === 'since' ? (since(entry.at, first?.at) ?? entry.time) : entry.time
     const level = entry.level ? LEVEL_TONE[entry.level] : null
+    // Narrow, the clock leaves its milliseconds out; since the start they are what one reads.
+    const [, clock = moment, fraction = ''] =
+      (time === 'clock' && /^(.*:\d\d)([.,]\d+)$/.exec(moment ?? '')) || []
     return html`<span class="lintje-log-viewer__toggle" role="gridcell">
         ${
           entry.details
@@ -1048,26 +1157,18 @@ export class LintjeLogViewer extends LintjeContentTileElement {
       ${
         columns.time
           ? html`<span class="lintje-log-viewer__time" role="gridcell"
-              >${
-                moment
-                  ? html`<button
-                      type="button"
-                      class="lintje-log-viewer__pick"
-                      tabindex="-1"
-                      title="Deze regel kiezen"
-                      @click=${() =>
-                        this.select(this.data?.selected === entry.id ? null : entry.id, place)}
-                    >
-                      <time datetime=${entry.at ?? nothing}>${moment}</time>
-                    </button>`
-                  : nothing
-              }</span
+              >${moment ? html`<time datetime=${entry.at ?? nothing}>${clock}${fraction ? html`<span class="lintje-log-viewer__fraction">${fraction}</span>` : nothing}</time>` : nothing}</span
             >`
           : nothing
       }
       ${
         columns.level
-          ? html`<span class="lintje-log-viewer__level-cell" role="gridcell"
+          ? html`<span
+              class=${classMap({
+                'lintje-log-viewer__level-cell': true,
+                'lintje-log-viewer__level-cell--info': entry.level === 'info',
+              })}
+              role="gridcell"
               >${
                 level && entry.level
                   ? renderBadge({
@@ -1108,7 +1209,7 @@ export class LintjeLogViewer extends LintjeContentTileElement {
         : `${formatNumber(all ?? shown.length)} regels`
 
     if (chosen) {
-      return html`<div class="lintje-log-viewer__foot is-chosen">
+      return html`<div class="lintje-log-viewer__foot is-selected">
         <span class="lintje-log-viewer__state">Regel van ${chosen.time ?? chosen.line ?? ''} gekozen</span>
         <span class="lintje-log-viewer__foot-actions">
           <lintje-button
@@ -1124,6 +1225,7 @@ export class LintjeLogViewer extends LintjeContentTileElement {
             >${this.copied === 'link' ? 'Gekopieerd' : 'Link naar regel'}</lintje-button
           >
           <lintje-icon-button
+            class="lintje-log-viewer__deselect"
             icon="functioneel-kruis"
             label="Keuze opheffen"
             variant="flat"

@@ -155,7 +155,7 @@ export function renderTreemapChart(spec: TreemapSpec, options: ChartOptions): Te
   }
   const { controller } = options
   return html`
-    <div class="lintje-chart-wrap lintje-treemap ${spec.small ? 'lintje-chart--small' : ''}"
+    <div class="lintje-chart-wrap lintje-treemap"
          ${ref(controller.attach)} ?data-in-view=${controller.inView} data-tooltip-anchor
          @keydown=${(event: KeyboardEvent) => {
            if (controller.dismiss(event)) return
@@ -556,7 +556,7 @@ function drawRows(context: Context): TemplateResult {
       <span class="lintje-treemap__share">${share(group.value)}</span>
       ${bar(group.value, color)}`
     return html`
-      <li class="lintje-treemap__row ${group.other ? 'lintje-treemap__row--other' : ''} ${mark.state}">
+      <li class="lintje-treemap__row ${mark.state}">
         ${
           nested
             ? html`<button type="button" class="lintje-treemap__toggle" aria-expanded=${open ? 'true' : 'false'}
@@ -579,9 +579,7 @@ function drawRows(context: Context): TemplateResult {
           nested && open
             ? html`<ul class="lintje-treemap__subs" role="list" id=${subsId}>
                 ${group.areas.map(
-                  (
-                    area,
-                  ) => html`<li class="lintje-treemap__sub ${area.other ? 'lintje-treemap__sub--other' : ''}">
+                  (area) => html`<li class="lintje-treemap__sub">
                     <span class="lintje-treemap__name">${area.label}${
                       area.other
                         ? html`<span class="lintje-treemap__count"> · ${area.folded.length} posten</span>`

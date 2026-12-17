@@ -62,4 +62,6 @@
   .lintje-file-upload__text { display: none; }
   .lintje-file-upload.is-dragging .lintje-file-upload__text { display: inline; }
   .lintje-file-upload__button { flex: 1 1 100%; --h-button: var(--h-touch); }
+  /* The filling zone is a column: there the stretch goes across, not down. */
+  .lintje-file-upload--fill .lintje-file-upload__button { flex: none; align-self: stretch; }
 }

@@ -54,6 +54,7 @@ import '../../components/layout/split-pane/split-pane'
 import '../../components/forms/stepper/stepper'
 import '../../components/tables/timeline/timeline'
 import '../../components/frame/sub-nav/sub-nav'
+import '../../components/frame/user-menu/user-menu'
 import '../../components/layout/tabs/tabs'
 import '../../components/feedback/toast/toast'
 import '../../components/content/translator/translator'
@@ -82,6 +83,7 @@ import type {
   MapData,
   ShellData,
 } from '../../types'
+import { frames } from '../../core/test-frames'
 
 /** What the assistant asks: a second, optional question, so Vorige and Overslaan stand. */
 const ASKED: ChatData['turns'][number]['answer'] = {
@@ -215,6 +217,9 @@ function lowerThird(element: Element): void {
 }
 
 async function viewport(width: number, height: number): Promise<void> {
+  // Firefox reports a media query's change against the last frame drawn: an element mounted and
+  // resized within one frame hears nothing.
+  await frames()
   await page.viewport(width, height)
   // WebKit resizes the frame after `viewport()` resolves.
   await expect.poll(() => window.innerWidth).toBe(width)
@@ -589,7 +594,7 @@ function subtitleRow(
 const ROWS: Row[] = [
   {
     tag: 'lintje-log-viewer',
-    marker: 'the level is a select under the search',
+    marker: 'the level is a select beside the search button, without the field',
     mount: () =>
       append(
         create('lintje-log-viewer', {
@@ -604,7 +609,8 @@ const ROWS: Row[] = [
       beside(find(element, 'lintje-segmented'), find(element, 'lintje-find')),
     phone: (element) =>
       shown(element, 'lintje-select') &&
-      below(find(element, 'lintje-find'), find(element, 'lintje-select')),
+      !shown(element, 'lintje-find') &&
+      beside(find(element, 'lintje-select'), find(element, '.lintje-log-viewer__search')),
   },
   {
     tag: 'lintje-find',
@@ -1365,7 +1371,7 @@ const ROWS: Row[] = [
   },
   {
     tag: 'lintje-slot-picker',
-    marker: 'the days stand under each other',
+    marker: 'one day at a time, chosen in a row of days',
     mount: () =>
       append(
         create('lintje-slot-picker', {
@@ -1378,12 +1384,15 @@ const ROWS: Row[] = [
       ),
     wide: (element) => {
       const [monday, tuesday] = all(element.shadowRoot!, '.lintje-slot-picker__day')
-      return level(monday!, tuesday!) && beside(monday!, tuesday!)
+      return (
+        level(monday!, tuesday!) &&
+        beside(monday!, tuesday!) &&
+        !element.shadowRoot!.querySelector('lintje-segmented')
+      )
     },
-    phone: (element) => {
-      const [monday, tuesday] = all(element.shadowRoot!, '.lintje-slot-picker__day')
-      return below(monday!, tuesday!)
-    },
+    phone: (element) =>
+      all(element.shadowRoot!, '.lintje-slot-picker__day').length === 1 &&
+      Boolean(element.shadowRoot!.querySelector('lintje-segmented')),
   },
   {
     tag: 'lintje-translator',
@@ -1866,6 +1875,32 @@ const ROWS: Row[] = [
     },
   },
   {
+    tag: 'lintje-drawer',
+    marker: 'the buttons stand under each other, the answer on top',
+    mount: async () => {
+      const element = create('lintje-drawer', { open: true, heading: 'Aanvraag' })
+      element.innerHTML = `<lintje-button slot="footer" variant="tertiary">Annuleren</lintje-button>
+        <lintje-button slot="footer" variant="primary">Opslaan</lintje-button>`
+      return append(element)
+    },
+    wide: (element) => {
+      const save = find(element, '[variant="primary"]')
+      const cancel = find(element, '[variant="tertiary"]')
+      return seen(save) && level(save, cancel) && box(cancel).right <= box(save).left + 1
+    },
+    // As wide as the footer's content box, as in a dialog.
+    phone: (element) => {
+      const save = find(element, '[variant="primary"]')
+      const cancel = find(element, '[variant="tertiary"]')
+      const footer = find(element, '.lintje-drawer__footer')
+      if (!footer || !below(save, cancel)) return false
+      const style = getComputedStyle(footer)
+      const room =
+        box(footer).width - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)
+      return [save, cancel].every((button) => Math.abs(box(button).width - room) < 1)
+    },
+  },
+  {
     tag: 'lintje-modal',
     marker: 'the dialog fills the screen',
     mount: async () => {
@@ -1883,6 +1918,34 @@ const ROWS: Row[] = [
     },
   },
   {
+    tag: 'lintje-modal',
+    marker: 'the actions stand under each other, the answer on top and a download at the bottom',
+    mount: async () => {
+      const element = create('lintje-modal', { open: true, heading: 'Vergroot', csv: true })
+      element.innerHTML = `<p>De grafiek, vergroot.</p>
+        <lintje-button slot="actions" variant="secondary">Sluiten</lintje-button>
+        <lintje-button slot="actions" variant="primary">Toevoegen</lintje-button>`
+      return append(element)
+    },
+    wide: (element) => {
+      const answer = find(element, '[variant="primary"]')
+      const shut = find(element, '[variant="secondary"]')
+      return seen(answer) && level(answer, shut) && box(shut).right <= box(answer).left + 1
+    },
+    // As wide as the footer's content box, as in a dialog.
+    phone: (element) => {
+      const answer = find(element, '[variant="primary"]')
+      const shut = find(element, '[variant="secondary"]')
+      const csv = find(element, '[variant="tertiary"]')
+      const footer = find(element, '.lintje-modal__footer')
+      if (!footer || !below(answer, shut) || !below(shut, csv)) return false
+      const style = getComputedStyle(footer)
+      const room =
+        box(footer).width - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)
+      return [answer, shut, csv].every((button) => Math.abs(box(button).width - room) < 1)
+    },
+  },
+  {
     tag: 'lintje-toast',
     marker: 'the toast spans the screen’s width',
     mount: async () => {
@@ -1892,6 +1955,20 @@ const ROWS: Row[] = [
     },
     wide: (element) => box(find(element, '.lintje-toast')).width < window.innerWidth / 2,
     phone: (element) => box(find(element, '.lintje-toast')).width > window.innerWidth * 0.9,
+  },
+  {
+    tag: 'lintje-toast',
+    marker: 'the action stands under the message, also without a heading',
+    // The toast fills its content a frame after connecting: wide waits for the action.
+    mount: async () => {
+      const element = create('lintje-toast', { kind: 'error', action: 'Ongedaan maken' })
+      element.textContent = 'Downloaden is niet gelukt.'
+      return append(element)
+    },
+    wide: (element) =>
+      Boolean(find(element, '.lintje-toast__action')) &&
+      !find(element, '.lintje-toast__body .lintje-toast__action'),
+    phone: (element) => Boolean(find(element, '.lintje-toast__body .lintje-toast__action')),
   },
   {
     tag: 'lintje-empty-state',
@@ -2046,10 +2123,9 @@ const ROWS: Row[] = [
     marker: 'the legend goes to one column, a layer name over its key',
     mount: () => append(create('lintje-map', { data: STACKED_MAP })),
     wide: (element) =>
-      find(element, '.lintje-map-legend')?.classList.contains('lintje-map-legend--narrow') ===
-      false,
+      find(element, '.lintje-map-legend')?.classList.contains('is-phone') === false,
     phone: (element) =>
-      find(element, '.lintje-map-legend')?.classList.contains('lintje-map-legend--narrow') === true,
+      find(element, '.lintje-map-legend')?.classList.contains('is-phone') === true,
   },
   {
     tag: 'lintje-map',
@@ -2065,6 +2141,23 @@ const ROWS: Row[] = [
       ) === true,
   },
   subtitleRow('lintje-data-table', TABLE),
+  {
+    tag: 'lintje-user-menu',
+    marker: 'the open menu is a sheet from below, not a popover at the avatar',
+    mount: () =>
+      append(
+        create('lintje-user-menu', {
+          user: { name: 'J. de Vries', initials: 'JV' },
+          items: [{ value: 'a', label: 'Weergave' }],
+          open: true,
+        }),
+      ),
+    wide: (element) =>
+      find(element, 'lintje-popover') !== null &&
+      find(element, '.lintje-user-menu__sheet') === null,
+    phone: (element) =>
+      seen(find(element, '.lintje-user-menu__sheet')) && find(element, 'lintje-popover') === null,
+  },
   {
     tag: 'lintje-graph',
     marker: 'the zoom buttons take the touch size over a lower drawing',
@@ -2157,6 +2250,50 @@ describe('a phone’s sheet at 768 px', () => {
     expect(deepActiveElement()).toBe(bell(element))
   })
 
+  it('closes the user menu’s sheet when the viewport widens, with the focus on the avatar', async () => {
+    await viewport(390, 844)
+    const element = await append(
+      create('lintje-user-menu', {
+        user: { name: 'J. de Vries', initials: 'JV' },
+        items: [{ value: 'a', label: 'Weergave' }],
+      }),
+    )
+    const trigger = find(element, '.lintje-user-menu__trigger')!
+    trigger.click()
+    await expect.poll(() => element.open).toBe(true)
+    await viewport(1024, 768)
+    await expect.poll(() => element.open).toBe(false)
+    expect(deepActiveElement()).toBe(trigger)
+  })
+
+  it('keeps the user menu of the side menu a popover at 390 px', async () => {
+    await viewport(390, 844)
+    const element = await append(
+      create('lintje-user-menu', {
+        variant: 'side',
+        user: { name: 'J. de Vries', initials: 'JV' },
+        items: [{ value: 'a', label: 'Weergave' }],
+        open: true,
+      }),
+    )
+    await expect.poll(() => find(element, 'lintje-popover') !== null).toBe(true)
+    expect(find(element, '.lintje-user-menu__sheet')).toBeNull()
+  })
+
+  it('asks to close the search sheet when the viewport widens', async () => {
+    await viewport(390, 844)
+    const element = await append(create('lintje-app-search', { open: true }))
+    const reasons: string[] = []
+    element.addEventListener('lintje-close', (event) => {
+      reasons.push((event as CustomEvent).detail.reason)
+      element.open = false
+    })
+    await expect.poll(() => find(element, '.lintje-app-search__input') !== null).toBe(true)
+    await viewport(1024, 768)
+    await expect.poll(() => reasons).toEqual(['viewport'])
+    expect(element.open).toBe(false)
+  })
+
   it('stays open as a sheet when the viewport narrows', async () => {
     await viewport(1024, 768)
     const element = await notifications()
@@ -2234,8 +2371,7 @@ describe('the focus across 768 px', () => {
           .poll(() => landed(element), { message: `the focus on a seen control at ${width} px` })
           .toBe(true)
         // Held, not a frame's worth: the browser's own fix-up of a hidden focus comes later.
-        await new Promise(requestAnimationFrame)
-        await new Promise(requestAnimationFrame)
+        await frames(2)
         expect(landed(element), `the focus on ${deepActiveElement()?.outerHTML}`).toBe(true)
         if (twin) expect(deepActiveElement()?.getAttribute('aria-label')).toBe(name)
       }
@@ -2300,7 +2436,7 @@ async function settled(): Promise<void> {
     await Promise.all(
       all(document.body, '*').map((element) => (element as Updating).updateComplete),
     )
-    await new Promise(requestAnimationFrame)
+    await frames()
   }
 }
 
@@ -2590,5 +2726,28 @@ describe('the narrow screen', () => {
     expect(frame.right).toBeLessThanOrEqual(box(room).right + 1)
     expect(reason.right, 'the reason, before the cross').toBeLessThanOrEqual(cross.left + 1)
     expect(cross.right, 'the cross').toBeLessThanOrEqual(frame.right + 1)
+  })
+
+  it.each([
+    [832, undefined, 5],
+    [831, undefined, 3],
+    [624, undefined, 3],
+    [623, undefined, 2],
+    [623, 1, 1],
+  ])('a KPI row %i px wide with columns %s holds %i, on a wide page', async (width, columns, n) => {
+    await viewport(1440, 900)
+    const room = document.createElement('div')
+    room.style.width = `${width}px`
+    const kpis = Array.from({ length: 6 }, (_, i) => ({
+      label: `Kerncijfer ${i + 1}`,
+      value: '12',
+    }))
+    const row = create('lintje-kpi-row', { data: { kpis, columns } })
+    room.append(row)
+    await append(room)
+    await settled()
+    const all = [...row.shadowRoot!.querySelectorAll('lintje-kpi')]
+    const beside = all.filter((kpi) => level(all[0]!, kpi))
+    expect(beside).toHaveLength(n)
   })
 })

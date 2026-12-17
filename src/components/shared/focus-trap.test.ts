@@ -5,7 +5,8 @@
  * trap wraps, it prevents the default and moves the focus itself.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { FocusTrap, deepActiveElement, standBeside, tabbables } from './focus-trap'
+import { deepActiveElement, tabbables } from '../../core/focus'
+import { FocusTrap, standBeside } from './focus-trap'
 import { holdOverflow } from '../../core/host-config'
 import '../layout/expander/expander'
 import '../overlays/modal/modal'

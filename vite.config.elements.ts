@@ -101,7 +101,7 @@ function fontFiles(): string[] {
   ].map((match) => match[1]!)
 }
 
-const SKILL = resolvePath('./skills/lintje')
+const SKILLS = resolvePath('./skills')
 const GUIDES = resolvePath('./docs/guides/')
 const REPOSITORY = 'https://github.com/h11t-labs/lintje/blob/main/docs/guides/'
 
@@ -115,7 +115,7 @@ function guide(file: string): string {
 
 /**
  * Writes `tokens.css`, `fonts.css` and the `fonts/` it names, and `prose.css`, next to the module,
- * the guides, and the agent skill (`skills/lintje/`) beside `custom-elements.json`, which it reads.
+ * the guides, and the agent skills (`skills/`) beside `custom-elements.json`, which they read.
  */
 function emitAssets(): Plugin {
   return {
@@ -136,7 +136,7 @@ function emitAssets(): Plugin {
       for (const file of readdirSync(GUIDES).filter((name) => name.endsWith('.md'))) {
         writeFileSync(join(dir, 'guides', file), guide(file))
       }
-      cpSync(SKILL, join(dir, 'skills', 'lintje'), { recursive: true })
+      cpSync(SKILLS, join(dir, 'skills'), { recursive: true })
     },
   }
 }

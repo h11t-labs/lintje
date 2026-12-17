@@ -13,7 +13,7 @@ export interface FrameState {
   modifiedCount: number
   summary: string
   hasFilters: boolean
-  /** Below 768 px, the height of the filter sentence that sticks under the bar; else 0. */
+  /** The height of the filter bar that sticks under the bar, as it wraps; 0 before it is measured. */
   sentenceHeight: number
 }
 

@@ -99,8 +99,8 @@ export type KpiVariable = DataColor | 'coverage'
 export type KpiState = ContentStateKind
 
 export interface KpiItem {
-  /** A string or number with one number in it; counts up like `value`. */
-  value: string | number
+  /** A string or number with one number in it; counts up like `value`. `null` shows a dash. */
+  value: string | number | null
   /** Smaller suffix within the value, e.g. "min" or "van 29". */
   suffix?: string
   /** The period of the figure, e.g. "Huidige maand". */
@@ -145,7 +145,8 @@ export interface KpiData extends ContentState {
   label: string
   /** An icon file name (`dist-icons/`, without `.svg`). Decorative. */
   icon?: string
-  value?: string | number
+  /** The figure; `null` or unset shows a dash and says "geen gegevens" (rule 15). */
+  value?: string | number | null
   suffix?: string
   items?: KpiItem[]
   layout?: 'row' | 'column'
@@ -164,8 +165,9 @@ export interface KpiData extends ContentState {
 export interface KpiRowData extends FrameSettings {
   kpis: KpiData[]
   /**
-   * The most KPIs side by side, 5 when unset; 3 at 768-1023 px and 2 below. The row wraps to fewer
-   * when the reader enlarges the text, so no label or figure is cut off.
+   * The most KPIs side by side, 5 when unset. A row narrower than 832 px holds 3 at most, one
+   * narrower than 624 px 2. The row wraps to fewer when the reader enlarges the text, so no label
+   * or figure is cut off.
    */
   columns?: number
 }
@@ -186,6 +188,10 @@ export interface TileData {
    * `false`; a map tile and a table only when given a file name.
    */
   download?: { filename: string } | false
+  /**
+   * @deprecated Does nothing: a chart and a map draw their legend above the plot, always. It is
+   * accepted until 1.0.0.
+   */
   legendBelow?: boolean
   /** Columns of the 12-column grid when several tiles share one mount. */
   span?: number
@@ -422,6 +428,12 @@ export interface TableColumnData {
    * focus or without hover they stand whole. Without it, the whole change. Other formats ignore it.
    */
   tooltip?: string
+  /**
+   * `change` and `change-compact`: rising is bad (a wait time, refusals). A rise takes the error
+   * colour and a fall the success colour; the arrow keeps its direction, as with `inverted` on a
+   * KPI's trend.
+   */
+  inverted?: boolean
   decimals?: number
   /** Suffix after the value, e.g. "min". */
   unit?: string
@@ -888,7 +900,10 @@ export interface ShellLink {
   href?: string
   /** Marks the entry as the reader's page, a link or an `action` button; the host decides which. */
   active?: boolean
-  /** An icon file name: the side menu's rail and a submenu draw it. */
+  /**
+   * An icon file name: the side menu and a submenu draw it. In the side layout every entry needs
+   * one, because the folded rail shows only icons.
+   */
   icon?: string
   /** The SVG file the host resolved for `icon`, as a data URI; drawn in the text color. */
   iconSrc?: string
@@ -1049,7 +1064,8 @@ export interface LogFilter {
 
 /**
  * Events: `lintje-log-filter-change` `LogFilter`, `lintje-log-select` `{ id }` (the chosen line,
- * `null` for none), `lintje-log-action` `{ value }` (one of `actions`), `lintje-log-retry`.
+ * `null` for none), `lintje-action` `{ value }` (one of `actions`), `lintje-retry`;
+ * `lintje-log-action` and `lintje-log-retry` are their old names, sent until 1.0.0 (deprecated).
  */
 export interface LogViewerData extends FrameSettings, TileData, ContentState {
   /** Oldest first. */
