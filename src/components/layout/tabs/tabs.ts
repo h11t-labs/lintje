@@ -116,6 +116,8 @@ export class LintjeTabs extends LintjeElement {
   private readonly mobile = new MediaController(this, MOBILE)
   #resize = new FrameResizeObserver(() => this.measure())
   #observed: Element[] = []
+  /** Where the list last scrolled to by itself; anywhere else, the reader scrolled it. */
+  #place = 0
   /** A press inside a panel: Safari focuses the panel itself when the pressed control takes no
       focus, and that focus draws no ring. */
   #pressed = false
@@ -164,10 +166,11 @@ export class LintjeTabs extends LintjeElement {
     return this.renderRoot.querySelector<HTMLElement>(`#tab-${index}`)
   }
 
-  // A move disconnects and reconnects without a new render: the observer comes back here.
+  // A move disconnects and reconnects without a new render: the observer comes back here, and the
+  // browser has put the list back at its start.
   override connectedCallback(): void {
     super.connectedCallback()
-    if (this.hasUpdated) this.measure()
+    if (this.hasUpdated) this.measure(true)
   }
 
   override disconnectedCallback(): void {
@@ -221,10 +224,33 @@ export class LintjeTabs extends LintjeElement {
     list.classList.toggle('is-scroll-end', edges.end)
   }
 
-  private measure(): void {
+  private measure(moved = false): void {
     this.observeRow()
     this.foldRow()
+    this.showChosen(moved)
     this.measureEdges()
+  }
+
+  /**
+   * Scrolls the chosen tab into sight: after a choice (`moved`), and when widths change later, as
+   * when the font arrives or the menu empties on a phone. Not then when the reader has scrolled.
+   */
+  private showChosen(moved: boolean): void {
+    const list = this.list
+    const tab = this.tabElement(this.selectedIndex)
+    if (!list || !tab) return
+    // A list that fits more scrolls less far, so the browser may have moved it back.
+    const place = Math.min(this.#place, list.scrollWidth - list.clientWidth)
+    if (!moved && Math.abs(list.scrollLeft - place) > 1) return
+    if (list.scrollWidth > list.clientWidth) {
+      list.scrollLeft = scrollToShow(
+        tab.offsetLeft,
+        tab.offsetWidth,
+        list.scrollLeft,
+        list.clientWidth,
+      )
+    }
+    this.#place = list.scrollLeft
   }
 
   /** Every box whose width decides what fits: a font or a count that comes later is seen too. */
@@ -323,22 +349,7 @@ export class LintjeTabs extends LintjeElement {
 
   protected override updated(changed: PropertyValues<this>): void {
     super.updated(changed)
-    const folded = !this.more?.inert
-    this.measure()
-    const list = this.list
-    const tab = this.tabElement(this.selectedIndex)
-    // Below 768 px the menu empties into the row, which may push the chosen tab out of sight.
-    const unfolded = folded && Boolean(this.more?.inert)
-    const moved = changed.has('value') || changed.has('tabs') || unfolded
-    if (moved && list && tab && list.scrollWidth > list.clientWidth) {
-      list.scrollLeft = scrollToShow(
-        tab.offsetLeft,
-        tab.offsetWidth,
-        list.scrollLeft,
-        list.clientWidth,
-      )
-      this.measureEdges()
-    }
+    this.measure(changed.has('value') || changed.has('tabs'))
   }
 
   private renderTab(tab: TabItem, index: number, selected: boolean): TemplateResult {

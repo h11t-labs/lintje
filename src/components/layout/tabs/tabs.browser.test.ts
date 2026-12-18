@@ -1,6 +1,7 @@
 /** The tabs in a browser: "Meer" for what does not fit, and the scroll shadows on a phone. */
 import { afterEach, describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
+import { frames } from '../../../core/test-frames'
 import './tabs'
 import type { LintjeTabs, TabItem } from './tabs'
 import type { LintjeMenuButton, MenuItem } from '../../actions/menu-button/menu-button'
@@ -278,6 +279,54 @@ describe('lintje-tabs scroll shadows', () => {
     const tab = element.shadowRoot!.querySelector('#tab-5')!.getBoundingClientRect()
     expect(tab.right).toBeLessThanOrEqual(row.right + 1)
     await expect.poll(() => edges(element)).toBe('is-scroll-start')
+  })
+})
+
+describe('lintje-tabs whose words grow after the first draw, as when the font arrives', () => {
+  const grow = (element: LintjeTabs): void =>
+    element.style.setProperty('--text-ui', '400 1.375rem/1.4 sans-serif')
+  /** How far the chosen tab stands out of the list, at either side. */
+  const out = (element: LintjeTabs): number => {
+    const box = list(element).getBoundingClientRect()
+    const chosen = element
+      .shadowRoot!.querySelector('.lintje-tabs__tab.is-selected')!
+      .getBoundingClientRect()
+    return Math.max(0, box.left - chosen.left, chosen.right - box.right)
+  }
+  const mountChosen = async (): Promise<LintjeTabs> => {
+    await phone()
+    const element = await mount(MANY)
+    element.style.width = '320px'
+    element.value = 'berichten'
+    await element.updateComplete
+    await expect.poll(() => out(element)).toBeLessThanOrEqual(1)
+    return element
+  }
+
+  it('keeps the chosen tab in sight', async () => {
+    const element = await mountChosen()
+    const before = list(element).scrollWidth
+    grow(element)
+    expect(list(element).scrollWidth).toBeGreaterThan(before)
+    await expect.poll(() => out(element)).toBeLessThanOrEqual(1)
+  })
+
+  it('keeps it in sight after a move in the page', async () => {
+    const element = await mountChosen()
+    const place = document.createElement('div')
+    document.body.append(place)
+    place.append(element)
+    await expect.poll(() => out(element)).toBeLessThanOrEqual(1)
+  })
+
+  it('leaves the row where the reader scrolled it', async () => {
+    const element = await mountChosen()
+    list(element).scrollLeft = 0
+    await frames(2)
+    grow(element)
+    await frames(4)
+    expect(list(element).scrollLeft).toBe(0)
+    expect(out(element)).toBeGreaterThan(1)
   })
 })
 
