@@ -530,6 +530,11 @@ Besluiten die voor beide gelden:
   icoon en een hint, waarbij het eigen oppervlak van het paneel doorloopt in de gekozen, zonder
   lijn. Op een telefoon zet de grote tab zijn icoon boven zijn label; de hint blijft eronder
   staan, op elke breedte, en breekt af waar de ruimte op is.
+- **De rij tabs boven de inhoud blijft één regel.** Wat niet past, gaat naar "Meer", direct achter
+  de laatste tab, zoals de acties van de paginakop; de laatste tab gaat als eerste. De gekozen tab
+  blijft altijd in de rij: wie er een in het menu kiest, ziet hem in de rij terug, met de focus
+  erop. Op een telefoon is er geen "Meer": daar veegt de lezer de rij opzij, en een schaduw zegt aan
+  welke kant er meer is. Pijlen aan de randen zijn er niet.
 - **Een submenu is de side navigation van de huisstijl** (`lintje-sub-nav`): links in de
   linkkleur zonder rand, de pagina van de lezer vet op de waas van de primaire kleur, een rij
   onder de aanwijzer gevuld in de primaire kleur met wit erop, groepen gescheiden door ruimte,
@@ -726,7 +731,8 @@ De besluiten hieronder gelden voor alle elementen.
   breekpunt, zoals de navigatiebalk. De volgorde van de host is de prioriteit: de eerste knop gaat
   als eerste het menu in. Een menu met één rij bestaat niet: als één knop weg zou moeten, gaan er
   twee, en naast de primaire klapt een enkele knop nooit in. Dit is de algemene vorm van "Eén
-  actie in het zicht, de rest in het menu" van de werklijst; de paginakop doet het.
+  actie in het zicht, de rest in het menu" van de werklijst; de paginakop doet het, en de tabs
+  doen het met hun laatste tabs.
 - **Een naam wordt hernoemd waar hij staat.** De titel van een pagina toont een potlood als ernaar
   gewezen wordt of als hij focus heeft; een rij in een lijst verandert in haar veld met opslaan en
   annuleren. Geen dialoog voor één naam.

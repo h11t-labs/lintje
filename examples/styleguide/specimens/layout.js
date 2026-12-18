@@ -14,6 +14,22 @@ const PANELS = `
   <p slot="samenvatting">Het team bespreekt de planning voor oktober en verdeelt drie acties.</p>
   <p slot="opmerkingen">Twee opmerkingen bij de tweede alinea.</p>`
 
+const CASE = [
+  { value: 'overzicht', label: 'Overzicht' },
+  { value: 'aanvragen', label: 'Aanvragen', count: 12 },
+  { value: 'behandeling', label: 'Behandeling' },
+  { value: 'bezwaar', label: 'Bezwaar en beroep' },
+  { value: 'termijnen', label: 'Termijnen' },
+  { value: 'documenten', label: 'Documenten', count: 4 },
+  { value: 'contact', label: 'Contactmomenten' },
+  { value: 'historie', label: 'Historie' },
+  { value: 'instellingen', label: 'Instellingen', disabled: true },
+]
+
+const CASE_PANELS = CASE.map(
+  ({ value, label }) => `<p slot="${value}">Hier staat het onderdeel ${label}.</p>`,
+).join('')
+
 const LARGE = [
   { value: 'tekst', label: 'Tekst', icon: 'communicatie-tekstballon-met-potlood', hint: 'Typ, plak of spreek in' },
   { value: 'document', label: 'Document', icon: 'op-kantoor-document-blanco', hint: 'PDF, Word of tekst' },
@@ -259,6 +275,20 @@ export default {
           note: 'De tabs zijn een nav met links; de huidige draagt `aria-current`.',
           html: `<lintje-tabs label="Onderdelen van de opname">${PANELS}</lintje-tabs>`,
           setup: (stage) => tabs(stage, 'samenvatting', TABS.slice(0, 3)),
+        },
+        {
+          label: 'Meer tabs dan er passen',
+          note:
+            'Vanaf 768 px gaan de laatste tabs die niet passen naar het menu "Meer", gemeten en niet per ' +
+            'breekpunt. Op een telefoon blijven ze in de rij en veeg je opzij.',
+          html: `<lintje-tabs label="Onderdelen van de zaak" style="max-width: 640px">${CASE_PANELS}</lintje-tabs>`,
+          setup: (stage) => tabs(stage, undefined, CASE),
+        },
+        {
+          label: 'De gekozen tab blijft in de rij',
+          note: 'Wie in "Meer" een tab kiest, ziet hem in de rij terug; een andere maakt er plaats voor.',
+          html: `<lintje-tabs label="Onderdelen van de zaak, tweede" style="max-width: 640px">${CASE_PANELS}</lintje-tabs>`,
+          setup: (stage) => tabs(stage, 'historie', CASE),
         },
         {
           label: 'Groot boven een paneel',

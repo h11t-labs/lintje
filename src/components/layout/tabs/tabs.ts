@@ -5,6 +5,9 @@
  * every tab is a link, the row is a `<nav>` of links with the same look, and the content under it
  * is the page's, not a tab panel.
  *
+ * The line variant stays one row: from 768 px the last tabs that do not fit go into a menu "Meer",
+ * measured, and a tab chosen there comes back into the row. Below 768 px the row scrolls.
+ *
  * Events: `lintje-tab-change` `{ value: string }`, `lintje-navigate` `{ href }` (a tab with an
  * `href`).
  */
@@ -17,9 +20,15 @@ import {
 } from 'lit'
 import { classMap } from 'lit/directives/class-map.js'
 import { LintjeElement, define } from '../../../core/element'
+import { holdsFocus, passFocus } from '../../../core/focus'
+import { MOBILE, MediaController } from '../../../core/media'
 import { shadowCss } from '../../../core/styles'
 import { iconStyles, renderIcon } from '../../../icons/render'
+import '../../actions/menu-button/menu-button'
+import type { LintjeMenuButton, MenuItem } from '../../actions/menu-button/menu-button'
 import '../../feedback/badge/badge'
+import { FrameResizeObserver } from '../../shared/frame-resize-observer'
+import { overflowCount } from '../../shared/overflow'
 import tabsCss from './tabs.css?inline'
 import { isPlainClick } from '../../../core/links'
 
@@ -60,6 +69,18 @@ export function scrollToShow(
   return scrollLeft
 }
 
+/** A tab as a row of "Meer"; its badge and count stand at the end. */
+function menuRow(tab: TabItem): MenuItem {
+  return {
+    value: tab.value,
+    label: tab.label,
+    href: tab.href,
+    disabled: tab.disabled,
+    hint:
+      [tab.badge, tab.count].filter((part) => part != null && part !== '').join(' ') || undefined,
+  }
+}
+
 export class LintjeTabs extends LintjeElement {
   static override styles = [iconStyles, shadowCss(tabsCss)]
 
@@ -84,7 +105,11 @@ export class LintjeTabs extends LintjeElement {
   variant: TabsVariant = 'line'
   /** A row of links: whether the host slotted content under the chosen one. */
   panelSlotted: boolean = false
-  #resize: ResizeObserver | null = null
+  private readonly mobile = new MediaController(this, MOBILE)
+  #resize = new FrameResizeObserver(() => this.measure())
+  #observed: Element[] = []
+  /** The tab picked in "Meer", until the host answers: the focus follows it into the row. */
+  #picked: string | null = null
   /** A press inside a panel: Safari focuses the panel itself when the pressed control takes no
       focus, and that focus draws no ring. */
   #pressed = false
@@ -125,6 +150,10 @@ export class LintjeTabs extends LintjeElement {
     return this.renderRoot.querySelector<HTMLElement>('.lintje-tabs__list')
   }
 
+  private get more(): LintjeMenuButton | null {
+    return this.renderRoot.querySelector<LintjeMenuButton>('.lintje-tabs__more')
+  }
+
   private tabElement(index: number): HTMLElement | null {
     return this.renderRoot.querySelector<HTMLElement>(`#tab-${index}`)
   }
@@ -132,12 +161,12 @@ export class LintjeTabs extends LintjeElement {
   // A move disconnects and reconnects without a new render: the observer comes back here.
   override connectedCallback(): void {
     super.connectedCallback()
-    if (this.hasUpdated) this.observeList()
+    if (this.hasUpdated) this.measure()
   }
 
   override disconnectedCallback(): void {
-    this.#resize?.disconnect()
-    this.#resize = null
+    this.#resize.disconnect()
+    this.#observed = []
     this.onPressEnd()
     super.disconnectedCallback()
   }
@@ -157,19 +186,20 @@ export class LintjeTabs extends LintjeElement {
   }
 
   private onKeydown(event: KeyboardEvent): void {
-    const count = this.tabs.length
-    if (!count) return
+    // A tab in "Meer" is not in the row: the arrows pass it.
+    const row = this.tabs.map((_, index) => index).filter((i) => !this.tabElement(i)?.inert)
+    if (!row.length) return
     const active = this.shadowRoot?.activeElement
     const current = Math.max(
       0,
-      this.tabs.findIndex((_, index) => this.tabElement(index) === active),
+      row.findIndex((index) => this.tabElement(index) === active),
     )
-    let next: number | null = null
-    if (event.key === 'ArrowRight') next = (current + 1) % count
-    else if (event.key === 'ArrowLeft') next = (current - 1 + count) % count
-    else if (event.key === 'Home') next = 0
-    else if (event.key === 'End') next = count - 1
-    if (next === null) return
+    let next: number | undefined
+    if (event.key === 'ArrowRight') next = row[(current + 1) % row.length]
+    else if (event.key === 'ArrowLeft') next = row.at(current - 1)
+    else if (event.key === 'Home') next = row[0]
+    else if (event.key === 'End') next = row.at(-1)
+    if (next === undefined) return
     event.preventDefault()
     this.tabElement(next)?.focus()
     // A link tab is a page: an arrow only moves the focus, Enter goes there.
@@ -185,25 +215,92 @@ export class LintjeTabs extends LintjeElement {
     list.classList.toggle('is-scroll-end', edges.end)
   }
 
-  private observeList(): void {
-    this.#resize?.disconnect()
-    this.#resize = null
-    const list = this.list
-    if (list && typeof ResizeObserver !== 'undefined') {
-      this.#resize = new ResizeObserver(() => this.measureEdges())
-      this.#resize.observe(list)
+  private measure(): void {
+    this.observeRow()
+    this.foldRow()
+    this.measureEdges()
+  }
+
+  /** Every box whose width decides what fits: a font or a count that comes later is seen too. */
+  private observeRow(): void {
+    const row = this.renderRoot.querySelector('.lintje-tabs__row')
+    const boxes = [row, ...(this.list?.children ?? []), this.more].filter((box) => box !== null)
+    if (
+      boxes.length === this.#observed.length &&
+      boxes.every((box, index) => box === this.#observed[index])
+    )
+      return
+    this.#resize.disconnect()
+    for (const box of boxes) this.#resize.observe(box)
+    this.#observed = boxes
+  }
+
+  /**
+   * Puts the last tabs that do not fit into "Meer"; the chosen one never goes. A tab in the menu
+   * and a spare menu stay laid out, invisible, so no width depends on the outcome and the choice
+   * cannot flip. Straight onto the elements, like the edges.
+   */
+  private foldRow(): void {
+    const row = this.renderRoot.querySelector<HTMLElement>('.lintje-tabs__row')
+    if (!row) return
+    const more = this.more
+    const tabs = this.tabs.map((_, index) => this.tabElement(index)!)
+    const chosen = tabs[this.selectedIndex]
+    const width = (box: Element): number => box.getBoundingClientRect().width
+    // The helper takes from the front. The half pixel it gives would wrap the last tab here; a
+    // hundredth stays, for the rounding of a zoomed page.
+    const last = [...tabs].reverse()
+    const count =
+      more && !this.mobile.matches
+        ? overflowCount(
+            last.map((tab) => ({ width: width(tab), fixed: tab === chosen })),
+            width(more),
+            0,
+            width(row) - 0.49,
+          )
+        : 0
+    const folded = new Set(last.filter((tab) => tab !== chosen).slice(0, count))
+    const spare = folded.size === 0
+    row.classList.toggle('has-more', !spare)
+    const claim = [...folded].reduce((sum, tab) => sum + width(tab), 0)
+    row.style.setProperty('--lintje-tabs-folded', `${claim}px`)
+    const put = (tab: HTMLElement, away: boolean): void => {
+      tab.classList.toggle('is-folded', away)
+      tab.inert = away
+    }
+    // What comes back is there before what goes, so it can take the focus of what goes.
+    for (const tab of tabs) if (!folded.has(tab)) put(tab, false)
+    if (more) {
+      if (spare) {
+        passFocus(more, [chosen])
+        more.open = false
+      }
+      more.classList.toggle('is-spare', spare)
+      more.inert = spare
+      more.items = this.tabs.filter((_, index) => folded.has(tabs[index]!)).map(menuRow)
+    }
+    for (const tab of folded) {
+      if (!tab.inert) passFocus(tab, [more])
+      put(tab, true)
     }
   }
 
-  protected override firstUpdated(): void {
-    this.observeList()
+  /** The menu sends a link row's `lintje-navigate` itself. */
+  private onMore(event: CustomEvent<{ value: string }>): void {
+    event.stopPropagation()
+    this.#picked = event.detail.value
+    this.emit('lintje-tab-change', { value: event.detail.value })
   }
 
   protected override updated(changed: PropertyValues<this>): void {
     super.updated(changed)
+    const folded = !this.more?.inert
+    this.measure()
     const list = this.list
     const tab = this.tabElement(this.selectedIndex)
-    const moved = changed.has('value') || changed.has('tabs')
+    // Below 768 px the menu empties into the row, which may push the chosen tab out of sight.
+    const unfolded = folded && Boolean(this.more?.inert)
+    const moved = changed.has('value') || changed.has('tabs') || unfolded
     if (moved && list && tab && list.scrollWidth > list.clientWidth) {
       list.scrollLeft = scrollToShow(
         tab.offsetLeft,
@@ -211,8 +308,12 @@ export class LintjeTabs extends LintjeElement {
         list.scrollLeft,
         list.clientWidth,
       )
+      this.measureEdges()
     }
-    this.measureEdges()
+    if (this.#picked !== null && changed.has('value')) {
+      if (this.value === this.#picked && this.more && holdsFocus(this.more)) tab?.focus()
+      this.#picked = null
+    }
   }
 
   private renderTab(tab: TabItem, index: number, selected: boolean): TemplateResult {
@@ -289,6 +390,21 @@ export class LintjeTabs extends LintjeElement {
     >
       ${this.tabs.map((tab, index) => this.renderTab(tab, index, index === chosen))}
     </div>`
+    // Beside the list, not in it: a tablist holds tabs only.
+    const row = html`<div class="lintje-tabs__row">
+      ${list}
+      ${
+        this.variant === 'panel'
+          ? nothing
+          : html`<lintje-menu-button
+              class="lintje-tabs__more"
+              variant="tertiary"
+              label="Meer"
+              accessible-name=${nav ? "Meer pagina's" : 'Meer tabs'}
+              @lintje-action=${this.onMore}
+            ></lintje-menu-button>`
+      }
+    </div>`
     const classes = classMap({
       'lintje-tabs': true,
       'lintje-tabs--panel': this.variant === 'panel',
@@ -297,14 +413,14 @@ export class LintjeTabs extends LintjeElement {
       // Under a row of links the content is usually the page's own: the panel shows only for
       // what the host slots under the chosen one, also later, so an empty one adds no room.
       return html`<div class=${classes}>
-        <nav aria-label=${this.label || nothing}>${list}</nav>
+        <nav aria-label=${this.label || nothing}>${row}</nav>
         <div class="lintje-tabs__panel" ?hidden=${!this.panelSlotted}>
           <slot name=${this.tabs[chosen]!.value} @slotchange=${this.onPanelSlotChange}></slot>
         </div>
       </div>`
     }
     return html`<div class=${classes}>
-      ${list}
+      ${row}
       ${this.tabs.map(
         (tab, index) => html`<div
           id="panel-${index}"
