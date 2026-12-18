@@ -37,7 +37,8 @@
   /* The line of `--text-ui`: a root that adopts the class may stand in a looser one. Not the
      shorthand, which would drop the root's tabular figures. */
   line-height: 1.4;
-  font-weight: 700;
+  /* In a row where weight says "chosen" (the tabs' "Meer") the word is regular. */
+  font-weight: var(--lintje-button-weight, 700);
   text-decoration: none;
   cursor: pointer;
   border-radius: var(--radius-control);

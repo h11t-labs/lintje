@@ -207,10 +207,10 @@ describe('lintje-tabs variant="panel"', () => {
     expect(second!.getAttribute('aria-selected')).toBe('false')
   })
 
-  it('keeps the line variant as it was: a badge, but no icon and no hint', async () => {
+  it('draws the icon and the badge in the line variant too, but no hint', async () => {
     const element = await mountLarge('line')
     expect(element.shadowRoot!.querySelector('.lintje-tabs--panel')).toBeNull()
-    expect(element.shadowRoot!.querySelector('.lintje-tabs__icon')).toBeNull()
+    expect(element.shadowRoot!.querySelectorAll('.lintje-tabs__icon')).toHaveLength(LARGE.length)
     expect(element.shadowRoot!.querySelector('.lintje-tabs__hint')).toBeNull()
     expect(tabs(element)[1]!.querySelector('lintje-badge')!.textContent).toBe('Nieuw')
   })
