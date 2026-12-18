@@ -17,18 +17,19 @@
   border-bottom: var(--lintje-tabs-line) solid var(--lintje-tabs-ink-line, var(--color-border-heavy));
 }
 
-/* "Meer" stands right after the last tab; the row's line runs on under it and to the end. The end
-   claims the width of the tabs in the menu where there is room and nothing where there is none,
-   so a parent as wide as its content grows back, and one in a grid is not pushed out. */
-.lintje-tabs__row.has-more .lintje-tabs__list { flex: 0 1 auto; }
-.lintje-tabs__row.has-more::after {
+/* A row without its words, or with tabs in "Meer", which stands right after the last tab; the row's
+   line runs on to the end. The end claims the width of what is away where there is room and nothing
+   where there is none, so a parent as wide as its content grows back, and one in a grid is not
+   pushed out. */
+.lintje-tabs__row.is-short .lintje-tabs__list { flex: 0 1 auto; }
+.lintje-tabs__row.is-short::after {
   content: '';
   flex: 1 1 0;
   min-width: 0;
   display: grid;
-  grid-template-columns: minmax(0, var(--lintje-tabs-folded));
+  grid-template-columns: minmax(0, var(--lintje-tabs-away));
 }
-.lintje-tabs__row.has-more::after,
+.lintje-tabs__row.is-short::after,
 .lintje-tabs__more {
   border-bottom: var(--lintje-tabs-line) solid var(--lintje-tabs-ink-line, var(--color-border-heavy));
 }
@@ -40,7 +41,7 @@
   --lintje-button-tertiary-text: var(--lintje-tabs-ink, var(--color-text-primary));
   --lintje-button-tertiary-hover: var(--lintje-tabs-hover, var(--color-bg-subtle));
 }
-/* The chosen tab is in the menu: its name on the button, as a chosen tab looks. */
+/* The chosen tab is in the menu: "Meer" looks as a chosen tab, and keeps its name. */
 .lintje-tabs__more.is-selected {
   --lintje-button-weight: 700;
   --lintje-button-tertiary-text: var(--lintje-tabs-ink, var(--color-accent-text));
@@ -52,7 +53,7 @@
   border-bottom: 3px solid var(--lintje-tabs-ink, var(--color-accent-line));
   pointer-events: none;
 }
-/* "Meer" as wide as the button draws it, also while the button shows a tab's name. */
+/* "Meer" with the room of its bold word, whatever the button's own weight. */
 .lintje-tabs__more-word {
   position: absolute;
   visibility: hidden;
@@ -100,7 +101,23 @@
 
 .lintje-tabs__tab.is-disabled { color: var(--color-text-disabled); cursor: not-allowed; }
 
+/* Each tab of a row with icons stands in its name tip (`nameTip`), which takes no box. */
+.lintje-tabs__tip { display: contents; }
+/* A tab without its word is as wide as it is high; a count stays. Not on paper, which shows no tooltip. */
+@media screen {
+  .lintje-tabs__tab.is-bare { justify-content: center; min-width: var(--h-touch); padding: 0 var(--space-3); }
+  .lintje-tabs__tab.is-bare .lintje-tabs__label {
+    position: absolute;
+    width: 1px; height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
 .lintje-tabs__panel { padding-top: var(--space-4); }
+/* The chosen tab's name above its content, while the tab itself is in "Meer". */
+.lintje-tabs__name { margin: 0 0 var(--space-1); font: var(--text-h2); }
+.lintje-tabs__name[hidden] { display: none; }
 .lintje-tabs__panel.is-pointer:focus-visible { outline: none; }
 
 @media screen and (max-width: 767px) {
@@ -193,8 +210,9 @@
   .lintje-tabs--panel .lintje-tabs__tab.is-selected .lintje-tabs__label { text-decoration: underline; }
 }
 
-/* Paper has no menu to open: every tab stands in the row, which wraps. */
+/* Paper has no menu to open: every tab stands in the row, which wraps, with its word. */
 @media print {
+  .lintje-tabs__name { display: none; }
   .lintje-tabs__tab.is-folded { position: static; visibility: visible; }
   .lintje-tabs__more { display: none; }
 }

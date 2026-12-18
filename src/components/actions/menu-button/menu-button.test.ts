@@ -307,6 +307,23 @@ describe('lintje-menu-button', () => {
     expect(sent).toEqual(['2'])
   })
 
+  it('keeps the icon of a choice and marks the chosen one with a check at the end', async () => {
+    const element = await mount({
+      open: true,
+      items: [
+        { value: 'a', label: 'Lijst', icon: 'functioneel-vinkje', checked: true, radio: true },
+        { value: 'b', label: 'Kaart', icon: 'functioneel-vinkje', checked: false, radio: true },
+      ],
+    })
+    const rows = [...element.shadowRoot!.querySelectorAll('[role="menuitemradio"]')]
+    expect(rows.map((row) => row.getAttribute('aria-checked'))).toEqual(['true', 'false'])
+    expect(rows.map((row) => row.querySelector('.lintje-menu__radio'))).toEqual([null, null])
+    const ends = rows.map((row) => row.lastElementChild!.classList)
+    expect(ends[0]!.contains('lintje-menu__check')).toBe(true)
+    // The empty slot keeps the hints in line.
+    expect(ends[1]!.contains('lintje-menu__slot')).toBe(true)
+  })
+
   it("sends its action from a split button's own half, and only turns its icon while busy", async () => {
     const element = await mount({
       split: true,

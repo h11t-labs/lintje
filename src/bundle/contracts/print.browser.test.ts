@@ -604,6 +604,30 @@ describe('tabs on paper', () => {
     expect(screen.menu).toBe(1)
     expect(paper).toEqual({ tabs: labels.length, menu: 0 })
   })
+
+  it('prints the word of every tab that shows only its icon, and no name above the content', async () => {
+    const labels = ['Overzicht', 'Aanvragen', 'Documenten', 'Berichten', 'Geschiedenis']
+    const tabs = await mount<LintjeTabs>('lintje-tabs', (element) => {
+      element.tabs = labels.map((label) => ({
+        value: label.toLowerCase(),
+        label,
+        icon: 'functioneel-vinkje',
+      }))
+      element.value = 'geschiedenis'
+      element.style.width = '320px'
+    })
+    const { screen, paper } = await onPaper(() => ({
+      words: [...tabs.shadowRoot!.querySelectorAll('.lintje-tabs__label')].filter(
+        (label) => label.getBoundingClientRect().width > 1,
+      ).length,
+      names: [...tabs.shadowRoot!.querySelectorAll('.lintje-tabs__name')].filter(
+        (name) => name.getClientRects().length > 0,
+      ).length,
+    }))
+    expect(screen.words).toBeLessThan(labels.length)
+    expect(screen.names).toBe(1)
+    expect(paper).toEqual({ words: labels.length, names: 0 })
+  })
 })
 
 describe('an accordion on paper', () => {

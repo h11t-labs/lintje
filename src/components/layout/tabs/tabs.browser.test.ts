@@ -5,6 +5,7 @@ import { frames } from '../../../core/test-frames'
 import './tabs'
 import type { LintjeTabs, TabItem } from './tabs'
 import type { LintjeMenuButton, MenuItem } from '../../actions/menu-button/menu-button'
+import type { LintjeTooltip } from '../../overlays/tooltip/tooltip'
 
 const MANY: TabItem[] = [
   { value: 'overzicht', label: 'Overzicht' },
@@ -14,6 +15,8 @@ const MANY: TabItem[] = [
   { value: 'instellingen', label: 'Instellingen' },
   { value: 'geschiedenis', label: 'Geschiedenis' },
 ]
+/** Drawn by Lintje itself, so no test waits for a file. */
+const WITH_ICONS: TabItem[] = MANY.map((item) => ({ ...item, icon: 'functioneel-vinkje' }))
 
 async function mount(tabs: TabItem[], variant: 'line' | 'panel' = 'line'): Promise<LintjeTabs> {
   const element = Object.assign(document.createElement('lintje-tabs'), {
@@ -52,16 +55,28 @@ const folded = (element: LintjeTabs): string[] => {
 }
 
 /** Mounts with a host that answers, in `width` px. */
-async function mountIn(width: number, value?: string): Promise<LintjeTabs> {
-  const element = await mount(MANY)
+async function mountIn(width: number, value?: string, tabs = MANY): Promise<LintjeTabs> {
+  const element = await mount(tabs)
   element.style.width = `${width}px`
   element.value = value
   element.addEventListener('lintje-tab-change', (event) => {
     element.value = (event as CustomEvent<{ value: string }>).detail.value
   })
-  await expect.poll(() => folded(element).length).toBeGreaterThan(1)
+  await expect.poll(() => list(element).parentElement!.classList.contains('is-short')).toBe(true)
   return element
 }
+
+/** The name above the content, where it shows. */
+const named = (element: LintjeTabs): string[] =>
+  [...element.shadowRoot!.querySelectorAll<HTMLElement>('.lintje-tabs__name')]
+    .filter((name) => name.getClientRects().length > 0)
+    .map((name) => name.textContent)
+/** The tabs in the row that show their word. */
+const words = (element: LintjeTabs): string[] =>
+  MANY.filter((_, index) => {
+    const label = tab(element, index).querySelector('.lintje-tabs__label')!
+    return !tab(element, index).inert && label.getBoundingClientRect().width > 1
+  }).map((item) => item.label)
 
 // WebKit keeps the media queries of a sheet that no connected element adopts as they were, so
 // every resize happens with the element in place.
@@ -130,7 +145,7 @@ describe('lintje-tabs "Meer"', () => {
     }
   })
 
-  it('keeps the row as it is for a tab chosen in the menu, and names the button after it', async () => {
+  it('keeps the row and the name of "Meer" for a tab chosen in the menu, and names its content', async () => {
     const element = await mountIn(480, 'overzicht')
     const heard: string[] = []
     for (const name of ['lintje-action', 'lintje-tab-change'])
@@ -140,11 +155,15 @@ describe('lintje-tabs "Meer"', () => {
     const places = MANY.map((_, index) => place(index))
     const trigger = more(element).shadowRoot!.querySelector('button')!
     const label = (): string => trigger.querySelector('.lintje-button__label')!.textContent
-    expect(label()).toBe('Meer')
+    const wide = more(element).getBoundingClientRect().left
+    expect(named(element)).toEqual([])
     await userEvent.click(trigger)
     await userEvent.keyboard('{End}{Enter}')
     await expect.poll(() => element.value).toBe('geschiedenis')
-    await expect.poll(label).toBe('Geschiedenis')
+    await expect.poll(() => named(element)).toEqual(['Geschiedenis'])
+    expect(label()).toBe('Meer')
+    expect(more(element).classList.contains('is-selected')).toBe(true)
+    expect(more(element).getBoundingClientRect().left).toBe(wide)
     expect(heard).toEqual(['lintje-tab-change'])
     expect(trigger.getAttribute('aria-label')).toBe('Meer tabs, gekozen: Geschiedenis')
     expect(more(element).shadowRoot!.activeElement).toBe(trigger)
@@ -157,7 +176,8 @@ describe('lintje-tabs "Meer"', () => {
     expect(row.getAttribute('role')).toBe('menuitemradio')
 
     element.value = 'overzicht'
-    await expect.poll(label).toBe('Meer')
+    await expect.poll(() => named(element)).toEqual([])
+    expect(more(element).classList.contains('is-selected')).toBe(false)
     expect(trigger.getAttribute('aria-label')).toBe('Meer tabs')
     expect(
       more(element).items.some(
@@ -166,9 +186,12 @@ describe('lintje-tabs "Meer"', () => {
     ).toBe(false)
   })
 
-  it('folds the same tabs whichever is chosen, with the whole name on the button', async () => {
-    const element = await mountIn(480)
-    for (let width = 260; width <= 800; width += 23.7) {
+  it.each([
+    ['words', MANY],
+    ['icons', WITH_ICONS],
+  ])('folds the same tabs whichever is chosen, on one line: %s', async (_, items) => {
+    const element = await mountIn(480, undefined, items)
+    for (let width = 260; width <= 900; width += 23.7) {
       element.style.width = `${width}px`
       const outcomes = new Set<string>()
       for (const { value } of MANY) {
@@ -178,8 +201,7 @@ describe('lintje-tabs "Meer"', () => {
         element.requestUpdate()
         await element.updateComplete
         outcomes.add(folded(element).join())
-        const label = more(element).shadowRoot!.querySelector('.lintje-button__label')!
-        expect(label.scrollWidth, `${value} at ${width}px`).toBeLessThanOrEqual(label.clientWidth)
+        expect(list(element).offsetHeight, `${value} at ${width}px`).toBe(48)
         if (!more(element).inert)
           expect(more(element).getBoundingClientRect().right).toBeLessThanOrEqual(
             element.getBoundingClientRect().right,
@@ -239,6 +261,107 @@ describe('lintje-tabs "Meer"', () => {
     await element.updateComplete
     expect(element.shadowRoot!.querySelector('.lintje-tabs__more')).toBeNull()
     expect(MANY.some((_, index) => tab(element, index).inert)).toBe(false)
+  })
+})
+
+describe('lintje-tabs with icons', () => {
+  const icons = (element: LintjeTabs): number =>
+    element.shadowRoot!.querySelectorAll('.lintje-tabs__icon').length
+  const tips = (element: LintjeTabs): string[] =>
+    [...element.shadowRoot!.querySelectorAll<LintjeTooltip>('.lintje-tabs__tip')].map(
+      (tip) => tip.text,
+    )
+
+  it('drops the words first, then folds, and takes both back with room', async () => {
+    const element = await mountIn(560, 'berichten', WITH_ICONS)
+    expect(icons(element)).toBe(MANY.length)
+    expect(folded(element)).toEqual([])
+    expect(words(element)).toEqual(['Berichten'])
+    expect(tips(element)).toEqual([
+      'Overzicht',
+      'Aanvragen',
+      'Documenten',
+      '',
+      'Instellingen',
+      'Geschiedenis',
+    ])
+    expect(tab(element, 1).querySelector('lintje-badge')!.getBoundingClientRect().width).not.toBe(0)
+    expect(tab(element, 0).getBoundingClientRect().width).toBe(48)
+
+    element.value = 'geschiedenis'
+    element.style.width = '400px'
+    await expect.poll(() => folded(element).length).toBeGreaterThan(1)
+    expect(words(element)).toEqual([])
+    expect(named(element)).toEqual(['Geschiedenis'])
+    expect((more(element).items[0] as MenuItem).icon).toBe('functioneel-vinkje')
+
+    element.style.width = '1200px'
+    await expect.poll(() => words(element).length).toBe(MANY.length)
+    expect(folded(element)).toEqual([])
+    expect(tips(element).join('')).toBe('')
+    expect(named(element)).toEqual([])
+  })
+
+  it('says the word of a tab without it in the tooltip on keyboard focus', async () => {
+    const element = await mountIn(
+      560,
+      'berichten',
+      WITH_ICONS.map((item) => ({ ...item, href: '#' })),
+    )
+    const tip = element.shadowRoot!.querySelector<LintjeTooltip>('.lintje-tabs__tip')!
+    tab(element, 0).focus()
+    await expect
+      .poll(() => tip.shadowRoot!.querySelector('[role="tooltip"]')?.textContent)
+      .toBe('Overzicht')
+  })
+
+  it('follows a parent as wide as its content, both ways', async () => {
+    const outer = document.createElement('div')
+    outer.style.cssText = 'display: flex; width: 1200px'
+    document.body.append(outer)
+    const element = await mount(WITH_ICONS)
+    outer.append(element)
+    for (const [width, count] of [
+      [1200, MANY.length],
+      [560, 1],
+      [1200, MANY.length],
+    ] as const) {
+      outer.style.width = `${width}px`
+      await expect.poll(() => words(element).length).toBe(count)
+    }
+  })
+
+  it('never turns back and forth, at any width', async () => {
+    const element = await mountIn(480, undefined, WITH_ICONS)
+    for (let width = 200; width <= 1000; width += 7.3) {
+      element.style.width = `${width}px`
+      element.requestUpdate()
+      await element.updateComplete
+      const first = [folded(element), words(element)]
+      element.requestUpdate()
+      await element.updateComplete
+      expect([folded(element), words(element)]).toEqual(first)
+    }
+  })
+
+  it('draws no icon where one tab has none, and folds as a row of words', async () => {
+    const element = await mountIn(
+      480,
+      undefined,
+      WITH_ICONS.map((item, index) => (index === 2 ? { ...item, icon: undefined } : item)),
+    )
+    expect(icons(element)).toBe(0)
+    expect(more(element).items.some((item) => (item as MenuItem).icon)).toBe(false)
+    expect(folded(element).length).toBeGreaterThan(1)
+    expect(words(element).length).toBe(MANY.length - folded(element).length)
+  })
+
+  it('keeps every word on a phone, where a finger has no tooltip', async () => {
+    const element = await mount(WITH_ICONS)
+    await phone()
+    await expect.poll(() => list(element).scrollWidth > list(element).clientWidth).toBe(true)
+    expect(words(element).length).toBe(MANY.length)
+    expect(tips(element).join('')).toBe('')
   })
 })
 

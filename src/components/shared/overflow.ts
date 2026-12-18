@@ -24,12 +24,11 @@ export interface OverflowItem {
 /**
  * How many of the collapsible items, from the first, go into the menu so that the rest and the
  * menu's trigger fit in `room` on one line. One alone never goes: then two go, or, with no second
- * one to go with it, none. A trigger that shows one of the rows in its menu gives its width per
- * number of rows.
+ * one to go with it, none.
  */
 export function overflowCount(
   items: OverflowItem[],
-  menuWidth: number | ((hidden: number) => number),
+  menuWidth: number,
   gap: number,
   room: number,
 ): number {
@@ -47,7 +46,7 @@ export function overflowCount(
       shown += 1
     }
     if (hidden > 0) {
-      width += typeof menuWidth === 'number' ? menuWidth : menuWidth(hidden)
+      width += menuWidth
       shown += 1
     }
     return width + gap * Math.max(0, shown - 1)

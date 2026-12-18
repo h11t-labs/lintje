@@ -26,6 +26,19 @@ const CASE = [
   { value: 'instellingen', label: 'Instellingen', disabled: true },
 ]
 
+const CASE_ICONS = [
+  'functioneel-home',
+  'op-kantoor-document-met-lijnen',
+  'op-kantoor-klembord-met-vinkjes-en-lijnen',
+  'gebruiksvoorwerpen-weegschaal',
+  'functioneel-kalender',
+  'op-kantoor-map',
+  'communicatie-tekstballonnen',
+  'functioneel-klok',
+  'functioneel-instellingen',
+]
+const CASE_WITH_ICONS = CASE.map((tab, index) => ({ ...tab, icon: CASE_ICONS[index] }))
+
 const CASE_PANELS = CASE.map(
   ({ value, label }) => `<p slot="${value}">Hier staat het onderdeel ${label}.</p>`,
 ).join('')
@@ -286,9 +299,31 @@ export default {
         },
         {
           label: 'Een tab uit "Meer" gekozen',
-          note: 'De rij blijft staan: de knop krijgt de naam en de lijn van de gekozen tab.',
+          note:
+            'De rij blijft staan: "Meer" houdt zijn naam en krijgt de lijn. De naam van de gekozen tab ' +
+            'staat boven de inhoud.',
           html: `<lintje-tabs label="Onderdelen van de zaak, tweede" style="max-width: 640px">${CASE_PANELS}</lintje-tabs>`,
           setup: (stage) => tabs(stage, 'historie', CASE),
+        },
+        {
+          label: 'Met iconen',
+          note: 'Alle tabs krijgen een icoon, of geen enkele.',
+          html: `<lintje-tabs label="Onderdelen van de zaak, met iconen">${CASE_PANELS}</lintje-tabs>`,
+          setup: (stage) => tabs(stage, undefined, CASE_WITH_ICONS.slice(0, 4)),
+        },
+        {
+          label: 'Alleen iconen',
+          note:
+            'Vanaf 768 px vallen eerst de namen weg: alleen de gekozen tab houdt de zijne, de andere ' +
+            'staan in de tooltip. Een aantal blijft staan.',
+          html: `<lintje-tabs label="Onderdelen van de zaak, alleen iconen" style="max-width: 688px">${CASE_PANELS}</lintje-tabs>`,
+          setup: (stage) => tabs(stage, 'contact', CASE_WITH_ICONS),
+        },
+        {
+          label: 'Iconen en "Meer"',
+          note: 'Wat dan nog niet past, gaat naar "Meer", met icoon en naam.',
+          html: `<lintje-tabs label="Onderdelen van de zaak, iconen en Meer" style="max-width: 520px">${CASE_PANELS}</lintje-tabs>`,
+          setup: (stage) => tabs(stage, 'contact', CASE_WITH_ICONS),
         },
         {
           label: 'Groot boven een paneel',
