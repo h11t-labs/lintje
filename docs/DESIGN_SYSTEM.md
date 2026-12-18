@@ -531,10 +531,12 @@ Besluiten die voor beide gelden:
   lijn. Op een telefoon zet de grote tab zijn icoon boven zijn label; de hint blijft eronder
   staan, op elke breedte, en breekt af waar de ruimte op is.
 - **De rij tabs boven de inhoud blijft één regel.** Wat niet past, gaat naar "Meer", direct achter
-  de laatste tab, zoals de acties van de paginakop; de laatste tab gaat als eerste. De gekozen tab
-  blijft altijd in de rij: wie er een in het menu kiest, ziet hem in de rij terug, met de focus
-  erop. Op een telefoon is er geen "Meer": daar veegt de lezer de rij opzij, en een schaduw zegt aan
-  welke kant er meer is. Pijlen aan de randen zijn er niet.
+  de laatste tab, zoals de acties van de paginakop; de laatste tab gaat als eerste, de eerste nooit.
+  Kiezen verbouwt de rij niet: staat de gekozen tab in het menu, dan krijgt de knop zijn naam en
+  zijn lijn, en in het menu is zijn rondje gevuld. De knop houdt ruimte vrij voor de langste naam
+  uit het menu, zodat er bij geen enkele keuze een tab wijkt. Op een telefoon is er geen "Meer":
+  daar veegt de lezer de rij opzij, en een schaduw zegt aan welke kant er meer is. Pijlen aan de
+  randen zijn er niet.
 - **Een submenu is de side navigation van de huisstijl** (`lintje-sub-nav`): links in de
   linkkleur zonder rand, de pagina van de lezer vet op de waas van de primaire kleur, een rij
   onder de aanwijzer gevuld in de primaire kleur met wit erop, groepen gescheiden door ruimte,

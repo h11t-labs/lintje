@@ -129,18 +129,75 @@ describe('lintje-tabs "Meer"', () => {
     }
   })
 
-  it('brings the tab chosen in the menu into the row, with the focus on it', async () => {
-    const element = await mountIn(480)
+  it('keeps the row as it is for a tab chosen in the menu, and names the button after it', async () => {
+    const element = await mountIn(480, 'overzicht')
     const heard: string[] = []
     for (const name of ['lintje-action', 'lintje-tab-change'])
       element.addEventListener(name, () => heard.push(name))
-    await userEvent.click(more(element).shadowRoot!.querySelector('button')!)
+    const before = folded(element)
+    const place = (index: number): number => tab(element, index).getBoundingClientRect().left
+    const places = MANY.map((_, index) => place(index))
+    const trigger = more(element).shadowRoot!.querySelector('button')!
+    const label = (): string => trigger.querySelector('.lintje-button__label')!.textContent
+    expect(label()).toBe('Meer')
+    await userEvent.click(trigger)
     await userEvent.keyboard('{End}{Enter}')
     await expect.poll(() => element.value).toBe('geschiedenis')
-    await expect.poll(() => element.shadowRoot!.activeElement).toBe(tab(element, 5))
+    await expect.poll(label).toBe('Geschiedenis')
     expect(heard).toEqual(['lintje-tab-change'])
-    expect(tab(element, 5).inert).toBe(false)
-    expect(folded(element)).not.toContain('Geschiedenis')
+    expect(trigger.getAttribute('aria-label')).toBe('Meer tabs, gekozen: Geschiedenis')
+    expect(more(element).shadowRoot!.activeElement).toBe(trigger)
+    expect(folded(element)).toEqual(before)
+    const shown = MANY.map((_, index) => index).filter((index) => !tab(element, index).inert)
+    expect(shown.map(place)).toEqual(shown.map((index) => places[index]))
+    const checked = more(element).items.filter((item) => (item as MenuItem).checked)
+    expect(checked.map((item) => (item as MenuItem).label)).toEqual(['Geschiedenis'])
+    const row = more(element).shadowRoot!.querySelector('[aria-checked="true"]')!
+    expect(row.getAttribute('role')).toBe('menuitemradio')
+
+    element.value = 'overzicht'
+    await expect.poll(label).toBe('Meer')
+    expect(trigger.getAttribute('aria-label')).toBe('Meer tabs')
+    expect(
+      more(element).items.some(
+        (item) => 'checked' in (item as object) && (item as MenuItem).checked !== undefined,
+      ),
+    ).toBe(false)
+  })
+
+  it('folds the same tabs whichever is chosen, with the whole name on the button', async () => {
+    const element = await mountIn(480)
+    for (let width = 260; width <= 800; width += 23.7) {
+      element.style.width = `${width}px`
+      const outcomes = new Set<string>()
+      for (const { value } of MANY) {
+        element.value = value
+        await element.updateComplete
+        await more(element).updateComplete
+        element.requestUpdate()
+        await element.updateComplete
+        outcomes.add(folded(element).join())
+        const label = more(element).shadowRoot!.querySelector('.lintje-button__label')!
+        expect(label.scrollWidth, `${value} at ${width}px`).toBeLessThanOrEqual(label.clientWidth)
+        if (!more(element).inert)
+          expect(more(element).getBoundingClientRect().right).toBeLessThanOrEqual(
+            element.getBoundingClientRect().right,
+          )
+      }
+      expect(outcomes.size, `at ${width}px`).toBe(1)
+    }
+  })
+
+  it('reaches the row at its first tab while the chosen one is in the menu', async () => {
+    const element = await mountIn(480, 'geschiedenis')
+    const stops = (): number[] =>
+      MANY.map((_, index) => index).filter(
+        (index) => !tab(element, index).inert && tab(element, index).tabIndex === 0,
+      )
+    expect(stops()).toEqual([0])
+    element.style.width = '1200px'
+    await expect.poll(stops).toEqual([5])
+    expect(more(element).inert).toBe(true)
   })
 
   it('navigates once for a link in the menu', async () => {
@@ -156,6 +213,12 @@ describe('lintje-tabs "Meer"', () => {
     await userEvent.click(more(element).shadowRoot!.querySelector('button')!)
     await userEvent.keyboard('{End}{Enter}')
     await expect.poll(() => heard).toEqual(['lintje-tab-change', 'lintje-navigate'])
+
+    element.value = 'geschiedenis'
+    await element.updateComplete
+    await more(element).updateComplete
+    const current = more(element).shadowRoot!.querySelectorAll('[aria-current]')
+    expect([...current].map((row) => row.getAttribute('href'))).toEqual(['#geschiedenis'])
   })
 
   it('walks the tabs in the row with the arrows, and passes the folded ones', async () => {

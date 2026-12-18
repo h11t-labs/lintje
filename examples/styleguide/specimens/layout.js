@@ -285,8 +285,8 @@ export default {
           setup: (stage) => tabs(stage, undefined, CASE),
         },
         {
-          label: 'De gekozen tab blijft in de rij',
-          note: 'Wie in "Meer" een tab kiest, ziet hem in de rij terug; een andere maakt er plaats voor.',
+          label: 'Een tab uit "Meer" gekozen',
+          note: 'De rij blijft staan: de knop krijgt de naam en de lijn van de gekozen tab.',
           html: `<lintje-tabs label="Onderdelen van de zaak, tweede" style="max-width: 640px">${CASE_PANELS}</lintje-tabs>`,
           setup: (stage) => tabs(stage, 'historie', CASE),
         },

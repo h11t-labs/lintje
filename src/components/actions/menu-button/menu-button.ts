@@ -65,7 +65,10 @@ export interface MenuItem {
   hint?: string
   /** A shortcut, as keyboard keys: one framed key each, at the end of the row (`['Ctrl', 'S']`). */
   keys?: string[]
-  /** A switch: the row is a `menuitemcheckbox` with a check while on. */
+  /**
+   * A switch: the row is a `menuitemcheckbox` with a check while on. On a link: the page the
+   * reader is on (`aria-current`).
+   */
   checked?: boolean
   /** With `checked`: one choice of its group, a `menuitemradio`. */
   radio?: boolean
@@ -827,6 +830,7 @@ export class LintjeMenuButton extends LintjeElement {
             role="menuitem"
             tabindex="-1"
             href=${item.href}
+            aria-current=${item.checked ? 'page' : nothing}
             @pointerenter=${enter}
             @click=${(event: MouseEvent) => this.choose(item, event)}
             >${content}</a
