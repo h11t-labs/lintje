@@ -294,11 +294,12 @@ describe('lintje-tabs whose words grow after the first draw, as when the font ar
     return Math.max(0, box.left - chosen.left, chosen.right - box.right)
   }
   const mountChosen = async (): Promise<LintjeTabs> => {
-    await phone()
     const element = await mount(MANY)
+    await phone()
     element.style.width = '320px'
     element.value = 'berichten'
     await element.updateComplete
+    await expect.poll(() => list(element).scrollLeft).toBeGreaterThan(0)
     await expect.poll(() => out(element)).toBeLessThanOrEqual(1)
     return element
   }
