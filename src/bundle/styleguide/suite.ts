@@ -39,7 +39,8 @@ interface GuideElement {
   id?: string
   title?: string
   specimens: Specimen[]
-  groups?: { items: { specimens: Specimen[] }[] }
+  groups?: { items: { value: string; specimens: Specimen[] }[] }
+  group?: string
   states?: State[]
   /** The tag a state goes on, for an entry that only draws an element's states. */
   owner?: string
@@ -48,16 +49,16 @@ interface GuideElement {
 const modules = import.meta.glob<{ default: { elements: GuideElement[] } }>(
   '../../../examples/styleguide/specimens/*.js',
 )
-const nameOf = (item: GuideElement): string => item.tag ?? item.id ?? item.title ?? '?'
-/** An element with every specimen of its groups, and one more per state it switches. */
+function nameOf(item: GuideElement): string {
+  const name = item.tag ?? item.id ?? item.title ?? '?'
+  return item.group ? `${name} · ${item.group}` : name
+}
+
+// The guide shows one kind at a time. Auditing every chart on one page times out in WebKit.
 const expand = (item: GuideElement): GuideElement[] => [
-  {
-    ...item,
-    specimens: [
-      ...(item.groups?.items.flatMap((group) => group.specimens) ?? []),
-      ...item.specimens,
-    ],
-  },
+  ...(item.groups?.items.map(({ value, specimens }) => ({ ...item, group: value, specimens })) ??
+    []),
+  ...(!item.groups || item.specimens.length ? [item] : []),
   ...(item.states ?? [])
     .filter((state) => state.data && item.groups)
     .map((state) => ({
