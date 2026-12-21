@@ -6,7 +6,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   ariaKeyShortcuts,
   characterKeys,
-  isCharacterKey,
   keyLabels,
   parseKeys,
   matchesKeys,
@@ -132,13 +131,18 @@ describe('registerShortcut', () => {
 describe('one-character keys', () => {
   afterEach(() => setCharacterKeys(true))
 
-  it('knows a one-character key from a chord with Ctrl, Alt or Meta', () => {
-    expect(isCharacterKey('/')).toBe(true)
-    expect(isCharacterKey('?')).toBe(true)
-    expect(isCharacterKey('Shift+K')).toBe(true)
-    expect(isCharacterKey('Ctrl+S')).toBe(false)
-    expect(isCharacterKey('Alt+K')).toBe(false)
-    expect(isCharacterKey('Escape')).toBe(false)
+  it.each([
+    ['?', { key: '?' }, 0],
+    ['Shift+K', { key: 'K', shiftKey: true }, 0],
+    ['Alt+K', { key: 'k', altKey: true }, 1],
+    ['Meta+K', { key: 'k', metaKey: true }, 1],
+    ['Escape', { key: 'Escape' }, 1],
+  ] as const)('filters %s when single keys are off', (keys, event, calls) => {
+    const handler = vi.fn()
+    register({ keys, description: 'Test', handler })
+    setCharacterKeys(false)
+    press(document.body, event)
+    expect(handler).toHaveBeenCalledTimes(calls)
   })
 
   it('switches them off and on, remembered, and leaves the chords alone', () => {

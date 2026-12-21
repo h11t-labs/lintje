@@ -1,0 +1,12 @@
+{
+  "ignoreExportsUsedInFile": true,
+  "entry": ["src/bundle/*.ts", "examples/**/*.html", "skills/lintje/*.mjs", "scripts/*.d.mts"],
+  "project": [
+    "src/**/*.ts",
+    "scripts/**/*.{ts,mjs,mts}",
+    "bin/**/*.mjs",
+    "examples/**/*.js",
+    "skills/**/*.mjs"
+  ],
+  "ignoreDependencies": ["rolldown"]
+}

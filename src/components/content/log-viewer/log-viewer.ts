@@ -56,6 +56,7 @@ import {
   asJson,
   asText,
   countHits,
+  indexHits,
   csvRows,
   fold,
   isRaw,
@@ -229,6 +230,9 @@ export class LintjeLogViewer extends LintjeContentTileElement {
   protected override willUpdate(changed: PropertyValues<this>): void {
     super.willUpdate(changed)
     this.noticeScrollUp()
+    const changes: ReadonlyMap<PropertyKey, unknown> = changed
+    if (changes.has('data') || changes.has('clearedAfter'))
+      this.#hits = indexHits(this.shown, this.term)
     if (!changed.has('data')) return
     // A new term goes to its first hit, also the one a page opens with.
     if (this.term !== this.#lastTerm) {
@@ -433,14 +437,11 @@ export class LintjeLogViewer extends LintjeContentTileElement {
 
   /* Finding ----------------------------------------------------------------- */
 
-  private get hitCounts(): number[] {
-    const term = this.term
-    return this.shown.map((entry) => countHits(plain(entry.message), term))
-  }
+  #hits = indexHits([], '')
 
   private onStep(event: CustomEvent<{ direction: 1 | -1 }>): void {
     event.stopPropagation()
-    const total = this.hitCounts.reduce((sum, count) => sum + count, 0)
+    const total = this.#hits.total
     if (!total) return
     const from = Math.min(this.hit, total)
     this.hit = ((from - 1 + event.detail.direction + total) % total) + 1
@@ -845,7 +846,7 @@ export class LintjeLogViewer extends LintjeContentTileElement {
         ? { value, label: count === undefined ? label : `${label} (${formatNumber(count)})` }
         : { value, label, count }
     })
-    const total = this.hitCounts.reduce((sum, count) => sum + count, 0)
+    const total = this.#hits.total
     const levels = raw
       ? nothing
       : folded
@@ -913,13 +914,7 @@ export class LintjeLogViewer extends LintjeContentTileElement {
   private renderLines(raw: boolean, mobile: boolean, place: Place): TemplateResult {
     const data = this.data
     const shown = this.shown
-    const counts = this.hitCounts
-    const firsts: number[] = []
-    counts.reduce((next, count, index) => {
-      firsts[index] = next
-      return next + count
-    }, 1)
-    const total = counts.reduce((sum, count) => sum + count, 0)
+    const { lines, total } = this.#hits
     const hit = total ? Math.min(this.hit, total) : 0
     const inTile = place === 'tile'
     const activeId = shown.some((entry) => entry.id === this.activeId)
@@ -978,8 +973,7 @@ export class LintjeLogViewer extends LintjeContentTileElement {
                 (entry, index) =>
                   this.renderRow(entry, {
                     raw,
-                    first: firsts[index]!,
-                    hits: counts[index]!,
+                    ...lines[index]!,
                     hit,
                     active: entry.id === activeId,
                     place,

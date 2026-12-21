@@ -119,6 +119,7 @@
     "test:browser:all": "LINTJE_BROWSERS=chromium,webkit vitest run --project 'browser*'",
     "test:watch": "vitest --project unit",
     "lint": "oxlint",
+    "check:unused": "knip",
     "format": "oxfmt",
     "release": "node scripts/release.mjs",
     "format:check": "oxfmt --check"
@@ -140,6 +141,7 @@
     "axe-core": "^4.14.0",
     "d3-force": "3.0.1",
     "happy-dom": "^21.0.4",
+    "knip": "^6.57.0",
     "leaflet": "1.9.4",
     "lit": "3.3.3",
     "oxfmt": "^0.84.0",

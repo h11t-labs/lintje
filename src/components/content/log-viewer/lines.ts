@@ -63,6 +63,18 @@ export function countHits(text: string, term: string): number {
   return count
 }
 
+/** One-based hit numbers for the filter, the tile and the expanded log. */
+export function indexHits(entries: readonly LogEntry[], term: string) {
+  let total = 0
+  const lines = entries.map((entry) => {
+    const first = total + 1
+    const hits = term ? countHits(plain(entry.message), term) : 0
+    total += hits
+    return { first, hits }
+  })
+  return { lines, total }
+}
+
 export interface Part {
   text: string
   /** The hit's number in the whole log, from 1; absent for the text between hits. */

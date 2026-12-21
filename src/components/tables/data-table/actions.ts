@@ -10,25 +10,6 @@ import '../../actions/menu-button/menu-button'
 import '../../actions/button/button'
 import type { TableAction } from '../../../types'
 
-/** The rows a Shift+click checks: `anchor` to `target` inclusive; only `target` without an anchor. */
-export function rangeIds(
-  order: readonly string[],
-  anchor: string | null,
-  target: string,
-): string[] {
-  const to = order.indexOf(target)
-  const from = anchor == null ? -1 : order.indexOf(anchor)
-  if (to < 0) return []
-  if (from < 0) return [target]
-  const [start, end] = from < to ? [from, to] : [to, from]
-  return order.slice(start, end + 1)
-}
-
-export function withRange(checked: readonly string[], range: readonly string[]): string[] {
-  const known = new Set(checked)
-  return [...checked, ...range.filter((id) => !known.has(id))]
-}
-
 export function renderRowActions(
   actions: (TableAction | 'separator')[],
   name: string,

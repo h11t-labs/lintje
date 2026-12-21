@@ -34,7 +34,6 @@ import { fromSlotted } from '../../../core/slots'
 import { shadowCss } from '../../../core/styles'
 import { spanStyles } from '../../shared/grid-item-element'
 import { LintjeContentTileElement, plainStateStyles } from '../../shared/content-tile'
-import { formatNumber, formatPercent } from '../../../core/format'
 import { renderChartSkeleton } from '../../shared/charts/shared/chart-states'
 import { chartFrameStyles } from '../../shared/charts/shared/chart-styles'
 import { downloadCsv } from '../../shared/download'
@@ -70,7 +69,6 @@ import type {
   TableTotal,
 } from '../../../types'
 import { CellEditing, cellKey, type EditGrid } from './editing'
-import { formatDate, formatDateTime, instantOf, parseDate, partsOf } from '../../shared/date-format'
 import { LiveMessage } from '../../shared/live-message'
 import { deepActiveElement, focusTarget, holdsFocus, tabbables } from '../../../core/focus'
 import type { DescriptionItem } from '../description-list/description-list'
@@ -80,7 +78,17 @@ import { titleWhenCut } from '../../shared/cut-text'
 import { renderMiddleCut } from '../../shared/middle-cut'
 import middleCutCss from '../../shared/middle-cut.css?inline'
 import chipCss from '../../shared/chip.css?inline'
-import { rangeIds, renderRowActions, renderSelectionBar, withRange } from './actions'
+import { renderRowActions, renderSelectionBar } from './actions'
+import { TableSelection, rangeIds, withRange, toggleScope } from './table-selection'
+import {
+  TableColumns,
+  formatText,
+  shownChange,
+  readDate,
+  isDateFormat,
+  type Row,
+} from './table-columns'
+import { groupRows, sortRows, tablePages, MOBILE_PAGE_SIZE, type Group } from './table-model'
 import {
   columnsChange,
   filterOut,
@@ -98,18 +106,12 @@ import {
 import { onPrintMedia } from '../../../core/print'
 import type { HeadingLevel } from '../../shared/heading'
 
-type Row = Record<string, CellValue>
-
 type Panel =
   | { kind: 'filter'; column: string; edges: ScrollEdges }
   | { kind: 'columns'; edges: ScrollEdges }
   | { kind: 'sheet'; edges: ScrollEdges }
 
-const MOBILE_PAGE_SIZE = 5
 const GROUPS_PER_PAGE = 5
-
-/** One group of `groupBy`: its raw value as a key, and its rows in the sorted order. */
-type Group = { key: string; value: CellValue; rows: Row[] }
 
 const BODY_ROWS =
   ':scope > tbody > .lintje-data-table__row:not(.lintje-data-table__row--filler), :scope > tbody > .lintje-data-table__mobile-row:not(.lintje-data-table__mobile-row--filler)'
@@ -132,87 +134,7 @@ function scrollerAround(element: Element): Element | null {
   return document.scrollingElement
 }
 
-const NUMERIC_FORMATS = new Set(['number', 'percent', 'decimal', 'change', 'change-compact'])
 const STATUS_TONES = new Set<string>(['complete', 'delayed', 'outage', 'no-data'])
-
-/** Text in Dutch order, its numbers as numbers: "Loket 2" before "Loket 10". */
-const TEXT_ORDER = new Intl.Collator('nl', { numeric: true })
-
-/** A change as it shows, rounded to its decimals: its glyph and sign follow it, never -0. */
-function shownChange(column: TableColumnData, value: number): number {
-  return Number(value.toFixed(column.decimals ?? 0)) || 0
-}
-
-function isNumeric(column: TableColumnData, rows: Row[]): boolean {
-  if (column.format) return NUMERIC_FORMATS.has(column.format)
-  return typeof rows.find((row) => row[column.key] != null)?.[column.key] === 'number'
-}
-
-const warnedDates = new Set<string>()
-
-/**
- * A `date` or `datetime` value: its shown text and its moment in ms, or `null` when it is no
- * ISO value; the dev build says so once per value.
- */
-function readDate(
-  column: TableColumnData,
-  value: string | number,
-): { text: string; time: number } | null {
-  const iso = String(value)
-  if (column.format === 'date') {
-    const parts = partsOf(iso)
-    if (parts) return { text: formatDate(iso), time: Date.UTC(parts[0], parts[1] - 1, parts[2]) }
-  } else {
-    const time = instantOf(iso)
-    if (time != null) return { text: formatDateTime(iso), time }
-  }
-  const seen = `${column.format} ${iso}`
-  if (import.meta.env?.DEV && !warnedDates.has(seen)) {
-    warnedDates.add(seen)
-    console.warn(
-      `<lintje-data-table>: "${iso}" in column "${column.key}" is no ISO ${column.format === 'date' ? 'date (2026-01-05)' : 'date-time (2026-01-05T14:30:00+01:00)'}; it shows as given and sorts lowest.`,
-    )
-  }
-  return null
-}
-
-const warnedEditors = new Set<string>()
-
-/** A `date` or `datetime` column; a date editor writes `dd-mm-jjjj`, so its column reads as before. */
-function isDateFormat(column: TableColumnData): boolean {
-  if (column.format !== 'date' && column.format !== 'datetime') return false
-  if (column.editor?.kind !== 'date') return true
-  if (import.meta.env?.DEV && !warnedEditors.has(column.key)) {
-    warnedEditors.add(column.key)
-    console.warn(
-      `<lintje-data-table>: column "${column.key}" has format "${column.format}" and a date editor; the editor's dd-mm-jjjj wins and the format is ignored.`,
-    )
-  }
-  return false
-}
-
-function formatText(column: TableColumnData, value: CellValue): string | null {
-  // Not assigned is a value with its word, not a missing figure.
-  if (column.format === 'person') {
-    return value == null
-      ? (column.empty ?? NO_PERSON)
-      : (column.people?.[String(value)]?.name ?? String(value))
-  }
-  if (value == null) return null
-  if (column.format === 'label') return column.labels?.[String(value)]?.label ?? String(value)
-  if (isDateFormat(column)) return readDate(column, value)?.text ?? String(value)
-  let text: string
-  if (typeof value === 'string' || column.format === 'text') text = String(value)
-  else if (column.format === 'change' || column.format === 'change-compact') {
-    // Both read the same words; `change-compact` only draws less of them.
-    const shown = shownChange(column, value)
-    const glyph = shown > 0 ? '▲' : shown < 0 ? '▼' : '●'
-    text = `${glyph} ${shown > 0 ? '+' : ''}${formatNumber(shown, column.decimals ?? 0)}%`
-  } else if (column.format === 'percent') text = formatPercent(value, column.decimals ?? 0)
-  else if (column.format === 'decimal') text = formatNumber(value, column.decimals ?? 1)
-  else text = formatNumber(value, column.decimals ?? 0)
-  return column.unit ? `${text} ${column.unit}` : text
-}
 
 /** A `{key}` template filled from a row, each value read the way its column reads it; a gap is "—". */
 function fillTemplate(template: string, row: Row, columns: TableColumnData[]): string {
@@ -513,6 +435,7 @@ export class LintjeDataTable extends LintjeContentTileElement {
     super.willUpdate(changed)
     if (changed.has('data') || changed.has('checkedIds')) this.#noteFocus()
     if (!changed.has('data')) return
+    this.#fields = new TableColumns(this.data)
     const state = this.data?.state ?? 'ready'
     if (!this.host) {
       this.#asked = false
@@ -577,7 +500,10 @@ export class LintjeDataTable extends LintjeContentTileElement {
     // Fewer rows than before: a page past the last would show nothing. The host's page is taken above.
     if (this.host) return this.closeLeftRows()
     const grouped = this.grouped
-    const count = grouped ? this.groupsOf(this.rows).length : this.rows.length
+    const group = this.groupColumn
+    const count = group
+      ? new Set(this.rows.map((row) => String(row[group.key] ?? null))).size
+      : this.rows.length
     const last = (size: number): number => Math.max(0, Math.ceil(count / size) - 1)
     this.page = Math.min(
       this.page,
@@ -709,14 +635,12 @@ export class LintjeDataTable extends LintjeContentTileElement {
 
   /* The data --------------------------------------------------------------- */
 
-  private get columns(): TableColumnData[] {
-    const columns = this.data?.columns ?? []
-    const [name, ...rest] = columns
-    // A name that opens its row is not also edited in its cell.
-    if (!this.data?.openable || !name?.editor) return columns
-    return [{ ...name, editor: undefined }, ...rest]
-  }
+  #fields = new TableColumns()
+  #selection = new TableSelection([])
 
+  private get columns(): TableColumnData[] {
+    return this.#fields.all
+  }
   private get rows(): Row[] {
     return this.data?.rows ?? []
   }
@@ -733,12 +657,8 @@ export class LintjeDataTable extends LintjeContentTileElement {
 
   /* Groups ------------------------------------------------------------------ */
 
-  /** The column `groupBy` names; it heads its groups and is not a column of its own. */
   private get groupColumn(): TableColumnData | undefined {
-    const key = this.data?.groupBy
-    // A group would run over the host's pages.
-    if (this.host) return undefined
-    return key ? this.columns.find((column) => column.key === key) : undefined
+    return this.#fields.group
   }
 
   private get grouped(): boolean {
@@ -748,24 +668,6 @@ export class LintjeDataTable extends LintjeContentTileElement {
   private get groupsPerPage(): number {
     return this.data?.groupsPerPage ?? GROUPS_PER_PAGE
   }
-
-  /**
-   * `rows` in groups: the groups in the order they first occur in the host's rows, each group's
-   * rows in the order of `rows` as given (already sorted).
-   */
-  private groupsOf(rows: Row[]): Group[] {
-    const column = this.groupColumn
-    if (!column) return []
-    const groups = new Map<string, Group>()
-    for (const row of this.rows) {
-      const value = row[column.key] ?? null
-      const key = String(value)
-      if (!groups.has(key)) groups.set(key, { key, value, rows: [] })
-    }
-    for (const row of rows) groups.get(String(row[column.key] ?? null))?.rows.push(row)
-    return [...groups.values()]
-  }
-
   private toggleGroup(key: string): void {
     this.collapsedGroups = this.collapsedGroups.includes(key)
       ? this.collapsedGroups.filter((entry) => entry !== key)
@@ -821,40 +723,9 @@ export class LintjeDataTable extends LintjeContentTileElement {
     return this.sort ?? this.initialSort
   }
 
-  /** Missing sorts lowest. */
-  private sortValue(column: TableColumnData, row: Row): number | string {
-    const value = row[column.key]
-    // A label and a person sort by the word a reader sees, not by the host's code; nobody lowest.
-    if ((column.format === 'label' || column.format === 'person') && value != null)
-      return formatText(column, value) ?? ''
-    // A date or a moment sorts by its time, not by its text: `+01:00` and `+02:00` differ.
-    if (isDateFormat(column)) {
-      return (value == null ? null : readDate(column, value)?.time) ?? Number.NEGATIVE_INFINITY
-    }
-    // A date column holds `dd-mm-jjjj`, which sorts by day as text; its ISO form sorts by date.
-    if (column.editor?.kind === 'date') {
-      const parsed = parseDate(String(value ?? ''))
-      return parsed.kind === 'ok' ? parsed.iso : ''
-    }
-    return value ?? (isNumeric(column, this.rows) ? Number.NEGATIVE_INFINITY : '')
-  }
-
   private get sortedRows(): Row[] {
     if (this.host) return this.rows
-    const sort = this.activeSort
-    const column = this.columns.find((candidate) => candidate.key === sort.key)
-    if (!column) return this.rows
-    const copy = [...this.rows]
-    copy.sort((a, b) => {
-      const valueA = this.sortValue(column, a)
-      const valueB = this.sortValue(column, b)
-      const order =
-        typeof valueA === 'number' && typeof valueB === 'number'
-          ? valueA - valueB
-          : TEXT_ORDER.compare(String(valueA), String(valueB))
-      return sort.direction === 'asc' ? order : -order
-    })
-    return copy
+    return sortRows(this.rows, this.#fields, this.activeSort)
   }
 
   private toggleSort(column: TableColumnData): void {
@@ -864,7 +735,7 @@ export class LintjeDataTable extends LintjeContentTileElement {
     if (sort.key !== column.key) {
       // First click: descending for a number, so a date opens newest first; ascending for text.
       const first = this.rows[0]
-      const numeric = first != null && typeof this.sortValue(column, first) === 'number'
+      const numeric = first != null && typeof this.#fields.sortValue(column, first) === 'number'
       next = { key: column.key, direction: numeric ? 'desc' : 'asc' }
     } else {
       next = { key: column.key, direction: sort.direction === 'asc' ? 'desc' : 'asc' }
@@ -930,20 +801,11 @@ export class LintjeDataTable extends LintjeContentTileElement {
   /* The extensions' state ----------------------------------------------------- */
 
   private get shown(): TableColumnData[] {
-    const group = this.groupColumn
-    const columns =
-      !this.data?.columnChooser && this.hiddenKeys.length === 0
-        ? this.columns
-        : shownColumns(this.columns, this.columnOrder, this.hiddenKeys)
-    return group ? columns.filter((column) => column !== group) : columns
+    return this.#fields.shown(this.columnOrder, this.hiddenKeys)
   }
 
   private get filterColumns(): TableColumnData[] {
     return this.columns.filter((column) => column.filter)
-  }
-
-  private get uncheckable(): Set<string> {
-    return new Set(this.data?.uncheckableIds ?? [])
   }
 
   private openPanel(panel: Panel, anchor: HTMLElement | null): void {
@@ -1108,6 +970,7 @@ export class LintjeDataTable extends LintjeContentTileElement {
   protected override render(): TemplateResult | typeof nothing {
     const data = this.data
     if (!data) return nothing
+    this.#selection = new TableSelection(this.checkedIds, data.uncheckableIds)
     if (this.bare) return this.table(this.#edges)
     // The region stands outside the switch of states, as the tile's does: one that comes in with
     // its words is not read out.
@@ -1222,35 +1085,30 @@ export class LintjeDataTable extends LintjeContentTileElement {
     const data = this.data as DataTableData
     const rows = this.sortedRows
     const mobile = this.#mobile.matches
-    const grouped = this.grouped
-    const groups = grouped ? this.groupsOf(rows) : []
-    // With groups a page holds whole groups: the pager counts groups, not rows.
+    const group = this.groupColumn
+    const grouped = Boolean(group)
+    const groups = group ? groupRows(this.rows, rows, group) : null
     const host = this.host
-    const units = grouped ? groups.length : this.rowTotal
     const pageSize = grouped ? this.groupsPerPage : (data.pageSize ?? 25)
-    // The host's page is one page in both representations.
-    const mobileSize = grouped ? this.groupsPerPage : host ? pageSize : MOBILE_PAGE_SIZE
-    const mobilePage = host ? this.page : this.mobilePage
-    const pageCount = Math.ceil(units / pageSize)
-    const mobilePageCount = Math.ceil(units / mobileSize)
-    const pageGroups = groups.slice(this.page * pageSize, (this.page + 1) * pageSize)
-    const mobileGroups = groups.slice(
-      this.mobilePage * mobileSize,
-      (this.mobilePage + 1) * mobileSize,
-    )
-    // Only the rows that are drawn: Tab between editable cells must not land in a collapsed group.
-    const collapsed = new Set(this.shutGroups)
-    const visible = grouped
-      ? pageGroups.filter((group) => !collapsed.has(group.key)).flatMap((group) => group.rows)
-      : host
-        ? rows
-        : rows.slice(this.page * pageSize, (this.page + 1) * pageSize)
-    const mobileStart = this.mobilePage * MOBILE_PAGE_SIZE
-    const mobileRows = grouped
-      ? []
-      : host
-        ? rows
-        : rows.slice(mobileStart, mobileStart + MOBILE_PAGE_SIZE)
+    const {
+      units,
+      mobileSize,
+      mobilePage,
+      pageCount,
+      mobilePageCount,
+      pageGroups,
+      mobileGroups,
+      visible,
+      mobileRows,
+      before,
+    } = tablePages(rows, groups, {
+      page: this.page,
+      mobilePage: this.mobilePage,
+      pageSize,
+      host,
+      rowTotal: this.rowTotal,
+      collapsed: this.shutGroups,
+    })
     // The count stands once: in a pager of rows when there is one, else in the toolbar.
     const paged = !grouped && (mobile ? mobilePageCount : pageCount) > 1
     const unit = grouped ? { many: 'groepen', one: 'groep' } : { many: 'rijen', one: 'rij' }
@@ -1264,7 +1122,7 @@ export class LintjeDataTable extends LintjeContentTileElement {
     // box: its name keeps a readable width rather than break after every few letters.
     const scrolls = edges.start || edges.end
     return html`<div class=${classMap({ 'lintje-data-table': true, 'is-phone': mobile })}>
-      ${this.toolbar(edges, paged)} ${mobile ? nothing : this.selectionBar(false)}
+      ${this.toolbar(edges, paged, groups)} ${mobile ? nothing : this.selectionBar(false)}
       <!-- Scrolls sideways when the table is wider than the tile -->
       <div
         class=${classMap({
@@ -1281,8 +1139,8 @@ export class LintjeDataTable extends LintjeContentTileElement {
           aria-label=${scrolls ? (this.data?.caption ?? nothing) : nothing}
         >
           <!-- Mobile representation: two columns (C8). First, so the scroller watches its width. -->
-          ${this.mobileTable(mobileRows, mobilePageCount, mobileSize, copy, grouped ? mobileGroups : null)}
-          ${this.fullTable(visible, pageCount, pageSize, edges, grouped ? pageGroups : null)}
+          ${this.mobileTable(mobileRows, mobilePageCount, mobileSize, copy, mobileGroups)}
+          ${this.fullTable(visible, pageCount, pageSize, edges, pageGroups, before)}
         </div>
       </div>
       ${
@@ -1322,9 +1180,13 @@ export class LintjeDataTable extends LintjeContentTileElement {
     return active && total != null ? `${this.rowTotal} van ${rowCount(total)}` : ''
   }
 
-  private toolbar(edges: ScrollEdges, paged: boolean): TemplateResult | typeof nothing {
+  private toolbar(
+    edges: ScrollEdges,
+    paged: boolean,
+    allGroups: Group[] | null,
+  ): TemplateResult | typeof nothing {
     const sortMenu = this.sortMenu()
-    const groups = this.groupToggle()
+    const groups = this.groupToggle(allGroups)
     const tools =
       groups === nothing ? undefined : html`<div class="lintje-data-table__tools">${groups}</div>`
     if (this.filterColumns.length === 0 && sortMenu === nothing && !tools) return nothing
@@ -1342,9 +1204,9 @@ export class LintjeDataTable extends LintjeContentTileElement {
   }
 
   /** "Alles inklappen" while any group is open, else "Alles uitklappen". */
-  private groupToggle(): TemplateResult | typeof nothing {
-    if (!this.grouped) return nothing
-    const keys = this.groupsOf(this.rows).map((group) => group.key)
+  private groupToggle(groups: Group[] | null): TemplateResult | typeof nothing {
+    if (!groups) return nothing
+    const keys = groups.map((group) => group.key)
     const collapsed = new Set(this.collapsedGroups)
     const anyOpen = keys.some((key) => !collapsed.has(key))
     return html`<button
@@ -1491,6 +1353,7 @@ export class LintjeDataTable extends LintjeContentTileElement {
     pageSize: number,
     edges: ScrollEdges,
     groups: Group[] | null,
+    before: number,
   ): TemplateResult {
     const data = this.data as DataTableData
     const columns = this.shown
@@ -1499,12 +1362,6 @@ export class LintjeDataTable extends LintjeContentTileElement {
     const rowActions = data.rowActions?.length ? data.rowActions : null
     const details = this.detailColumns.length > 0
     const copy = edges === this.#modalEdges ? 'modal' : 'tile'
-    // The rows before this page, so an editor's name says the row's place in the whole table.
-    const before = groups
-      ? this.groupsOf(this.sortedRows)
-          .slice(0, this.page * pageSize)
-          .reduce((count, group) => count + group.rows.length, 0)
-      : this.page * pageSize
     const grid: EditGrid = {
       ids: visible.map((row) => this.rowKey(row)),
       columns,
@@ -1622,7 +1479,7 @@ export class LintjeDataTable extends LintjeContentTileElement {
             class=${classMap({
               'lintje-data-table__cell': true,
               'lintje-data-table__name': index === 0,
-              'lintje-data-table__cell--align-right': this.alignsRight(column),
+              'lintje-data-table__cell--align-right': this.#fields.alignsRight(column),
               'lintje-data-table__cell--truncate': Boolean(column.truncate),
             })}
           >
@@ -1706,7 +1563,7 @@ export class LintjeDataTable extends LintjeContentTileElement {
   /** A column's head: the sort button, its hint and, for a filterable column, its funnel. */
   private headerCell(column: TableColumnData, sort: SortState, edges: ScrollEdges): TemplateResult {
     const active = sort.key === column.key
-    const alignRight = this.alignsRight(column)
+    const alignRight = this.#fields.alignsRight(column)
     const filtered = Boolean(column.filter) && isFilterActive(this.filterValues[column.key])
     const hintId = this.hintId(column, edges === this.#modalEdges ? 'modal' : 'tile', false)
     const label = this.headLabel(column, sort, hintId)
@@ -1752,10 +1609,6 @@ export class LintjeDataTable extends LintjeContentTileElement {
     return Boolean(this.data?.rowActions?.length) || Boolean(this.data?.columnChooser)
   }
 
-  private alignsRight(column: TableColumnData): boolean {
-    return (column.align ?? (isNumeric(column, this.rows) ? 'right' : 'left')) === 'right'
-  }
-
   /**
    * Whether this copy draws the slots: only the one the reader sees (the modal while it is open,
    * the phone's table below 768 px), since the first slot of a name in the shadow root takes the
@@ -1796,7 +1649,7 @@ export class LintjeDataTable extends LintjeContentTileElement {
     const id = this.rowKey(row)
     const hasControls =
       clickable ||
-      (selectable && !this.uncheckable.has(id)) ||
+      (selectable && !this.#selection.disabled.has(id)) ||
       data.openable ||
       rowActions ||
       detailColumns.length > 0 ||
@@ -1812,7 +1665,7 @@ export class LintjeDataTable extends LintjeContentTileElement {
           (Boolean(column.truncate) && cellText(column, row[column.key]) != null),
       )
     const selected = id === data.selectedId
-    const isChecked = this.checkedIds.includes(id)
+    const isChecked = this.#selection.checked.has(id)
     const isOpen = detailColumns.length > 0 && this.openRows.includes(id)
     // Encoded: aria-controls is a list of ids, so a key with a space would name several.
     const detailId = `lintje-data-table-${copy}-row-${encodeURIComponent(id)}`
@@ -1864,7 +1717,7 @@ export class LintjeDataTable extends LintjeContentTileElement {
             copy,
             false,
           )
-          const alignRight = this.alignsRight(column)
+          const alignRight = this.#fields.alignsRight(column)
           if (column.editor && !column.slot)
             return this.editableCell(row, rowIndex, column, index === 0, alignRight, content, grid)
           return index === 0
@@ -2067,7 +1920,7 @@ export class LintjeDataTable extends LintjeContentTileElement {
     return html`<td
       class=${classMap({
         'lintje-data-table__cell': true,
-        'lintje-data-table__cell--align-right': this.alignsRight(column),
+        'lintje-data-table__cell--align-right': this.#fields.alignsRight(column),
       })}
     >
       ${empty ? nothing : this.totalContent(column, total)}
@@ -2363,7 +2216,7 @@ export class LintjeDataTable extends LintjeContentTileElement {
     const identity = html`<span class="lintje-data-table__mobile-name"
         >${this.opener(row, this.cell(nameColumn, row[nameColumn.key]), selected)}</span
       >${this.subline(row)}`
-    const isChecked = this.checkedIds.includes(id)
+    const isChecked = this.#selection.checked.has(id)
     // A host's element in the measure gets a line of its own: beside the name a field has no room.
     const slotLine = Boolean(measureColumn.slot) && this.drawsSlots(copy, true)
     const measure = this.slotted(
@@ -2778,23 +2631,12 @@ export class LintjeDataTable extends LintjeContentTileElement {
 
   /** The header box covers all rows, not only this page; the host's rows are only this page. */
   private headerCheck(): TemplateResult {
-    const uncheckable = this.uncheckable
-    const rows = this.rows.filter((row) => !uncheckable.has(this.rowKey(row)))
-    const checked = new Set(this.checkedIds)
-    const count = rows.filter((row) => checked.has(this.rowKey(row))).length
+    const { ids, all, any } = this.#selection.scope(this.rows.map((row) => this.rowKey(row)))
     return this.checkbox(
       html`<span class="visually-hidden">Alles selecteren</span>`,
-      rows.length > 0 && count === rows.length,
-      count > 0,
-      (on) => {
-        const ids = rows.map((row) => this.rowKey(row))
-        if (!this.host) return this.setChecked(on ? ids : [])
-        // The rows checked on the host's other pages stay checked.
-        const page = new Set(ids)
-        this.setChecked(
-          on ? withRange(this.checkedIds, ids) : this.checkedIds.filter((id) => !page.has(id)),
-        )
-      },
+      all,
+      any,
+      (on) => this.setChecked(this.host ? toggleScope(this.checkedIds, ids, on) : on ? ids : []),
     )
   }
 
@@ -2804,22 +2646,14 @@ export class LintjeDataTable extends LintjeContentTileElement {
    */
   private groupCheck(group: Group): TemplateResult | typeof nothing {
     if (!this.data?.selectable) return nothing
-    const uncheckable = this.uncheckable
-    const ids = group.rows.map((row) => this.rowKey(row)).filter((id) => !uncheckable.has(id))
-    if (ids.length === 0) return nothing
-    const checked = new Set(this.checkedIds)
-    const count = ids.filter((id) => checked.has(id)).length
+    const { ids, all, any } = this.#selection.scope(group.rows.map((row) => this.rowKey(row)))
+    if (!ids.length) return nothing
     const name = formatText(this.groupColumn as TableColumnData, group.value) ?? 'Zonder waarde'
     return this.checkbox(
       html`<span class="visually-hidden">${`Groep ${name} selecteren`}</span>`,
-      count === ids.length,
-      count > 0,
-      (on) => {
-        const inGroup = new Set(ids)
-        this.setChecked(
-          on ? withRange(this.checkedIds, ids) : this.checkedIds.filter((id) => !inGroup.has(id)),
-        )
-      },
+      all,
+      any,
+      (on) => this.setChecked(toggleScope(this.checkedIds, ids, on)),
     )
   }
 
@@ -2833,7 +2667,7 @@ export class LintjeDataTable extends LintjeContentTileElement {
       (on) => {
         const others = this.checkedIds.filter((key) => key !== id)
         if (on && this.#shift && this.data?.bulkActions) {
-          const uncheckable = this.uncheckable
+          const uncheckable = this.#selection.disabled
           const order = this.sortedRows
             .map((candidate) => this.rowKey(candidate))
             .filter((key) => !uncheckable.has(key))
@@ -2841,7 +2675,7 @@ export class LintjeDataTable extends LintjeContentTileElement {
         } else this.setChecked(on ? [...others, id] : others)
         this.#rangeAnchor = id
       },
-      this.uncheckable.has(id),
+      this.#selection.disabled.has(id),
     )
   }
 
