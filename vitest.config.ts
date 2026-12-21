@@ -15,10 +15,11 @@
  * runs it in Chromium; `npm run test:browser:all` adds WebKit. The browsers come from
  * `npx playwright install chromium webkit`.
  */
+import { statSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { playwright } from '@vitest/browser-playwright'
 import { defineConfig } from 'vitest/config'
-import type { BrowserCommand } from 'vitest/node'
+import { BaseSequencer, type BrowserCommand, type TestSpecification } from 'vitest/node'
 
 type Engine = 'chromium' | 'firefox' | 'webkit'
 
@@ -128,11 +129,49 @@ const browserProject = (group: Engine[], index: number) => ({
   },
 })
 
+// The smallest files start the longest suites. On a cold cache Vitest puts them last.
+const guide = (file: TestSpecification) => file.moduleId.includes('/bundle/styleguide/')
+
+class BrowserSequencer extends BaseSequencer {
+  override async sort(files: TestSpecification[]) {
+    const ordered = await super.sort(files)
+    return ordered.sort(
+      (a, b) =>
+        a.project.config.sequence.groupOrder - b.project.config.sequence.groupOrder ||
+        a.project.name.localeCompare(b.project.name) ||
+        Number(guide(b)) - Number(guide(a)),
+    )
+  }
+
+  override async shard(files: TestSpecification[]) {
+    const shard = this.ctx.config.shard
+    if (!shard) return files
+    if (shard.count === 1 || !files.every((file) => file.project.config.browser.enabled))
+      return super.shard(files)
+
+    // Each process has its own cache. Use only inputs they share to deal out the large files.
+    return files
+      .map((file) => ({
+        file,
+        size: guide(file) ? Number.MAX_SAFE_INTEGER : statSync(file.moduleId).size,
+      }))
+      .sort(
+        (a, b) =>
+          b.size - a.size ||
+          a.file.moduleId.localeCompare(b.file.moduleId) ||
+          a.file.project.name.localeCompare(b.file.project.name),
+      )
+      .filter((_, i) => i % shard.count === shard.index - 1)
+      .map(({ file }) => file)
+  }
+}
+
 export default defineConfig({
   // Runs beside each other each need their own: Vite renames its dependency folder into place, and
   // two runs sharing one collide (check.yml). Unset, it is Vite's default.
   cacheDir: process.env.LINTJE_CACHE_DIR,
   test: {
+    sequence: { sequencer: BrowserSequencer },
     projects: [
       {
         extends: true,

@@ -413,6 +413,11 @@ lagen:
 | Styleguide | `bundle/styleguide/suite.ts`, in vier delen naast elkaar | elk specimen getekend, in licht en donker, op 1440 en 390 px, met axe | elk specimen, vanzelf |
 | Browser | `*.browser.test.ts` | wat layout, echte focus of een aanwijzer nodig heeft | per mechanisme, zie hieronder |
 
+De vier kleine bestanden van de stijlgids starten de langste tests. Ze gaan daarom in hun
+browserproject vooraan. Bij een verdeling over meerdere processen krijgt elk proces om de
+beurt een bestand, eerst de stijlgidsdelen en daarna de overige bestanden van groot naar klein.
+De verdeling gebruikt geen lokale testtijden, zodat alle processen dezelfde indeling maken.
+
 Na `npm run build:elements` controleert `npm run test:bundle` in Chromium de productieversie.
 Elke ingang krijgt een lege pagina. De test laadt de volledige bundel, de categorie formulieren
 en de losse knop via de pakketexports, inclusief de bijbehorende bestanden uit `dist-elements/`.
