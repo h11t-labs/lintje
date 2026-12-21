@@ -5,6 +5,7 @@
  * Never the only place for something the reader must know. The text becomes the wrapped element's
  * description.
  */
+import { OverlayPosition } from '../../shared/overlay-position'
 import {
   html,
   nothing,
@@ -46,7 +47,6 @@ export class LintjeTooltip extends LintjeElement {
   #under: Element | null = null
 
   private timer: ReturnType<typeof setTimeout> | undefined
-  private reflowFrame: number = 0
   /** The description this tooltip gave a `description` property, so it takes back only its own. */
   #described = ''
 
@@ -102,13 +102,10 @@ export class LintjeTooltip extends LintjeElement {
     if (!this.classList.contains('lintje-name-tip')) answerEscape(event)
     this.hide()
   }
-  /** Fixed to the viewport, so it is placed again when what holds its element scrolls. */
-  private readonly onReflow = (): void => {
-    if (!this.open || this.reflowFrame) return
-    this.reflowFrame = requestAnimationFrame(() => {
-      this.reflowFrame = 0
-      this.measure()
-    })
+
+  constructor() {
+    super()
+    new OverlayPosition(this, () => this.measure())
   }
 
   override connectedCallback(): void {
@@ -118,8 +115,6 @@ export class LintjeTooltip extends LintjeElement {
     this.addEventListener('focusin', this.onFocusIn)
     this.addEventListener('focusout', this.onFocusOut)
     window.addEventListener('keydown', this.onKeydown, true)
-    window.addEventListener('scroll', this.onReflow, { capture: true, passive: true })
-    window.addEventListener('resize', this.onReflow)
     // Its slot exists at once: until then the wrapped control is not drawn, and a host that
     // focuses it in the same update would lose the focus to `body`.
     if (!this.hasUpdated) this.performUpdate()
@@ -131,10 +126,6 @@ export class LintjeTooltip extends LintjeElement {
     this.removeEventListener('focusin', this.onFocusIn)
     this.removeEventListener('focusout', this.onFocusOut)
     window.removeEventListener('keydown', this.onKeydown, true)
-    window.removeEventListener('scroll', this.onReflow, { capture: true })
-    window.removeEventListener('resize', this.onReflow)
-    if (this.reflowFrame) cancelAnimationFrame(this.reflowFrame)
-    this.reflowFrame = 0
     // Firefox sends no `focusout` for a control that leaves the page: moved, the bubble would stay.
     this.hide()
     super.disconnectedCallback()

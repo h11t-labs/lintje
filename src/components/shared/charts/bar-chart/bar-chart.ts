@@ -3,6 +3,7 @@
  * forecast. When one label doesn't fit, all data labels drop rather than leaving single bars
  * unlabeled. A forecast bar is open, never the full colour of a measured one.
  */
+import { barLayout, measureBars } from '../shared/bar-layout'
 import { html, svg, nothing, type TemplateResult } from 'lit'
 import { ref } from 'lit/directives/ref.js'
 import { styleProps } from '../../../../core/style-props'
@@ -12,7 +13,6 @@ import {
   axisColumn,
   band,
   barSpan,
-  yPosition,
   type PlotArea,
 } from '../shared/scale'
 import { formatNumber, formatDataLabel, dataLabelFits, textWidth } from '../../../../core/format'
@@ -23,7 +23,6 @@ import {
   renderAsOfMarker,
   renderChartFrame,
   renderLegend,
-  thinNames,
   type LegendItem,
   type SvgSlot,
 } from '../shared/axes'
@@ -78,12 +77,7 @@ export function renderBarChart(spec: BarSpec, options: ChartOptions): TemplateRe
   const selection = markSelection(options, links ?? [])
   const missing = values.some((value) => value == null)
 
-  controller.measure({
-    width: true,
-    height: options.height ?? (small ? '--chart-h-small' : '--chart-h-main'),
-    // In the modal the token is the body's inner height; the legend and axis title come off it.
-    fit: Boolean(options.expanded) && !options.mobile,
-  })
+  measureBars(options, small)
 
   const { min, max, ticks } = forecastScale(
     values.filter((value): value is number => value != null),
@@ -121,7 +115,7 @@ export function renderBarChart(spec: BarSpec, options: ChartOptions): TemplateRe
     return { top: clamp(high), bottom: clamp(low) }
   }
   const baseline = area.height - area.bottom
-  const yAt = (value: number) => yPosition(value, max, area, min)
+  const { slots, yAt, xLabels } = barLayout(labels, area, min, max, controller)
   const zero = yAt(0)
 
   const contentAt = (i: number): TooltipContent => ({
@@ -149,7 +143,7 @@ export function renderBarChart(spec: BarSpec, options: ChartOptions): TemplateRe
     ],
   })
   const keys = plotKeys(controller, labels.length, (i) => ({
-    x: band(i, labels.length, area).center,
+    x: slots[i].center,
     y:
       values[i] == null
         ? area.top
@@ -160,7 +154,7 @@ export function renderBarChart(spec: BarSpec, options: ChartOptions): TemplateRe
 
   // A missing value breaks the trend, as it breaks a line (rule 15).
   const trendRuns = knownRuns(trend ?? [], (value, i) => ({
-    x: band(i, labels.length, area).center,
+    x: slots[i].center,
     y: yAt(value),
   }))
 
@@ -197,7 +191,7 @@ export function renderBarChart(spec: BarSpec, options: ChartOptions): TemplateRe
   const boxes: MarkBox[] = []
   const marks: SvgSlot = [
     values.map((value, i) => {
-      const slot = band(i, labels.length, area)
+      const slot = slots[i]
       // A missing value is no bar of height 0: its slot is hatched over the plot's height (rule 15).
       if (value == null) {
         return svg`<rect class="lintje-chart__missing" x=${slot.x} y=${area.top} width=${slot.width}
@@ -299,10 +293,7 @@ export function renderBarChart(spec: BarSpec, options: ChartOptions): TemplateRe
               ? `${description} ${forecastDescription(labels, from, forecastLabel)}`
               : description,
           formatTick: axis.format,
-          xLabels: thinNames(
-            labels.map((label, i) => ({ label, x: band(i, labels.length, area).center })),
-            controller,
-          ),
+          xLabels,
           underlay:
             from != null
               ? svg`<rect class="lintje-chart__forecast-ground" x=${boundaryX} y=${area.top}

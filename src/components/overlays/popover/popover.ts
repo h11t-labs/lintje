@@ -7,6 +7,7 @@
  *
  * Events: `lintje-close` `{ reason: 'escape' | 'outside' | 'focus' }`.
  */
+import { OverlayPosition } from '../../shared/overlay-position'
 import {
   html,
   nothing,
@@ -59,8 +60,6 @@ export class LintjePopover extends LintjeElement {
   declare opener?: Element | null
   /** Where the panel stands, written onto it; `null` for a panel not yet placed. */
   #spot: Place | null = null
-
-  private reflowFrame: number = 0
 
   private get anchorElement(): Element | null {
     return this.anchor ?? this.previousElementSibling
@@ -140,15 +139,11 @@ export class LintjePopover extends LintjeElement {
     this.addEventListener('keydown', this.onOwnKeydown)
   }
 
-  private readonly onReflow = (): void => {
-    if (!this.open || this.reflowFrame) return
-    this.reflowFrame = requestAnimationFrame(() => {
-      this.reflowFrame = 0
-      // A submenu's anchor moves with its menu: the menu stands first, whichever frame ran first.
-      this.#outer()?.measure()
-      this.measure()
-    })
-  }
+  readonly #position = new OverlayPosition(this, () => {
+    // A submenu's anchor moves with its menu: the menu stands first, whichever frame ran first.
+    this.#outer()?.measure()
+    this.measure()
+  })
 
   override connectedCallback(): void {
     super.connectedCallback()
@@ -156,25 +151,19 @@ export class LintjePopover extends LintjeElement {
     document.addEventListener('mousedown', this.onOutsidePress)
     document.addEventListener('focusin', this.onFocusIn)
     document.addEventListener('keydown', this.onKeydown, true)
-    window.addEventListener('scroll', this.onReflow, { capture: true, passive: true })
-    window.addEventListener('resize', this.onReflow)
   }
 
   override disconnectedCallback(): void {
     document.removeEventListener('mousedown', this.onOutsidePress)
     document.removeEventListener('focusin', this.onFocusIn)
     document.removeEventListener('keydown', this.onKeydown, true)
-    window.removeEventListener('scroll', this.onReflow, { capture: true })
-    window.removeEventListener('resize', this.onReflow)
-    if (this.reflowFrame) cancelAnimationFrame(this.reflowFrame)
-    this.reflowFrame = 0
     this.#anchorSize.disconnect()
     super.disconnectedCallback()
   }
 
   private anchorWidth: number | null = null
   /** An anchor that changes size, such as a rail that unfolds, carries its panel along. */
-  readonly #anchorSize = new FrameResizeObserver(() => this.onReflow())
+  readonly #anchorSize = new FrameResizeObserver(() => this.#position.schedule())
 
   private measure(): void {
     const anchor = this.anchorElement
@@ -233,7 +222,8 @@ export class LintjePopover extends LintjeElement {
       const sliding = this.open
         ? (this.#outer()?.renderRoot.querySelector('.lintje-popover')?.getAnimations() ?? [])
         : []
-      for (const animation of sliding) void animation.finished.then(this.onReflow, () => {})
+      for (const animation of sliding)
+        void animation.finished.then(this.#position.schedule, () => {})
     }
     if (this.open) this.measure()
     else this.#spot = null

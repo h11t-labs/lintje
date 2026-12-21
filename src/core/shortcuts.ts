@@ -90,11 +90,6 @@ export function setCharacterKeys(on: boolean): void {
   }
 }
 
-/** A printable character without Ctrl, Alt or Meta: the kind of key the reader can switch off. */
-export function isCharacterKey(keys: string): boolean {
-  return isCharacterChord(parseKeys(keys))
-}
-
 const isCharacterChord = (chord: Chord): boolean =>
   !chord.ctrl && !chord.alt && !chord.meta && chord.key.length === 1
 

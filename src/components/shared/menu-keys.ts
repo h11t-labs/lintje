@@ -1,5 +1,5 @@
 /** The keys of an open menu, for every menu that draws its own rows (`role="menu"`). */
-import { stopAfter } from '../../core/focus'
+import { standsIn, stopAfter } from '../../core/focus'
 
 /**
  * The next row from `from` in `direction`, wrapping; `-1` when there is none. A disabled row is
@@ -82,5 +82,43 @@ export function answerMenuKey(event: KeyboardEvent, menu: OpenMenu): void {
       if (event.key.length === 1 && !event.ctrlKey && !event.metaKey) {
         rows[rowByLetter(rows.map(rowLabel), current, event.key)]?.focus()
       }
+  }
+}
+
+/** The trigger and its menu share focus, including across shadow roots. */
+export class MenuInteraction {
+  constructor(
+    private readonly host: HTMLElement & { open: boolean },
+    private readonly trigger: () => HTMLElement | null,
+    private readonly show: (focus: 'first' | 'last') => void,
+    private readonly close: () => void,
+  ) {
+    host.addEventListener('focusout', (event) => {
+      // A press on a non-focusable area can blur to nothing or to a surrounding box.
+      const next = event.relatedTarget as Node | null
+      if (!host.open || !next || standsIn(next, host) || standsIn(host, next)) return
+      this.hide(false)
+    })
+  }
+
+  readonly onTriggerKeydown = (event: KeyboardEvent): void => {
+    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return
+    event.preventDefault()
+    this.show(event.key === 'ArrowDown' ? 'first' : 'last')
+  }
+
+  readonly toggle = (): void => {
+    if (this.host.open) this.hide(false)
+    else this.show('first')
+  }
+
+  readonly onPopoverClose = (event: CustomEvent<{ reason: string }>): void => {
+    event.stopPropagation()
+    this.hide(event.detail?.reason === 'escape')
+  }
+
+  hide(returnFocus: boolean): void {
+    this.close()
+    if (returnFocus) this.trigger()?.focus()
   }
 }

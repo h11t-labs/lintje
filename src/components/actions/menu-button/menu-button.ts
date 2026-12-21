@@ -39,8 +39,8 @@ import menuButtonCss from './menu-button.css?inline'
 import screenOnlyCss from '../../shared/screen-only.css?inline'
 import keyCss from '../../shared/key.css?inline'
 import { isPlainClick } from '../../../core/links'
-import { holdsFocus, passFocus, standsIn } from '../../../core/focus'
-import { answerMenuKey, nextRow } from '../../shared/menu-keys'
+import { holdsFocus, passFocus } from '../../../core/focus'
+import { MenuInteraction, answerMenuKey, nextRow } from '../../shared/menu-keys'
 import { answerEscape } from '../../../core/escape'
 import { MOBILE, MediaController } from '../../../core/media'
 import { titleWhenCut } from '../../shared/cut-text'
@@ -407,10 +407,14 @@ export class LintjeMenuButton extends LintjeElement {
     this.open = true
   }
 
-  private hide(returnFocus: boolean): void {
-    this.open = false
-    if (returnFocus) this.trigger?.focus()
-  }
+  readonly #menu = new MenuInteraction(
+    this,
+    () => this.trigger,
+    (focus) => this.show(focus),
+    () => {
+      this.open = false
+    },
+  )
 
   private openSub(index: number, focus: boolean): void {
     clearTimeout(this.hoverTimer)
@@ -429,19 +433,6 @@ export class LintjeMenuButton extends LintjeElement {
     this.requestUpdate()
   }
 
-  // The focus leaving the element closes the menu. A press that takes no focus blurs to nothing,
-  // or to a focusable box around the element: neither is leaving.
-  private readonly onFocusOut = (event: FocusEvent): void => {
-    const next = event.relatedTarget as Node | null
-    if (!this.open || !next || standsIn(next, this) || standsIn(this, next)) return
-    this.hide(false)
-  }
-
-  constructor() {
-    super()
-    this.addEventListener('focusout', this.onFocusOut)
-  }
-
   private focusRow(index: number, level: Level = 'root'): void {
     if (index < 0) return
     this.rowElements(level)[index]?.focus()
@@ -454,16 +445,12 @@ export class LintjeMenuButton extends LintjeElement {
 
   private readonly onTriggerKeydown = (event: KeyboardEvent): void => {
     if (this.unavailable || this.panel) return
-    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-      event.preventDefault()
-      this.show(event.key === 'ArrowDown' ? 'first' : 'last')
-    }
+    this.#menu.onTriggerKeydown(event)
   }
 
   private readonly onTriggerClick = (): void => {
     if (this.unavailable) return
-    if (this.open) this.hide(false)
-    else this.show('first')
+    this.#menu.toggle()
   }
 
   private readonly onMenuKeydown = (event: KeyboardEvent): void => {
@@ -501,13 +488,8 @@ export class LintjeMenuButton extends LintjeElement {
       rows: this.rowElements(level),
       trigger: this.trigger,
       around: this,
-      close: () => this.hide(false),
+      close: () => this.#menu.hide(false),
     })
-  }
-
-  private onPopoverClose(event: CustomEvent<{ reason: string }>): void {
-    event.stopPropagation()
-    this.hide(event.detail?.reason === 'escape')
   }
 
   /** The submenu beside the menu asks to close: Escape with the focus on the menu, a press or
@@ -561,12 +543,12 @@ export class LintjeMenuButton extends LintjeElement {
     }
     if (item.href) {
       if (!isPlainClick(event)) return
-      this.hide(true)
+      this.#menu.hide(true)
       this.emit('lintje-action', { value: item.value })
       this.followLink(item.href, event)
       return
     }
-    this.hide(true)
+    this.#menu.hide(true)
     this.emit('lintje-action', { value: item.value })
   }
 
@@ -935,7 +917,7 @@ export class LintjeMenuButton extends LintjeElement {
         label=${ifDefined(this.spokenName || this.label || undefined)}
         placement=${this.placement}
         ?open=${this.open}
-        @lintje-close=${this.onPopoverClose}
+        @lintje-close=${this.#menu.onPopoverClose}
       >
         ${
           this.panel

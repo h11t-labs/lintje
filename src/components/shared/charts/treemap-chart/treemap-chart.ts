@@ -35,10 +35,6 @@ import { fitLabel, LABEL_PAD, LINE_HEIGHT, type LabelLine } from './treemap-labe
 import { isMissing, treemapModel, type TreemapGroup, type TreemapModel } from './treemap-parts'
 import { isFreshEscape } from '../../../../core/escape'
 
-export { squarify } from './squarify'
-export { fitLabel } from './treemap-labels'
-export { treemapModel, treemapRows } from './treemap-parts'
-
 type TreemapSpec = Extract<ChartSpec, { kind: 'treemap' }>
 
 /** The phone's strip of the whole. */

@@ -14,7 +14,7 @@ import { LintjeElement, define } from '../../../core/element'
 import { shadowCss } from '../../../core/styles'
 import '../button/button'
 import '../../feedback/toast/toast'
-import { ANNOUNCE_GAP, COPIED_FOR, copyImage } from '../../shared/copied'
+import { CopyFeedback, copyImage } from '../../shared/copied'
 import qrCodeCss from './qr-code.css?inline'
 import { QrCode } from './qrcodegen'
 
@@ -59,7 +59,6 @@ export class LintjeQrCode extends LintjeElement {
     tooLong: { state: true },
     copied: { state: true },
     failed: { state: true },
-    status: { state: true },
   }
 
   /**
@@ -78,12 +77,9 @@ export class LintjeQrCode extends LintjeElement {
   caption: string = ''
   copied: boolean = false
   failed: boolean = false
-  protected status: string = ''
+  readonly #feedback = new CopyFeedback(this)
   protected made: string = ''
   protected tooLong: boolean = false
-
-  private timer: ReturnType<typeof setTimeout> | undefined
-  private gap: ReturnType<typeof setTimeout> | undefined
 
   /** The image drawn: the host's, or the one made from `value`. */
   private get drawn(): string {
@@ -102,12 +98,6 @@ export class LintjeQrCode extends LintjeElement {
       if (!(error instanceof RangeError)) throw error
       this.tooLong = true
     }
-  }
-
-  override disconnectedCallback(): void {
-    clearTimeout(this.timer)
-    clearTimeout(this.gap)
-    super.disconnectedCallback()
   }
 
   /** The code as a PNG on its quiet zone, in the colour the page resolved for it. */
@@ -138,18 +128,7 @@ export class LintjeQrCode extends LintjeElement {
       this.emit('lintje-copy-error', { text: this.value })
       return
     }
-    this.failed = false
-    this.copied = true
-    clearTimeout(this.timer)
-    clearTimeout(this.gap)
-    this.timer = setTimeout(() => {
-      this.copied = false
-      this.status = ''
-    }, COPIED_FOR)
-    if (this.status === COPIED) {
-      this.status = ''
-      this.gap = setTimeout(() => (this.status = COPIED), ANNOUNCE_GAP)
-    } else this.status = COPIED
+    this.#feedback.confirm(COPIED)
     this.emit('lintje-copy', { text: this.value })
   }
 
@@ -189,7 +168,7 @@ export class LintjeQrCode extends LintjeElement {
             >${COPIED}</span
           ></span
         ></lintje-button
-      ><span class="visually-hidden" role="status">${this.status || nothing}</span>${
+      ><span class="visually-hidden" role="status">${this.#feedback.text || nothing}</span>${
         this.failed
           ? html`<lintje-toast kind="error" @lintje-close=${this.onToastClose}>${FAILED}</lintje-toast>`
           : nothing

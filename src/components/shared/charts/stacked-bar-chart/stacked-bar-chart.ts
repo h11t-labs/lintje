@@ -5,17 +5,11 @@
  * column is hatched, since no share is known without the total. A value below zero stacks down from
  * the zero line; normalized it is no part of the whole and is left out.
  */
+import { barLayout, measureBars } from '../shared/bar-layout'
 import { html, svg, nothing, type TemplateResult } from 'lit'
 import { ref } from 'lit/directives/ref.js'
 import { styleProps } from '../../../../core/style-props'
-import {
-  DEFAULT_PLOT_AREA,
-  LABEL_ROOM_BELOW,
-  axisColumn,
-  band,
-  valueScale,
-  yPosition,
-} from '../shared/scale'
+import { DEFAULT_PLOT_AREA, LABEL_ROOM_BELOW, axisColumn, band, valueScale } from '../shared/scale'
 import {
   formatNumber,
   formatPercent,
@@ -28,7 +22,6 @@ import {
   NO_DATA_KEY,
   renderChartFrame,
   renderLegend,
-  thinNames,
   type LegendItem,
   type SvgSlot,
 } from '../shared/axes'
@@ -66,12 +59,7 @@ export function renderStackedBarChart(spec: StackedBarSpec, options: ChartOption
     )
   }
 
-  controller.measure({
-    width: true,
-    height: options.height ?? (small ? '--chart-h-small' : '--chart-h-main'),
-    // In the modal the token is the body's inner height; the legend and axis title come off it.
-    fit: Boolean(options.expanded) && !options.mobile,
-  })
+  measureBars(options, small)
 
   // A part without a colour of its own takes the next rung of the ladder. "Overig" joins the
   // ladder as its last rung; where every part has a colour of its own there is none, and it is
@@ -140,7 +128,7 @@ export function renderStackedBarChart(spec: StackedBarSpec, options: ChartOption
     bottom: DEFAULT_PLOT_AREA.bottom + labelRoom,
   })
   const baseline = area.height - area.bottom
-  const yAt = (value: number) => yPosition(value, max, area, min)
+  const { slots, yAt, xLabels } = barLayout(labels, area, min, max, controller)
   const { width: barWidth, bandWidth } = band(0, labels.length, area)
   // Totals only if each one fits its band with 4 px to spare.
   const showTotals =
@@ -188,7 +176,7 @@ export function renderStackedBarChart(spec: StackedBarSpec, options: ChartOption
   const keys = plotKeys(controller, labels.length, (i) => {
     const top = shown[i]
     return {
-      x: band(i, labels.length, area).center,
+      x: slots[i].center,
       y:
         top == null || (normalized && totals[i] == null)
           ? area.top
@@ -209,7 +197,7 @@ export function renderStackedBarChart(spec: StackedBarSpec, options: ChartOption
 
   const boxes: MarkBox[] = []
   const marks: SvgSlot = labels.map((label, i) => {
-    const group = band(i, labels.length, area)
+    const group = slots[i]
     let up = 0
     let down = 0
     // Normalized without the total nothing is drawn; otherwise up to the first part shown that
@@ -331,10 +319,7 @@ export function renderStackedBarChart(spec: StackedBarSpec, options: ChartOption
           axisTitle,
           description,
           formatTick: axis.format,
-          xLabels: thinNames(
-            labels.map((label, i) => ({ label, x: band(i, labels.length, area).center })),
-            controller,
-          ),
+          xLabels,
           interactive: selection.interactive,
           keys,
         },

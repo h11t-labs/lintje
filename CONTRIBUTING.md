@@ -21,8 +21,11 @@ Een bijdrage is welkom. Welke weg ze neemt, hangt af van wat ze verandert:
   dat bestand bestaat niet meer.
 - **Een kwetsbaarheid** meld je niet in een issue, maar zoals [`SECURITY.md`](SECURITY.md) zegt.
 
-Een pull request slaagt voor `npm run typecheck`, `npm run lint`, `npm run format:check`,
-`npm test` en `npm run build:elements` — de CI draait ze ook, in Chromium, WebKit en Firefox.
+Een pull request slaagt voor `npm run typecheck`, `npm run lint`, `npm run check:unused`,
+`npm run format:check`, `npm test` en `npm run build:elements` — de CI draait ze ook, in Chromium, WebKit en Firefox.
+Knip controleert met `npm run check:unused` op ongebruikte bestanden, exports en afhankelijkheden.
+De ingangen van het pakket, de voorbeelden en de skill staan in `knip.json`. Het script dat de
+tagreferentie maakt gebruikt de parser van Rolldown die Vite meelevert.
 Op macOS 27 start de Firefox van Playwright niet, dus `npm run test:browser:all` draait lokaal
 Chromium en WebKit. WebKit krijgt in elke run één herkansing, omdat de Linux-runner van de CI nu
 en dan een poll mist; een test die twee keer faalt, faalt echt.
