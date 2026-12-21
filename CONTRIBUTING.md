@@ -37,7 +37,7 @@ raakt. Twee pull requests die los van elkaar slagen, kunnen samen toch falen; da
 elke merge ook op `main`. Faalt hij daar, dan gaat het herstel voor: los het op of draai de laatste
 merge terug voordat er iets anders bij komt.
 
-Je hebt Node 20.19+ of 22.12+ nodig.
+Je hebt Node 22.12+, 24 of 26 nodig; de CI draait op Node 26.
 
 De projectregels staan in [`AGENTS.md`](AGENTS.md). De naam komt van de AI-assistenten die ze
 ook lezen; ze gelden voor iedereen. Code en commentaar zijn Engels; de interface, de documentatie,
