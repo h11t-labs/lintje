@@ -415,10 +415,13 @@ lagen:
 
 De stijlgids test elke grafieksoort op een eigen pagina, met alle voorbeelden van die soort.
 De stijlgids verdeelt de elementen over vier bestanden op basis van het aantal voorbeelden.
-Deze vier kleine bestanden starten de langste tests. Ze gaan daarom in hun
-browserproject vooraan. Bij een verdeling over meerdere processen krijgt elk proces om de
+Chromium en WebKit starten deze lange tests als eerste. Bij Firefox begint de helft van de
+processen met de stijlgids en de andere helft met de interactietests. Zo draaien de zware
+axe-controles gespreid. Bij een verdeling over meerdere processen krijgt elk proces om de
 beurt een bestand, eerst de stijlgidsdelen en daarna de overige bestanden van groot naar klein.
 De verdeling gebruikt geen lokale testtijden, zodat alle processen dezelfde indeling maken.
+In CI draait `browser (firefox)` deel 1 en 2. De taak `check` draait na de unittests deel 3 en 4.
+Samen dekken de twee taken alle Firefox-tests.
 
 Na `npm run build:elements` controleert `npm run test:bundle` in Chromium de productieversie.
 Elke ingang krijgt een lege pagina. De test laadt de volledige bundel, de categorie formulieren

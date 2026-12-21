@@ -1,7 +1,4 @@
-# What a change has to pass: the checks from AGENTS.md, the style guide in three browsers, and the
-# build the examples load. Each browser has its own job, beside the one for the rest, so they run
-# side by side and a failure names its engine; a browser that cannot run its files side by side
-# splits them into shards of its own (`shards` below), each in its own browser.
+# Four runners. Once the unit tests finish, their runner takes half of Firefox.
 name: Check
 
 # On a pull request, and again on main after the merge: a pull request may be behind main, so two that
@@ -22,33 +19,14 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  check:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      - run: npm run typecheck
-      - run: npm run lint
-      - run: npm run format:check
-      - run: npm run test:unit
-
   # Playwright's image carries the browsers and their system packages, so the job never waits on the
   # Ubuntu mirror, which sometimes serves the WebKit packages at a crawl. The tag moves together with
   # `playwright` in package-lock.json.
   #
-  # Chromium and WebKit run their test files side by side in one browser (six at a time); Firefox
-  # cannot, because it holds one pointer capture for the mouse across all its pages
-  # (`vitest.config.ts`). Its files therefore run in four shards beside each other, each shard its
-  # own `vitest` and so its own browser — the only parallelism Firefox has, and the reason its job
-  # was twice as long as the others. Each shard also has its own Vite cache: in a shared one they
-  # replace each other's dependency folder while it is being read.
+  # Firefox shares pointer capture across pages. Each shard needs its own browser and Vite cache.
+  # Keep the check names stable for branch protection.
   browser:
-    name: browser (${{ matrix.browser }})
+    name: ${{ matrix.name }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     container:
@@ -58,12 +36,18 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - browser: chromium
-            shards: 1
-          - browser: webkit
-            shards: 1
-          - browser: firefox
-            shards: 4
+          - name: check
+            browser: firefox
+            shards: '3/4 4/4'
+          - name: browser (firefox)
+            browser: firefox
+            shards: '1/4 2/4'
+          - name: browser (chromium)
+            browser: chromium
+            shards: '1/1'
+          - name: browser (webkit)
+            browser: webkit
+            shards: '1/1'
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -71,19 +55,26 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: Typecheck, lint, formatting and unit tests
+        if: matrix.name == 'check'
+        run: |
+          npm run typecheck
+          npm run lint
+          npm run format:check
+          npm run test:unit
       - name: Build and test the production entries
         if: matrix.browser == 'chromium'
         run: npm run build:elements && npm run test:bundle
       # The shards write their log at the same time: read them for the file a failure names, not
       # for their order. One failed shard fails the job.
-      - name: The style guide and the browser tests
+      - name: The style guide and the browser tests (${{ matrix.browser }}, ${{ matrix.shards }})
         # The container's shell is `sh`, which has no arrays.
         shell: bash
         run: |
           pids=()
-          for shard in $(seq 1 "$SHARDS"); do
-            LINTJE_CACHE_DIR="node_modules/.vite/shard-$shard" \
-              npm run test:browser -- --shard="$shard/$SHARDS" &
+          for shard in $SHARDS; do
+            LINTJE_CACHE_DIR="node_modules/.vite/shard-${shard%/*}" \
+              npm run test:browser -- --shard="$shard" &
             pids+=($!)
           done
           failed=0

@@ -5,5 +5,6 @@
 
 ### Gewijzigd
 
-- De browsertests beginnen met de stijlgids en verdelen de grote testbestanden over de
-  Firefox-processen. (#610)
+- Chromium en WebKit starten de stijlgids als eerste. Firefox verdeelt de stijlgids en de
+  interactietests over vier processen die om en om met de stijlgids beginnen.
+  De runner van de unittests neemt daarna twee van die processen voor zijn rekening. (#610)

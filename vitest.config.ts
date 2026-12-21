@@ -135,11 +135,14 @@ const guide = (file: TestSpecification) => file.moduleId.includes('/bundle/style
 class BrowserSequencer extends BaseSequencer {
   override async sort(files: TestSpecification[]) {
     const ordered = await super.sort(files)
+    // Let half the Firefox processes run the interaction tests while the others run axe.
+    const shard = this.ctx.config.shard
+    const direction = shard && shard.index % 2 === 0 ? -1 : 1
     return ordered.sort(
       (a, b) =>
         a.project.config.sequence.groupOrder - b.project.config.sequence.groupOrder ||
         a.project.name.localeCompare(b.project.name) ||
-        Number(guide(b)) - Number(guide(a)),
+        direction * (Number(guide(b)) - Number(guide(a))),
     )
   }
 
