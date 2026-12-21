@@ -5,8 +5,7 @@
  * nothing reaches `console.error`, every icon it names has a file, every hidden
  * label it draws stays inside it and axe finds no WCAG A or AA violation. It does not look at the page and it does not listen to a screen reader.
  *
- * One file would be the whole browser run, so `part-<n>.browser.test.ts` each draw every
- * `PARTS`th element, beside each other: an element keeps all its modes and widths in one part.
+ * Each part keeps all modes and widths of the specimens it draws.
  */
 import axe from 'axe-core'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
@@ -295,7 +294,14 @@ function escapingLabels(name: string): string[] {
 
 /** Draws part `part` (1 … `PARTS`) of the style guide; the first also reads every label. */
 export function styleguide(part: number): void {
-  const own = ELEMENTS.filter((_, index) => index % PARTS === part - 1)
+  // A table has many more specimens than a button. Place the largest sets first.
+  const parts = Array.from({ length: PARTS }, () => ({ items: [] as GuideElement[], count: 0 }))
+  for (const item of [...ELEMENTS].sort((a, b) => b.specimens.length - a.specimens.length)) {
+    const smallest = parts.reduce((a, b) => (a.count <= b.count ? a : b))
+    smallest.items.push(item)
+    smallest.count += item.specimens.length
+  }
+  const own = parts[part - 1].items
 
   beforeAll(() => {
     document.documentElement.lang = 'nl'

@@ -414,7 +414,8 @@ lagen:
 | Browser | `*.browser.test.ts` | wat layout, echte focus of een aanwijzer nodig heeft | per mechanisme, zie hieronder |
 
 De stijlgids test elke grafieksoort op een eigen pagina, met alle voorbeelden van die soort.
-De vier kleine bestanden van de stijlgids starten de langste tests. Ze gaan daarom in hun
+De stijlgids verdeelt de elementen over vier bestanden op basis van het aantal voorbeelden.
+Deze vier kleine bestanden starten de langste tests. Ze gaan daarom in hun
 browserproject vooraan. Bij een verdeling over meerdere processen krijgt elk proces om de
 beurt een bestand, eerst de stijlgidsdelen en daarna de overige bestanden van groot naar klein.
 De verdeling gebruikt geen lokale testtijden, zodat alle processen dezelfde indeling maken.
