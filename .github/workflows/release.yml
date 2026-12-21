@@ -26,11 +26,10 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
-          # Staging needs npm 11.15 on Node 22.14; the npm that comes with Node is older.
-          node-version: 22
+          # `npm stage` needs npm 11.15 or newer; the npm that comes with Node 26 is.
+          node-version: 26
           cache: npm
           registry-url: https://registry.npmjs.org
-      - run: npm install -g npm@latest
       - run: npm ci
       - name: The tag is the version
         run: test "v$(node -p "require('./package.json').version")" = "$GITHUB_REF_NAME"
