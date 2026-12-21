@@ -149,6 +149,7 @@ Een *toestand* is iets wat je bewaart en terugzet op het element (en in de URL m
 | `lintje-segment-edit`, `lintje-segment-save`, `lintje-segment-cancel`, `lintje-segment-speaker`, `lintje-speaker-new`, `lintje-speaker-rename` | `lintje-transcript` | actie |
 | `lintje-action` | `lintje-menu-button`, `lintje-user-menu`, `lintje-app-search`, `lintje-sub-nav`, `lintje-shell`, `lintje-text-input`, `lintje-log-viewer`, `lintje-toast` (zonder inhoud) | actie |
 | `lintje-language-change` | `lintje-language-nav` | toestand |
+| `lintje-search-submit` | `lintje-shell` met `name-bar`: de lezer zocht in het open veld; jij opent de resultaten | actie |
 | `lintje-search-open`, `lintje-logout`, `lintje-notification-open`, `lintje-notifications-read` | de shell: `lintje-shell`, `lintje-user-menu`, `lintje-notifications` | actie |
 | `lintje-conflict-keep-mine`, `lintje-conflict-take-theirs`, `lintje-conflict-compare` | `lintje-conflict-alert` | actie |
 | `lintje-message-send`, `lintje-questions-answer`, `lintje-message-edit`, `lintje-suggestion-select`, `lintje-answer-retry`, `lintje-answer-rate`, `lintje-answer-stop` | de chat | actie |

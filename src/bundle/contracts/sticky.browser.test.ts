@@ -301,16 +301,18 @@ const shellBar = (element: HTMLElement, layout: string): (() => HTMLElement | nu
   return () => find(element, selector)
 }
 
-function shellRow(layout: 'top' | 'side', width: number): Row {
+function shellRow(layout: 'top' | 'side', width: number, nameBar = false): Row {
   return {
     tag: 'lintje-shell',
-    marker: `the ${layout} layout's bar at ${width} px`,
+    marker: `the ${layout} layout's bar at ${width} px${nameBar ? ' under a name bar, which scrolls away' : ''}`,
     width,
     side: 'top',
     reserves: true,
     mount: async () => {
       const content = requests(60)
       const element = await shell(layout, [content])
+      element.toggleAttribute('name-bar', nameBar)
+      await (element as HTMLElement & { updateComplete: Promise<unknown> }).updateComplete
       return {
         scroller: document.documentElement,
         cover: shellBar(element, layout),
@@ -687,6 +689,7 @@ function composerRow(width: number): Row {
 const ROWS: Row[] = [
   shellRow('top', 1440),
   shellRow('top', 390),
+  shellRow('top', 1440, true),
   shellRow('side', 1440),
   shellRow('side', 390),
   filterRow('top', 1440),

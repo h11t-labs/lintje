@@ -57,7 +57,7 @@ huisstijl: `data-style-new-corner="square"` laat hem weg, zonder attribuut is hi
 ## Principes
 
 1. **Functioneel, niet decoratief.** Vierkante vormen, ingetogen randen, vlakke oppervlakken.
-   Geen verlopen, geen glas, geen zwevende widgets, geen afgeronde kaarten.
+   Geen verlopen, geen glas, geen zwevende widgets, geen afgeronde kaders om te lezen.
 2. **Kleur is nooit de enige drager van betekenis.** Naast een kleur staat altijd een glyph, een
    getal of een woord.
 3. **Staat wordt in woorden gezegd.** Een status heeft een label, een filter een zin, een fout een
@@ -315,6 +315,10 @@ titel de `h2`. De koppen staan in de primaire kleur, zoals de
 huisstijl ze zet (de teksttint, want een kop is een woord). Een citaat is het kader van de
 huisstijl: twee lijnen in de accentlijn, boven en links, met de ene afgeronde hoek waar ze elkaar
 raken, en eronder de bron achter een streepje (`<cite>` of `<footer>` in het `<blockquote>`).
+Een artikel opent met een inleiding een stap boven de lopende tekst (`lintje-prose__lead`), en wat
+een lezer naast de tekst niet mag missen, staat in een tekstkader (`lintje-prose__frame`): een vlak
+op de waas van de primaire kleur, recht, zonder lijn. Geen `<aside>`: in `main` is dat een
+landmark van zichzelf.
 
 ## Ruimte, maat en vorm
 
@@ -323,7 +327,7 @@ raken, en eronder de bron achter een streepje (`<cite>` of `<footer>` in het `<b
   naast een ander neemt de hoogte van dat andere.
 - **Elk aanwijsdoel is minstens `--h-target`.** Een vak dat kleiner tekent, haalt dat via een
   transparant klikgebied, nooit via een grotere tekening. Drie uitzonderingen: een lijst tekstlinks
-  (de kolommen van een footer), waarin elke link een regel tekst op de WCAG AA-ondergrens is
+  (de linklijst, de kolommen van een footer), waarin elke link een regel tekst op de WCAG AA-ondergrens is
   (`--h-target-text`), zoals op rijksoverheid.nl; een dichte rij keuzes — een dag in de datumkiezer,
   een optie in een keuzelijst, een rij in een boomstructuur — op `--h-option`, en het knopje dat een
   regel van een logboek opent op de hoogte van die regel, omdat een groter klikgebied over de
@@ -348,9 +352,10 @@ raken, en eronder de bron achter een streepje (`<cite>` of `<footer>` in het `<b
   tekent online knoppen en velden met vier kleine afgeronde hoeken, en zo tekent Lintje onder
   `data-style-version="new"` elke knop (ook de icoonknop, de segmenten en de schakelgroep in de
   balk), elk invoervak, het vinkje, de chips en het handvat van een schuifregelaar
-  (`--radius-control`, 4 px). Een omkaderd blok (een
-  kaart, een tegel, een kerncijfer, een dialoog, een melding) blijft recht (`--radius`, 0), zoals
-  de huisstijl een melding en een venster tekent. In de eerdere huisstijl staan beide op 0. De
+  (`--radius-control`, 4 px). Ook een kaart die als geheel een link is, bedien je: ze is één grote
+  knop, met de hoek en de lijn van de tweede knop. Elk ander omkaderd blok (een
+  kaart met eigen knoppen, een tegel, een kerncijfer, een dialoog, een melding) blijft recht
+  (`--radius`, 0), zoals de huisstijl een melding en een venster tekent. In de eerdere huisstijl staan beide op 0. De
   ene uitzondering is het label op een foto in een fotowand: het is geen bedieningselement, maar
   een etiket zo klein als een chip, en draagt dezelfde kleine hoek. Nooit groter dan de kleine
   hoek. Rond is alleen wat een cirkel ís: een stip, een radio, een schakelaar, een avatar, een
@@ -494,7 +499,9 @@ Besluiten die voor beide gelden:
   (`compact`): de regel en de vaste links op één rij, zonder kolommen, op het subtiele
   oppervlak (in de nieuwe huisstijl op de waas van de primaire kleur). De regel is 32 px en de
   koppen 20 px, een stap onder de maten van de huisstijl: de voet van een applicatie vraagt
-  minder ruimte dan die van een site.
+  minder ruimte dan die van een site. Een site met lange pagina's om te lezen sluit de onderste rij
+  af met "Naar boven" (`back-to-top`): een pijl omhoog en het woord, rechts, zodat Tab daarna
+  weer bovenaan begint.
 - **De taalkeuze staat aan het eind van de balk** (`lintje-language-nav`, in het slot `end`):
   een knop met de huidige taal en een pijltje, de talen in een lijst eronder met de taal van de
   pagina gevuld in de primaire kleur, elke taal in haar eigen `lang`. Een taal met een `href` is
@@ -507,6 +514,13 @@ Besluiten die voor beide gelden:
   het menu, zodat hij de eerste tabstop blijft.
 - **De naam van de shell staat in een balk op één regel**, afgekapt met een beletselteken voordat
   hij de items eruit duwt.
+- **Een website geeft haar naam een eigen balk** (`name-bar`, alleen in de indeling Boven): tussen
+  de logobalk en het menu, in de primaire kleur, van rand tot rand en recht, met de naam groot en het
+  zoekveld open ernaast. Wie op een website komt, zoekt vaker dan hij bladert; een applicatie, waar
+  de lezer het menu kent, houdt de naam klein in de menubalk en zoeken achter een icoon. De balk
+  scrolt weg met de logobalk, alleen het menu blijft staan. Hij is de ene band van de pagina: het menu
+  eronder is licht, en de paginakop en een hero krijgen daar de primaire kleur niet vanzelf. Op een
+  telefoon is er één balk onder het logo, in dezelfde kleur, en is zoeken weer een icoon.
 - **Een startpagina mag openen met een hero** (`lintje-hero`): één band in de waas van de
   primaire kleur, zodat band en menu nooit samenvloeien. Eén per pagina, en nooit op een
   werkpagina dieper in. Zijn afbeelding ondersteunt de titel; ze is nooit een tweede weg verder en
@@ -516,6 +530,8 @@ Besluiten die voor beide gelden:
   erop — wit, of in de primaire kleur — nooit op de foto zelf. De ene hoek staat op één vlak: met
   `narrow` op de foto, anders op het blok in de primaire kleur, dat binnen de marges staat. Op
   een telefoon staat de foto boven het blok, allebei over de volle breedte en het blok recht.
+  Zonder titel houdt het blok een korte linklijst met een eigen kop: het is dan smal en staat los op
+  de foto, halverwege de hoogte.
 - **De paginakop mag een band in de primaire kleur zijn** (`lintje-hero tone="primary"`), zoals
   de huisstijl hem op de sites van de Marechaussee en het RIVM tekent: kruimelpad, titel en
   inleiding in wit op de primaire kleur, van rand tot rand en recht. Met `narrow` staat de band
@@ -978,6 +994,10 @@ De besluiten hieronder gelden voor alle elementen.
   Zo'n teken in een grafiek heet daarom een link, ook bij een host die het event annuleert om zelf
   te routeren; alleen waar de host de keuze bijhoudt (`selectedId`, ook `null`) kiest het, en is
   het een wisselknop met `aria-pressed`.
+- **Een link naar een andere site opent in een nieuw tabblad en zegt dat** (`external`): het teken
+  van de externe link na de woorden, en voor een schermlezer "opent in een nieuw tabblad". Zo in
+  een kaartactie, de linklijst, de voet en het menu; in de tabbalk, waar geen ruimte is, alleen de
+  woorden. Zo'n link gaat buiten `lintje-navigate` om: een router heeft er niets mee.
 - **Toetsen lopen via één register** (`src/core/shortcuts.ts`). Een toets is nooit de enige manier
   om iets te doen, en een toets zonder modificatietoets gaat nooit af zolang de focus in een veld
   staat. De eigen toetsen van een speler (spatie, de pijlen, F, C) werken alleen zolang de focus
@@ -1197,7 +1217,9 @@ De besluiten hieronder gelden voor alle elementen.
 - **Een schermafbeelding wordt heel getoond, nooit bijgesneden**; alleen een miniatuur toont een
   deel. In een galerij (`lintje-gallery`) en op een kaart (`lintje-card`) is dat haar
   linkerbovenhoek, waar de titel en het menu van een applicatie staan, zodat kaarten in een raster
-  even hoog blijven. De miniatuur van een bijlage (`lintje-attachment`) toont haar midden: zo
+  even hoog blijven. Een foto of illustratie op een kaart (`kind: 'photo'`) toont haar midden.
+  Vier kaarten naast elkaar (`max-columns="4"`) mogen smaller zijn dan drie, zodat ze in de kolom
+  van de inhoud passen; meer worden het er nooit. De miniatuur van een bijlage (`lintje-attachment`) toont haar midden: zo
   klein blijft alleen het midden herkenbaar.
 - **Een foto die een plek of werkveld laat zien, wordt bijgesneden tot haar vak**, en staat met
   twee tot zes tegelijk in een fotowand (`lintje-photo-wall`), zonder keuze en zonder
@@ -1206,9 +1228,34 @@ De besluiten hieronder gelden voor alle elementen.
   foto is het een kort label linksonder, op het oppervlak van de pagina, nooit tekst direct op het
   beeld: zo haalt het zijn contrast in licht en donker, wat de foto ook toont. Een lang label
   breekt af en kapt nooit af.
-- **Een kaart is één item van een collectie** (`lintje-card`), vierkant en plat, zonder schaduw;
-  een kaart die een link is, reageert op de aanwijzer zoals een lijstrij. Zonder afbeelding is ze
-  korter, nooit een grijs vak.
+- **Een kaart is één item van een collectie** (`lintje-card`), plat, zonder schaduw. Is ze als
+  geheel een link, dan ziet ze eruit als de tweede knop en reageert ze zo op de aanwijzer: de
+  kleine hoek, de lijn in de accentkleur, de tint bij hover en indrukken. Met eigen knoppen, of
+  zonder link, is ze recht met een grijze lijn: dan bedien je wat erin staat. Zonder afbeelding is
+  ze korter, nooit een grijs vak.
+- **De onderwerpen van een website staan zonder kader op een tint** (`lintje-card-list
+  tone="wash"`): een groot icoon, een titel en een zin, op de waas van de primaire kleur, van rand tot
+  rand en dus recht. Zo lezen ze als ingangen van de site en niet als de kaarten met nieuws eronder.
+  Alleen de titel is de link: zonder kader is niet te zien tot waar een groter vlak zou lopen. Een foto
+  past er niet bij; daarvoor is de kaart met kader. Niet onder een hero in de waas, dan lopen de twee
+  vlakken in elkaar over.
+- **Korte verwijzingen zijn een linklijst** (`lintje-link-list`), geen kaarten: een pijltje en een
+  paar woorden, zonder kader en zonder streep in rust. Een kaart is er als een link ook een tekst, een
+  foto of een datum heeft, een lijst (`lintje-list`) als elke rij feiten heeft. De lijst staat los op
+  de pagina, in het blok op de foto van een hero, of als eigen band in de primaire kleur, van rand
+  tot rand en dus recht, in hoogstens drie kolommen. De links lezen per rij. Zo'n band is de ene
+  band van de pagina: niet bij een hero in de primaire kleur of in de waas zonder foto.
+- **Een bestand om te downloaden zegt wat je krijgt voordat je klikt** (`lintje-download-list`):
+  een rij zonder kader tussen lijnen, met het teken van de soort, de titel als link, het formaat,
+  de omvang en de grootte eronder en het downloadteken aan het eind. De hele rij neemt de klik.
+  Eén bestand in een tekst is een lijst van één; een andere versie van hetzelfde bestand, zoals een
+  toegankelijke, staat als link onder de feiten. Een bestand met een eigen pagina is een rij van de
+  lijst of een kaart, geen download.
+- **De vraag of een tekst geholpen heeft, hoort bij die tekst** (`lintje-page-feedback`): één regel
+  onder een lijn aan het eind ervan, met Ja en Nee als gewone knoppen, niet in een vlak en niet in
+  de voet. Nee opent op dezelfde plek een veld dat niet verplicht is, met de waarschuwing geen
+  persoonsgegevens achter te laten; na het antwoord staat er een bedankje. De focus gaat mee naar
+  het veld en naar het bedankje.
 - **Rijen data die items vergelijken, zijn een tabel**, geen kaarten.
 
 ### Entiteitendiagram
@@ -2037,8 +2084,8 @@ kleinste correctie, en leg die hier vast.
   vrij, en een deel dat tegen zijn buur ligt (een segment, een helft van een gesplitste knop) ligt
   met de focus boven die buur. Bij twee handvatten op één balk staat de ring om het handvat met de
   focus, niet om de balk.
-- **Een lijst losse tekstlinks heeft doelen van minstens 24 px** (2.5.8), in de voet en in de
-  foutsamenvatting: zo'n link staat niet in een zin.
+- **Een lijst losse tekstlinks heeft doelen van minstens 24 px** (2.5.8), in de linklijst, de voet
+  en de foutsamenvatting: zo'n link staat niet in een zin.
 - **Een dag die niet gekozen mag worden, kiest na een klik niets, maar wordt de Tab-stop**: de
   pijltoetsen rekenen vanaf de dag met de focus (2.4.3).
 - **Een mark van een grafiek of kaart tekent na een klik geen kader.** Chromium geeft een

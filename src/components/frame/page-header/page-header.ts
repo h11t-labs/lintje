@@ -31,6 +31,7 @@ import { OverflowController } from '../../shared/overflow'
 import '../../feedback/announcement/announcement'
 import '../../actions/menu-button/menu-button'
 import '../../actions/icon-button/icon-button'
+import { watchBand } from '../shared/band'
 import bandInkCss from '../shared/band-ink.css?inline'
 import headerCss from './page-header.css?inline'
 import type { PageHeaderData } from '../../../types'
@@ -55,7 +56,7 @@ export class LintjePageHeader extends LintjeElement {
    * with no band and no top bar to tell.
    */
   inShell: boolean = false
-  /** In a shell with a light menu, in any of its slots: the band in the primary colour, read from the shell's `data-tone`. */
+  /** In a shell with a light menu and no name bar, in any of its slots: the band in the primary colour. */
   band: boolean = false
   /** An empty actions slot takes no place, so a long title never wraps onto an empty line. */
   hasActions: boolean = false
@@ -79,8 +80,7 @@ export class LintjePageHeader extends LintjeElement {
     slot: 'actions',
   })
   private observer: IntersectionObserver | null = null
-  /** Watches the shell's effective tone (`data-tone`), so the band follows a change of it. */
-  #tone: MutationObserver | null = null
+  #shell: MutationObserver | null = null
   /** Measures what stands above the tabs: the head sticks that much above the top bar. */
   #lift: ResizeObserver | null = null
 
@@ -90,12 +90,7 @@ export class LintjePageHeader extends LintjeElement {
     // Only a direct child: a head deeper in the content, such as a specimen, keeps its own surface.
     const shell = this.parentElement?.localName === 'lintje-shell' ? this.parentElement : null
     if (shell) {
-      const read = (): void => {
-        this.band = shell.dataset.tone === 'light'
-      }
-      read()
-      this.#tone = new MutationObserver(read)
-      this.#tone.observe(shell, { attributes: true, attributeFilter: ['data-tone'] })
+      this.#shell = watchBand(shell, (band) => (this.band = band))
     }
     this.#lift = new ResizeObserver(() => {
       const tabs = this.querySelector<HTMLElement>('[slot="tabs"]')
@@ -108,8 +103,8 @@ export class LintjePageHeader extends LintjeElement {
 
   override disconnectedCallback(): void {
     this.stopObserving()
-    this.#tone?.disconnect()
-    this.#tone = null
+    this.#shell?.disconnect()
+    this.#shell = null
     this.#lift?.disconnect()
     this.#lift = null
     if (!this.inShell) setTitleHidden(false)

@@ -205,6 +205,8 @@
   animation: lintje-nav-text-in var(--dur-base) var(--ease-in-motion) 80ms backwards;
 }
 @keyframes lintje-nav-text-in { from { opacity: 0; transform: translateX(-8px); } }
+/* The folded rail shows icons only; the words for a screen reader stay. */
+.lintje-nav--rail:not(.is-expanded) .lintje-external-mark { display: none; }
 .lintje-nav__metric { font: var(--text-small); color: var(--color-nav-text-sub); flex: none; 
   transition: color var(--dur-hover) var(--ease-in-motion);
 }

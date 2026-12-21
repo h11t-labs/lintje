@@ -6,6 +6,8 @@
  * `footer` slot. Below 768 px the columns stand under each other. With `compact` it is the foot
  * of a form or a task page: the tagline and the fixed links on one row on the subtle surface,
  * without columns. `variant="compact"` is the old form of `compact` and works until 1.0.0.
+ * With `back-to-top` the bottom row ends in "Naar boven", for a long page to read: it goes to the
+ * top of the page and starts the Tab order there again.
  *
  * Events: `lintje-navigate` `{ href }` (a plain click on a link).
  */
@@ -23,10 +25,14 @@ import { shadowCss } from '../../../core/styles'
 import { iconStyles, renderIcon } from '../../../icons/render'
 import footerCss from './footer.css?inline'
 import screenOnlyCss from '../../shared/screen-only.css?inline'
+import externalMarkCss from '../../shared/external-mark.css?inline'
+import { externalMark, externalTarget } from '../../shared/external-mark'
 
 export interface FooterLink {
   label: string
   href: string
+  /** A page on another site: it opens in a new tab, with the external-link mark. */
+  external?: boolean
 }
 
 export interface FooterColumn {
@@ -45,18 +51,26 @@ export interface FooterData {
 }
 
 export class LintjeFooter extends LintjeElement {
-  static override styles = [iconStyles, shadowCss(footerCss), shadowCss(screenOnlyCss)]
+  static override styles = [
+    iconStyles,
+    shadowCss(footerCss),
+    shadowCss(screenOnlyCss),
+    shadowCss(externalMarkCss),
+  ]
 
   static override properties: PropertyDeclarations = {
     data: { attribute: false },
     compact: { type: Boolean, reflect: true },
     variant: { type: String },
+    backToTop: { type: Boolean, attribute: 'back-to-top' },
   }
 
   /** The footer's tagline, link columns, bottom links and note (`FooterData`). */
   declare data?: FooterData
   /** The tagline and the fixed links on one row on the subtle surface, for a form or a task page; `columns` are left out. */
   compact: boolean = false
+  /** Ends the bottom row in "Naar boven", for a site whose pages are long to read. */
+  backToTop: boolean = false
   /** @deprecated `variant="compact"` is the old form of `compact`; it sets that until 1.0.0. */
   declare variant?: 'default' | 'compact'
 
@@ -65,14 +79,30 @@ export class LintjeFooter extends LintjeElement {
     if (changed.has('variant') && this.variant != null) this.compact = this.variant === 'compact'
   }
 
-  private onLink(event: MouseEvent, href: string): void {
-    if (isPlainClick(event)) this.followLink(href, event)
+  private onLink(event: MouseEvent, item: FooterLink): void {
+    if (!item.external && isPlainClick(event)) this.followLink(item.href, event)
   }
 
   private link(item: FooterLink, className: string, chevron = false): TemplateResult {
-    return html`<a class=${className} href=${item.href} @click=${(event: MouseEvent) => this.onLink(event, item.href)}
-      >${chevron ? renderIcon('functioneel-delta-rechts', { size: 16 }) : nothing}${item.label}</a
+    const { target, rel } = externalTarget(item.external)
+    return html`<a
+      class=${className}
+      href=${item.href}
+      target=${target}
+      rel=${rel}
+      @click=${(event: MouseEvent) => this.onLink(event, item)}
+      >${chevron ? renderIcon('functioneel-delta-rechts', { size: 16 }) : nothing}${item.label}${externalMark(item.external)}</a
     >`
+  }
+
+  private toTop(): void {
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
+    // The body takes the focus for a moment, so the next Tab starts at the top: the skip link.
+    const body = document.body
+    const had = body.hasAttribute('tabindex')
+    if (!had) body.tabIndex = -1
+    body.focus({ preventScroll: true })
+    if (!had) body.addEventListener('blur', () => body.removeAttribute('tabindex'), { once: true })
   }
 
   protected override render(): TemplateResult {
@@ -98,7 +128,7 @@ export class LintjeFooter extends LintjeElement {
             : nothing
         }
         ${
-          links.length || data.note
+          links.length || data.note || this.backToTop
             ? html`<div class="lintje-footer__bottom">
                 ${
                   links.length
@@ -108,6 +138,13 @@ export class LintjeFooter extends LintjeElement {
                     : nothing
                 }
                 ${data.note ? html`<p class="lintje-footer__note">${data.note}</p>` : nothing}
+                ${
+                  this.backToTop
+                    ? html`<button class="lintje-footer__top" type="button" @click=${() => this.toTop()}>
+                        ${renderIcon('functioneel-pijl-omhoog', { size: 16 })}Naar boven
+                      </button>`
+                    : nothing
+                }
               </div>`
             : nothing
         }

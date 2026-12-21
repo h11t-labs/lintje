@@ -164,6 +164,15 @@
     width: min(var(--w-text), 100% * 2 / 3);
     padding: var(--space-10);
   }
+  /* Without a title the block is a short list, free on the photo. */
+  .lintje-hero.has-backdrop:not(.has-title) .lintje-hero__band {
+    justify-content: center;
+    padding-block: var(--space-10);
+  }
+  .lintje-hero.has-backdrop:not(.has-title) .lintje-hero__body {
+    width: min(var(--w-hero-links), 100% * 2 / 3);
+    padding: var(--space-8);
+  }
   .lintje-hero--primary.has-backdrop .lintje-hero__body {
     border-top-right-radius: var(--radius-corner);
   }

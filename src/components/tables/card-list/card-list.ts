@@ -16,6 +16,7 @@ import {
 } from 'lit'
 import { LintjeElement, define } from '../../../core/element'
 import { shadowCss } from '../../../core/styles'
+import { classMap } from 'lit/directives/class-map.js'
 import { styleProps } from '../../../core/style-props'
 import { LiveMessage } from '../../shared/live-message'
 import { isRowLayout, type CardData, type CardLayout } from '../card/card'
@@ -34,6 +35,7 @@ export class LintjeCardList extends LintjeElement {
     compact: { type: Boolean, reflect: true },
     loading: { type: Boolean, reflect: true },
     loadingCount: { type: Number, attribute: 'loading-count' },
+    tone: { type: String, reflect: true },
     maxColumns: { type: Number, attribute: 'max-columns' },
     emptyText: { type: String, attribute: 'empty-text' },
     emptyHeading: { type: String, attribute: 'empty-heading' },
@@ -59,8 +61,17 @@ export class LintjeCardList extends LintjeElement {
   loading: boolean = false
   /** How many skeleton cards stand in while loading. */
   loadingCount: number = 3
-  /** The most cards side by side: more than three stops reading as a row of choices. */
+  /**
+   * The most cards side by side: more than three stops reading as a row of choices. With four a
+   * card may be narrower, so four fit in the content column, as for the topics of a website.
+   */
   maxColumns: number = 3
+  /**
+   * `wash`: a band in the primary's wash with the cards on it without a frame, for the subjects of
+   * a website. Their titles are the links. In `lintje-shell` it goes in the `full` slot, where it
+   * runs edge to edge with the cards in the content column.
+   */
+  declare tone?: 'wash'
   /** Message for an empty list; defaults to `Er is hier nog niets.`. */
   emptyText: string = 'Er is hier nog niets.'
   /**
@@ -109,11 +120,17 @@ export class LintjeCardList extends LintjeElement {
         ><slot name="empty"></slot
       ></lintje-empty-state>`
     }
+    const wash = this.tone === 'wash'
     const cards = this.loading
       ? Array.from(
           { length: this.loadingCount },
           () => html`<li class="lintje-card-list__item" aria-hidden="true">
-            <lintje-card loading layout=${this.layout} ?compact=${this.compact}></lintje-card>
+            <lintje-card
+              loading
+              layout=${this.layout}
+              ?compact=${this.compact}
+              ?plain=${wash}
+            ></lintje-card>
           </li>`,
         )
       : this.items.map(
@@ -123,6 +140,7 @@ export class LintjeCardList extends LintjeElement {
               layout=${this.layout}
               level=${this.level}
               ?compact=${this.compact}
+              ?plain=${wash}
             ></lintje-card>
           </li>`,
         )
@@ -132,11 +150,14 @@ export class LintjeCardList extends LintjeElement {
       Math.min(this.maxColumns, isRowLayout(this.layout) ? 2 : this.maxColumns),
     )
     return html`<ul
-      class="lintje-card-list"
+      class=${classMap({ 'lintje-card-list': true, 'lintje-card-list--wash': wash })}
       role="list"
       aria-label=${this.label ?? nothing}
       aria-busy=${this.loading ? 'true' : nothing}
-      ${styleProps({ '--card-list-columns': columns })}
+      ${styleProps({
+        '--card-list-columns': columns,
+        '--card-list-min': columns >= 4 ? 'var(--w-card-narrow)' : null,
+      })}
     >
       ${cards}
     </ul>`

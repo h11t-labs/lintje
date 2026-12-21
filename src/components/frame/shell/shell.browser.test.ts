@@ -3,10 +3,11 @@
  * header's, the side menu draws and drags its own thumb, its foot opens the user menu above it,
  * a group in the bar opens and closes under a finger and stays open while a mouse rests elsewhere
  * on the page, the ribbon in the logo bar grows with the reader's text size, and every part of
- * the shell stands in a landmark, with the skip link as the first Tab stop.
+ * the shell stands in a landmark, with the skip link as the first Tab stop. A submenu with the
+ * keyboard in it ignores the mouse, and the search in the name bar sends its term once.
  */
 import axe from 'axe-core'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, onTestFinished } from 'vitest'
 import { cdp, page, server, userEvent } from 'vitest/browser'
 import { deepActiveElement } from '../../../core/focus'
 import { putIcons } from '../../../icons/loader'
@@ -627,5 +628,87 @@ describe('the host’s language choice in the menu sheet', () => {
     // The room the panel has above its tools stands below them too, before the first page.
     const list = root.querySelector('.lintje-mobile-menu__list')!.getBoundingClientRect()
     expect(list.top - language.getBoundingClientRect().bottom).toBeCloseTo(8, 1)
+  })
+})
+
+describe('a submenu of the bar with the keyboard in it', () => {
+  it('stays open, and keeps the focus, while the mouse crosses the bar', async () => {
+    await page.viewport(1440, 900)
+    const shell = await mount({
+      name: 'Aanvragen',
+      navigation: [
+        { label: 'Overzicht', href: '#overzicht' },
+        { label: 'Archief', links: [{ label: 'Besluiten', href: '#besluiten' }] },
+        { label: 'Beheer', links: [{ label: 'Gebruikers', href: '#gebruikers' }] },
+      ],
+    })
+    const root = shell.shadowRoot!
+    // Clear of the open submenu, so the mouse can reach it.
+    const content = shell.querySelector<HTMLElement>('.content')!
+    content.style.marginTop = '500px'
+    const [archive, manage] = root.querySelectorAll<HTMLElement>('button.lintje-navbar__entry')
+    archive!.focus()
+    await userEvent.keyboard('{Enter}')
+    await expect.poll(() => root.querySelector('a[href="#besluiten"]')).not.toBeNull()
+    await userEvent.keyboard(TAB)
+    const inside = root.querySelector<HTMLElement>('a[href="#besluiten"]')!
+    expect(deepActiveElement()).toBe(inside)
+    await userEvent.hover(root.querySelector('a[href="#overzicht"]')!)
+    await userEvent.hover(manage!)
+    await userEvent.hover(content)
+    await frames()
+    expect(archive!.getAttribute('aria-expanded')).toBe('true')
+    expect(deepActiveElement()).toBe(inside)
+  })
+})
+
+describe('the search in the name bar', () => {
+  it('keeps the focus in the shell where its tab is away for the keyboard on the screen', async () => {
+    await page.viewport(1440, 900)
+    // This browser has no keyboard on the screen, and would tell the shell so on the resize.
+    const quiet = new AbortController()
+    onTestFinished(() => quiet.abort())
+    visualViewport!.addEventListener('resize', (event) => event.stopImmediatePropagation(), {
+      capture: true,
+      signal: quiet.signal,
+    })
+    const shell = await mount({
+      name: 'Aanvragen',
+      navigation: [{ label: 'Overzicht', href: '#overzicht' }],
+      search: true,
+    })
+    shell.nameBar = true
+    shell.mobileTabs = true
+    shell.tabParts = 'search menu'
+    await shell.updateComplete
+    const root = shell.shadowRoot!
+    const field = root.querySelector('.lintje-namebar lintje-text-input') as HTMLElement
+    await expect.poll(() => field.shadowRoot!.querySelector('input')).not.toBeNull()
+    field.focus()
+    shell.keyboardOpen = true
+    await page.viewport(390, 844)
+    const tab = (): HTMLElement | null => root.querySelector('.lintje-tab-bar__tab--search')
+    await expect.poll(tab).not.toBeNull()
+    expect(tab()!.checkVisibility()).toBe(false)
+    await expect.poll(() => root.activeElement).not.toBeNull()
+  })
+
+  it('sends the term once on Enter', async () => {
+    await page.viewport(1440, 900)
+    const shell = await mount({ name: 'Aanvragen', navigation: [], search: true })
+    shell.setAttribute('name-bar', '')
+    await shell.updateComplete
+    const sent: unknown[] = []
+    shell.addEventListener('lintje-search-submit', (event) =>
+      sent.push((event as CustomEvent).detail),
+    )
+    const field = shell.shadowRoot!.querySelector(
+      '.lintje-namebar lintje-text-input',
+    ) as HTMLElement
+    await expect.poll(() => field.shadowRoot!.querySelector('input')).not.toBeNull()
+    field.focus()
+    await userEvent.keyboard('dakkapel{Enter}')
+    await frames()
+    expect(sent).toEqual([{ query: 'dakkapel' }])
   })
 })

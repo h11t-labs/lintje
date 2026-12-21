@@ -1,0 +1,24 @@
+:host { display: block; min-width: 0; }
+:host([hidden]) { display: none; }
+
+/* ------------------------------------------------------------------------ */
+
+.lintje-page-feedback {
+  padding-top: var(--space-6);
+  border-top: 1px solid var(--color-border-default);
+}
+/* The answers drop under the question where the line has no room for both. */
+.lintje-page-feedback__ask {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: var(--space-3) var(--space-6);
+}
+.lintje-page-feedback__question { margin: 0; font: var(--text-body); font-weight: 700; }
+.lintje-page-feedback__answers { display: flex; gap: var(--space-3); }
+.lintje-page-feedback__form { display: flex; flex-direction: column; gap: var(--space-4); }
+.lintje-page-feedback__thanks {
+  margin: 0;
+  display: flex; align-items: center; gap: var(--space-2);
+  font: var(--text-body); font-weight: 700;
+}
+.lintje-page-feedback__thanks:focus { outline: none; }
+.lintje-page-feedback__icon { flex: none; display: flex; color: var(--color-success-line); }

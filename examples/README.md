@@ -19,6 +19,7 @@ server volstaat.
 | [`vertalen/`](vertalen/) | een tekst vertalen |
 | [`catalogus/`](catalogus/) | een productcatalogus: een startpagina met een vraag, de catalogus met filters en een productpagina |
 | [`afspraak/`](afspraak/) | een publieke website: een afspraak maken in vier stappen, met veelgestelde vragen, een taalkeuze en een pagina die niet bestaat |
+| [`contentwebsite/`](contentwebsite/) | een website om te lezen: onderwerpen, nieuws, een agenda, publicaties en zoeken; met eigen illustraties en een video in `media/` |
 | [`_data/`](_data/) | de fictieve cijfers die het dashboard, de chat en de styleguide delen |
 | [`_shared/`](_shared/) | de instellingen van de lezer die elke pagina deelt: thema's, emblemen, modus, wat meereist; en in `page.js` wat de applicaties op dezelfde manier doen |
 
@@ -148,7 +149,7 @@ Elke pagina staat in `lintje-shell`. De styleguide, het dashboard, de chat en de
 laten de lezer de indeling kiezen: het menu naast de pagina (de standaard) of, met
 `?layout=top`, een logobalk en één navigatiebalk erboven. Het menu "Weergave" van de shell biedt
 de keuze, en `layout` en `menu` reizen met de andere instellingen mee tussen die pagina's; de
-vier applicaties houden de navigatie boven de pagina en laten ze weg. De shell leest geen
+andere applicaties houden de navigatie boven de pagina en laten ze weg. De shell leest geen
 URL: elke pagina zet de query om in de `data` van de shell en een `lintje-view-change` terug in
 de query (`shellSettingsOf()` en `searchWith()` in `_shared/settings.js`).
 
@@ -163,5 +164,5 @@ dashboard — ze reizen niet mee naar een andere pagina.
 vijftien loketten in stadscentra, verdeeld over vijf regio's, met aanvragen, wachttijden en
 afwijzingen, en de aanvragen uit het buitenland naar de woonplaats van de aanvrager. Er staan geen
 echte cijfers in. De bestanden zijn de bron — bewerk ze met de hand. `_data/load.js` haalt ze op voor
-een pagina; `_data/chat.js` bevat het gesprek dat het chatvoorbeeld afspeelt. De vier applicaties dragen
-hun eigen fictieve data in hun `app.js`.
+een pagina; `_data/chat.js` bevat het gesprek dat het chatvoorbeeld afspeelt. De andere applicaties
+dragen hun eigen fictieve data in hun `app.js` of `content.js`.

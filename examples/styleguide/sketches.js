@@ -127,6 +127,7 @@ export const SKETCHES = {
   'repeater-row': { rows: 'in in io' },
   'error-summary': { frame: 'note', rows: 'i t50 / dot u60 / dot u40' },
   'form-actions': { rows: 'rule / s25 sp bo20 b20' },
+  'page-feedback': { rows: 'rule / t40 sp bo10 bo10' },
   // Filters
   'filter-bar': { rows: 'se se se sp bo / l60' },
   'filter-column': { rows: 't30 chip chip s20 / cbx card card / cbx card card / cbx' },
@@ -147,6 +148,8 @@ export const SKETCHES = {
   list: { rows: 't40 sp s15 / s30 / rule / # t35 sp s15 / s30 / rule / t35 sp s15 / s30' },
   card: { frame: 'tile', rows: 'img / s20 / t50 / l70 / bo' },
   'card-list': { rows: 'card card card' },
+  'link-list': { rows: 't35 / chev u45 / chev u35 / chev u50' },
+  'download-list': { rows: 't35 / rule / doc u45 sp i / rule / doc u35 sp i / rule' },
   'description-list': { rows: 's20 / l40 / s20 / l50 / s20 / l35 sp u15' },
   cells: { rows: 's15 sp s15 sp s15 / t25 sp t25 sp t25' },
   'tree-view': { rows: 'chevd l30 / ind chevd l35 / ind ind ind l30 / # ind ind ind t30 / ind ind ind l30 / ind chev l25' },

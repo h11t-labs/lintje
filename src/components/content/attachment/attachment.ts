@@ -24,37 +24,11 @@ import { holdsFocus } from '../../../core/focus'
 import { styleProps } from '../../../core/style-props'
 import { shadowCss } from '../../../core/styles'
 import { iconStyles, renderIcon } from '../../../icons/render'
-import { formatSize, STATE_TEXT, type UploadFile } from '../../shared/files'
-import { extensionOf, renderMiddleCut } from '../../shared/middle-cut'
+import { fileIcon, formatSize, STATE_TEXT, type UploadFile } from '../../shared/files'
+import { renderMiddleCut } from '../../shared/middle-cut'
 import middleCutCss from '../../shared/middle-cut.css?inline'
 import { TONE_ICON } from '../../shared/tone'
 import attachmentCss from './attachment.css?inline'
-
-/** The first that fits, so CSV goes before text and a spreadsheet before a document. */
-const KINDS: { icon: string; types: RegExp; extensions: string[] }[] = [
-  { icon: 'op-kantoor-document-met-tekst-csv', types: /^text\/csv$/, extensions: ['csv'] },
-  {
-    icon: 'op-kantoor-document-met-vlakken-en-lijnen-erop',
-    types: /spreadsheetml\.sheet$|^application\/vnd\.ms-excel$|opendocument\.spreadsheet$/,
-    extensions: ['xlsx', 'xls', 'ods'],
-  },
-  {
-    icon: 'op-kantoor-document-met-lijnen',
-    types:
-      /^application\/pdf$|wordprocessingml\.document$|^application\/msword$|opendocument\.text$|^text\//,
-    extensions: ['pdf', 'docx', 'doc', 'odt', 'txt', 'md'],
-  },
-]
-const BLANK = 'op-kantoor-document-blanco'
-
-export function fileIcon(file: Pick<UploadFile, 'name' | 'type'>): string {
-  const type = file.type?.toLowerCase()
-  const extension = extensionOf(file.name).toLowerCase()
-  const kind = KINDS.find((entry) =>
-    type ? entry.types.test(type) : entry.extensions.includes(extension),
-  )
-  return kind?.icon ?? BLANK
-}
 
 export class LintjeAttachment extends LintjeElement {
   static override styles = [iconStyles, shadowCss(middleCutCss), shadowCss(attachmentCss)]

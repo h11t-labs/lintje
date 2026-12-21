@@ -2658,6 +2658,47 @@ const SHELL_ROWS: Row[] = [
     },
   },
   {
+    name: 'lintje-shell :: the search of the name bar hands its focus to the phone’s search button',
+    run: async () => {
+      const element = await shell({ search: true })
+      element.setAttribute('name-bar', '')
+      const field = (): HTMLElement | null =>
+        inside(element, '.lintje-namebar lintje-text-input', 'input')
+      await drawn(field)
+      field()!.focus()
+      await phone()
+      return () => inside(element, '.lintje-mobile-header [aria-label="Zoeken"]')
+    },
+  },
+  {
+    name: 'lintje-shell :: the search of the name bar hands its focus to its tab',
+    run: async () => {
+      const element = await shell({ search: true })
+      for (const name of ['name-bar', 'mobile-tabs']) element.setAttribute(name, '')
+      element.setAttribute('tab-parts', 'search menu')
+      const field = (): HTMLElement | null =>
+        inside(element, '.lintje-namebar lintje-text-input', 'input')
+      await drawn(field)
+      field()!.focus()
+      await phone()
+      return () => inside(element, '.lintje-tab-bar__tab--search')
+    },
+  },
+  {
+    name: 'lintje-shell :: the phone’s search button hands its focus to the search of the name bar',
+    run: async () => {
+      const element = await shell({ search: true })
+      element.setAttribute('name-bar', '')
+      await phone()
+      const tool = (): HTMLElement | null =>
+        inside(element, '.lintje-mobile-header [aria-label="Zoeken"]')
+      await drawn(tool)
+      tool()!.focus()
+      await page.viewport(1440, 900)
+      return () => inside(element, '.lintje-namebar lintje-text-input', 'input')
+    },
+  },
+  {
     name: 'lintje-shell :: a page chosen in the phone’s menu closes it and hands its focus to the menu button',
     run: async () => {
       const element = await shell({})

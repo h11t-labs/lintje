@@ -16,9 +16,11 @@ import {
 import { classMap } from 'lit/directives/class-map.js'
 import { renderIcon } from '../../../icons/render'
 import { isPlainClick } from '../../../core/links'
+import { externalMark, externalTarget } from '../../shared/external-mark'
 import { MOBILE, MediaController } from '../../../core/media'
 import { holdsFocus, ownsEscape, passFocus } from '../../../core/focus'
 import '../../actions/logo/logo'
+import '../../inputs/text-input/text-input'
 import { renderBadge } from '../../feedback/badge/badge'
 import type { ShellLink } from '../../../types'
 import { answerEscape, isFreshEscape } from '../../../core/escape'
@@ -84,6 +86,51 @@ export function renderLogoBar(options: LogoBarOptions): TemplateResult {
   </div>`
 }
 
+export interface NameBarOptions {
+  name?: string
+  /** A search from the open field; without it the bar is the name alone. */
+  onSearch?: (query: string) => void
+}
+
+/** The name large on the primary colour with the search field open, between the logo bar and the menu. */
+export function renderNameBar(options: NameBarOptions): TemplateResult {
+  const { name, onSearch } = options
+  const quiet = (event: Event): void => event.stopPropagation()
+  const search = (form: HTMLFormElement): void => {
+    const field = form.querySelector('lintje-text-input')
+    onSearch?.(field?.value.trim() ?? '')
+  }
+  // The field's own events stop here: its `lintje-action` would read as an entry of the menu.
+  return html`<div class="lintje-namebar">
+    ${name ? html`<h1 class="lintje-namebar__name" title=${name}>${name}</h1>` : nothing}
+    ${
+      onSearch
+        ? html`<form
+            class="lintje-namebar__search"
+            role="search"
+            @submit=${(event: Event) => {
+              event.preventDefault()
+              search(event.currentTarget as HTMLFormElement)
+            }}
+            @lintje-action=${(event: Event) => {
+              event.stopPropagation()
+              search(event.currentTarget as HTMLFormElement)
+            }}
+            @lintje-change=${quiet}
+            @lintje-values-change=${quiet}
+          >
+            <lintje-text-input
+              type="search"
+              label="Zoeken op deze site"
+              hide-label
+              action="Zoek"
+            ></lintje-text-input>
+          </form>`
+        : nothing
+    }
+  </div>`
+}
+
 /** `NavBarOptions.open` while the panel of "Menu", the whole menu, is open. */
 export const WHOLE_MENU = -1
 
@@ -100,6 +147,9 @@ export interface NavBarOptions {
   onAction?: (item: ShellLink) => void
   /** Opens the submenu of this group, or closes whichever is open (`null`). */
   onOpen: (index: number | null) => void
+  /** The group whose submenu is fading out after it closed; drawn inert until `onClosed`. */
+  closing?: number | null
+  onClosed?: () => void
   start?: TemplateResult | typeof nothing
   end?: TemplateResult | typeof nothing
 }
@@ -112,7 +162,7 @@ export const isAction = (item: ShellLink): boolean =>
   Boolean(item.action) && !item.href && !item.noAccess
 
 function follow(options: NavBarOptions, item: ShellLink, event: MouseEvent): void {
-  if (!isPlainClick(event)) return
+  if (item.external || !isPlainClick(event)) return
   // A page chosen in a group closes the group with the link in it: the focus goes to the group's
   // button, as Escape puts it there, and the host takes it on to its new page.
   const link = event.currentTarget as Element
@@ -188,9 +238,11 @@ function barLink(options: NavBarOptions, item: ShellLink): TemplateResult {
   return html`<a
     class=${classMap({ 'lintje-navbar__entry': true, 'focus-inset': true, 'is-current': active })}
     href=${item.href as string}
+    target=${externalTarget(item.external).target}
+    rel=${externalTarget(item.external).rel}
     aria-current=${active ? 'page' : nothing}
     @click=${(event: MouseEvent) => follow(options, item, event)}
-    ><span class="lintje-navbar__label">${item.label}</span></a
+    ><span class="lintje-navbar__label">${item.label}</span>${externalMark(item.external)}</a
   >`
 }
 
@@ -227,9 +279,11 @@ function pageLink(options: NavBarOptions, item: ShellLink): TemplateResult {
   return html`<a
     class=${classMap({ 'lintje-navbar__page': true, 'is-current': active })}
     href=${item.href as string}
+    target=${externalTarget(item.external).target}
+    rel=${externalTarget(item.external).rel}
     aria-current=${active ? 'page' : nothing}
     @click=${(event: MouseEvent) => follow(options, item, event)}
-    >${content}</a
+    >${content}${externalMark(item.external)}</a
   >`
 }
 
@@ -242,6 +296,13 @@ const tapped = new WeakSet<Element>()
  * before the click arrives. */
 const openAtTouch = new WeakMap<Element, boolean>()
 
+/**
+ * Whether the keyboard is on a page of the open submenu. Hover then leaves it open: closing would
+ * take the focus from the reader with it.
+ */
+const keyboardInside = (bar: Element | null): boolean =>
+  Boolean(bar?.querySelector('.lintje-navbar__submenu :focus-visible'))
+
 function barPanel(
   options: NavBarOptions,
   index: number,
@@ -252,6 +313,7 @@ function barPanel(
   extra: Record<string, boolean> = {},
 ): TemplateResult {
   const open = options.open === index
+  const closing = !open && options.closing === index
   const whole = index === WHOLE_MENU
   const entry = `${panel}-entry`
   return html`<div class="lintje-navbar__group">
@@ -300,7 +362,9 @@ function barPanel(
         whole
           ? nothing
           : (event: MouseEvent) => {
-              tapped.delete(event.currentTarget as Element)
+              const button = event.currentTarget as Element
+              if (keyboardInside(button.closest('.lintje-navbar'))) return
+              tapped.delete(button)
               options.onOpen(index)
             }
       }
@@ -314,7 +378,20 @@ function barPanel(
               ${renderIcon('functioneel-delta-omlaag', { size: 16, rotate: open ? 180 : undefined })}`
       }
     </button>
-    ${open ? html`<div id=${panel} class="lintje-navbar__submenu">${content(entry)}</div>` : nothing}
+    ${
+      open || closing
+        ? html`<div
+            id=${panel}
+            class=${classMap({ 'lintje-navbar__submenu': true, 'is-closing': closing })}
+            ?inert=${closing}
+            @animationend=${(event: AnimationEvent) => {
+              if (closing && event.target === event.currentTarget) options.onClosed?.()
+            }}
+          >
+            ${content(entry)}
+          </div>`
+        : nothing
+    }
   </div>`
 }
 
@@ -368,11 +445,25 @@ export function renderNavBar(options: NavBarOptions): TemplateResult {
   // mouse resting elsewhere on the page takes the hover back after a tap.
   const leave = (event: MouseEvent): void => {
     if (options.open === WHOLE_MENU) return
+    if (keyboardInside(event.currentTarget as Element)) return
     const entry = (event.currentTarget as Element).querySelector('.lintje-navbar__entry.is-open')
     if (entry && tapped.has(entry)) return
     options.onOpen(null)
   }
-  return html`<div class="lintje-navbar" @mouseleave=${leave}>
+  // Pointing at another entry of the bar, or a control at its end, closes the open group, as
+  // leaving the bar does; a gap between entries does not, so the group does not blink.
+  const over = (event: MouseEvent): void => {
+    if (options.open == null || options.open === WHOLE_MENU) return
+    if (keyboardInside(event.currentTarget as Element)) return
+    // The path, as a control at the end is the host's, slotted in.
+    const path = event.composedPath().filter((node): node is Element => node instanceof Element)
+    if (path.some((node) => node.matches('.lintje-navbar__group'))) return
+    if (!path.some((node) => node.matches('.lintje-navbar__entry, .lintje-navbar__end > *'))) return
+    const entry = (event.currentTarget as Element).querySelector('.lintje-navbar__entry.is-open')
+    if (entry && tapped.has(entry)) return
+    options.onOpen(null)
+  }
+  return html`<div class="lintje-navbar" @mouseleave=${leave} @mouseover=${over}>
     <div class="lintje-navbar__start">
       ${options.start ?? nothing}
       <nav class="lintje-navbar__entries" aria-label="Hoofdnavigatie">
@@ -524,6 +615,11 @@ export class SubmenuController implements ReactiveController {
 }
 
 /** A sibling of the bars: inside the bar's stacking context it would dim the submenu itself. */
-export function renderHeaderScrim(visible: boolean): TemplateResult | typeof nothing {
-  return visible ? html`<div class="lintje-header-scrim" aria-hidden="true"></div>` : nothing
+export function renderHeaderScrim(
+  visible: boolean,
+  closing = false,
+): TemplateResult | typeof nothing {
+  return visible || closing
+    ? html`<div class=${classMap({ 'lintje-header-scrim': true, 'is-closing': closing && !visible })} aria-hidden="true"></div>`
+    : nothing
 }

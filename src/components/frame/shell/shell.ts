@@ -8,7 +8,7 @@
  * and side navigation; unset, the new house style takes light and the earlier one filled.
  * `mobile-tabs` puts the loose pages below 768 px as tabs at the bottom of the screen, and
  * `tab-parts` says which of the shell's parts stand there as a tab instead of in the bar at the
- * top. An entry with `action` sends `lintje-action` `{ value }` with its name. `end` takes what a
+ * top. `name-bar` gives the name a bar of its own with the search field open. An entry with `action` sends `lintje-action` `{ value }` with its name. `end` takes what a
  * host puts at the end of the bar, such as
  * `lintje-language-nav`, before the search and the user. `header` holds the `lintje-page-header`,
  * the page's head; `full` runs edge to edge above the content (a filter bar, a hero), under the
@@ -21,7 +21,8 @@
  * follows the bar as it grows, stops sticking or goes.
  *
  * Events: `lintje-navigate` `{ href }`, `lintje-view-change` `ShellViewChange`,
- * `lintje-search-open`, `lintje-action` `{ value }` (the entry's `action`).
+ * `lintje-search-open`, `lintje-search-submit` `{ query }`, `lintje-action` `{ value }` (the entry's
+ * `action`).
  */
 import {
   html,
@@ -58,6 +59,7 @@ import {
   SubmenuController,
   renderHeaderScrim,
   renderLogoBar,
+  renderNameBar,
   renderNavBar,
   type NavGroup,
 } from './header'
@@ -73,7 +75,9 @@ import { nameTip } from '../../shared/name-tip'
 import tabBarCss from './tab-bar.css?inline'
 import dialogCloseCss from '../../shared/dialog-close.css?inline'
 import keyCss from '../../shared/key.css?inline'
+import externalMarkCss from '../../shared/external-mark.css?inline'
 import { answerEscape, isFreshEscape } from '../../../core/escape'
+import { prefersReducedMotion } from '../../../core/motion'
 
 const MAIN_ID = 'lintje-shell-main'
 /** How much the visual viewport loses before it is a keyboard and not a browser's own bar. */
@@ -131,12 +135,14 @@ export class LintjeShell extends LintjeElement {
     shadowCss(tabCss),
     shadowCss(tabBarCss),
     shadowCss(sheetCss),
+    shadowCss(externalMarkCss),
   ]
 
   static override properties: PropertyDeclarations = {
     data: { attribute: false },
     layout: { type: String, reflect: true },
     navTone: { type: String, attribute: 'nav-tone', reflect: true },
+    nameBar: { type: Boolean, attribute: 'name-bar', reflect: true },
     mobileTabs: { type: Boolean, attribute: 'mobile-tabs', reflect: true },
     tabParts: { type: String, attribute: 'tab-parts' },
     keyboardOpen: { state: true },
@@ -144,6 +150,7 @@ export class LintjeShell extends LintjeElement {
     railExpanded: { state: true },
     menuOpen: { state: true },
     menuLeaving: { state: true },
+    closingGroup: { state: true },
     shareOpen: { state: true },
     sharePhone: { state: true },
     viewOpen: { state: true },
@@ -171,6 +178,15 @@ export class LintjeShell extends LintjeElement {
    */
   declare navTone?: 'filled' | 'light'
   /**
+   * Top layout, for a website: the name stands large in a bar in the primary colour between the
+   * logo bar and the menu, with the search field open beside it (`data.search`), which sends
+   * `lintje-search-submit` `{ query }` on Enter or Zoek. The menu under it is light unless
+   * `nav-tone` says otherwise, and the bar is the page's one band: the page head and a hero under
+   * it stay plain. Below 768 px the bar under the logo takes the fill and search is an icon
+   * again, with `lintje-search-open`.
+   */
+  nameBar: boolean = false
+  /**
    * Below 768 px the loose pages of `navigation` stand as tabs at the bottom of the screen, at
    * most five with the parts of `tab-parts`; the rest and every group are in the menu's panel,
    * which opens above the tabs. The bar at the top stays. Above 768 px it changes nothing.
@@ -194,6 +210,11 @@ export class LintjeShell extends LintjeElement {
   menuOpen: boolean = false
   /** The mobile menu is sliding out: still drawn, no longer open (see `willUpdate`). */
   menuLeaving: boolean = false
+  /** The group whose submenu fades out after it closed. */
+  protected closingGroup: number | null = null
+  #closeTimer: ReturnType<typeof setTimeout> | null = null
+  /** The search with the focus is about to change form with the viewport. */
+  #searchHeld = false
   shareOpen: boolean = false
   /** The share menu shows the QR code instead of its items. */
   sharePhone: boolean = false
@@ -297,7 +318,15 @@ export class LintjeShell extends LintjeElement {
     this.#watchHostBars()
   }
 
+  /** The closed submenu goes: its fade ended, another one opened, or the shell left the page. */
+  #submenuGone(): void {
+    if (this.#closeTimer) clearTimeout(this.#closeTimer)
+    this.#closeTimer = null
+    this.closingGroup = null
+  }
+
   override disconnectedCallback(): void {
+    this.#submenuGone()
     document.removeEventListener('keydown', this.#onEscape)
     this.#releaseMenu()
     this.#menuTrap.deactivate(false)
@@ -333,6 +362,11 @@ export class LintjeShell extends LintjeElement {
     if (!viewport) return
     const open = window.innerHeight - viewport.height * viewport.scale > KEYBOARD_MIN
     if (open !== this.keyboardOpen) this.keyboardOpen = open
+  }
+
+  /** Whether the name has a bar of its own; the side layout has no place for one. */
+  get nameBarShown(): boolean {
+    return this.nameBar && this.layout === 'top'
   }
 
   /** Whether the tabs stand below 768 px. */
@@ -447,6 +481,11 @@ export class LintjeShell extends LintjeElement {
     }
   }
 
+  #checkNameBar(): void {
+    if (this.nameBar && this.data && this.layout === 'side')
+      this.#warnOnce('name-bar', '`name-bar` does nothing in the side layout.')
+  }
+
   /* The folded rail shows only icons: an entry without one is an empty row there. */
   #checkIcons(): void {
     if (this.layout !== 'side' || !this.data?.navigation) return
@@ -512,7 +551,7 @@ export class LintjeShell extends LintjeElement {
 
   override resolveSettings(): void {
     super.resolveSettings()
-    const tone = this.navTone ?? (this.isNewStyle ? 'light' : 'filled')
+    const tone = this.navTone ?? (this.isNewStyle || this.nameBarShown ? 'light' : 'filled')
     if (this.dataset.tone !== tone) this.dataset.tone = tone
   }
 
@@ -520,6 +559,8 @@ export class LintjeShell extends LintjeElement {
     super.willUpdate(changed)
     // A viewport of 768 px or wider closes the open menu, or its fixed panel and trap would stay.
     if (this.#wasMobile === true && !this.mobile.matches && this.menuOpen) this.menuOpen = false
+    if (this.#wasMobile !== null && this.#wasMobile !== this.mobile.matches && this.nameBarShown)
+      this.#searchHeld = this.#searchControls().some(holdsFocus)
     this.#wasMobile = this.mobile.matches
     // The panel stays drawn until the slide out ends; the timer covers a missing `animationend`.
     if (changed.has('menuOpen')) {
@@ -530,6 +571,15 @@ export class LintjeShell extends LintjeElement {
         this.#leaveTimer = setTimeout(() => this.menuLeft(), 600)
       } else {
         this.menuLeaving = false
+      }
+    }
+    // A submenu that closes stays drawn while it fades; the timer covers a missing `animationend`.
+    if (changed.has('openGroup')) {
+      this.#submenuGone()
+      const was = changed.get('openGroup')
+      if (this.openGroup === null && typeof was === 'number' && !prefersReducedMotion()) {
+        this.closingGroup = was
+        this.#closeTimer = setTimeout(() => this.#submenuGone(), 600)
       }
     }
     // "Weergave" and "Delen" belong to the page they were opened on; another page closes them,
@@ -547,6 +597,8 @@ export class LintjeShell extends LintjeElement {
         this.#layoutChosen = true
       }
       this.layout = layout
+      // The tone follows the name bar, which follows the layout.
+      this.resolveSettings()
     }
     // A slot that stays empty sends no `slotchange`: the first data counts the content once.
     if (changed.has('data') && changed.get('data') === undefined)
@@ -580,9 +632,14 @@ export class LintjeShell extends LintjeElement {
           ?.focus()
       }
     }
+    if (this.#searchHeld) {
+      this.#searchHeld = false
+      void this.#focusSearch()
+    }
     this.#holdSheet()
     this.#checkTabs()
     this.#checkIcons()
+    this.#checkNameBar()
     this.#passBottom()
     if (this.#layoutChosen) {
       this.#layoutChosen = false
@@ -826,6 +883,25 @@ export class LintjeShell extends LintjeElement {
       ?.focus()
   }
 
+  /** Searching with a name bar: its open field, or below 768 px the button or the tab. */
+  #searchControls(): HTMLElement[] {
+    return Array.from(
+      this.renderRoot.querySelectorAll<HTMLElement>(
+        '.lintje-namebar__search lintje-text-input, .lintje-shell__tool--search, .lintje-tab-bar__tab--search',
+      ),
+    )
+  }
+
+  /**
+   * The focus goes along with the search when the viewport crosses 768 px: its two forms bear
+   * different names, so `MediaController` would land it on the shell's first stop.
+   */
+  async #focusSearch(): Promise<void> {
+    const [control] = this.#searchControls()
+    if (control instanceof LintjeElement) await control.updateComplete
+    control?.focus({ preventScroll: true })
+  }
+
   /** Whether the focus is in an open panel of "Weergave" or "Delen", or on its tool. */
   #panelHoldsFocus(): boolean {
     return Array.from(
@@ -899,7 +975,7 @@ export class LintjeShell extends LintjeElement {
       'Zoeken',
       html`<button
       type="button"
-      class="lintje-shell__tool"
+      class="lintje-shell__tool lintje-shell__tool--search"
       aria-label="Zoeken"
       aria-keyshortcuts="/"
       @click=${() => this.askSearch()}
@@ -987,7 +1063,7 @@ export class LintjeShell extends LintjeElement {
   }
 
   private renderNavEnd(data: ShellData): TemplateResult {
-    return html`<slot name="end"></slot>${this.renderSearch()}${this.renderNotifications()}${renderBarTools(this)}${
+    return html`<slot name="end"></slot>${this.nameBarShown ? nothing : this.renderSearch()}${this.renderNotifications()}${renderBarTools(this)}${
       data.feedback ? this.renderFeedbackTool(data.feedback) : nothing
     }${this.renderUserMenu('bar')}`
   }
@@ -1010,7 +1086,18 @@ export class LintjeShell extends LintjeElement {
 
   /** The slot of the nav bar keeps its height while the bar itself is pinned to the viewport. */
   private renderTop(data: ShellData, groups: NavGroup[]): TemplateResult {
+    const nameBar = this.nameBarShown && (data.name || data.search)
     return html`${this.renderLogo()}
+      ${
+        nameBar
+          ? renderNameBar({
+              name: data.name,
+              onSearch: data.search
+                ? (query) => this.emit('lintje-search-submit', { query })
+                : undefined,
+            })
+          : nothing
+      }
       <div class="lintje-shell__sentinel" aria-hidden="true"></div>
       <div class="lintje-shell__nav">
         ${renderNavBar({
@@ -1021,14 +1108,17 @@ export class LintjeShell extends LintjeElement {
           onNavigate: (item, event) => this.follow(item.href as string, event),
           onAction: (item) => this.act(item),
           onOpen: (index) => (this.openGroup = index),
+          closing: this.closingGroup,
+          onClosed: () => this.#submenuGone(),
           // Cut with an ellipsis where it does not fit: the title keeps the whole name.
-          start: data.name
-            ? html`<h1 class="lintje-shell__name" title=${data.name}>${data.name}</h1>`
-            : nothing,
+          start:
+            data.name && !nameBar
+              ? html`<h1 class="lintje-shell__name" title=${data.name}>${data.name}</h1>`
+              : nothing,
           end: this.renderNavEnd(data),
         })}
       </div>
-      ${renderHeaderScrim(this.openGroup !== null)}`
+      ${renderHeaderScrim(this.openGroup !== null, this.closingGroup !== null)}`
   }
 
   /** Below 768 px, in both layouts: the logo bar, and the bar under it that pins once it scrolls away. */

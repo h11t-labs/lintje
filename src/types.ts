@@ -917,6 +917,11 @@ export interface ShellLink {
   /** The page exists but the reader may not open it: struck through, with a lock. */
   noAccess?: boolean
   /**
+   * A page on another site: it opens in a new tab, with the external-link mark (in the tab bar
+   * the words alone).
+   */
+  external?: boolean
+  /**
    * An entry that opens something of the host's instead of a page, such as a sheet: a button
    * instead of a link. A click sends `lintje-action` with this name as `value`. Takes the place of
    * `href`.
@@ -980,7 +985,7 @@ export interface ShellViewChange {
 
 /**
  * Events: `lintje-navigate` `{ href }`, `lintje-view-change` (`ShellViewChange`),
- * `lintje-search-open`; from its parts `lintje-action`, `lintje-logout`,
+ * `lintje-search-open`, `lintje-search-submit` `{ query }`; from its parts `lintje-action`, `lintje-logout`,
  * `lintje-notification-open`, `lintje-notifications-read`.
  */
 export interface ShellData extends FrameSettings {
@@ -1028,6 +1033,7 @@ export interface ShellData extends FrameSettings {
   logout?: { href: string; token: string }
   version?: string
   feedback?: { href: string; label?: string }
+  /** Search: an icon that asks `lintje-search-open`, or with `name-bar` an open field. */
   search?: boolean
   notifications?: NotificationItem[]
 }
@@ -1333,6 +1339,7 @@ export type {
 export type { GalleryItem } from './components/content/gallery/gallery'
 export type { PhotoWallItem } from './components/content/photo-wall/photo-wall'
 export type { FooterColumn, FooterData, FooterLink } from './components/frame/footer/footer'
+export type { LinkListItem } from './components/tables/link-list/link-list'
 export type {
   TreeNode,
   TreeNodeStatus,

@@ -16,10 +16,22 @@
   transition: background var(--dur-hover) var(--ease-in-motion),
               border-color var(--dur-hover) var(--ease-in-motion);
 }
-/* A linked card answers the pointer as a list row does: the subtle fill, the title underlined. */
-.lintje-card.is-link { cursor: pointer; }
-.lintje-card.is-link:hover { background: var(--color-bg-subtle); }
-.lintje-card.is-link:hover .lintje-card__link { text-decoration: underline; }
+/* A linked card is one large button, so it takes the secondary button's corner, edge and fills. */
+.lintje-card.is-link {
+  border-color: var(--color-action-secondary-border);
+  border-radius: var(--radius-control);
+  cursor: pointer;
+}
+.lintje-card.is-link:hover { background: var(--color-action-secondary-hover); }
+/* Pressing a control inside the card is not pressing the card. On this fill the muted ink and a
+   theme's link fall below 4.5:1, so the card's own words take the text colour. */
+.lintje-card.is-link:active:not(:has(.lintje-card__icon-action:active, lintje-person-group:active)) {
+  --color-text-muted: var(--color-text-primary);
+  --color-link-hover: var(--color-text-primary);
+  background: var(--color-action-secondary-pressed);
+}
+.lintje-card.is-link:hover .lintje-card__link { color: var(--color-link-hover); text-decoration: underline; }
+.lintje-card.is-link:hover .lintje-card__chevron { color: var(--color-link-hover); }
 /* A linked card takes the ring around itself: the title is its one tab stop. */
 .lintje-card.is-link:has(.lintje-card__link:focus-visible) {
   outline: var(--focus-width) solid var(--lintje-focus, var(--color-focus));
@@ -35,6 +47,15 @@
   aspect-ratio: 16 / 9;
   object-fit: cover;
   object-position: top left;
+}
+.lintje-card__image--photo { object-position: center; }
+/* The picture follows the corner inside the edge; clipping the card would cut off a focus ring. */
+.lintje-card.is-link:not(.is-horizontal) .lintje-card__image {
+  border-radius: calc(var(--radius-control) - 1px) calc(var(--radius-control) - 1px) 0 0;
+}
+.lintje-card.is-link.is-horizontal .lintje-card__media,
+.lintje-card.is-link.is-horizontal .lintje-card__image {
+  border-radius: calc(var(--radius-control) - 1px) 0 0 calc(var(--radius-control) - 1px);
 }
 .lintje-card__logo {
   flex: none;
@@ -147,6 +168,18 @@
 .lintje-card.is-compact .lintje-card__body { gap: var(--space-1); padding: var(--space-4); }
 .lintje-card.is-compact .lintje-card__title { font: var(--text-tile-title); }
 .lintje-card.is-compact .lintje-card__actions { padding: 0 var(--space-4) var(--space-4); }
+
+/* Plain: no frame, the icon beside the title and the text, on the ground that holds the card. */
+.lintje-card.is-plain {
+  flex-direction: row;
+  gap: var(--space-4);
+  background: none;
+  border: 0;
+}
+.lintje-card.is-plain .lintje-card__icon { color: var(--color-accent-text); }
+.lintje-card.is-plain .lintje-card__body { gap: var(--space-1); padding: 0; }
+.lintje-card.is-plain.is-loading .lintje-card__body { gap: var(--space-2); }
+.lintje-card.is-plain .lintje-card__actions { padding: var(--space-3) 0 0; }
 
 @media (prefers-reduced-motion: reduce) {
   .lintje-card { transition: none; }

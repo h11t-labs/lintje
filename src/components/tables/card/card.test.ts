@@ -426,4 +426,16 @@ describe('lintje-card with the kind as an icon', () => {
       expect(root.querySelector('.lintje-icon-surface')).toBeNull()
     }
   })
+
+  it('cuts a photo around its middle and a screenshot from its top left corner', async () => {
+    const photo = await mount({
+      id: 'p',
+      title: 'Foto',
+      media: { src: 'a.svg', alt: '', kind: 'photo' },
+    })
+    expect(photo.shadowRoot!.querySelector('.lintje-card__image--photo')).not.toBeNull()
+    const shot = await mount({ id: 's', title: 'Scherm', media: { src: 'a.svg', alt: '' } })
+    expect(shot.shadowRoot!.querySelector('.lintje-card__image')).not.toBeNull()
+    expect(shot.shadowRoot!.querySelector('.lintje-card__image--photo')).toBeNull()
+  })
 })
