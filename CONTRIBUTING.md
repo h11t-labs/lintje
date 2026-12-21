@@ -420,8 +420,11 @@ processen met de stijlgids en de andere helft met de interactietests. Zo draaien
 axe-controles gespreid. Bij een verdeling over meerdere processen krijgt elk proces om de
 beurt een bestand, eerst de stijlgidsdelen en daarna de overige bestanden van groot naar klein.
 De verdeling gebruikt geen lokale testtijden, zodat alle processen dezelfde indeling maken.
-In CI draait `browser (firefox)` deel 1 en 2. De taak `check` draait na de unittests deel 3 en 4.
-Samen dekken de twee taken alle Firefox-tests.
+In CI draait Firefox de vier processen op één runner. De taak `check` draait de unittests.
+
+De [indeling per testbestand](docs/test-pyramid.md) geeft aan welke controles een browser
+nodig hebben. Splits een gemengd bestand per test. De lijst met voorbeelden en hun titels
+wordt één keer in happy-dom gecontroleerd. De browser tekent diezelfde voorbeelden.
 
 Na `npm run build:elements` controleert `npm run test:bundle` in Chromium de productieversie.
 Elke ingang krijgt een lege pagina. De test laadt de volledige bundel, de categorie formulieren

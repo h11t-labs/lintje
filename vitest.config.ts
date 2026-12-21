@@ -59,6 +59,7 @@ const unit = {
  * nothing else, one mocks a module (`vi.mock`), which a module the cache already holds skips.
  */
 const FRESH_WINDOW = [
+  'src/bundle/styleguide/specimens.test.ts',
   'src/bundle/forms.test.ts',
   'src/components/charts/chart/chart.test.ts',
   'src/components/map/map/map.test.ts',
@@ -74,23 +75,25 @@ const browserGroups = [
   engines.filter((browser) => browser === 'firefox'),
 ].filter((group) => group.length > 0)
 
+const specimenImports = {
+  // The style guide's specimens import the built bundle; here that is the source, so a
+  // specimen and the test share one module and one icon source.
+  alias: [
+    {
+      find: /^.*\/dist-elements\/lintje\.js$/,
+      replacement: fileURLToPath(new URL('./src/bundle/index.ts', import.meta.url)),
+    },
+    {
+      find: /^.*\/dist-elements\/core\.js$/,
+      replacement: fileURLToPath(new URL('./src/bundle/core.ts', import.meta.url)),
+    },
+  ],
+}
+
 // The first group keeps the plain name, so a run of one engine reads as before.
 const browserProject = (group: Engine[], index: number) => ({
   extends: true,
-  resolve: {
-    // The style guide's specimens import the built bundle; here that is the source, so a
-    // specimen and the test share one module and one icon source.
-    alias: [
-      {
-        find: /^.*\/dist-elements\/lintje\.js$/,
-        replacement: fileURLToPath(new URL('./src/bundle/index.ts', import.meta.url)),
-      },
-      {
-        find: /^.*\/dist-elements\/core\.js$/,
-        replacement: fileURLToPath(new URL('./src/bundle/core.ts', import.meta.url)),
-      },
-    ],
-  },
+  resolve: specimenImports,
   test: {
     name: index === 0 ? 'browser' : `browser-${index + 1}`,
     include: ['src/**/*.browser.test.ts'],
@@ -190,6 +193,7 @@ export default defineConfig({
       },
       {
         extends: true,
+        resolve: specimenImports,
         test: {
           ...unit,
           name: 'unit-window',

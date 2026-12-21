@@ -11,68 +11,14 @@ import axe from 'axe-core'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { commands, page } from 'vitest/browser'
 import { iconIsMissing } from '../../icons/loader'
-import { LINTJE_TAGS } from '../index'
+import '../index'
+import { ELEMENTS, nameOf, type GuideElement } from './specimens'
 
 declare module 'vitest/browser' {
   interface BrowserCommands {
     parkPointer: () => Promise<void>
   }
 }
-
-interface State {
-  value: string
-  data?: Record<string, unknown>
-}
-
-interface Specimen {
-  label?: string
-  note?: string
-  html?: string
-  setup?: (stage: HTMLElement) => void
-  /** Put on after `setup`, as the style guide's state switch does. */
-  state?: State
-}
-
-interface GuideElement {
-  tag?: string
-  id?: string
-  title?: string
-  specimens: Specimen[]
-  groups?: { items: { value: string; specimens: Specimen[] }[] }
-  group?: string
-  states?: State[]
-  /** The tag a state goes on, for an entry that only draws an element's states. */
-  owner?: string
-}
-
-const modules = import.meta.glob<{ default: { elements: GuideElement[] } }>(
-  '../../../examples/styleguide/specimens/*.js',
-)
-function nameOf(item: GuideElement): string {
-  const name = item.tag ?? item.id ?? item.title ?? '?'
-  return item.group ? `${name} · ${item.group}` : name
-}
-
-// The guide shows one kind at a time. Auditing every chart on one page times out in WebKit.
-const expand = (item: GuideElement): GuideElement[] => [
-  ...(item.groups?.items.map(({ value, specimens }) => ({ ...item, group: value, specimens })) ??
-    []),
-  ...(!item.groups || item.specimens.length ? [item] : []),
-  ...(item.states ?? [])
-    .filter((state) => state.data && item.groups)
-    .map((state) => ({
-      ...item,
-      id: `${nameOf(item)} · ${state.value}`,
-      tag: undefined,
-      specimens: item.groups!.items.flatMap((group) =>
-        group.specimens.slice(0, 1).map((specimen) => ({ ...specimen, state })),
-      ),
-      owner: item.tag,
-    })),
-]
-const ELEMENTS = (await Promise.all(Object.values(modules).map((load) => load())))
-  .flatMap((module) => module.default.elements)
-  .flatMap(expand)
 
 const MODES = ['light', 'dark'] as const
 /* Both house styles: the earlier one is the default, the new one every #317 change draws under. */
@@ -368,8 +314,6 @@ export function styleguide(part: number): void {
     })
   })
 
-  if (part === 1) checkSpecimens()
-
   describe('the known findings', () => {
     it('are all still found', ({ skip }) => {
       // A run of part of the style guide cannot say what is fixed.
@@ -379,39 +323,6 @@ export function styleguide(part: number): void {
         .filter((entry) => !seen.has(entry))
         .map(String)
       expect(fixed, `fixed, so take out of KNOWN:\n${fixed.join('\n')}`).toHaveLength(0)
-    })
-  })
-}
-
-// A label is a specimen's title, beside its stage and in "Op deze pagina": short, naming what it
-// shows. A colon, a bracket or a comma starts the explanation that belongs in `note`.
-const TITLE = /^[^:;(),·]{1,40}$/
-
-function checkSpecimens(): void {
-  it('has specimens for every registered tag', () => {
-    const covered = new Set(
-      ELEMENTS.filter((item) => item.specimens.length).map((item) => item.tag),
-    )
-    expect(LINTJE_TAGS.filter((tag) => !covered.has(tag))).toEqual([])
-  })
-
-  describe('the specimen labels', () => {
-    const specimens = ELEMENTS.filter((item) => !item.owner).flatMap((item) =>
-      item.specimens.map((specimen) => ({ where: nameOf(item), ...specimen })),
-    )
-
-    it('are short titles', () => {
-      const long = specimens
-        .filter((specimen) => specimen.label && !TITLE.test(specimen.label))
-        .map((specimen) => `${specimen.where}: ${specimen.label}`)
-      expect(long, long.join('\n')).toHaveLength(0)
-    })
-
-    it('leave the explaining to a note in whole sentences', () => {
-      const loose = specimens
-        .filter((specimen) => specimen.note && !/^[A-Z0-9`'"“].*[.!?]$/su.test(specimen.note))
-        .map((specimen) => `${specimen.where}: ${specimen.note}`)
-      expect(loose, loose.join('\n')).toHaveLength(0)
     })
   })
 }

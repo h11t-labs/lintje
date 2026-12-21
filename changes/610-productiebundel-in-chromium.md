@@ -7,4 +7,5 @@
 
 - Chromium en WebKit starten de stijlgids als eerste. Firefox verdeelt de stijlgids en de
   interactietests over vier processen die om en om met de stijlgids beginnen.
-  De runner van de unittests neemt daarna twee van die processen voor zijn rekening. (#610)
+  De controles op voorbeeldteksten, linkattributen, de inhoud van proza en de toestand van
+  het uploadveld draaien eenmalig in happy-dom. (#610)

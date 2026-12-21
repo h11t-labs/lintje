@@ -5,6 +5,7 @@
 import { afterEach, beforeAll, describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 import '../index'
+import { NARROW_GUIDE, type GuideElement } from '../styleguide/specimens'
 import { deepActiveElement, standsIn } from '../../core/focus'
 import '../../components/frame/app-search/app-search'
 import '../../components/content/attachment/attachment'
@@ -2381,52 +2382,11 @@ describe('the focus across 768 px', () => {
 
 /* Reflow at 320 px (WCAG 1.4.10) ------------------------------------------ */
 
-interface Specimen {
-  label?: string
-  html?: string
-  setup?: (stage: HTMLElement) => void
-}
-
-interface GuideElement {
-  tag?: string
-  specimens: Specimen[]
-  groups?: { items: { specimens: Specimen[] }[] }
-}
-
 /** 400 % zoom on 1280 × 1024, and a phone held sideways. */
 const NARROW = [
   { name: '320 × 640', width: 320, height: 640 },
   { name: '320 × 256', width: 320, height: 256 },
 ]
-
-/** The elements that lost something or widened the page at 320 px, by their style guide's specimens. */
-const REFLOWING = [
-  'lintje-attachment',
-  'lintje-breadcrumbs',
-  'lintje-chart',
-  'lintje-chat-questions',
-  'lintje-data-table',
-  'lintje-dialog',
-  'lintje-document-viewer',
-  'lintje-filter-bar',
-  'lintje-find',
-  'lintje-hero',
-  'lintje-modal',
-  'lintje-page-header',
-  'lintje-pagination',
-  'lintje-photo-wall',
-  'lintje-prose',
-  'lintje-segmented',
-  'lintje-shell',
-  'lintje-tabs',
-]
-
-const guides = import.meta.glob<{ default: { elements: GuideElement[] } }>(
-  '../../../examples/styleguide/specimens/*.js',
-)
-const GUIDE = (await Promise.all(Object.values(guides).map((load) => load())))
-  .flatMap((module) => module.default.elements)
-  .filter((item) => item.tag && REFLOWING.includes(item.tag))
 
 type Updating = Element & { updateComplete?: Promise<unknown> }
 
@@ -2475,13 +2435,8 @@ const pastTheEdge = (): string[] =>
   })
 
 describe('the page at 320 px', () => {
-  it('has every element of the table in the style guide', () => {
-    const found = GUIDE.map((item) => item.tag)
-    expect(REFLOWING.filter((tag) => !found.includes(tag))).toEqual([])
-  })
-
   describe.each(NARROW)('at $name', ({ width, height }) => {
-    it.each(GUIDE.map((item) => [item.tag!, item] as const))(
+    it.each(NARROW_GUIDE.map((item) => [item.tag!, item] as const))(
       'is no wider than the screen with %s',
       async (_, item) => {
         drawSpecimens(item)

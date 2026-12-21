@@ -185,17 +185,6 @@ describe('HTML in the slot', () => {
     await slotted.updateComplete
     expect(slotted.querySelectorAll('.lintje-prose__table')).toHaveLength(1)
   })
-
-  it('shows html, not the slot, when both are there', async () => {
-    const element = Object.assign(document.createElement('lintje-prose'), {
-      html: '<p>Uit html</p>',
-    })
-    element.innerHTML = '<p>Uit de slot</p>'
-    document.body.append(element)
-    await element.updateComplete
-    expect(element.shadowRoot!.querySelector('slot')).toBeNull()
-    expect(element.shadowRoot!.textContent).toContain('Uit html')
-  })
 })
 
 describe('the space between blocks', () => {
@@ -266,15 +255,6 @@ describe('a table in prose', () => {
         root.getBoundingClientRect().width,
       )
     }
-  })
-
-  it('wraps a table once, also when the element draws again', async () => {
-    const [root] = await mount(NARROW)
-    const element = (root!.getRootNode() as ShadowRoot).host as LintjeProse
-    element.tone = 'muted'
-    await element.updateComplete
-    expect(root!.querySelectorAll('.lintje-prose__table')).toHaveLength(1)
-    expect(root!.querySelector('.lintje-prose__table > table')).not.toBeNull()
   })
 })
 
