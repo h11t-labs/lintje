@@ -11,6 +11,38 @@ hernoemen of verwijderen is een brekende wijziging en begint hier met **Brekend:
 
 ## [Unreleased]
 
+## [0.29.0] - 2026-12-21
+
+### Toegevoegd
+
+- Een tab boven de inhoud kan een icoon krijgen, als alle tabs in de rij er een hebben. Past de rij
+  niet, dan blijven eerst alleen de iconen staan, met de naam in de tooltip; de gekozen tab houdt
+  zijn naam. Gaf je al een `icon` mee aan zo'n rij, dan is het nu te zien. (#607)
+- Kies je een andere tab, dan glijdt de lijn ernaartoe. Bij alleen iconen schuiven de andere tabs mee.
+  Wie minder beweging wil, ziet de nieuwe stand meteen. (#607)
+
+### Gewijzigd
+
+- De ontwikkelafhankelijkheden zijn bij: TypeScript 7.1.2, Vite 8.4.5, Playwright 1.66.1, oxlint 1.99
+  en oxfmt 0.84. De CI draait op Node 26 LTS en Ubuntu 26.04. Wie aan Lintje meebouwt, heeft Node
+  22.12+, 24 of 26 nodig; voor wie Lintje gebruikt verandert er niets. (#611)
+- Tabs die niet op één regel passen, gaan vanaf 768 px naar een menu "Meer" in plaats van naar een
+  tweede regel. Kies je daar een tab, dan blijft de rij staan, krijgt "Meer" de lijn en staat de naam
+  van die tab boven de inhoud. Op een telefoon veeg je de rij nog steeds opzij. Een pagina die de rij
+  met eigen CSS op één regel dwong, haalt die CSS weg. (#607)
+- Een link in een menu met `checked` is de huidige pagina, ook voor een schermlezer. (#607)
+- Een rij in een menu met `radio` en een `icon` houdt haar icoon; de keuze staat dan als vinkje
+  achteraan. (#607)
+- De browsertest van de filterkolom laadt RijksSans voordat hij hoogtes vergelijkt, en faalt niet
+  meer als het lettertype tussen twee metingen binnenkomt. (#606)
+
+### Opgelost
+
+- De tooltip met de naam van een knop zonder woord wordt niet meer dubbel aangeboden aan een
+  schermlezer. (#607)
+- Op een telefoon blijft de gekozen tab in beeld als het lettertype later binnenkomt dan de tabs.
+  (#607)
+
 ## [0.28.0] - 2026-12-15
 
 ### Toegevoegd
@@ -1312,7 +1344,8 @@ hernoemen of verwijderen is een brekende wijziging en begint hier met **Brekend:
   (`src/categories.json`), met zes thema's in licht en donker, de styleguide, de handleidingen in
   `docs/guides/` en de voorbeeldapplicaties met fictieve data.
 
-[unreleased]: https://github.com/h11t-labs/lintje/compare/v0.28.0...HEAD
+[unreleased]: https://github.com/h11t-labs/lintje/compare/v0.29.0...HEAD
+[0.29.0]: https://github.com/h11t-labs/lintje/compare/v0.28.0...v0.29.0
 [0.28.0]: https://github.com/h11t-labs/lintje/compare/v0.27.0...v0.28.0
 [0.27.0]: https://github.com/h11t-labs/lintje/compare/v0.26.0...v0.27.0
 [0.26.0]: https://github.com/h11t-labs/lintje/compare/v0.25.1...v0.26.0
