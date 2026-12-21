@@ -322,8 +322,9 @@ export class LintjeTabs extends LintjeElement {
     const label = width(more?.renderRoot?.querySelector?.('.lintje-button__label'))
     // As wide as the button is with the chosen look, whose word is bold.
     const menu = width(more) - label + width(row.querySelector('.lintje-tabs__more-word')) + 1
-    // The helper keeps a menu of one away, for rows that may wrap: of two tabs one goes all the same.
-    const pair = tabs.length === 2 && sum(widths) > room - word + 0.5
+    // The helper keeps a menu of one away, for rows that may wrap: of two tabs one goes all the same,
+    // where "Meer" is the narrower one.
+    const pair = tabs.length === 2 && menu < widths[1]! && sum(widths) > room - word + 0.5
     const many = oneLine
       ? overflowCount(
           last.map((tab) => ({ width: widths[tabs.indexOf(tab)]!, fixed: tab === tabs[0] })),
@@ -384,7 +385,7 @@ export class LintjeTabs extends LintjeElement {
       menuRow(this.tabs[index]!, this.#icons, inside ? index === this.selectedIndex : undefined),
     )
     const values = (rows: LintjeMenuButton['items']): string =>
-      rows.map((row) => (row as MenuItem).value).join()
+      rows.map((row) => `${(row as MenuItem).value} ${Boolean((row as MenuItem).href)}`).join()
     // An open menu whose rows change under the reader shuts: the row with the focus could go.
     if (more.open && values(items) !== values(more.items)) {
       const focus = holdsFocus(more)
@@ -406,10 +407,11 @@ export class LintjeTabs extends LintjeElement {
     const same =
       !before || before.map((tab) => tab.value).join() === this.tabs.map((tab) => tab.value).join()
     const row = this.hasUpdated ? this.row : null
-    if (row && (!same || changed.has('variant'))) stopGlide(row)
+    const still = !same || (this.hasUpdated && changed.has('variant'))
+    if (row && still) stopGlide(row)
     // Only another choice in the same row moves: other tabs, or another width, stand at once.
     this.#from =
-      row && same && changed.has('value') && this.variant !== 'panel' ? readPlaces(row) : null
+      row && !still && changed.has('value') && this.variant !== 'panel' ? readPlaces(row) : null
   }
 
   protected override updated(changed: PropertyValues<this>): void {

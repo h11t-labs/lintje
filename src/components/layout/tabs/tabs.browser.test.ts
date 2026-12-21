@@ -86,6 +86,11 @@ afterEach(async () => {
   document.body.replaceChildren()
 })
 
+const PAIR: TabItem[] = [
+  { value: 'a', label: 'Aanvragen in behandeling' },
+  { value: 'b', label: 'Bezwaar en beroep' },
+]
+
 describe('lintje-tabs "Meer"', () => {
   it('keeps one line and puts the last tabs in the menu, and takes them back with room', async () => {
     const element = await mountIn(480)
@@ -122,14 +127,18 @@ describe('lintje-tabs "Meer"', () => {
     document.body.append(outer)
     const element = await mount(MANY)
     outer.append(element)
-    for (const tabs of [MANY, WITH_ICONS]) {
+    const seenNow = (): string =>
+      [...element.shadowRoot!.querySelectorAll<HTMLElement>('.lintje-tabs__tab')]
+        .map((item) => `${item.inert} ${item.classList.contains('is-bare')}`)
+        .join()
+    for (const tabs of [MANY, WITH_ICONS, PAIR]) {
       element.tabs = tabs
-      for (const width of [700, 560, 480, 330]) {
+      for (const width of [700, 560, 480, 385, 330, 290]) {
         outer.style.width = `${width}px`
         await frames(4)
         const seen = new Set<string>()
         for (let frame = 0; frame < 6; frame += 1) {
-          seen.add([...folded(element), '|', ...words(element)].join())
+          seen.add(seenNow())
           await frames(1)
         }
         expect([...seen], `${width}px`).toHaveLength(1)
@@ -138,15 +147,16 @@ describe('lintje-tabs "Meer"', () => {
   })
 
   it('keeps two tabs on one line too', async () => {
-    const pair = [
-      { value: 'a', label: 'Aanvragen in behandeling' },
-      { value: 'b', label: 'Bezwaar en beroep' },
-    ]
-    const element = await mountIn(290, 'a', pair)
-    expect(more(element).items.map((item) => (item as MenuItem).label)).toEqual([pair[1]!.label])
+    const element = await mountIn(290, 'a', PAIR)
+    expect(more(element).items.map((item) => (item as MenuItem).label)).toEqual([PAIR[1]!.label])
     expect(list(element).getBoundingClientRect().height).toBeLessThan(60)
     element.style.width = '600px'
     await expect.poll(() => more(element).items).toEqual([])
+    // A second tab no wider than "Meer" gains nothing there.
+    element.tabs = [PAIR[0]!, { value: 'b', label: 'Bij' }]
+    element.style.width = '230px'
+    await frames(4)
+    expect(more(element).items).toEqual([])
   })
 
   it('shuts an open menu whose rows change, with the focus on "Meer"', async () => {
@@ -516,6 +526,15 @@ describe('lintje-tabs moving to another choice', () => {
     element.tabs = WITH_ICONS.slice(0, 5)
     await element.updateComplete
     expect(row(element).classList.contains('is-gliding')).toBe(false)
+    expect(motions(element)).toEqual([])
+  })
+
+  it('does not move out of the large tabs of a panel', async () => {
+    const element = await moving(560, 'aanvragen')
+    element.variant = 'panel'
+    await element.updateComplete
+    element.variant = 'line'
+    await choose(element, 'berichten')
     expect(motions(element)).toEqual([])
   })
 
