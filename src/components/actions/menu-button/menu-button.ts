@@ -135,9 +135,7 @@ export function renderMenuMark(item: MenuItem): TemplateResult | typeof nothing 
 
 /** The check at the end of a row that is one of a choice and starts with its icon. */
 export function renderMenuChosen(item: MenuItem): TemplateResult | typeof nothing {
-  return item.radio && item.checked !== undefined && menuIcon(item) !== nothing
-    ? renderCheck(item.checked)
-    : nothing
+  return item.radio && item.checked && menuIcon(item) !== nothing ? renderCheck(true) : nothing
 }
 
 function menuIcon(item: MenuItem): TemplateResult | typeof nothing {

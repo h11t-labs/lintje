@@ -822,7 +822,8 @@ De besluiten hieronder gelden voor alle elementen.
   samenvatting met één regel herhaalt alleen wat eronder al staat.
 - **Een menurij kan een schakelaar zijn of één uit een keuze**: een schakelaar wordt gemarkeerd
   met een vinkje, één uit een keuze met het rondje van een radio, zoals in een formulier; houdt
-  de rij vooraan een icoon, zoals de vormen van de kaart, dan staat de keuze als vinkje achteraan;
+  de rij vooraan een icoon, zoals de vormen van de kaart, dan staat de keuze als vinkje achteraan,
+  en houden de andere rijen daar geen plek voor vrij;
   een kop boven rijen noemt hun groep en staat aan de rand van het menu, in de labelvorm: klein,
   vet en in kapitalen met spatiëring, zoals elke kop boven een groep rijen in de shell.
 - **Een menu heeft hoogstens één laag submenu's**: een rij met eigen rijen (`items`) opent die
@@ -1879,6 +1880,9 @@ pagina meldt. Een rij die niet meer past, staat hooguit één frame te breed.
   een curve blijft bij het uitgaan een schim staan. Het tekent nooit opnieuw in.
 - **Een keuze beweegt mee**: het vinkje van een checkbox groeit in bij aanvinken en krimpt weg bij
   uitvinken, op de duur van hoverfeedback.
+- **De lijn onder een tab glijdt naar de gekozen tab.** Staan er alleen iconen, dan klapt de oude
+  naam dicht en de nieuwe open, en schuiven de tabs ernaast mee. De inhoud staat er meteen. Kiest de
+  lezer halverwege opnieuw, dan gaat de beweging verder vanaf waar ze is.
 - **Een sorteerbare lijst toont zelf de nieuwe volgorde**, zonder lijn of zin erbij: bij slepen
   schuiven de andere rijen opzij zodra de gesleepte rij er de helft van bedekt, omhoog en omlaag
   gelijk, en bij het loslaten staat de volgorde er meteen. Met een tik of een pijltoets schuift de

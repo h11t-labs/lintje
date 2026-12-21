@@ -116,6 +116,58 @@ describe('lintje-tabs "Meer"', () => {
     await expect.poll(() => folded(element)).toEqual([])
   })
 
+  it('settles in a parent as wide as its content, frame after frame', async () => {
+    const outer = document.createElement('div')
+    outer.style.cssText = 'display: flex; width: 1200px'
+    document.body.append(outer)
+    const element = await mount(MANY)
+    outer.append(element)
+    for (const tabs of [MANY, WITH_ICONS]) {
+      element.tabs = tabs
+      for (const width of [700, 560, 480, 330]) {
+        outer.style.width = `${width}px`
+        await frames(4)
+        const seen = new Set<string>()
+        for (let frame = 0; frame < 6; frame += 1) {
+          seen.add([...folded(element), '|', ...words(element)].join())
+          await frames(1)
+        }
+        expect([...seen], `${width}px`).toHaveLength(1)
+      }
+    }
+  })
+
+  it('keeps two tabs on one line too', async () => {
+    const pair = [
+      { value: 'a', label: 'Aanvragen in behandeling' },
+      { value: 'b', label: 'Bezwaar en beroep' },
+    ]
+    const element = await mountIn(290, 'a', pair)
+    expect(more(element).items.map((item) => (item as MenuItem).label)).toEqual([pair[1]!.label])
+    expect(list(element).getBoundingClientRect().height).toBeLessThan(60)
+    element.style.width = '600px'
+    await expect.poll(() => more(element).items).toEqual([])
+  })
+
+  it('shuts an open menu whose rows change, with the focus on "Meer"', async () => {
+    const element = await mountIn(400, 'overzicht')
+    const menu = more(element)
+    menu.focus()
+    const trigger = menu.shadowRoot!.activeElement
+    await userEvent.keyboard('{Enter}')
+    await expect
+      .poll(() => menu.shadowRoot!.activeElement?.getAttribute('role'))
+      .toMatch(/^menuitem/)
+    await userEvent.keyboard('{End}')
+    const before = menu.items.length
+    element.style.width = '560px'
+    await expect.poll(() => menu.items.length).toBeLessThan(before)
+    expect(menu.items.length).toBeGreaterThan(0)
+    expect(menu.open).toBe(false)
+    expect(trigger).not.toBeNull()
+    expect(menu.shadowRoot!.activeElement).toBe(trigger)
+  })
+
   it('does not push a grid cell wider than its room', async () => {
     const outer = document.createElement('div')
     outer.style.cssText = 'display: grid; width: 1200px'
@@ -311,8 +363,10 @@ describe('lintje-tabs with icons', () => {
     const tip = element.shadowRoot!.querySelector<LintjeTooltip>('.lintje-tabs__tip')!
     tab(element, 0).focus()
     await expect
-      .poll(() => tip.shadowRoot!.querySelector('[role="tooltip"]')?.textContent)
+      .poll(() => tip.shadowRoot!.querySelector('.lintje-tooltip')?.textContent)
       .toBe('Overzicht')
+    // The tab says its name already, and a tablist holds tabs only.
+    expect(tip.shadowRoot!.querySelector('[role="tooltip"]')).toBeNull()
   })
 
   it('follows a parent as wide as its content, both ways', async () => {
@@ -362,6 +416,123 @@ describe('lintje-tabs with icons', () => {
     await expect.poll(() => list(element).scrollWidth > list(element).clientWidth).toBe(true)
     expect(words(element).length).toBe(MANY.length)
     expect(tips(element).join('')).toBe('')
+  })
+})
+
+describe('lintje-tabs moving to another choice', () => {
+  const row = (element: LintjeTabs): HTMLElement => list(element).parentElement!
+  const line = (element: LintjeTabs): HTMLElement =>
+    element.shadowRoot!.querySelector<HTMLElement>('.lintje-tabs__line')!
+  const lefts = (element: LintjeTabs): number[] =>
+    [...MANY.map((_, index) => tab(element, index)), more(element)].map(
+      (box) => box.getBoundingClientRect().left,
+    )
+  const motions = (element: LintjeTabs): Animation[] =>
+    [...element.shadowRoot!.querySelectorAll('*')]
+      .flatMap((box) => box.getAnimations())
+      .filter((motion) => motion.id === 'lintje-tabs')
+  /** Holds every motion at `time`, so a slow run measures the same. */
+  const hold = (element: LintjeTabs, time: number): void => {
+    for (const motion of motions(element)) {
+      motion.pause()
+      motion.currentTime = time
+    }
+  }
+  const choose = async (element: LintjeTabs, value: string): Promise<void> => {
+    element.value = value
+    await element.updateComplete
+  }
+  /** The tests run with reduced motion, which takes the duration away. */
+  const moving = async (width: number, value: string, tabs = WITH_ICONS): Promise<LintjeTabs> => {
+    const element = await mountIn(width, value, tabs)
+    element.style.setProperty('--dur-tabs', '200ms')
+    return element
+  }
+  const near = (actual: number[], expected: number[]): void =>
+    actual.forEach((left, index) => expect(Math.abs(left - expected[index]!)).toBeLessThan(1))
+
+  it('starts every tab and the line where they stood, and leaves nothing behind', async () => {
+    const element = await moving(560, 'aanvragen')
+    const before = lefts(element)
+    const old = tab(element, 1).getBoundingClientRect()
+    await choose(element, 'berichten')
+    hold(element, 0)
+    near(lefts(element), before)
+    const start = line(element).getBoundingClientRect()
+    near([start.left, start.right], [old.left, old.right])
+    expect(getComputedStyle(line(element)).visibility).toBe('visible')
+    // The old word is there to close, the new one still shut.
+    expect(words(element)).toEqual(['Aanvragen', 'Berichten'])
+
+    for (const motion of motions(element)) motion.finish()
+    await expect.poll(() => row(element).classList.contains('is-gliding')).toBe(false)
+    expect(element.shadowRoot!.querySelectorAll('.is-closing')).toHaveLength(0)
+    expect(getComputedStyle(line(element)).visibility).toBe('hidden')
+    expect(line(element).getAttribute('style') ?? '').toBe('')
+    expect(words(element)).toEqual(['Berichten'])
+  })
+
+  it('goes on from where it was when another choice comes halfway', async () => {
+    const element = await moving(560, 'aanvragen')
+    await choose(element, 'berichten')
+    hold(element, 60)
+    const before = lefts(element)
+    const at = line(element).getBoundingClientRect().left
+    await choose(element, 'overzicht')
+    hold(element, 0)
+    near([...lefts(element), line(element).getBoundingClientRect().left], [...before, at])
+    // Both words that were on their way still close.
+    expect(words(element)).toEqual(['Overzicht', 'Aanvragen', 'Berichten'])
+  })
+
+  it('moves the line to "Meer", and measures the same halfway', async () => {
+    const element = await moving(400, 'overzicht')
+    const before = folded(element)
+    await choose(element, 'geschiedenis')
+    hold(element, 60)
+    element.requestUpdate()
+    await element.updateComplete
+    expect(folded(element)).toEqual(before)
+    expect(motions(element).length).toBeGreaterThan(1)
+    for (const motion of motions(element)) motion.finish()
+    await expect.poll(() => row(element).classList.contains('is-gliding')).toBe(false)
+    expect(named(element)).toEqual(['Geschiedenis'])
+  })
+
+  it('lets go of the motion when the row is laid out anew under it', async () => {
+    const element = await moving(560, 'aanvragen')
+    const halfway = async (value: string): Promise<void> => {
+      await choose(element, value)
+      hold(element, 60)
+      // The words that went and came resize their tabs: that is no new layout.
+      await frames(3)
+      expect(row(element).classList.contains('is-gliding')).toBe(true)
+    }
+    await halfway('berichten')
+    element.style.width = '400px'
+    await expect.poll(() => row(element).classList.contains('is-gliding')).toBe(false)
+    expect(motions(element)).toEqual([])
+    await halfway('overzicht')
+    element.tabs = WITH_ICONS.slice(0, 5)
+    await element.updateComplete
+    expect(row(element).classList.contains('is-gliding')).toBe(false)
+    expect(motions(element)).toEqual([])
+  })
+
+  it('stands at once for other tabs, another width and under reduced motion', async () => {
+    const element = await moving(560, 'aanvragen')
+    element.tabs = WITH_ICONS.slice(1)
+    await choose(element, 'berichten')
+    expect(motions(element)).toEqual([])
+    element.tabs = WITH_ICONS
+    await element.updateComplete
+    element.style.width = '1200px'
+    await expect.poll(() => words(element).length).toBe(MANY.length)
+    expect(motions(element)).toEqual([])
+    element.style.removeProperty('--dur-tabs')
+    await choose(element, 'overzicht')
+    expect(motions(element)).toEqual([])
+    expect(row(element).classList.contains('is-gliding')).toBe(false)
   })
 })
 

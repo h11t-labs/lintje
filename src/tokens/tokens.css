@@ -444,6 +444,7 @@
   --dur-scrim: var(--dur-base); /* @kind other */
   --dur-rail: var(--dur-base); /* @kind other */
   --dur-collapse: var(--dur-base); /* @kind other */
+  --dur-tabs: var(--dur-base); /* @kind other */
   --dur-modal: var(--dur-base); /* @kind other */
   --dur-sheet: var(--dur-base); /* @kind other */
   --dur-kpi: var(--dur-base); /* @kind other */

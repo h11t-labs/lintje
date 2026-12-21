@@ -198,9 +198,15 @@ export class LintjeTooltip extends LintjeElement {
   }
 
   protected override render(): TemplateResult {
-    return html`<slot @slotchange=${this.describe}></slot>${
-      this.open ? html`<span class="lintje-tooltip" role="tooltip">${this.text}</span>` : nothing
-    }`
+    // With `no-describe` the control says the text itself: the bubble is for the eye, and adds no
+    // role to a list that allows only its own, as a tablist does.
+    const bubble = html`<span
+      class="lintje-tooltip"
+      role=${this.noDescribe ? nothing : 'tooltip'}
+      aria-hidden=${this.noDescribe ? 'true' : nothing}
+      >${this.text}</span
+    >`
+    return html`<slot @slotchange=${this.describe}></slot>${this.open ? bubble : nothing}`
   }
 }
 

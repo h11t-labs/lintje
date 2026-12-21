@@ -73,6 +73,7 @@
 /* A transparent bottom edge in reserve, so the chosen tab's line takes no space of its own; it
    lies over the row's line, so the row ends on the chosen tab's line, not a line under it. */
 .lintje-tabs__tab {
+  position: relative;
   display: inline-flex; align-items: center; gap: var(--space-2);
   height: var(--h-touch);
   margin-bottom: calc(var(--lintje-tabs-line) * -1);
@@ -97,6 +98,8 @@
   border-bottom-color: var(--lintje-tabs-ink, var(--color-accent-line));
   color: var(--lintje-tabs-ink, var(--color-accent-text));
   font-weight: 700;
+  /* The gliding line lands here and lets go: the edge stands at once, it does not fade in. */
+  transition: background var(--dur-hover) var(--ease-in-motion);
 }
 
 .lintje-tabs__tab.is-disabled { color: var(--color-text-disabled); cursor: not-allowed; }
@@ -112,6 +115,37 @@
     overflow: hidden;
     clip-path: inset(50%);
   }
+  /* The word that closes stands where it stood, right of the icon, for the motion to clip. */
+  .lintje-tabs__tab.is-bare.is-closing .lintje-tabs__label {
+    left: calc(var(--space-3) + 20px + var(--space-2));
+    width: auto; height: auto;
+    clip-path: none;
+  }
+}
+
+/* On its way to another tab the chosen line is this one; at rest it is the tab's own edge. */
+.lintje-tabs__line {
+  position: absolute;
+  bottom: calc(var(--lintje-tabs-line) * -1);
+  height: 3px;
+  background: var(--lintje-tabs-ink, var(--color-accent-line));
+  transform-origin: left;
+  z-index: 1;
+  visibility: hidden;
+  pointer-events: none;
+}
+.lintje-tabs__row.is-gliding .lintje-tabs__line { visibility: visible; }
+.lintje-tabs__row.is-gliding .lintje-tabs__tab { transition: none; }
+.lintje-tabs__row.is-gliding .lintje-tabs__tab.is-selected { border-bottom-color: transparent; }
+.lintje-tabs__row.is-gliding .lintje-tabs__more.is-selected::after { visibility: hidden; }
+/* "Meer" slides along too: the row's own line stays, whole, instead of moving with it. */
+.lintje-tabs__row.is-gliding .lintje-tabs__more { border-bottom-color: transparent; }
+.lintje-tabs__row.is-gliding::before {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  border-bottom: var(--lintje-tabs-line) solid var(--lintje-tabs-ink-line, var(--color-border-heavy));
+  pointer-events: none;
 }
 
 .lintje-tabs__panel { padding-top: var(--space-4); }
@@ -139,6 +173,7 @@
 @media (forced-colors: active) {
   .lintje-tabs__tab.is-selected,
   .lintje-tabs__more.is-selected::after { border-bottom-color: Highlight; }
+  .lintje-tabs__line { forced-color-adjust: none; background: Highlight; }
   .lintje-tabs__tab.is-disabled { color: GrayText; }
 }
 
@@ -214,5 +249,6 @@
 @media print {
   .lintje-tabs__name { display: none; }
   .lintje-tabs__tab.is-folded { position: static; visibility: visible; }
-  .lintje-tabs__more { display: none; }
+  .lintje-tabs__more,
+  .lintje-tabs__line { display: none; }
 }

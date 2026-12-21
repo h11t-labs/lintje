@@ -318,10 +318,9 @@ describe('lintje-menu-button', () => {
     const rows = [...element.shadowRoot!.querySelectorAll('[role="menuitemradio"]')]
     expect(rows.map((row) => row.getAttribute('aria-checked'))).toEqual(['true', 'false'])
     expect(rows.map((row) => row.querySelector('.lintje-menu__radio'))).toEqual([null, null])
-    const ends = rows.map((row) => row.lastElementChild!.classList)
-    expect(ends[0]!.contains('lintje-menu__check')).toBe(true)
-    // The empty slot keeps the hints in line.
-    expect(ends[1]!.contains('lintje-menu__slot')).toBe(true)
+    expect(rows[0]!.lastElementChild!.classList.contains('lintje-menu__check')).toBe(true)
+    // Nothing stands in line behind it, so the other rows keep no room for a check.
+    expect(rows[1]!.lastElementChild!.classList.contains('lintje-menu__label')).toBe(true)
   })
 
   it("sends its action from a split button's own half, and only turns its icon while busy", async () => {

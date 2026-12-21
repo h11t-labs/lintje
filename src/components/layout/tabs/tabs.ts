@@ -23,7 +23,7 @@ import {
 } from 'lit'
 import { classMap } from 'lit/directives/class-map.js'
 import { LintjeElement, define } from '../../../core/element'
-import { passFocus } from '../../../core/focus'
+import { holdsFocus, passFocus } from '../../../core/focus'
 import { MOBILE, MediaController } from '../../../core/media'
 import { shadowCss } from '../../../core/styles'
 import { iconStyles, renderIcon } from '../../../icons/render'
@@ -35,6 +35,7 @@ import { nameTip } from '../../shared/name-tip'
 import { overflowCount } from '../../shared/overflow'
 import type { LintjeTooltip } from '../../overlays/tooltip/tooltip'
 import tabsCss from './tabs.css?inline'
+import { glide, readPlaces, settle, stopGlide, type Places } from './tab-motion'
 import { isPlainClick } from '../../../core/links'
 
 export interface TabItem {
@@ -55,6 +56,9 @@ export interface TabItem {
   hint?: string
   disabled?: boolean
 }
+
+/** The icon in a row, as in a segmented control: a little taller than the word beside it. */
+const ICON_SIZE = 20
 
 export type TabsVariant = 'line' | 'panel'
 
@@ -124,6 +128,8 @@ export class LintjeTabs extends LintjeElement {
   /** Every tab of the row draws an icon: a row that does not fit can drop its words. */
   #icons = false
   private readonly mobile = new MediaController(this, MOBILE)
+  /** Where the row stood before another tab was chosen, for the motion to the new one. */
+  #from: Places | null = null
   #resize = new FrameResizeObserver(() => this.measure())
   #observed: Element[] = []
   /** Where the list last scrolled to by itself; anywhere else, the reader scrolled it. */
@@ -168,6 +174,10 @@ export class LintjeTabs extends LintjeElement {
     return this.renderRoot.querySelector<HTMLElement>('.lintje-tabs__list')
   }
 
+  private get row(): HTMLElement | null {
+    return this.renderRoot.querySelector<HTMLElement>('.lintje-tabs__row')
+  }
+
   private get more(): LintjeMenuButton | null {
     return this.renderRoot.querySelector<LintjeMenuButton>('.lintje-tabs__more')
   }
@@ -187,6 +197,7 @@ export class LintjeTabs extends LintjeElement {
     this.#resize.disconnect()
     this.#observed = []
     this.onPressEnd()
+    if (this.row) stopGlide(this.row)
     super.disconnectedCallback()
   }
 
@@ -237,6 +248,7 @@ export class LintjeTabs extends LintjeElement {
   private measure(moved = false): void {
     this.observeRow()
     this.foldRow()
+    if (this.row) settle(this.row)
     this.showChosen(moved)
     this.measureEdges()
   }
@@ -265,7 +277,7 @@ export class LintjeTabs extends LintjeElement {
 
   /** Every box whose width decides what fits: a font or a count that comes later is seen too. */
   private observeRow(): void {
-    const row = this.renderRoot.querySelector('.lintje-tabs__row')
+    const row = this.row
     // The tabs themselves: around a tab with an icon stands its tooltip, which has no box.
     const tabs = this.renderRoot.querySelectorAll('.lintje-tabs__tab')
     const boxes = [row, ...tabs, this.more].filter((box) => box !== null)
@@ -287,7 +299,7 @@ export class LintjeTabs extends LintjeElement {
    * the edges.
    */
   private foldRow(): void {
-    const row = this.renderRoot.querySelector<HTMLElement>('.lintje-tabs__row')
+    const row = this.row
     if (!row) return
     const more = this.more
     const tabs = this.tabs.map((_, index) => this.tabElement(index)!)
@@ -310,7 +322,9 @@ export class LintjeTabs extends LintjeElement {
     const label = width(more?.renderRoot?.querySelector?.('.lintje-button__label'))
     // As wide as the button is with the chosen look, whose word is bold.
     const menu = width(more) - label + width(row.querySelector('.lintje-tabs__more-word')) + 1
-    const count = oneLine
+    // The helper keeps a menu of one away, for rows that may wrap: of two tabs one goes all the same.
+    const pair = tabs.length === 2 && sum(widths) > room - word + 0.5
+    const many = oneLine
       ? overflowCount(
           last.map((tab) => ({ width: widths[tabs.indexOf(tab)]!, fixed: tab === tabs[0] })),
           menu,
@@ -318,6 +332,7 @@ export class LintjeTabs extends LintjeElement {
           room - word,
         )
       : 0
+    const count = oneLine && pair ? 1 : many
     const folded = new Set(last.slice(0, count))
     const spare = folded.size === 0
     row.classList.toggle('is-short', wordless || !spare)
@@ -365,9 +380,18 @@ export class LintjeTabs extends LintjeElement {
     const what = this.isNav ? "Meer pagina's" : 'Meer tabs'
     more.accessibleName = inside ? `${what}, gekozen: ${name}` : what
     more.classList.toggle('is-selected', inside)
-    more.items = folded.map((index) =>
+    const items = folded.map((index) =>
       menuRow(this.tabs[index]!, this.#icons, inside ? index === this.selectedIndex : undefined),
     )
+    const values = (rows: LintjeMenuButton['items']): string =>
+      rows.map((row) => (row as MenuItem).value).join()
+    // An open menu whose rows change under the reader shuts: the row with the focus could go.
+    if (more.open && values(items) !== values(more.items)) {
+      const focus = holdsFocus(more)
+      more.open = false
+      if (focus) more.focus()
+    }
+    more.items = items
   }
 
   /** The menu sends a link row's `lintje-navigate` itself. */
@@ -376,9 +400,25 @@ export class LintjeTabs extends LintjeElement {
     this.emit('lintje-tab-change', { value: event.detail.value })
   }
 
+  protected override willUpdate(changed: PropertyValues<this>): void {
+    super.willUpdate(changed)
+    const before = changed.get('tabs') as TabItem[] | undefined
+    const same =
+      !before || before.map((tab) => tab.value).join() === this.tabs.map((tab) => tab.value).join()
+    const row = this.hasUpdated ? this.row : null
+    if (row && (!same || changed.has('variant'))) stopGlide(row)
+    // Only another choice in the same row moves: other tabs, or another width, stand at once.
+    this.#from =
+      row && same && changed.has('value') && this.variant !== 'panel' ? readPlaces(row) : null
+  }
+
   protected override updated(changed: PropertyValues<this>): void {
     super.updated(changed)
+    const row = this.row
+    if (row && this.#from) stopGlide(row)
     this.measure(changed.has('value') || changed.has('tabs'))
+    if (row && this.#from) glide(row, this.#from)
+    this.#from = null
   }
 
   /** The chosen tab's name above its content, seen only while that tab is in "Meer". */
@@ -410,7 +450,7 @@ export class LintjeTabs extends LintjeElement {
             >`
         : html`${
             this.#icons
-              ? renderIcon(tab.icon, { size: 24, className: 'lintje-tabs__icon' })
+              ? renderIcon(tab.icon, { size: ICON_SIZE, className: 'lintje-tabs__icon' })
               : nothing
           }${label}`
     if (this.isNav) {
@@ -459,7 +499,7 @@ export class LintjeTabs extends LintjeElement {
     this.#icons =
       line &&
       this.tabs.length > 0 &&
-      this.tabs.every((tab) => renderIcon(tab.icon, { size: 24 }) !== nothing)
+      this.tabs.every((tab) => renderIcon(tab.icon, { size: ICON_SIZE }) !== nothing)
     // By the data, not by what draws: a name that turns out to have no file keeps the tab's element.
     const tips = line && this.tabs.every((tab) => tab.icon)
     const list = html`<div
@@ -474,6 +514,7 @@ export class LintjeTabs extends LintjeElement {
         // The text follows the measurement, after the render.
         return tips ? nameTip('', drawn, { className: 'lintje-tabs__tip' }) : drawn
       })}
+      ${line ? html`<span class="lintje-tabs__line" aria-hidden="true"></span>` : nothing}
     </div>`
     // Beside the list, not in it: a tablist holds tabs only.
     const row = html`<div class="lintje-tabs__row">
