@@ -12,7 +12,7 @@ import axe from 'axe-core'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { commands, page } from 'vitest/browser'
 import { iconIsMissing } from '../../icons/loader'
-import '../index'
+import { LINTJE_TAGS } from '../index'
 
 declare module 'vitest/browser' {
   interface BrowserCommands {
@@ -153,8 +153,13 @@ const loading = (element: Element): boolean =>
  * frames in a row, because what an element starts (a child, a media event) lands a frame later.
  */
 async function settle(): Promise<void> {
-  for (let round = 0, still = 0; round < 120 && still < 3; round++) {
+  for (let round = 0, still = 0; round < 120; round++) {
     const before = deep(document.body) as Updating[]
+    // The audit covers the entire page without scrolling lazy images into view.
+    for (const element of before) {
+      if (element instanceof HTMLImageElement && element.loading === 'lazy')
+        element.loading = 'eager'
+    }
     await Promise.all([...before.map((element) => element.updateComplete), ...fetches])
     for (const animation of ending(before)) animation.finish()
     await new Promise((resolve) => requestAnimationFrame(resolve))
@@ -164,7 +169,9 @@ async function settle(): Promise<void> {
       ending(after).length > 0 ||
       after.some((element) => element.isUpdatePending || loading(element))
     still = moving ? 0 : still + 1
+    if (still === 3) return
   }
+  throw new Error('Specimens did not settle within 120 frames')
 }
 
 /** One element's specimens on the page, built as `examples/styleguide/shared.js` builds them. */
@@ -332,8 +339,6 @@ export function styleguide(part: number): void {
             )
             .map((element) => element.localName)
           expect.soft(undefinedTags, `tags without a definition: ${undefinedTags}`).toHaveLength(0)
-          const logged = errors.mock.calls.map((call) => call.map(String).join(' '))
-          expect.soft(logged, `console.error: ${logged.join(' | ')}`).toHaveLength(0)
           const missing = [...requested].filter(
             (icon) => icon !== NO_FILE_ON_PURPOSE && iconIsMissing(icon),
           )
@@ -348,13 +353,15 @@ export function styleguide(part: number): void {
             await settle()
             found = await audit(name)
           }
+          const logged = errors.mock.calls.map((call) => call.map(String).join(' '))
+          expect.soft(logged, `console.error: ${logged.join(' | ')}`).toHaveLength(0)
           expect.soft(found, `axe:\n${found.join('\n')}`).toHaveLength(0)
         })
       })
     })
   })
 
-  if (part === 1) labels()
+  if (part === 1) checkSpecimens()
 
   describe('the known findings', () => {
     it('are all still found', ({ skip }) => {
@@ -373,7 +380,14 @@ export function styleguide(part: number): void {
 // shows. A colon, a bracket or a comma starts the explanation that belongs in `note`.
 const TITLE = /^[^:;(),·]{1,40}$/
 
-function labels(): void {
+function checkSpecimens(): void {
+  it('has specimens for every registered tag', () => {
+    const covered = new Set(
+      ELEMENTS.filter((item) => item.specimens.length).map((item) => item.tag),
+    )
+    expect(LINTJE_TAGS.filter((tag) => !covered.has(tag))).toEqual([])
+  })
+
   describe('the specimen labels', () => {
     const specimens = ELEMENTS.filter((item) => !item.owner).flatMap((item) =>
       item.specimens.map((specimen) => ({ where: nameOf(item), ...specimen })),

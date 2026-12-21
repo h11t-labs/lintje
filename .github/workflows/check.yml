@@ -36,7 +36,6 @@ jobs:
       - run: npm run lint
       - run: npm run format:check
       - run: npm run test:unit
-      - run: npm run build:elements
 
   # Playwright's image carries the browsers and their system packages, so the job never waits on the
   # Ubuntu mirror, which sometimes serves the WebKit packages at a crawl. The tag moves together with
@@ -72,6 +71,9 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: Build and test the production entries
+        if: matrix.browser == 'chromium'
+        run: npm run build:elements && npm run test:bundle
       # The shards write their log at the same time: read them for the file a failure names, not
       # for their order. One failed shard fails the job.
       - name: The style guide and the browser tests

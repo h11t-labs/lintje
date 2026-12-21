@@ -1,5 +1,6 @@
 /** The filter bar says the new "Je ziet" once the host answers a change it committed. */
 import { afterEach, describe, expect, it } from 'vitest'
+import { getFrameState, setFrameState } from '../../../core/frame-state'
 import './filter-bar'
 import type { LintjeFilterBar } from './filter-bar'
 import type { FilterBarData, FilterDefinition } from '../../../types'
@@ -199,5 +200,72 @@ describe('the filter sheet of the filter bar', () => {
     )
     sheet.dispatchEvent(new CustomEvent('lintje-filters-apply'))
     expect(sent).toEqual([{ regio: 'alle', soort: 'alle' }])
+  })
+})
+
+async function mountPeriods() {
+  const bar = document.createElement('lintje-filter-bar')
+  bar.data = {
+    open: true,
+    filters: [
+      {
+        key: 'period',
+        label: 'Periode',
+        kind: 'date-range',
+        value: { from: '2026-02-01', to: '2026-02-28' },
+        default: null,
+      },
+      { key: 'limit', label: 'Grens', kind: 'number', value: 0, default: 10 },
+      { key: 'tile', label: 'Tegel', kind: 'toggle', value: true, default: false, hidden: true },
+    ],
+  }
+  const changes: unknown[] = []
+  bar.addEventListener('lintje-values-change', (event) =>
+    changes.push((event as CustomEvent).detail),
+  )
+  document.body.append(bar)
+  await bar.updateComplete
+  const zone = bar.shadowRoot!.querySelector('lintje-filter-zone')!
+  const sheet = bar.shadowRoot!.querySelector('lintje-filter-sheet')!
+  return { bar, zone, sheet, changes }
+}
+
+it('commits ISO dates to the host and reads the same range and zero in Dutch', async () => {
+  const { bar, zone, changes } = await mountPeriods()
+  const picker = zone.querySelector('lintje-date-range')!
+  expect(picker.value).toEqual({ from: '2026-02-01', to: '2026-02-28' })
+  picker.dispatchEvent(
+    new CustomEvent('lintje-change', {
+      detail: { value: { from: '03-04-2026', to: '11-04-2026' } },
+    }),
+  )
+  await bar.updateComplete
+  expect(changes).toEqual([{ period: { from: '2026-04-03', to: '2026-04-11' }, limit: 0 }])
+  expect(getFrameState().summary).toBe('Je ziet: Periode 03-04-2026 t/m 11-04-2026 · Grens 0.')
+})
+
+it('discards a cancelled draft and only commits visible defaults on apply', async () => {
+  const { bar, sheet, changes } = await mountPeriods()
+  const original = getFrameState().summary
+  setFrameState({ sheetOpen: true })
+  await bar.updateComplete
+  sheet.dispatchEvent(new CustomEvent('lintje-filters-reset'))
+  await bar.updateComplete
+  expect(getFrameState().summary).toBe(original)
+  sheet.dispatchEvent(new CustomEvent('lintje-close'))
+  await bar.updateComplete
+  setFrameState({ sheetOpen: true })
+  await bar.updateComplete
+  expect(sheet.querySelector('lintje-number-input')!.value).toBe(0)
+  sheet.dispatchEvent(new CustomEvent('lintje-filters-reset'))
+  await bar.updateComplete
+  expect(changes).toEqual([])
+  sheet.dispatchEvent(new CustomEvent('lintje-filters-apply'))
+  await bar.updateComplete
+  expect(changes).toEqual([{ period: null, limit: 10 }])
+  expect(getFrameState()).toMatchObject({
+    sheetOpen: false,
+    modifiedCount: 0,
+    summary: 'Je ziet: Periode alle datums · Grens 10.',
   })
 })

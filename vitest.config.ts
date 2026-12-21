@@ -43,7 +43,13 @@ const unit = {
   environment: 'happy-dom',
   // A link the page does not take over is followed: here that only sets the URL.
   environmentOptions: {
-    happyDOM: { settings: { navigation: { disableMainFrameNavigation: true } } },
+    happyDOM: {
+      settings: {
+        navigation: { disableMainFrameNavigation: true },
+        // Resolve lazy icons without a running dev server.
+        fetch: { virtualServers: [{ url: '/icons/', directory: 'dist-icons' }] },
+      },
+    },
   },
 }
 

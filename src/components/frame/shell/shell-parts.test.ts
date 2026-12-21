@@ -1243,7 +1243,7 @@ describe('the top layout when the entries do not fit', () => {
       links: [
         {
           label: 'Gebruikers',
-          icon: 'functioneel-gebruiker',
+          icon: 'personen-groep-3-personen',
           href: '/users',
           active: active === '/users',
         },

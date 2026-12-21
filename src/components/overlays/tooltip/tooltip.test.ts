@@ -92,7 +92,7 @@ describe('lintje-tooltip', () => {
   it('describes the control inside a button host, through its description', async () => {
     for (const markup of [
       '<lintje-button>Wissel</lintje-button>',
-      '<lintje-icon-button icon="functioneel-pijlen" label="Wissel"></lintje-icon-button>',
+      '<lintje-icon-button icon="functioneel-wissel-horizontaal" label="Wissel"></lintje-icon-button>',
     ]) {
       const element = Object.assign(document.createElement('lintje-tooltip'), {
         text: 'Talen omwisselen',
