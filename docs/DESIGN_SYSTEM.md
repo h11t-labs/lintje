@@ -530,6 +530,16 @@ Besluiten die voor beide gelden:
   icoon en een hint, waarbij het eigen oppervlak van het paneel doorloopt in de gekozen, zonder
   lijn. Op een telefoon zet de grote tab zijn icoon boven zijn label; de hint blijft eronder
   staan, op elke breedte, en breekt af waar de ruimte op is.
+- **De rij tabs boven de inhoud blijft één regel.** Hebben alle tabs een icoon, dan vallen in een
+  rij die niet past eerst de namen weg, zoals bij een keuze met iconen: alleen de gekozen tab houdt
+  de zijne, een aantal blijft staan. Een icoon is een keuze van de applicatie, voor alle tabs of
+  voor geen. Wat dan nog niet past, gaat naar "Meer", direct achter de laatste tab, zoals de acties
+  van de paginakop; de laatste tab gaat als eerste, de eerste nooit. Kiezen verandert niet welke
+  tabs er in de rij staan. Staat de gekozen tab in het menu, dan houdt "Meer" zijn naam en krijgt
+  hij de lijn, is de tab in het menu gemarkeerd en staat zijn naam boven de inhoud. Op een
+  telefoon is er geen "Meer" en valt er geen naam weg, want een vinger heeft geen tooltip: daar
+  veegt de lezer de rij opzij, en een schaduw zegt aan welke kant er meer is. Pijlen aan de randen
+  zijn er niet.
 - **Een submenu is de side navigation van de huisstijl** (`lintje-sub-nav`): links in de
   linkkleur zonder rand, de pagina van de lezer vet op de waas van de primaire kleur, een rij
   onder de aanwijzer gevuld in de primaire kleur met wit erop, groepen gescheiden door ruimte,
@@ -726,7 +736,8 @@ De besluiten hieronder gelden voor alle elementen.
   breekpunt, zoals de navigatiebalk. De volgorde van de host is de prioriteit: de eerste knop gaat
   als eerste het menu in. Een menu met één rij bestaat niet: als één knop weg zou moeten, gaan er
   twee, en naast de primaire klapt een enkele knop nooit in. Dit is de algemene vorm van "Eén
-  actie in het zicht, de rest in het menu" van de werklijst; de paginakop doet het.
+  actie in het zicht, de rest in het menu" van de werklijst; de paginakop doet het, en de tabs
+  doen het met hun laatste tabs.
 - **Een naam wordt hernoemd waar hij staat.** De titel van een pagina toont een potlood als ernaar
   gewezen wordt of als hij focus heeft; een rij in een lijst verandert in haar veld met opslaan en
   annuleren. Geen dialoog voor één naam.
@@ -811,7 +822,8 @@ De besluiten hieronder gelden voor alle elementen.
   samenvatting met één regel herhaalt alleen wat eronder al staat.
 - **Een menurij kan een schakelaar zijn of één uit een keuze**: een schakelaar wordt gemarkeerd
   met een vinkje, één uit een keuze met het rondje van een radio, zoals in een formulier; houdt
-  de rij vooraan een icoon, zoals de vormen van de kaart, dan staat de keuze als vinkje achteraan;
+  de rij vooraan een icoon, zoals de vormen van de kaart, dan staat de keuze als vinkje achteraan,
+  en houden de andere rijen daar geen plek voor vrij;
   een kop boven rijen noemt hun groep en staat aan de rand van het menu, in de labelvorm: klein,
   vet en in kapitalen met spatiëring, zoals elke kop boven een groep rijen in de shell.
 - **Een menu heeft hoogstens één laag submenu's**: een rij met eigen rijen (`items`) opent die
@@ -1868,6 +1880,9 @@ pagina meldt. Een rij die niet meer past, staat hooguit één frame te breed.
   een curve blijft bij het uitgaan een schim staan. Het tekent nooit opnieuw in.
 - **Een keuze beweegt mee**: het vinkje van een checkbox groeit in bij aanvinken en krimpt weg bij
   uitvinken, op de duur van hoverfeedback.
+- **De lijn onder een tab glijdt naar de gekozen tab.** Staan er alleen iconen, dan klapt de oude
+  naam dicht en de nieuwe open, en schuiven de tabs ernaast mee. De inhoud staat er meteen. Kiest de
+  lezer halverwege opnieuw, dan gaat de beweging verder vanaf waar ze is.
 - **Een sorteerbare lijst toont zelf de nieuwe volgorde**, zonder lijn of zin erbij: bij slepen
   schuiven de andere rijen opzij zodra de gesleepte rij er de helft van bedekt, omhoog en omlaag
   gelijk, en bij het loslaten staat de volgorde er meteen. Met een tik of een pijltoets schuift de

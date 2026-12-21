@@ -11,6 +11,8 @@ import '../../components/actions/icon/icon'
 import '../../components/actions/icon-button/icon-button'
 import '../../components/layout/accordion/accordion'
 import '../../components/layout/expander/expander'
+import '../../components/layout/tabs/tabs'
+import type { LintjeTabs } from '../../components/layout/tabs/tabs'
 import '../../components/layout/tile/tile'
 import '../../components/actions/copy-button/copy-button'
 import '../../components/actions/menu-button/menu-button'
@@ -582,6 +584,49 @@ describe('what folds shut is printed open: a tree and a grouped table', () => {
     expect(screen).toEqual({ rows: 1, chevron: true })
     expect(paper).toEqual({ rows: 3, chevron: false })
     expect(read().rows, 'back on screen').toBe(1)
+  })
+})
+
+describe('tabs on paper', () => {
+  it('prints the tabs in "Meer" in the row, which wraps, without the menu', async () => {
+    const labels = ['Overzicht', 'Aanvragen', 'Documenten', 'Berichten', 'Geschiedenis']
+    const tabs = await mount<LintjeTabs>('lintje-tabs', (element) => {
+      element.tabs = labels.map((label) => ({ value: label.toLowerCase(), label }))
+      element.style.width = '360px'
+    })
+    const { screen, paper } = await onPaper(() => ({
+      tabs: [...tabs.shadowRoot!.querySelectorAll('.lintje-tabs__tab')].filter(
+        (tab) => getComputedStyle(tab).visibility === 'visible',
+      ).length,
+      menu: shadow(tabs, '.lintje-tabs__more').getClientRects().length,
+    }))
+    expect(screen.tabs).toBeLessThan(labels.length)
+    expect(screen.menu).toBe(1)
+    expect(paper).toEqual({ tabs: labels.length, menu: 0 })
+  })
+
+  it('prints the word of every tab that shows only its icon, and no name above the content', async () => {
+    const labels = ['Overzicht', 'Aanvragen', 'Documenten', 'Berichten', 'Geschiedenis']
+    const tabs = await mount<LintjeTabs>('lintje-tabs', (element) => {
+      element.tabs = labels.map((label) => ({
+        value: label.toLowerCase(),
+        label,
+        icon: 'functioneel-vinkje',
+      }))
+      element.value = 'geschiedenis'
+      element.style.width = '320px'
+    })
+    const { screen, paper } = await onPaper(() => ({
+      words: [...tabs.shadowRoot!.querySelectorAll('.lintje-tabs__label')].filter(
+        (label) => label.getBoundingClientRect().width > 1,
+      ).length,
+      names: [...tabs.shadowRoot!.querySelectorAll('.lintje-tabs__name')].filter(
+        (name) => name.getClientRects().length > 0,
+      ).length,
+    }))
+    expect(screen.words).toBeLessThan(labels.length)
+    expect(screen.names).toBe(1)
+    expect(paper).toEqual({ words: labels.length, names: 0 })
   })
 })
 

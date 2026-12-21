@@ -810,16 +810,20 @@ const ROWS: Row[] = [
   },
   {
     tag: 'lintje-tabs',
-    marker: 'the tabs keep one line that scrolls instead of wrapping',
+    marker: 'the tabs scroll instead of going into "Meer"',
     mount: async () => {
       const element = create('lintje-tabs', { tabs: TABS, label: 'Onderdelen' })
       element.style.width = '320px'
       return append(element)
     },
-    wide: (element) => !oneLine(element),
+    wide: (element) => seen(find(element, '.lintje-tabs__more')),
     phone: (element) => {
       const row = find(element, '.lintje-tabs__list')!
-      return oneLine(element) && row.scrollWidth > row.clientWidth
+      return (
+        oneLine(element) &&
+        row.scrollWidth > row.clientWidth &&
+        !seen(find(element, '.lintje-tabs__more'))
+      )
     },
   },
   {

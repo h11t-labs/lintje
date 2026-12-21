@@ -25,6 +25,7 @@ import { iconStyles, renderIcon } from '../../../icons/render'
 import { avatarStyles, renderAvatar } from '../../shared/avatar'
 import {
   renderMenuEntries,
+  renderMenuChosen,
   renderMenuKeys,
   renderMenuMark,
   type MenuEntry,
@@ -275,7 +276,7 @@ export class LintjeUserMenu extends LintjeElement {
     })
     const content = html`${renderMenuMark(item)}<span class="lintje-menu__label" @pointerenter=${titleWhenCut}>${item.label}</span>${
       item.hint ? html`<span class="lintje-menu__hint">${item.hint}</span>` : nothing
-    }${renderMenuKeys(item)}`
+    }${renderMenuKeys(item)}${renderMenuChosen(item)}`
     if (item.href && !item.disabled) {
       return html`<a
         class=${classes}

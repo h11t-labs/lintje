@@ -58,6 +58,8 @@ import '../../components/tables/person-group/person-group'
 import '../../components/actions/menu-button/menu-button'
 import '../../components/inputs/multiselect/multiselect'
 import '../../components/tables/tree-view/tree-view'
+import '../../components/layout/tabs/tabs'
+import type { LintjeTabs, TabItem } from '../../components/layout/tabs/tabs'
 import { holdsFocus, standsIn, tabbables } from '../../core/focus'
 import { setFrameState } from '../../core/frame-state'
 import { SHIFT_TAB, TAB } from '../../core/test-keys'
@@ -70,6 +72,15 @@ import type {
 } from '../../components/content/transcript/transcript'
 import type { DataTableData, FilterColumnData, FilterDefinition, GraphData } from '../../types'
 import { frames } from '../../core/test-frames'
+
+const PARTS: TabItem[] = [
+  'Overzicht',
+  'Aanvragen',
+  'Documenten',
+  'Berichten',
+  'Instellingen',
+  'Geschiedenis',
+].map((label) => ({ value: label.toLowerCase(), label }))
 
 /** One element's case: it builds, puts the focus on a control and makes it go; then says where the focus belongs. */
 interface Row {
@@ -3426,6 +3437,31 @@ const PANEL_ROWS: Row[] = [
       opener.remove()
       dialog.open = false
       return () => inside(element, 'main')
+    },
+  },
+  {
+    name: 'lintje-tabs :: a tab that goes into "Meer" hands its focus to "Meer"',
+    run: async () => {
+      const element = await mount<LintjeTabs>('lintje-tabs', { tabs: PARTS, label: 'Onderdelen' })
+      const more = (): HTMLElement | null => button(inside(element, '.lintje-tabs__more'))
+      const last = inside(element, '#tab-5')!
+      last.focus()
+      element.style.width = '400px'
+      await expect.poll(() => last.inert).toBe(true)
+      return more
+    },
+  },
+  {
+    name: 'lintje-tabs :: "Meer", gone where every tab fits, hands its focus to the chosen tab',
+    run: async () => {
+      const element = await mount<LintjeTabs>('lintje-tabs', { tabs: PARTS, label: 'Onderdelen' })
+      const more = (): HTMLElement | null => button(inside(element, '.lintje-tabs__more'))
+      element.style.width = '400px'
+      await expect.poll(() => inside(element, '#tab-5')!.inert).toBe(true)
+      more()!.focus()
+      element.style.width = ''
+      await expect.poll(() => inside(element, '#tab-5')!.inert).toBe(false)
+      return () => inside(element, '#tab-0')
     },
   },
   {

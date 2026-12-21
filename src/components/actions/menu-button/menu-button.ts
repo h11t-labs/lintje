@@ -65,9 +65,15 @@ export interface MenuItem {
   hint?: string
   /** A shortcut, as keyboard keys: one framed key each, at the end of the row (`['Ctrl', 'S']`). */
   keys?: string[]
-  /** A switch: the row is a `menuitemcheckbox` with a check while on. */
+  /**
+   * A switch: the row is a `menuitemcheckbox` with a check while on. On a link: the page the
+   * reader is on (`aria-current`).
+   */
   checked?: boolean
-  /** With `checked`: one choice of its group, a `menuitemradio`. */
+  /**
+   * With `checked`: one choice of its group, a `menuitemradio` with a circle, or with a check at the
+   * end where the row starts with an `icon`.
+   */
   radio?: boolean
   /**
    * The rows of a submenu: the row opens them instead of being an action. One level deep: `items`
@@ -111,26 +117,39 @@ export type MenuButtonVariant = 'primary' | 'secondary' | 'tertiary' | 'flat' | 
 export type MenuButtonSize = 'regular' | 'compact'
 
 /**
- * What stands before a row's label: a switch's check, one of a choice's circle, else its icon.
+ * What stands before a row's label: a switch's check, one of a choice's circle, else its icon. One
+ * of a choice with an icon keeps that icon here: `renderMenuChosen` marks it at the end.
  * Shared with the user menu, which draws its own rows.
  */
 export function renderMenuMark(item: MenuItem): TemplateResult | typeof nothing {
-  if (item.checked !== undefined && item.radio) {
+  const icon = menuIcon(item)
+  if (item.checked === undefined || (item.radio && icon !== nothing)) return icon
+  if (item.radio) {
     // One of a choice is a radio's circle, as in a form; a switch is a check.
     return html`<span
       class=${classMap({ 'lintje-menu__icon': true, 'lintje-menu__radio': true, 'is-checked': Boolean(item.checked) })}
     ></span>`
   }
-  if (item.checked !== undefined) {
-    // An unchecked row keeps the empty slot, so the labels of a group stay in line.
-    return item.checked
-      ? renderIcon('functioneel-vinkje', {
-          size: 16,
-          className: 'lintje-menu__icon lintje-menu__check',
-        })
-      : html`<span class="lintje-menu__icon lintje-menu__slot"></span>`
-  }
+  return renderCheck(item.checked)
+}
+
+/** The check at the end of a row that is one of a choice and starts with its icon. */
+export function renderMenuChosen(item: MenuItem): TemplateResult | typeof nothing {
+  return item.radio && item.checked && menuIcon(item) !== nothing ? renderCheck(true) : nothing
+}
+
+function menuIcon(item: MenuItem): TemplateResult | typeof nothing {
   return item.icon ? renderIcon(item.icon, { size: 16, className: 'lintje-menu__icon' }) : nothing
+}
+
+/** An unchecked row keeps the empty slot, so what stands beside it stays in line. */
+function renderCheck(checked: boolean): TemplateResult | typeof nothing {
+  return checked
+    ? renderIcon('functioneel-vinkje', {
+        size: 16,
+        className: 'lintje-menu__icon lintje-menu__check',
+      })
+    : html`<span class="lintje-menu__icon lintje-menu__slot"></span>`
 }
 
 /** A row's shortcut, one framed key each; shared with the user menu, which draws its own rows. */
@@ -819,7 +838,7 @@ export class LintjeMenuButton extends LintjeElement {
     const role = switched ? (item.radio ? 'menuitemradio' : 'menuitemcheckbox') : 'menuitem'
     const content = html`${renderMenuMark(item)}<span class="lintje-menu__label" @pointerenter=${titleWhenCut}>${item.label}</span>${
       item.hint ? html`<span class="lintje-menu__hint">${item.hint}</span>` : nothing
-    }${renderMenuKeys(item)}`
+    }${renderMenuKeys(item)}${renderMenuChosen(item)}`
     const row =
       item.href && !item.disabled
         ? html`<a
@@ -827,6 +846,7 @@ export class LintjeMenuButton extends LintjeElement {
             role="menuitem"
             tabindex="-1"
             href=${item.href}
+            aria-current=${item.checked ? 'page' : nothing}
             @pointerenter=${enter}
             @click=${(event: MouseEvent) => this.choose(item, event)}
             >${content}</a
