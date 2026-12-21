@@ -15,10 +15,11 @@
  * runs it in Chromium; `npm run test:browser:all` adds WebKit. The browsers come from
  * `npx playwright install chromium webkit`.
  */
+import { statSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { playwright } from '@vitest/browser-playwright'
 import { defineConfig } from 'vitest/config'
-import type { BrowserCommand } from 'vitest/node'
+import { BaseSequencer, type BrowserCommand, type TestSpecification } from 'vitest/node'
 
 type Engine = 'chromium' | 'firefox' | 'webkit'
 
@@ -43,7 +44,13 @@ const unit = {
   environment: 'happy-dom',
   // A link the page does not take over is followed: here that only sets the URL.
   environmentOptions: {
-    happyDOM: { settings: { navigation: { disableMainFrameNavigation: true } } },
+    happyDOM: {
+      settings: {
+        navigation: { disableMainFrameNavigation: true },
+        // Resolve lazy icons without a running dev server.
+        fetch: { virtualServers: [{ url: '/icons/', directory: 'dist-icons' }] },
+      },
+    },
   },
 }
 
@@ -52,6 +59,7 @@ const unit = {
  * nothing else, one mocks a module (`vi.mock`), which a module the cache already holds skips.
  */
 const FRESH_WINDOW = [
+  'src/bundle/styleguide/specimens.test.ts',
   'src/bundle/forms.test.ts',
   'src/components/charts/chart/chart.test.ts',
   'src/components/map/map/map.test.ts',
@@ -67,23 +75,25 @@ const browserGroups = [
   engines.filter((browser) => browser === 'firefox'),
 ].filter((group) => group.length > 0)
 
+const specimenImports = {
+  // The style guide's specimens import the built bundle; here that is the source, so a
+  // specimen and the test share one module and one icon source.
+  alias: [
+    {
+      find: /^.*\/dist-elements\/lintje\.js$/,
+      replacement: fileURLToPath(new URL('./src/bundle/index.ts', import.meta.url)),
+    },
+    {
+      find: /^.*\/dist-elements\/core\.js$/,
+      replacement: fileURLToPath(new URL('./src/bundle/core.ts', import.meta.url)),
+    },
+  ],
+}
+
 // The first group keeps the plain name, so a run of one engine reads as before.
 const browserProject = (group: Engine[], index: number) => ({
   extends: true,
-  resolve: {
-    // The style guide's specimens import the built bundle; here that is the source, so a
-    // specimen and the test share one module and one icon source.
-    alias: [
-      {
-        find: /^.*\/dist-elements\/lintje\.js$/,
-        replacement: fileURLToPath(new URL('./src/bundle/index.ts', import.meta.url)),
-      },
-      {
-        find: /^.*\/dist-elements\/core\.js$/,
-        replacement: fileURLToPath(new URL('./src/bundle/core.ts', import.meta.url)),
-      },
-    ],
-  },
+  resolve: specimenImports,
   test: {
     name: index === 0 ? 'browser' : `browser-${index + 1}`,
     include: ['src/**/*.browser.test.ts'],
@@ -122,11 +132,52 @@ const browserProject = (group: Engine[], index: number) => ({
   },
 })
 
+// The smallest files start the longest suites. On a cold cache Vitest puts them last.
+const guide = (file: TestSpecification) => file.moduleId.includes('/bundle/styleguide/')
+
+class BrowserSequencer extends BaseSequencer {
+  override async sort(files: TestSpecification[]) {
+    const ordered = await super.sort(files)
+    // Let half the Firefox processes run the interaction tests while the others run axe.
+    const shard = this.ctx.config.shard
+    const direction = shard && shard.index % 2 === 0 ? -1 : 1
+    return ordered.sort(
+      (a, b) =>
+        a.project.config.sequence.groupOrder - b.project.config.sequence.groupOrder ||
+        a.project.name.localeCompare(b.project.name) ||
+        direction * (Number(guide(b)) - Number(guide(a))),
+    )
+  }
+
+  override async shard(files: TestSpecification[]) {
+    const shard = this.ctx.config.shard
+    if (!shard) return files
+    if (shard.count === 1 || !files.every((file) => file.project.config.browser.enabled))
+      return super.shard(files)
+
+    // Each process has its own cache. Use only inputs they share to deal out the large files.
+    return files
+      .map((file) => ({
+        file,
+        size: guide(file) ? Number.MAX_SAFE_INTEGER : statSync(file.moduleId).size,
+      }))
+      .sort(
+        (a, b) =>
+          b.size - a.size ||
+          a.file.moduleId.localeCompare(b.file.moduleId) ||
+          a.file.project.name.localeCompare(b.file.project.name),
+      )
+      .filter((_, i) => i % shard.count === shard.index - 1)
+      .map(({ file }) => file)
+  }
+}
+
 export default defineConfig({
   // Runs beside each other each need their own: Vite renames its dependency folder into place, and
   // two runs sharing one collide (check.yml). Unset, it is Vite's default.
   cacheDir: process.env.LINTJE_CACHE_DIR,
   test: {
+    sequence: { sequencer: BrowserSequencer },
     projects: [
       {
         extends: true,
@@ -142,6 +193,7 @@ export default defineConfig({
       },
       {
         extends: true,
+        resolve: specimenImports,
         test: {
           ...unit,
           name: 'unit-window',

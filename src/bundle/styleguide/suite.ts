@@ -5,74 +5,20 @@
  * nothing reaches `console.error`, every icon it names has a file, every hidden
  * label it draws stays inside it and axe finds no WCAG A or AA violation. It does not look at the page and it does not listen to a screen reader.
  *
- * One file would be the whole browser run, so `part-<n>.browser.test.ts` each draw every
- * `PARTS`th element, beside each other: an element keeps all its modes and widths in one part.
+ * Each part keeps all modes and widths of the specimens it draws.
  */
 import axe from 'axe-core'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { commands, page } from 'vitest/browser'
 import { iconIsMissing } from '../../icons/loader'
 import '../index'
+import { ELEMENTS, nameOf, type GuideElement } from './specimens'
 
 declare module 'vitest/browser' {
   interface BrowserCommands {
     parkPointer: () => Promise<void>
   }
 }
-
-interface State {
-  value: string
-  data?: Record<string, unknown>
-}
-
-interface Specimen {
-  label?: string
-  note?: string
-  html?: string
-  setup?: (stage: HTMLElement) => void
-  /** Put on after `setup`, as the style guide's state switch does. */
-  state?: State
-}
-
-interface GuideElement {
-  tag?: string
-  id?: string
-  title?: string
-  specimens: Specimen[]
-  groups?: { items: { specimens: Specimen[] }[] }
-  states?: State[]
-  /** The tag a state goes on, for an entry that only draws an element's states. */
-  owner?: string
-}
-
-const modules = import.meta.glob<{ default: { elements: GuideElement[] } }>(
-  '../../../examples/styleguide/specimens/*.js',
-)
-const nameOf = (item: GuideElement): string => item.tag ?? item.id ?? item.title ?? '?'
-/** An element with every specimen of its groups, and one more per state it switches. */
-const expand = (item: GuideElement): GuideElement[] => [
-  {
-    ...item,
-    specimens: [
-      ...(item.groups?.items.flatMap((group) => group.specimens) ?? []),
-      ...item.specimens,
-    ],
-  },
-  ...(item.states ?? [])
-    .filter((state) => state.data && item.groups)
-    .map((state) => ({
-      ...item,
-      id: `${nameOf(item)} · ${state.value}`,
-      tag: undefined,
-      specimens: item.groups!.items.flatMap((group) =>
-        group.specimens.slice(0, 1).map((specimen) => ({ ...specimen, state })),
-      ),
-      owner: item.tag,
-    })),
-]
-const ELEMENTS = (await Promise.all(Object.values(modules).map((load) => load())))
-  .flatMap((module) => module.default.elements)
-  .flatMap(expand)
 
 const MODES = ['light', 'dark'] as const
 /* Both house styles: the earlier one is the default, the new one every #317 change draws under. */
@@ -153,8 +99,13 @@ const loading = (element: Element): boolean =>
  * frames in a row, because what an element starts (a child, a media event) lands a frame later.
  */
 async function settle(): Promise<void> {
-  for (let round = 0, still = 0; round < 120 && still < 3; round++) {
+  for (let round = 0, still = 0; round < 120; round++) {
     const before = deep(document.body) as Updating[]
+    // The audit covers the entire page without scrolling lazy images into view.
+    for (const element of before) {
+      if (element instanceof HTMLImageElement && element.loading === 'lazy')
+        element.loading = 'eager'
+    }
     await Promise.all([...before.map((element) => element.updateComplete), ...fetches])
     for (const animation of ending(before)) animation.finish()
     await new Promise((resolve) => requestAnimationFrame(resolve))
@@ -164,7 +115,9 @@ async function settle(): Promise<void> {
       ending(after).length > 0 ||
       after.some((element) => element.isUpdatePending || loading(element))
     still = moving ? 0 : still + 1
+    if (still === 3) return
   }
+  throw new Error('Specimens did not settle within 120 frames')
 }
 
 /** One element's specimens on the page, built as `examples/styleguide/shared.js` builds them. */
@@ -287,7 +240,14 @@ function escapingLabels(name: string): string[] {
 
 /** Draws part `part` (1 … `PARTS`) of the style guide; the first also reads every label. */
 export function styleguide(part: number): void {
-  const own = ELEMENTS.filter((_, index) => index % PARTS === part - 1)
+  // A table has many more specimens than a button. Place the largest sets first.
+  const parts = Array.from({ length: PARTS }, () => ({ items: [] as GuideElement[], count: 0 }))
+  for (const item of [...ELEMENTS].sort((a, b) => b.specimens.length - a.specimens.length)) {
+    const smallest = parts.reduce((a, b) => (a.count <= b.count ? a : b))
+    smallest.items.push(item)
+    smallest.count += item.specimens.length
+  }
+  const own = parts[part - 1].items
 
   beforeAll(() => {
     document.documentElement.lang = 'nl'
@@ -332,8 +292,6 @@ export function styleguide(part: number): void {
             )
             .map((element) => element.localName)
           expect.soft(undefinedTags, `tags without a definition: ${undefinedTags}`).toHaveLength(0)
-          const logged = errors.mock.calls.map((call) => call.map(String).join(' '))
-          expect.soft(logged, `console.error: ${logged.join(' | ')}`).toHaveLength(0)
           const missing = [...requested].filter(
             (icon) => icon !== NO_FILE_ON_PURPOSE && iconIsMissing(icon),
           )
@@ -348,13 +306,13 @@ export function styleguide(part: number): void {
             await settle()
             found = await audit(name)
           }
+          const logged = errors.mock.calls.map((call) => call.map(String).join(' '))
+          expect.soft(logged, `console.error: ${logged.join(' | ')}`).toHaveLength(0)
           expect.soft(found, `axe:\n${found.join('\n')}`).toHaveLength(0)
         })
       })
     })
   })
-
-  if (part === 1) labels()
 
   describe('the known findings', () => {
     it('are all still found', ({ skip }) => {
@@ -365,32 +323,6 @@ export function styleguide(part: number): void {
         .filter((entry) => !seen.has(entry))
         .map(String)
       expect(fixed, `fixed, so take out of KNOWN:\n${fixed.join('\n')}`).toHaveLength(0)
-    })
-  })
-}
-
-// A label is a specimen's title, beside its stage and in "Op deze pagina": short, naming what it
-// shows. A colon, a bracket or a comma starts the explanation that belongs in `note`.
-const TITLE = /^[^:;(),·]{1,40}$/
-
-function labels(): void {
-  describe('the specimen labels', () => {
-    const specimens = ELEMENTS.filter((item) => !item.owner).flatMap((item) =>
-      item.specimens.map((specimen) => ({ where: nameOf(item), ...specimen })),
-    )
-
-    it('are short titles', () => {
-      const long = specimens
-        .filter((specimen) => specimen.label && !TITLE.test(specimen.label))
-        .map((specimen) => `${specimen.where}: ${specimen.label}`)
-      expect(long, long.join('\n')).toHaveLength(0)
-    })
-
-    it('leave the explaining to a note in whole sentences', () => {
-      const loose = specimens
-        .filter((specimen) => specimen.note && !/^[A-Z0-9`'"“].*[.!?]$/su.test(specimen.note))
-        .map((specimen) => `${specimen.where}: ${specimen.note}`)
-      expect(loose, loose.join('\n')).toHaveLength(0)
     })
   })
 }

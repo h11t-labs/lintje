@@ -416,6 +416,24 @@ lagen:
 | Styleguide | `bundle/styleguide/suite.ts`, in vier delen naast elkaar | elk specimen getekend, in licht en donker, op 1440 en 390 px, met axe | elk specimen, vanzelf |
 | Browser | `*.browser.test.ts` | wat layout, echte focus of een aanwijzer nodig heeft | per mechanisme, zie hieronder |
 
+De stijlgids test elke grafieksoort op een eigen pagina, met alle voorbeelden van die soort.
+De stijlgids verdeelt de elementen over vier bestanden op basis van het aantal voorbeelden.
+Chromium en WebKit starten deze lange tests als eerste. Bij Firefox begint de helft van de
+processen met de stijlgids en de andere helft met de interactietests. Zo draaien de zware
+axe-controles gespreid. Bij een verdeling over meerdere processen krijgt elk proces om de
+beurt een bestand, eerst de stijlgidsdelen en daarna de overige bestanden van groot naar klein.
+De verdeling gebruikt geen lokale testtijden, zodat alle processen dezelfde indeling maken.
+In CI draait Firefox de vier processen op één runner. De taak `check` draait de unittests.
+
+De [indeling per testbestand](docs/test-pyramid.md) geeft aan welke controles een browser
+nodig hebben. Splits een gemengd bestand per test. De lijst met voorbeelden en hun titels
+wordt één keer in happy-dom gecontroleerd. De browser tekent diezelfde voorbeelden.
+
+Na `npm run build:elements` controleert `npm run test:bundle` in Chromium de productieversie.
+Elke ingang krijgt een lege pagina. De test laadt de volledige bundel, de categorie formulieren
+en de losse knop via de pakketexports, inclusief de bijbehorende bestanden uit `dist-elements/`.
+De Chromium-taak in CI bouwt de bundel en voert deze controle uit.
+
 De unittestbestanden die een worker draait, delen één venster (`isolate: false`): het opzetten
 ervan kostte de helft van de run. `src/bundle/unit-setup.ts` zet vóór elk bestand de pagina terug
 naar wat een vers venster geeft. Wat een test aan een prototype of aan `window` verandert, zet hij

@@ -498,7 +498,7 @@ describe('the icon in a button', () => {
         ...({
           size,
           icon: 'functioneel-downloaden',
-          iconRight: 'functioneel-pijl-rechts',
+          iconRight: 'functioneel-pijl-naar-rechts',
         } as object),
       })
       expect(sizes(button)).toEqual(['16', '16'])
@@ -520,7 +520,7 @@ describe('the icon in a button', () => {
   it('leaves another trailing icon as it is when expanded', async () => {
     const button = await make('lintje-button', {
       label: 'Verder',
-      ...({ iconRight: 'functioneel-pijl-rechts', expanded: true } as object),
+      ...({ iconRight: 'functioneel-pijl-naar-rechts', expanded: true } as object),
     })
     const icon = button.shadowRoot!.querySelector('.lintje-button__icon')!
     expect(icon.classList.contains('lintje-icon--rotate-180')).toBe(false)
