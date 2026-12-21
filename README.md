@@ -255,7 +255,7 @@ Bijdragen is welkom. Welke weg je neemt, hangt af van wat je verandert:
   volledig beschreven dat ook een AI-assistent het kan oppakken.
 - **Een kwetsbaarheid** meld je niet in een issue, maar zoals [`SECURITY.md`](SECURITY.md) zegt.
 
-Aan de slag, met Node 20.19+ of 22.12+:
+Aan de slag, met Node 22.12+, 24 of 26:
 
 ```bash
 npm ci                                   # installeert alles en zet de iconen klaar
