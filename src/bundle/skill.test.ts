@@ -7,7 +7,7 @@ import { mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { buildManifest } from '../../scripts/manifest.mjs'
+import { buildDataTypes, buildManifest } from '../../scripts/manifest.mjs'
 import { tokensOf } from '../../scripts/tokens.mjs'
 
 const dir = mkdtempSync(join(tmpdir(), 'lintje-skill-'))
@@ -17,6 +17,8 @@ writeFileSync(
   JSON.stringify({ tokens: tokensOf(readFileSync('src/tokens/tokens.css', 'utf8')) }),
 )
 writeFileSync(join(dir, 'custom-elements.json'), JSON.stringify(buildManifest('src')))
+
+writeFileSync(join(dir, 'data-types.json'), JSON.stringify(buildDataTypes('src')))
 
 const run = (script: string, ...args: string[]) => {
   const result = spawnSync(process.execPath, [`skills/lintje/${script}`, ...args], {
@@ -208,6 +210,67 @@ describe('check.mjs', () => {
       `${iconPage}:3  hint  icon document  geen bestand in dist-icons`,
       '0 fout(en), 2 hint(s)',
     ])
+  })
+
+  it('resolves an id across files and distinguishes bubbling from unknown events', () => {
+    const html = join(dir, 'chart.html')
+    const script = join(dir, 'chart.js')
+    writeFileSync(html, '<lintje-chart id="plot" @lintje-change="onChange"></lintje-chart>')
+    writeFileSync(
+      script,
+      `const plot = document.getElementById('plot')
+plot.addEventListener('lintje-change', handler)
+plot.addEventListener('lintje-mark-select', handler)
+plot.data = {chart: {kind:'line',labels:[],series:[],typo:2}, bad: true}`,
+    )
+    const { status, out } = run('check.mjs', reference, html, script)
+    expect(status).toBe(1)
+    expect(out).toContain('3 fout(en), 2 hint(s)')
+    expect(out).toContain('chart.js:4  fout  lintje-chart.data.chart.typo')
+    expect(out).toContain('lintje-chart.data.description')
+    expect(out).toContain('lintje-chart.data.bad')
+  })
+
+  it('checks captions, variants, inherited fields and values supplied at runtime', () => {
+    const table = "document.querySelector('lintje-data-table').data = "
+    expect(check('table.js', table + "{ rows,columns,rowKey:'id',caption:'  ' }")[0]).toContain(
+      'caption',
+    )
+    expect(
+      check('table.js', table + "{ ...base, title:'Naam, }',mode:'light',rows: make(a,b) }"),
+    ).toEqual([])
+    const chart = "const c = document.createElement('lintje-chart'); c.data = "
+    expect(
+      check('plot.js', chart + "{ chart:{kind:'missing'}, description:'Omzet' }")[0],
+    ).toContain('chart.kind')
+    expect(check('plot.js', chart + '{ chart: {kind: dynamic}, description: getText() }')).toEqual(
+      [],
+    )
+    expect(check('plot.js', chart + "{ chart, description: '' }")[0]).toContain('beschrijving')
+    expect(check('plot.js', chart + '{chart, description, title, mode, state}')).toEqual([])
+  })
+
+  it('checks nested data in a server-rendered markup and skips other properties', () => {
+    const markup =
+      '<lintje-chart><script type="application/json">{"chart":{"kind":"line","labels":[],"series":[{"label":"A","values":[],"typo":1}]},"description":"Verloop"}</script></lintje-chart>'
+    expect(check('server.html', markup).join(' ')).toContain('chart.series[0].typo')
+    expect(check('server.html', markup.replace('<script', '<script data-prop="other"'))).toEqual([])
+  })
+
+  it('recognises visually hidden text and flags custom button styling', () => {
+    expect(
+      check(
+        'host.css',
+        '.sr { position:absolute; margin:-1px; overflow:hidden; clip:rect(0 0 0 0) }',
+      ),
+    ).toEqual([])
+    expect(
+      check(
+        'host.css',
+        '.action-button { padding: var(--space-2); background: var(--color-bg-page); }',
+      )[0],
+    ).toContain('lintje-button')
+    expect(check('host.css', '.x { margin:-1px; }')[0]).toContain('fout')
   })
 
   it('finds nothing wrong with the HTML of the guides', () => {

@@ -120,6 +120,8 @@
     "test:bundle": "node --test scripts/bundle.test.mjs",
     "test:watch": "vitest --project 'unit*'",
     "lint": "oxlint",
+    "check:contract": "node scripts/check-contract.mjs",
+    "test:contract": "node --test scripts/contract.test.mjs",
     "check:unused": "knip",
     "format": "oxfmt",
     "release": "node scripts/release.mjs",

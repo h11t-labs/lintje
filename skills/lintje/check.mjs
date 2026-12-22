@@ -12,6 +12,7 @@
  * a host may add its own. Exits 1 on an error; a hint does not.
  */
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { checkBindings, checkData, checkEvent, tagIds } from './bindings.mjs'
 import { dirname, join } from 'node:path'
 
 const [reference, ...files] = process.argv.slice(2)
@@ -224,11 +225,16 @@ const declared = new Set(
   ),
 )
 
+const ids = tagIds(sources, tagsIn)
+const dataPath = join(dirname(reference), 'data-types.json')
+const types = existsSync(dataPath) ? JSON.parse(readFileSync(dataPath, 'utf8')).types : {}
 const findings = []
 for (const { file, text } of sources) {
   const lineAt = (index) => text.slice(0, index).split('\n').length
   const report = (index, kind, found, fix) =>
     findings.push({ file, line: lineAt(index), kind, found, fix })
+
+  if (!file.endsWith('.css')) checkBindings(text, ids, elements, events, types, report)
 
   // The CSS: the whole of a stylesheet, or the style blocks and attributes of anything else.
   const regions = file.endsWith('.css')
@@ -245,6 +251,18 @@ for (const { file, text } of sources) {
       ]
 
   for (const { start, css } of regions) {
+    for (const rule of css.matchAll(/\.([\w-]+)\s*\{([^{}]*)\}/g)) {
+      const role = /(?:^|[-_])(button|dialog|table|select|input|badge|spinner|card)$/.exec(
+        rule[1],
+      )?.[1]
+      const tag = role && (COVERED[role] ?? 'lintje-' + role)
+      if (
+        tag &&
+        /(?:background(?:-color)?|border|box-shadow)\s*:/.test(rule[2]) &&
+        /(?:padding|border-radius|font)\s*:/.test(rule[2])
+      )
+        report(start + rule.index, 'hint', '.' + rule[1], 'eigen vormgeving, kijk naar ' + tag)
+    }
     for (const m of css.matchAll(/([-\w]+)\s*:\s*([^;{}]*)(?=[;}]|$)/g)) {
       const property = m[1].toLowerCase()
       if (THEME.has(property)) continue
@@ -269,6 +287,18 @@ for (const { file, text } of sources) {
         }
       }
       if (SPACING.test(property)) {
+        const rule = css.slice(
+          css.lastIndexOf('{', m.index) + 1,
+          css.indexOf('}', m.index) < 0 ? undefined : css.indexOf('}', m.index),
+        )
+        if (
+          property === 'margin' &&
+          value.trim() === '-1px' &&
+          /\bposition:\s*absolute\b/.test(rule) &&
+          /\bclip(-path)?:/.test(rule) &&
+          /\boverflow:\s*hidden\b/.test(rule)
+        )
+          continue
         const sizes = value.replace(/var\([^)]*\)/g, '').matchAll(/(\d*\.?\d+)px/g)
         for (const size of new Set([...sizes].map((px) => Number(px[1])))) {
           if (size && !SPACES.some((space) => space.px === size)) {
@@ -297,14 +327,36 @@ for (const { file, text } of sources) {
     }
     const parent = open.at(-1)
     const around = elements.get(parent?.name)
+    if (
+      around &&
+      name === 'script' &&
+      attributes.some((a) => a.name === 'type' && a.value === 'application/json') &&
+      !attributes.some((a) => a.name === 'data-prop' && a.value !== 'data')
+    ) {
+      const start = text.indexOf('>', index) + 1
+      const end = text.indexOf('</script>', start)
+      const json = text.slice(start, end)
+      if (end > start && /^\s*\{/.test(json) && !json.includes(FILLED))
+        checkData(around, text, start + json.indexOf('{'), types, report)
+    }
     const lost = around && misplaced(around, name, attributes)
     if (lost) parent.inside.push([index, lost[0], `<${name}> in <${parent.name}>`, lost[1]])
     if (name.startsWith('lintje-')) {
       const element = elements.get(name)
       if (elements.size && !element) report(index, 'fout', `<${name}>`, 'bestaat niet')
-      for (const attribute of element ? attributes : []) {
-        const [kind, fix] = judge(element, attribute, file) ?? []
+      for (const attribute of attributes) {
+        const [kind, fix] = (element && judge(element, attribute, file)) ?? []
         const { name: word, value } = attribute
+        const event = /^(?:@|on:|\()(lintje-[\w-]+)/.exec(word)?.[1]
+        if (element && events.has(event)) checkEvent(element, event, attribute.index, report)
+        if (
+          icons.size &&
+          (['icon', 'icon-left', 'icon-right'].includes(word) ||
+            (name === 'lintje-icon' && word === 'name')) &&
+          /^[\w-]+$/.test(value ?? '') &&
+          !icons.has(value + '.svg')
+        )
+          report(attribute.index, 'hint', 'icon ' + value, 'geen bestand in dist-icons')
         const given = value === undefined ? '' : `="${value.replace(/\s+|\uFFFC+/g, ' ').trim()}"`
         if (kind) report(attribute.index, kind, `<${name} ${word}${given}>`, fix)
       }
@@ -331,10 +383,10 @@ for (const { file, text } of sources) {
   }
 
   if (icons.size) {
-    // As an attribute of a tag, and as a field of the data it gets.
-    const named = /<lintje-[^<>]*?\sicon="([\w-]+)"|["']?\bicon["']?:\s*["']([\w-]+)["']/g
+    // Icons in data objects.
+    const named = /["']?\b(?:icon|iconLeft|iconRight)["']?\s*:\s*["']([\w-]+)["']/g
     for (const m of text.matchAll(named)) {
-      const name = m[1] ?? m[2]
+      const name = m[1]
       if (icons.has(`${name}.svg`)) continue
       report(m.index + m[0].indexOf(name), 'hint', `icon ${name}`, 'geen bestand in dist-icons')
     }

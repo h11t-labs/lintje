@@ -4,6 +4,7 @@
  * (`npm run dev`), and puts its agent skills in a project: all belong to the version they came
  * with. Plain Node, no dependencies.
  *
+ *   npx lintje check <file…>
  *   npx lintje styleguide
  *   npx lintje examples [--port 5180] [--host 127.0.0.1]
  *   npx lintje skills [options of `skills add`]
@@ -57,7 +58,7 @@ function options() {
     // An unknown option gets the usage line too.
   }
   return fail(
-    'npx lintje <styleguide|examples> [--port <n>] [--host <address>], of npx lintje skills',
+    'npx lintje <styleguide|examples> [--port <n>] [--host <address>], npx lintje check <bestand…> of npx lintje skills',
     2,
   )
 }
@@ -180,6 +181,13 @@ function hostsOf(host) {
   return ['localhost', ...network.map(({ address }) => address)]
 }
 
+if (process.argv[2] === 'check') {
+  if (!process.argv[3]) fail('npx lintje check <bestand…>', 2)
+  const reference = join(ROOT, 'dist-elements/tokens.json')
+  if (!existsSync(reference)) fail('Bouw eerst de naslag met npm run build:elements.', 2)
+  process.argv[2] = reference
+  await import('../skills/lintje/check.mjs')
+}
 if (process.argv[2] === 'skills') installSkills(process.argv.slice(3))
 const { page, port, host } = options()
 if (!existsSync(join(ROOT, 'dist-elements/lintje.js'))) {

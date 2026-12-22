@@ -1,5 +1,8 @@
 /** A host loads the published entry and its chunks without Vite's source aliases. */
 import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
+import { existsSync, readdirSync } from 'node:fs'
+import { join } from 'node:path'
 import { after, before, test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright'
@@ -80,4 +83,21 @@ test('the button entry renders a working button without loading forms or the map
   assert.ok(!registered.includes('lintje-map'))
   assert.ok(registered.includes('lintje-button'))
   await page.getByRole('button', { name: 'Bewaren' }).click({ timeout: 3000 })
+})
+
+// Check each application separately: two pages can use the same id for different tags.
+test('the packaged checker accepts the example applications', () => {
+  const bin = fileURLToPath(new URL('../bin/lintje.mjs', import.meta.url))
+  const examples = fileURLToPath(new URL('../examples/', import.meta.url))
+  const apps = readdirSync(examples).filter(
+    (name) => name !== 'styleguide' && existsSync(join(examples, name, 'index.html')),
+  )
+  assert.ok(apps.length)
+  for (const name of apps) {
+    const files = readdirSync(join(examples, name)).filter((file) => /\.(html|js|css)$/.test(file))
+    execFileSync(process.execPath, [bin, 'check', ...files], {
+      cwd: join(examples, name),
+      stdio: 'inherit',
+    })
+  }
 })

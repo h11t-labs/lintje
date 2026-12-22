@@ -59,13 +59,25 @@ Heb je geen npm of geen nieuwe Node, kopieer dan de mappen uit `dist-elements/sk
 
 ## Je code laten controleren zonder assistent
 
-De controle uit de skill is een los script, ook te gebruiken in je CI:
+Geef de bestanden van één pagina samen mee, ook de scripts. Zo kan de controle een id uit de HTML
+koppelen aan een luisteraar of een toewijzing in JavaScript.
 
 ```bash
-node node_modules/lintje/skills/lintje/check.mjs node_modules/lintje/dist-elements/tokens.json src/*.html src/*.css
+npx lintje check src/index.html src/app.js src/app.css
 ```
 
-Het meldt per regel een tag, attribuut, waarde, slot, event of token dat niet bestaat, een eigen kleur
-en ruimte buiten de schaal. Bij een fout eindigt het met code 1. Een hint, zoals een verouderde naam,
-houdt niets tegen. Het leest HTML, CSS, JavaScript en templates van onder meer Vue, React, Django en
-Jinja; wat een template pas later invult, slaat het over.
+De controle meldt per bestand en regel onbekende tags, attributen, waarden, slots, events en tokens,
+eigen kleuren en ruimte buiten de schaal. Een fout geeft exitcode 1. Hints laten de controle slagen.
+Een icoon kan bijvoorbeeld uit je eigen set komen, en een event kan opborrelen uit een kind.
+Ook bij eigen CSS voor bijvoorbeeld een knop geeft de controle een hint als de klassenaam en
+vormgeving wijzen op een bestaand component.
+
+Bij een vast id of een tagnaam herkent de controle `document.getElementById`,
+`document.querySelector` en `document.createElement`. Ze leest een object dat je direct aan
+`.data` toewijst en de JSON in een onderliggend `script` met `type="application/json"`.
+Ze meldt onbekende en ontbrekende velden, ook bij een vaste grafieksoort. Een grafiek heeft een
+leesbare `description` nodig en een tabel een `caption`.
+
+De controle voert je code niet uit. Ze slaat berekende selectors en losse datavariabelen over.
+Bij een spread zoals `{ ...basis, title }` kunnen verplichte velden in `basis` staan.
+Controleer dynamische waarden met TypeScript en bekijk het resultaat in de browser.

@@ -23,6 +23,16 @@ Een bijdrage is welkom. Welke weg ze neemt, hangt af van wat ze verandert:
 
 Een pull request slaagt voor `npm run typecheck`, `npm run lint`, `npm run check:unused`,
 `npm run format:check`, `npm test` en `npm run build:elements` — de CI draait ze ook, in Chromium, WebKit en Firefox.
+Met `npm run check:contract` vergelijk je de werkmap met `origin/main`. Geef een andere basis mee
+met bijvoorbeeld `npm run check:contract -- HEAD`. De opdracht gebruikt Git en tar.
+Bij een pull request vergelijkt de CI de proefmerge met de basiscommit en toont in het
+taakoverzicht wat verdwijnt, verandert en erbij komt. Het gaat om tags, properties, attributen,
+methoden, slots, events, datatypes en de declaraties van publieke tokens in `tokens.css`.
+De vergelijking leest de bron van beide versies met dezelfde manifestgenerator.
+Ze berekent geen afgeleide kleurwaarden en beoordeelt geen gedrag. Een verschil vraagt om
+beoordeling door de reviewer en blokkeert de merge op zichzelf niet.
+`npm run test:contract` test de vergelijking.
+
 Knip controleert met `npm run check:unused` op ongebruikte bestanden, exports en afhankelijkheden.
 De ingangen van het pakket, de voorbeelden en de skill staan in `knip.json`. Het script dat de
 tagreferentie maakt gebruikt de parser van Rolldown die Vite meelevert.

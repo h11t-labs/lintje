@@ -28,7 +28,7 @@ Klaar als elk bestand van de pagina erdoor is, scripts inbegrepen.
 Lees elke tag van de pagina op, met `node <naslag>/skills/lintje/reference.mjs
 <naslag>/custom-elements.json <tag>`, en loop de code na:
 
-- **Event en tag horen bij elkaar.** De controle kent elk event, niet wie het stuurt: luistert de
+- **Event en tag horen bij elkaar.** Controleer ook dynamische koppelingen. Luistert de
   pagina bij de tag die het stuurt, en leest ze de velden die in `detail` zitten?
 - **Data heeft de velden uit het type**, in `<naslag>/types/`: een veld dat er niet in staat, doet
   stil niets. Let op `caption` van een tabel en `description` van een grafiek.
