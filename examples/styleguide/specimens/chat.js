@@ -1,4 +1,5 @@
 // The chat category (Chat met data): the specimens of its elements.
+import { basicChat } from '../basics.js'
 import { weekQuestion, converse, term, weekChart, weekKpis, weekLead, vocabulary, chatSources, weekStrip, weekAnswer, askingTurn, askedQuestions } from '../../_data/chat.js'
 import { desks } from '../../_data/load.js'
 
@@ -80,6 +81,12 @@ export default {
       wide: true,
       title: 'Een gesprek met de data: vragen, antwoorden als bestaande blokken, bronnen',
       specimens: [
+        {
+          label: 'Vraag en antwoord',
+          note: 'Elke beurt bevat een vraag en een antwoord. Op een vervolgvraag geeft dit voorbeeld een vast antwoord.',
+          html: '<div class="guide__chat"><lintje-chat></lintje-chat></div>',
+          setup: basicChat,
+        },
         {
           label: 'Gesprek',
           note: 'Stel een vraag, of speel een antwoord af met de knop.',

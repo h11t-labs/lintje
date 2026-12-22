@@ -1,4 +1,5 @@
 // The graph category (Netwerk): the specimens of its elements.
+import { basicGraph } from '../basics.js'
 import { log } from '../shared.js'
 import {
   caseGraph,
@@ -111,6 +112,12 @@ export default {
       wide: true,
       title: 'Entiteitendiagram: knopen en relaties die zichzelf indelen, in- en uitklappen en zoomen',
       specimens: [
+        {
+          label: 'Twee personen',
+          note: 'De lijn verbindt twee personen via hun id. Kies een persoon om de verbinding te zien.',
+          html: GRAPH_TILE,
+          setup: (stage) => host(basicGraph(stage)),
+        },
         {
           label: 'Een zaak met haar betrokkenen',
           note: 'Eén knoop houdt de meeste andere vast, dus radiaal: de lijnen buigen om het middelpunt, met het woord van elke relatie erop.',

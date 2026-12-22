@@ -439,11 +439,18 @@ De [indeling per testbestand](docs/test-pyramid.md) geeft aan welke controles ee
 nodig hebben. Splits een gemengd bestand per test. De lijst met voorbeelden en hun titels
 wordt één keer in happy-dom gecontroleerd. De browser tekent diezelfde voorbeelden.
 
+De stijlgids gebruikt het eerste voorbeeld ook als kopieerbaar startpunt in de referentie.
+Begin met de kleinste bruikbare set gegevens. Laat uitgebreidere interacties apart zien.
+In `examples/styleguide/basics.js` controleert `npm run typecheck` de voorbeelden via
+JSDoc tegen de properties van de elementen.
+
 Na `npm run build:elements` controleert `npm run test:bundle` in Chromium de productieversie.
 Elke ingang krijgt een lege pagina. De test laadt de volledige bundel, de categorie formulieren
 en de losse knop via de pakketexports, inclusief de bijbehorende bestanden uit `dist-elements/`.
 De test opent ook de voorbeeldpagina’s en controleert de veldnamen van de getoonde data
-en de namen van verstuurde events. De stijlgidstests doen dit per specimen met hetzelfde
+en de namen van verstuurde events. Hij filtert het dashboard, sorteert meldingen, verstuurt
+een chatvraag en kiest een tabelrij en een persoon in de stijlgids. Na elke handeling
+controleert hij het resultaat. De stijlgidstests gebruiken per specimen hetzelfde
 contract als `lintje check`. De Chromium-taak in CI bouwt de bundel en voert deze controle uit.
 
 De unittestbestanden die een worker draait, delen één venster (`isolate: false`): het opzetten

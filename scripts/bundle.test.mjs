@@ -125,20 +125,8 @@ test('the rendered example pages honour the data and event contracts', async (t)
       return dispatch.call(this, event)
     }
   })
-  for (const name of ['', ...apps]) {
-    const address = new URL(name ? name + '/' : '', url)
-    if (name === 'dashboard') address.search = '?filters=open'
-    await page.goto(address.href)
-    await page.waitForFunction(() => !!document.querySelector('lintje-shell')?.data, undefined, {
-      timeout: 10000,
-    })
-    if (name === 'dashboard') {
-      await page
-        .locator('lintje-filter-bar')
-        .getByRole('button', { name: 'Balie', exact: true })
-        .click({ timeout: 5000 })
-      await page.waitForURL(/kind=counter/, { timeout: 5000 })
-    }
+  page.setDefaultTimeout(15000)
+  async function inspect(name, expectedEvent) {
     const { rows, events } = await page.evaluate(async () => {
       await document.fonts.ready
       const data = []
@@ -146,16 +134,74 @@ test('the rendered example pages honour the data and event contracts', async (t)
         if (node.localName.startsWith('lintje-') && node.data != null)
           data.push([node.localName, node.data])
       }
-      return { rows: data, events: window.sent }
+      return { rows: data, events: window.sent.splice(0) }
     })
-    console.log(name || 'index', rows.length, 'data', events.length, 'events')
-    if (name === 'dashboard')
+    console.log(expectedEvent ?? name, rows.length, 'data', events.length, 'events')
+    if (expectedEvent)
       assert.ok(
-        events.some(
-          ([tag, event]) => tag === 'lintje-filter-bar' && event === 'lintje-values-change',
-        ),
+        events.some(([tag, event]) => tag === name && event === expectedEvent),
+        name + ' ' + expectedEvent,
       )
     errors.push(...checkRendered(rows, events).map((message) => name + ' ' + message))
   }
+
+  for (const name of ['', ...apps]) {
+    const address = new URL(name ? name + '/' : '', url)
+    if (name === 'dashboard') address.search = '?filters=open'
+    await page.goto(address.href)
+    await page.waitForFunction(() => !!document.querySelector('lintje-shell')?.data)
+    await inspect(name || 'index')
+
+    if (name === 'dashboard') {
+      await page
+        .locator('lintje-filter-bar')
+        .getByRole('button', { name: 'Balie', exact: true })
+        .click()
+      await page.waitForURL(/kind=counter/)
+      await inspect('lintje-filter-bar', 'lintje-values-change')
+    }
+    if (name === 'meldingen') {
+      const table = page.locator('#table')
+      await table.getByRole('button', { name: 'Titel', exact: true }).click()
+      await table.locator('th[aria-sort="ascending"]').filter({ hasText: 'Titel' }).waitFor()
+      assert.deepEqual(await table.evaluate((node) => node.data.sort), {
+        key: 'title',
+        direction: 'asc',
+      })
+      await inspect('lintje-data-table', 'lintje-sort-change')
+    }
+    if (name === 'chat') {
+      const question = 'Hoeveel aanvragen waren er vorige week?'
+      const input = page.getByRole('textbox', { name: 'Je vraag', exact: true })
+      await input.fill(question)
+      await input.press('Enter')
+      await page.locator('lintje-chat-message').last().waitFor()
+      assert.equal(
+        await page.locator('#chat').evaluate((node) => node.data.turns.at(-1).message.text),
+        question,
+      )
+      await page.waitForFunction(
+        () => document.querySelector('#chat').data.turns.at(-1)?.answer?.state === 'ready',
+      )
+      await inspect('lintje-chat-composer', 'lintje-message-send')
+    }
+  }
+
+  await page.goto(new URL('styleguide/?element=data-table', url).href)
+  const west = page.getByRole('checkbox', { name: 'West selecteren', exact: true })
+  await west.press('Space')
+  await page.waitForFunction(() =>
+    [...document.querySelectorAll('lintje-data-table')].some((table) =>
+      table.data?.checkedIds?.includes('west'),
+    ),
+  )
+  assert.ok(await west.isChecked())
+  await inspect('lintje-data-table', 'lintje-checked-change')
+
+  await page.goto(new URL('styleguide/?element=graph', url).href)
+  const ada = page.locator('lintje-graph [data-node="ada"]')
+  await ada.click()
+  await page.locator('lintje-graph [data-node="ada"][aria-pressed="true"]').waitFor()
+  await inspect('lintje-graph', 'lintje-node-select')
   assert.deepEqual(errors, [])
 })
