@@ -1,6 +1,6 @@
 // The actions category (Knoppen en iconen): the specimens of its elements.
 import * as lintje from '../../../dist-elements/lintje.js'
-import { log } from '../shared.js'
+import { log, NO_FILE_ON_PURPOSE } from '../shared.js'
 
 // The line colour a status block draws each coloured status icon in.
 const STATUS_ICON_LINE = {
@@ -279,7 +279,7 @@ export default {
         {
           label: 'Zonder icoonbestand',
           note: 'Een naam zonder bestand toont het label als tekst.',
-          html: '<lintje-icon-button icon="bestaat-niet" label="Sluiten"></lintje-icon-button>',
+          html: `<lintje-icon-button icon="${NO_FILE_ON_PURPOSE}" label="Sluiten"></lintje-icon-button>`,
         },
       ],
     },
@@ -706,7 +706,7 @@ export default {
         {
           label: 'Naam zonder bestand',
           note: 'Een naam zonder bestand tekent niets.',
-          html: '<lintje-icon name="bestaat-niet" size="20"></lintje-icon>',
+          html: `<lintje-icon name="${NO_FILE_ON_PURPOSE}" size="20"></lintje-icon>`,
         },
       ],
     },

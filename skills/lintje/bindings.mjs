@@ -12,14 +12,22 @@ export function tagIds(sources, tagsIn) {
   return ids
 }
 
-export function checkEvent(element, name, index, report) {
-  if (!element.events?.some((event) => event.name === name))
-    report(
-      index,
-      'hint',
-      name,
-      `<${element.tagName}> stuurt dit event niet zelf. Luister je naar een kind?`,
+export function checkEvent(elements, element, name, index, report) {
+  if (element.events?.some((event) => event.name === name)) return
+  // A composite can document an event that bubbles out of a child it draws.
+  if (
+    element.description?.includes('`' + name + '`') &&
+    element.draws?.some((tag) =>
+      elements.get(tag)?.events?.some((event) => event.name === name && !event.description),
     )
+  )
+    return
+  report(
+    index,
+    'hint',
+    name,
+    `<${element.tagName}> stuurt dit event niet zelf. Luister je naar een kind?`,
+  )
 }
 
 // Babel resolves lexical scope. Follow one immutable binding, never run host code.
@@ -131,7 +139,7 @@ function script(code, offset, file, { ids, elements, events, types, report, reco
       )
         return
       const element = elements.get(tagOf(path.get('callee.object'), ids))
-      if (element) checkEvent(element, name, offset + callee.start, report)
+      if (element) checkEvent(elements, element, name, offset + callee.start, report)
     },
   })
 }

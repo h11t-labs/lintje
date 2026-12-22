@@ -8,6 +8,7 @@
  * Each part keeps all modes and widths of the specimens it draws.
  */
 import type { Rows, Events } from '../../../scripts/rendered.mjs'
+import { NO_FILE_ON_PURPOSE } from '../../../examples/styleguide/shared.js'
 import { takeEvents } from '../event-guard'
 import axe from 'axe-core'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
@@ -31,9 +32,6 @@ const VIEWPORTS = [
   { name: '390 px', width: 390, height: 844 },
 ]
 const WCAG = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
-
-/** The name a specimen uses to show an icon that has no file. */
-const NO_FILE_ON_PURPOSE = 'bestaat-niet'
 
 export const PARTS = 4
 

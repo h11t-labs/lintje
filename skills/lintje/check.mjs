@@ -273,7 +273,7 @@ for (const { file, text, raw } of sources) {
   for (const { start, css } of regions) {
     for (const rule of css.matchAll(/\.([\w-]+)\s*\{([^{}]*)\}/g)) {
       const role = /(?:^|[-_])(button|dialog|table|select|input|badge|spinner|card)$/.exec(
-        rule[1],
+        rule[1].split('--')[0],
       )?.[1]
       const tag = role && (COVERED[role] ?? 'lintje-' + role)
       if (
@@ -383,7 +383,8 @@ for (const { file, text, raw } of sources) {
         const [kind, fix] = (element && judge(element, attribute, file)) ?? []
         const { name: word, value } = attribute
         const event = /^(?:@|on:|\()(lintje-[\w-]+)/.exec(word)?.[1]
-        if (element && events.has(event)) checkEvent(element, event, attribute.index, report)
+        if (element && events.has(event))
+          checkEvent(elements, element, event, attribute.index, report)
         if (
           icons.size &&
           (['icon', 'icon-left', 'icon-right'].includes(word) ||

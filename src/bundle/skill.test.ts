@@ -219,6 +219,30 @@ describe('check.mjs', () => {
     ])
   })
 
+  it('recognises documented child events in markup and scripts, but still flags unrelated listeners', () => {
+    const lines = check(
+      'children.html',
+      `<lintje-shell @lintje-logout="logout"></lintje-shell>
+<script>
+const upload = document.querySelector('lintje-file-upload')
+upload.addEventListener('lintje-file-remove', remove)
+upload.addEventListener('lintje-logout', logout)
+</script>`,
+    )
+    expect(lines).toHaveLength(1)
+    expect(lines[0]).toContain('5  hint  lintje-logout')
+  })
+
+  it('checks a BEM class by its block or element, not its modifier', () => {
+    const lines = check(
+      'cards.css',
+      `.demo__sketch--card { padding: 0; border: 0; }
+.demo-card--selected { padding: 0; border: 0; }`,
+    )
+    expect(lines).toHaveLength(1)
+    expect(lines[0]).toContain('2  hint  .demo-card--selected')
+  })
+
   it('resolves an id across files and distinguishes bubbling from unknown events', () => {
     const html = join(dir, 'chart.html')
     const script = join(dir, 'chart.js')

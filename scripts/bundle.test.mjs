@@ -93,15 +93,17 @@ const apps = readdirSync(examples).filter((name) => existsSync(join(examples, na
 // Check each application separately: two pages can use the same id for different tags.
 test('the packaged checker accepts the example applications', () => {
   assert.ok(apps.length)
-  for (const name of apps) {
-    if (name === 'styleguide') continue
-    const files = readdirSync(join(examples, name)).filter((file) => /\.(html|js|css)$/.test(file))
+  for (const name of ['', '_data', '_shared', ...apps]) {
+    const files = readdirSync(join(examples, name), { recursive: !!name }).filter((file) =>
+      /\.(html|js|css)$/.test(file),
+    )
     const output = execFileSync(process.execPath, [bin, 'check', '--coverage', ...files], {
       cwd: join(examples, name),
       encoding: 'utf8',
     })
     console.log(name, output)
     assert.match(output, /unieke tags herkend/)
+    assert.doesNotMatch(output, /  hint  /)
   }
 })
 
