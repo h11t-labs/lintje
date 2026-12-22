@@ -112,7 +112,7 @@
     "typecheck": "tsc --noEmit",
     "build:icons": "node scripts/build-icons.mjs",
     "build:geo": "node scripts/build-geo.mjs",
-    "build:elements": "vite build --config vite.config.elements.ts && vite build --config vite.config.elements.ts --mode split && node scripts/build-manifest.mjs && tsc -p tsconfig.types.json && node scripts/build-types.mjs",
+    "build:elements": "vite build --config vite.config.elements.ts && vite build --config vite.config.elements.ts --mode split && node scripts/build-manifest.mjs && tsc -p tsconfig.types.json && node scripts/build-types.mjs && vite build --config vite.config.elements.ts --mode checker",
     "test": "vitest run",
     "test:unit": "vitest run --project 'unit*'",
     "test:browser": "vitest run --project 'browser*'",
@@ -136,6 +136,8 @@
     }
   },
   "devDependencies": {
+    "@babel/parser": "^7.29.21",
+    "@babel/traverse": "^7.29.20",
     "@dagrejs/dagre": "3.1.5",
     "@nl-rvo/assets": "1.2.1",
     "@types/d3-force": "^3.0.10",

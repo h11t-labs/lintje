@@ -187,7 +187,7 @@ if (process.argv[2] === 'check') {
   const reference = join(ROOT, 'dist-elements/tokens.json')
   if (!existsSync(reference)) fail('Bouw eerst de naslag met npm run build:elements.', 2)
   process.argv.splice(2, 1, reference, '--summary')
-  await import('../skills/lintje/check.mjs')
+  await import('../dist-elements/skills/lintje/check.mjs')
 } else {
   if (process.argv[2] === 'skills') installSkills(process.argv.slice(3))
   const { page, port, host } = options()

@@ -442,7 +442,9 @@ wordt één keer in happy-dom gecontroleerd. De browser tekent diezelfde voorbee
 Na `npm run build:elements` controleert `npm run test:bundle` in Chromium de productieversie.
 Elke ingang krijgt een lege pagina. De test laadt de volledige bundel, de categorie formulieren
 en de losse knop via de pakketexports, inclusief de bijbehorende bestanden uit `dist-elements/`.
-De Chromium-taak in CI bouwt de bundel en voert deze controle uit.
+De test opent ook de voorbeeldpagina’s en controleert de veldnamen van de getoonde data
+en de namen van verstuurde events. De stijlgidstests doen dit per specimen met hetzelfde
+contract als `lintje check`. De Chromium-taak in CI bouwt de bundel en voert deze controle uit.
 
 De unittestbestanden die een worker draait, delen één venster (`isolate: false`): het opzetten
 ervan kostte de helft van de run. `src/bundle/unit-setup.ts` zet vóór elk bestand de pagina terug

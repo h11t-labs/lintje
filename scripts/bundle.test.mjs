@@ -1,11 +1,12 @@
 /** A host loads the published entry and its chunks without Vite's source aliases. */
 import assert from 'node:assert/strict'
-import { execFileSync } from 'node:child_process'
+import { execFileSync, spawn } from 'node:child_process'
 import { existsSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { after, before, test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright'
+import { checkRendered } from './rendered.mjs'
 import { tagModules } from './entries.mjs'
 
 const tags = [...tagModules('src').keys()]
@@ -85,15 +86,15 @@ test('the button entry renders a working button without loading forms or the map
   await page.getByRole('button', { name: 'Bewaren' }).click({ timeout: 3000 })
 })
 
+const bin = fileURLToPath(new URL('../bin/lintje.mjs', import.meta.url))
+const examples = fileURLToPath(new URL('../examples/', import.meta.url))
+const apps = readdirSync(examples).filter((name) => existsSync(join(examples, name, 'index.html')))
+
 // Check each application separately: two pages can use the same id for different tags.
 test('the packaged checker accepts the example applications', () => {
-  const bin = fileURLToPath(new URL('../bin/lintje.mjs', import.meta.url))
-  const examples = fileURLToPath(new URL('../examples/', import.meta.url))
-  const apps = readdirSync(examples).filter(
-    (name) => name !== 'styleguide' && existsSync(join(examples, name, 'index.html')),
-  )
   assert.ok(apps.length)
   for (const name of apps) {
+    if (name === 'styleguide') continue
     const files = readdirSync(join(examples, name)).filter((file) => /\.(html|js|css)$/.test(file))
     const output = execFileSync(process.execPath, [bin, 'check', '--coverage', ...files], {
       cwd: join(examples, name),
@@ -101,23 +102,60 @@ test('the packaged checker accepts the example applications', () => {
     })
     console.log(name, output)
     assert.match(output, /unieke tags herkend/)
-    if (name === 'afspraak')
-      assert.match(output, /[1-9]\d* gecontroleerd · 0 deels gecontroleerd · 0 overgeslagen/)
   }
 })
 
-test('the checker reaches every data assignment in the style guide scripts', () => {
-  const bin = fileURLToPath(new URL('../bin/lintje.mjs', import.meta.url))
-  const cwd = fileURLToPath(new URL('../examples/styleguide/', import.meta.url))
-  const files = ['.', 'specimens'].flatMap((dir) =>
-    readdirSync(join(cwd, dir))
-      .filter((name) => name.endsWith('.js'))
-      .map((name) => join(dir, name)),
-  )
-  const result = execFileSync(
-    process.execPath,
-    [bin, 'check', '--coverage', '--context=index.html', '--context=../_data/chat.js', ...files],
-    { cwd, encoding: 'utf8' },
-  )
-  assert.match(result, /[1-9]\d* datatoewijzingen gevonden .* · 0 overgeslagen\s*$/)
+test('the rendered example pages honour the data and event contracts', async (t) => {
+  const server = spawn(process.execPath, [bin, 'examples', '--port', '0'])
+  t.after(() => server.kill())
+  const url = await new Promise((resolve, reject) => {
+    server.stdout.once('data', (data) => resolve(String(data).split('\n')[0]))
+    server.once('exit', (status) => reject(new Error('example server stopped: ' + status)))
+  })
+  const page = await browser.newPage()
+  t.after(() => page.close())
+  const errors = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  await page.addInitScript(() => {
+    window.sent = []
+    const dispatch = EventTarget.prototype.dispatchEvent
+    EventTarget.prototype.dispatchEvent = function (event) {
+      if (this.localName?.startsWith('lintje-') && event.type.startsWith('lintje-'))
+        window.sent.push([this.localName, event.type])
+      return dispatch.call(this, event)
+    }
+  })
+  for (const name of ['', ...apps]) {
+    const address = new URL(name ? name + '/' : '', url)
+    if (name === 'dashboard') address.search = '?filters=open'
+    await page.goto(address.href)
+    await page.waitForFunction(() => !!document.querySelector('lintje-shell')?.data, undefined, {
+      timeout: 10000,
+    })
+    if (name === 'dashboard') {
+      await page
+        .locator('lintje-filter-bar')
+        .getByRole('button', { name: 'Balie', exact: true })
+        .click({ timeout: 5000 })
+      await page.waitForURL(/kind=counter/, { timeout: 5000 })
+    }
+    const { rows, events } = await page.evaluate(async () => {
+      await document.fonts.ready
+      const data = []
+      for (const node of document.querySelectorAll('*')) {
+        if (node.localName.startsWith('lintje-') && node.data != null)
+          data.push([node.localName, node.data])
+      }
+      return { rows: data, events: window.sent }
+    })
+    console.log(name || 'index', rows.length, 'data', events.length, 'events')
+    if (name === 'dashboard')
+      assert.ok(
+        events.some(
+          ([tag, event]) => tag === 'lintje-filter-bar' && event === 'lintje-values-change',
+        ),
+      )
+    errors.push(...checkRendered(rows, events).map((message) => name + ' ' + message))
+  }
+  assert.deepEqual(errors, [])
 })

@@ -34,6 +34,10 @@ export function bareDetail(event: Event): string | null {
 }
 
 const found: string[] = []
+const sent: [string, string][] = []
+export function takeEvents() {
+  return sent.splice(0)
+}
 
 /** What the guard heard since the last call, and forgets it: for the guard's own test. */
 export function takeBareDetails(): string[] {
@@ -60,6 +64,12 @@ for (const target of new Set([owner(Node.prototype), owner(EventTarget.prototype
   target.dispatchEvent = function (this: EventTarget, event: Event): boolean {
     if (!heard.has(event)) {
       heard.add(event)
+      if (
+        this instanceof Element &&
+        this.localName.startsWith('lintje-') &&
+        event.type.startsWith('lintje-')
+      )
+        sent.push([this.localName, event.type])
       const problem = bareDetail(event)
       if (problem) found.push(problem)
     }
@@ -69,6 +79,7 @@ for (const target of new Set([owner(Node.prototype), owner(EventTarget.prototype
 }
 
 function check(): void {
+  sent.length = 0
   const problems = takeBareDetails()
   if (problems.length > 0) throw new Error([...new Set(problems)].join('\n'))
 }

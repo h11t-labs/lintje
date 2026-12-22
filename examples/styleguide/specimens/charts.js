@@ -637,7 +637,7 @@ const CHARTS = [
       kind: 'grouped-bar', labels: weekdays, axisTitle: 'Afgehandelde aanvragen per dag',
       series: [
         { label: 'Deze week', values: daily.map((row) => row.requests), color: 'sky-blue' },
-        { label: 'Vorige week', values: daily.map((row) => row.requests_last_week), comparison: true },
+        { label: 'Vorige week', values: daily.map((row) => row.requests_last_week) },
       ],
     },
   },
@@ -648,7 +648,7 @@ const CHARTS = [
       kind: 'grouped-bar', labels: ['jan', 'feb', 'mrt', 'apr', 'mei', 'jun'], axisTitle: 'Saldo × € 1.000',
       series: [
         { label: 'Dit jaar', values: [120, 80, -45, 60, -90, 30], color: 'sky-blue' },
-        { label: 'Vorig jaar', values: [70, -20, -60, 40, 25, 55], comparison: true },
+        { label: 'Vorig jaar', values: [70, -20, -60, 40, 25, 55] },
       ],
     },
   },
@@ -1357,7 +1357,7 @@ const missingValues = [
       kind: 'grouped-bar', labels: weekdays, axisTitle: 'Afgehandelde aanvragen per dag',
       series: [
         { label: 'Deze week', values: share(1), color: 'sky-blue' },
-        { label: 'Vorige week', values: daily.map((row) => row.requests_last_week), comparison: true },
+        { label: 'Vorige week', values: daily.map((row) => row.requests_last_week) },
       ],
     },
   },

@@ -12,7 +12,8 @@
  * a host may add its own. Exits 1 on an error; a hint does not.
  */
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
-import { analyse, checkBindings, checkData, checkEvent, tagIds } from './bindings.mjs'
+import { checkData } from './data.mjs'
+import { checkBindings, checkEvent, tagIds } from './bindings.mjs'
 import { dirname, join } from 'node:path'
 
 const [reference, ...args] = process.argv.slice(2)
@@ -227,13 +228,7 @@ const nearestSpace = (px) =>
 
 const sources = [...new Set([...files, ...context])].map((file) => {
   const raw = readFileSync(file, 'utf8')
-  const relations = new Map()
-  for (const m of raw.matchAll(
-    /\/\/ @lintje-data (\w+) (\w+)\[\]\.(\w+)\s*\n[^\n]*?\.data\s*=(?!=)/g,
-  )) {
-    relations.set(m.index + m[0].lastIndexOf('.data'), m.slice(1))
-  }
-  return { file, text: blank(raw, file), relations }
+  return { file, raw, text: blank(raw, file) }
 })
 // A host may name its own custom properties, wherever it sets them.
 const declared = new Set(
@@ -245,29 +240,21 @@ const declared = new Set(
 const ids = tagIds(sources, tagsIn)
 const dataPath = join(dirname(reference), 'data-types.json')
 const types = existsSync(dataPath) ? JSON.parse(readFileSync(dataPath, 'utf8')).types : {}
-const modules = analyse(sources, ids)
 const findings = []
-const reported = new Set()
-const reportAt = (file, at, kind, found, fix) => {
-  const key = JSON.stringify([file, at, kind, found, fix])
-  if (reported.has(key)) return
-  reported.add(key)
-  const source = sources.find((s) => s.file === file)
-  findings.push({ file, line: source.text.slice(0, at).split('\n').length, kind, found, fix })
-}
 const tags = new Set()
 const assignments = []
-for (const { file, text } of sources) {
+for (const { file, text, raw } of sources) {
   if (!files.includes(file)) continue
   const lineAt = (index) => text.slice(0, index).split('\n').length
-  const report = (index, kind, found, fix) => reportAt(file, index, kind, found, fix)
+  const report = (index, kind, found, fix) =>
+    findings.push({ file, line: lineAt(index), kind, found, fix })
 
   const record = (index, status, element) => {
     if (element) tags.add(element.tagName)
     assignments.push({ file, line: lineAt(index), status })
   }
   if (!file.endsWith('.css'))
-    checkBindings(file, text, { ids, elements, events, types, report, record, modules, reportAt })
+    checkBindings(file, raw, { ids, elements, events, types, report, record })
 
   // The CSS: the whole of a stylesheet, or the style blocks and attributes of anything else.
   const regions = file.endsWith('.css')
@@ -367,13 +354,22 @@ for (const { file, text } of sources) {
       !attributes.some((a) => a.name === 'data-prop' && a.value !== 'data')
     ) {
       const start = text.indexOf('>', index) + 1
-      const end = text.indexOf('</script>', start)
+      // In a JavaScript template the closing slash can be escaped.
+      const end = start + text.slice(start).search(/<\\?\/script>/i)
       const json = text.slice(start, end)
       if (end > start) {
-        const status =
-          /^\s*\{/.test(json) && !json.includes(FILLED)
-            ? checkData(around, text, start + json.indexOf('{'), types, report)
-            : 'dynamische of niet-objectwaarde'
+        let status = 'dynamische waarde'
+        if (!json.includes(FILLED)) {
+          try {
+            const value = JSON.parse(raw.slice(start, end))
+            status = checkData(around, value, types, (field, why) =>
+              report(start, 'fout', field, why),
+            )
+          } catch (error) {
+            if (!(error instanceof SyntaxError)) throw error
+            report(start, 'fout', 'ongeldige JSON', error.message)
+          }
+        }
         record(start, status, around)
       }
     }

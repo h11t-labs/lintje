@@ -7,6 +7,8 @@
  *
  * Each part keeps all modes and widths of the specimens it draws.
  */
+import type { Rows, Events } from '../../../scripts/rendered.mjs'
+import { takeEvents } from '../event-guard'
 import axe from 'axe-core'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { commands, page } from 'vitest/browser'
@@ -17,6 +19,7 @@ import { ELEMENTS, nameOf, type GuideElement } from './specimens'
 declare module 'vitest/browser' {
   interface BrowserCommands {
     parkPointer: () => Promise<void>
+    inspectContracts: (rows: Rows, events: Events) => Promise<string[]>
   }
 }
 
@@ -285,6 +288,21 @@ export function styleguide(part: number): void {
           draw(item)
           await settle()
           drawn++
+
+          // Only the host's data crosses the public contract. Children inside a shadow root
+          // can have internal shapes of their own.
+          const rows: Rows = []
+          for (const node of document.querySelectorAll<HTMLElement & { data?: unknown }>(
+            '.guide__stage *',
+          )) {
+            if (node.localName.startsWith('lintje-') && node.data != null)
+              rows.push([node.localName, node.data])
+          }
+          const events = takeEvents()
+          if (rows.length || events.length) {
+            const issues = await commands.inspectContracts(rows, events)
+            expect.soft(issues, issues.join('\n')).toEqual([])
+          }
 
           const undefinedTags = deep(document.body)
             .filter(

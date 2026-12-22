@@ -288,7 +288,7 @@ function renderShell() {
       { value: 'start', label: 'Lintje-startpagina', icon: 'functioneel-home' },
     ],
     version: '1.0.0',
-    notifications,
+    notifications: notifications.map(({ recording: _recording, ...item }) => item),
     // On a phone an open recording has Terug in the bar; above 768 px the breadcrumbs.
     back: openId ? { href: '?pagina=opnames', label: 'Terug naar Opnames' } : undefined,
   }

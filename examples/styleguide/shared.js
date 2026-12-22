@@ -62,7 +62,6 @@ export const allSpecimens = (item) => [
 export function applyState(stage, item, state) {
   if (!state?.data || !item.tag) return
   for (const node of stage.querySelectorAll(item.tag))
-    // @lintje-data tag states[].data
     if (node.data) node.data = { ...node.data, ...state.data }
 }
 
