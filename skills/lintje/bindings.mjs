@@ -1,3 +1,6 @@
+import { dirname, resolve } from 'node:path'
+import { flow, patches } from './flow.mjs'
+
 /** Resolve only literal selectors. An id shared by different tags is ambiguous across pages. */
 export function tagIds(sources, tagsIn) {
   const ids = new Map()
@@ -47,7 +50,7 @@ function entries(text, start) {
   }
 }
 
-function literal(value) {
+function stringValue(value) {
   const word = value?.word
   if (word && /^['"\x60]/.test(word) && !/\\|\$\{/.test(word)) return word.slice(1, -1)
 }
@@ -61,13 +64,13 @@ function fieldsOf(types, type, seen = new Set()) {
   ]
 }
 
-function checkObject(text, start, types, typeName, path, report, depth = 0) {
+function checkObject(text, start, types, typeName, path, report, depth = 0, patch = false) {
   const type = types[typeName]
   if (!type || depth > 12 || !['interface', 'union'].includes(type.kind)) return 'onbekend datatype'
   const parts = entries(text, start)
   if (!parts) return 'object niet leesbaar'
   const fields = new Map()
-  let dynamic = false
+  let dynamic = patch
   for (const part of parts) {
     const [key, colon, value] = part
     const name = key.word.replace(/^['"]|['"]$/g, '')
@@ -77,7 +80,7 @@ function checkObject(text, start, types, typeName, path, report, depth = 0) {
   let expected = fieldsOf(types, type)
   if (type.kind === 'union') {
     const key = fields.get(type.discriminant)
-    const value = literal(key?.value)
+    const value = stringValue(key?.value)
     const variant = type.variants.find((v) => v.value === value)
     if (!variant) {
       if (value !== undefined || (!key && !dynamic))
@@ -114,7 +117,7 @@ function checkObject(text, start, types, typeName, path, report, depth = 0) {
       checkObject(text, value.index, types, field.type, path + '.' + name, report, depth + 1)
     else if (
       ['ChartData.description', 'DataTableData.caption'].includes(typeName + '.' + name) &&
-      (literal(value)?.trim() === '' || ['null', 'undefined'].includes(value?.word))
+      (stringValue(value)?.trim() === '' || ['null', 'undefined'].includes(value?.word))
     )
       report(index, 'fout', path + '.' + name, 'geef een leesbare beschrijving')
   }
@@ -127,110 +130,128 @@ function checkObject(text, start, types, typeName, path, report, depth = 0) {
   return dynamic ? 'partial' : 'checked'
 }
 
-// Only recognise wrappers that pass their sole parameter straight to a DOM lookup.
-const HELPER =
-  /^(?:\(([\w$]+)\)|([\w$]+))\s*=>\s*(?:\{\s*return\s+)?(?:[\w$]+)\.(getElementById|querySelector)\(\s*([\w$]+)\s*\)\s*(?=;|\n|\}|$)/
-const FUNCTION =
-  /^function\s+([\w$]+)\s*\(\s*([\w$]+)\s*\)\s*\{\s*return\s+[\w$]+\.(getElementById|querySelector)\(\s*([\w$]+)\s*\)\s*;?\s*\}/
-
-function lookup(method, target, ids) {
-  if (!target) return
-  if (method === 'getElementById') return ids.get(target)
-  if (method === 'querySelector') return target.startsWith('#') ? ids.get(target.slice(1)) : target
-  if (method === 'createElement') return target
-}
-
-function receiver(tokens, end, scope, ids) {
-  if (tokens[end]?.word === '!') end--
-  if (tokens[end]?.word !== ')')
-    return tokens[end - 1]?.word === '.' ? undefined : scope[tokens[end]?.word]?.tag
-  if (tokens[end - 2]?.word !== '(') return
-  const name = tokens[end - 3]?.word
-  const method = tokens[end - 4]?.word === '.' ? name : scope[name]?.helper
-  return lookup(method, literal(tokens[end - 1]), ids)
-}
-
-// Scan statements without treating documentation strings, markup and comments as assignments.
-function statements(code, offset, ids, elements, events, types, report, record) {
-  const pattern =
-    /\/\/[^\n]*|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`|[\w$]+|===?|=>|[^\s]/g
-  const tokens = []
-  for (const m of code.matchAll(pattern)) {
-    if (!m[0].startsWith('//')) tokens.push({ word: m[0], index: m.index })
+// No module is loaded or executed. Only files explicitly passed to the checker participate.
+export function analyse(sources, ids) {
+  const modules = new Map()
+  for (const { file, text, relations } of sources) {
+    if (!/\.[cm]?[jt]sx?$/.test(file)) continue
+    modules.set(resolve(file), { ...flow(text, ids), file, text, relations })
   }
-  // Each block inherits lookups until a local declaration shadows them.
-  const scopes = [Object.create(null)]
-  const word = (i) => tokens[i]?.word
+  for (const module of modules.values()) {
+    for (const { name, source, binding } of module.imports) {
+      if (!source?.startsWith('.')) continue
+      const target = modules.get(resolve(dirname(module.file), source))
+      const fn = target?.exports.get(name)
+      if (!fn) continue
+      if (target.word(fn.result) === '{') binding.external = { target, start: fn.result }
+      fn.incoming ??= []
+      for (const args of binding.calls)
+        for (const [n, arg] of args.entries()) {
+          fn.incoming[n] ??= new Set()
+          fn.incoming[n].add(module.tag(arg))
+        }
+    }
+  }
+  return modules
+}
+
+function statements(code, offset, context, module) {
+  const { elements, events, types, report, record, modules, reportAt } = context
+  const { tokens, word, literal, receiver, objects, items } = module
   for (const [i, t] of tokens.entries()) {
-    const scope = scopes.at(-1)
-    if (t.word === '{') scopes.push(Object.create(scope))
-    if (t.word === '}' && scopes.length > 1) scopes.pop()
-    if (t.word === 'function') {
-      const fn = FUNCTION.exec(code.slice(t.index))
-      if (word(i + 1)) scope[word(i + 1)] = fn && fn[2] === fn[4] ? { helper: fn[3] } : {}
-    }
-    if (['const', 'let', 'var'].includes(t.word) && word(i + 2) === '=' && tokens[i + 3]) {
-      const start = tokens[i + 3].index
-      const helper = HELPER.exec(code.slice(start))
-      const binding = {}
-      if (helper && (helper[1] ?? helper[2]) === helper[4]) binding.helper = helper[3]
-      else if (t.word === 'const' && word(i + 3) === '{') binding.object = start
-      else {
-        const first = i + 3
-        // A single call, optionally qualified by its DOM root, or another bound name.
-        const end =
-          word(first + 1) === '.' ? first + 5 : word(first + 1) === '(' ? first + 3 : first
-        if (
-          (end === first || word(end) === ')') &&
-          !['.', '?', '[', '&', '|'].includes(word(end + 1))
-        )
-          binding.tag = receiver(tokens, end, scope, ids)
-      }
-      scope[word(i + 1)] = binding
-    }
     if (t.word !== '.') continue
-    const event =
-      word(i + 1) === 'addEventListener' && word(i + 2) === '(' && literal(tokens[i + 3])
+    const event = word(i + 1) === 'addEventListener' && word(i + 2) === '(' && literal(i + 3)
     const assignment = word(i + 1) === 'data' && word(i + 2) === '='
     if (!assignment && !event) continue
-    const element = elements.get(receiver(tokens, i - 1, scope, ids))
+    const element = elements.get(receiver(i - 1))
     const index = offset + t.index
     if (event) {
       if (element && events.has(event)) checkEvent(element, event, index, report)
       continue
     }
-    const value = tokens[i + 3]
-    let start
-    if (value?.word === '{') start = value.index
-    else if (
-      !tokens[i + 4] ||
-      [';', ')', '}', ','].includes(word(i + 4)) ||
-      code.slice(value.index, tokens[i + 4].index).includes('\n')
-    )
-      start = scope[value?.word]?.object
-    const status = !element
-      ? 'tag onbekend'
-      : start === undefined
-        ? 'dynamische waarde'
-        : checkData(element, code, start, types, (at, ...args) => report(offset + at, ...args))
+    if (!element) {
+      const relation = module.relations?.get(t.index)
+      let checked = false
+      if (relation)
+        for (const target of modules.values()) {
+          for (const { name, at } of patches(target, ...relation)) {
+            const tag = elements.get(name)
+            if (!tag) continue
+            const status = checkData(
+              tag,
+              target.text,
+              at,
+              types,
+              (pos, ...args) => reportAt(target.file, pos, ...args),
+              true,
+            )
+            if (status === 'partial') checked = true
+          }
+        }
+      record(index, checked ? 'partial' : 'tag onbekend')
+      continue
+    }
+    const statuses = []
+    for (const start of new Set(objects(i + 3))) {
+      if (start === undefined) {
+        statuses.push('dynamische waarde')
+        continue
+      }
+      if (typeof start === 'object') {
+        const { target, start: position } = start
+        statuses.push(
+          checkData(element, target.text, target.tokens[position].index, types, (at, ...args) =>
+            reportAt(target.file, at, ...args),
+          ),
+        )
+        continue
+      }
+      const audit = (at, ...args) => report(offset + at, ...args)
+      const status = checkData(element, code, tokens[start].index, types, audit)
+      statuses.push(status)
+      for (const part of items(start)) {
+        if (word(part) !== '...') continue
+        for (const extra of new Set(objects(part + 1))) {
+          if (typeof extra === 'number' && extra !== start)
+            statuses.push(checkData(element, code, tokens[extra].index, types, audit, true))
+        }
+      }
+    }
+    const status =
+      statuses.length && statuses.every((s) => s === 'checked')
+        ? 'checked'
+        : statuses.some((s) => s === 'checked' || s === 'partial')
+          ? 'partial'
+          : (statuses[0] ?? 'dynamische waarde')
     record(index, status, element)
   }
 }
 
-export function checkBindings(file, text, ...args) {
-  if (/\.[cm]?[jt]sx?$/.test(file)) statements(text, 0, ...args)
+export function checkBindings(file, text, context) {
+  const module = context.modules.get(resolve(file))
+  if (module) statements(text, 0, context, module)
   else
     for (const m of text.matchAll(/(<script\b[^>]*>)([\s\S]*?)<\/script>/gi)) {
-      if (!m[1].includes('application/json')) statements(m[2], m.index + m[1].length, ...args)
+      if (!m[1].includes('application/json'))
+        statements(m[2], m.index + m[1].length, context, flow(m[2], context.ids))
     }
 }
 
-export function checkData(element, text, start, types, report) {
+export function checkData(element, text, start, types, report, patch = false) {
   const data = element.members.find((field) => field.name === 'data')
   const path = element.tagName + '.data'
   if (!data) {
     report(start, 'fout', path, 'deze tag heeft geen data-property')
     return 'checked'
   }
-  return checkObject(text, start, types, data.type?.text?.replace(/ \| null$/, ''), path, report)
+  return checkObject(
+    text,
+    start,
+    types,
+    data.type?.text?.replace(/ \| null$/, ''),
+    path,
+    report,
+    0,
+    patch,
+  )
 }

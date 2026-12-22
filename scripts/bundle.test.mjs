@@ -105,3 +105,19 @@ test('the packaged checker accepts the example applications', () => {
       assert.match(output, /[1-9]\d* gecontroleerd · 0 deels gecontroleerd · 0 overgeslagen/)
   }
 })
+
+test('the checker reaches every data assignment in the style guide scripts', () => {
+  const bin = fileURLToPath(new URL('../bin/lintje.mjs', import.meta.url))
+  const cwd = fileURLToPath(new URL('../examples/styleguide/', import.meta.url))
+  const files = ['.', 'specimens'].flatMap((dir) =>
+    readdirSync(join(cwd, dir))
+      .filter((name) => name.endsWith('.js'))
+      .map((name) => join(dir, name)),
+  )
+  const result = execFileSync(
+    process.execPath,
+    [bin, 'check', '--coverage', '--context=index.html', '--context=../_data/chat.js', ...files],
+    { cwd, encoding: 'utf8' },
+  )
+  assert.match(result, /[1-9]\d* datatoewijzingen gevonden .* · 0 overgeslagen\s*$/)
+})

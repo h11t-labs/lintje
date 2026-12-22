@@ -20,6 +20,9 @@ find . -name custom-elements.json -not -path '*/.git/*' | xargs -n1 dirname
 node <naslag>/skills/lintje/check.mjs <naslag>/tokens.json --coverage <elk bestand met html, css of een template>
 ```
 
+Geef bij een geïmporteerde hulpfunctie het gedeelde bestand mee met `--context=bestand`.
+Controleer de gedeeltelijk gecontroleerde en overgeslagen gegevens ook in de browser.
+
 Hij vindt wat niet bestaat of verouderd is: tags, attributen, waarden, slots, events, tokens en iconen.
 Klaar als elk bestand van de pagina erdoor is, scripts inbegrepen.
 

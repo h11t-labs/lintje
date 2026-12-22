@@ -4,7 +4,7 @@
  * (`npm run dev`), and puts its agent skills in a project: all belong to the version they came
  * with. Plain Node, no dependencies.
  *
- *   npx lintje check [--coverage] <file…>
+ *   npx lintje check [--coverage] [--context=file] <file…>
  *   npx lintje styleguide
  *   npx lintje examples [--port 5180] [--host 127.0.0.1]
  *   npx lintje skills [options of `skills add`]
@@ -58,7 +58,7 @@ function options() {
     // An unknown option gets the usage line too.
   }
   return fail(
-    'npx lintje <styleguide|examples> [--port <n>] [--host <address>], npx lintje check [--coverage] <bestand…> of npx lintje skills',
+    'npx lintje <styleguide|examples> [--port <n>] [--host <address>], npx lintje check [--coverage] [--context=bestand] <bestand…> of npx lintje skills',
     2,
   )
 }
@@ -183,7 +183,7 @@ function hostsOf(host) {
 
 if (process.argv[2] === 'check') {
   if (!process.argv.slice(3).some((arg) => arg !== '--coverage'))
-    fail('npx lintje check [--coverage] <bestand…>', 2)
+    fail('npx lintje check [--coverage] [--context=bestand] <bestand…>', 2)
   const reference = join(ROOT, 'dist-elements/tokens.json')
   if (!existsSync(reference)) fail('Bouw eerst de naslag met npm run build:elements.', 2)
   process.argv.splice(2, 1, reference, '--summary')

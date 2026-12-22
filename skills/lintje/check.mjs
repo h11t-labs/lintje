@@ -3,7 +3,7 @@
  * wrong before it calls a page done. Plain Node, no dependencies: a host does not install Lintje's
  * tooling.
  *
- *   node check.mjs <tokens.json> [--coverage] <bestand…>
+ *   node check.mjs <tokens.json> [--coverage] [--context=bestand] <bestand…>
  *
  * The tag reference, `custom-elements.json`, is read from beside `tokens.json`. A `.css` file is
  * read whole; any other file in its `<style>` blocks and `style=""` attributes, for elements a
@@ -12,15 +12,20 @@
  * a host may add its own. Exits 1 on an error; a hint does not.
  */
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
-import { checkBindings, checkData, checkEvent, tagIds } from './bindings.mjs'
+import { analyse, checkBindings, checkData, checkEvent, tagIds } from './bindings.mjs'
 import { dirname, join } from 'node:path'
 
 const [reference, ...args] = process.argv.slice(2)
 const details = args.includes('--coverage')
-const files = args.filter((arg) => arg !== '--coverage' && arg !== '--summary')
+const context = args
+  .filter((arg) => arg.startsWith('--context='))
+  .map((arg) => arg.slice('--context='.length))
+const files = args.filter(
+  (arg) => arg !== '--coverage' && arg !== '--summary' && !arg.startsWith('--context='),
+)
 const coverage = details || args.includes('--summary')
 if (!reference || !files.length) {
-  console.error('node check.mjs <tokens.json> [--coverage] <bestand…>')
+  console.error('node check.mjs <tokens.json> [--coverage] [--context=bestand] <bestand…>')
   process.exit(2)
 }
 
@@ -220,7 +225,16 @@ function semanticFor(name, property) {
 const nearestSpace = (px) =>
   SPACES.reduce((best, space) => (Math.abs(space.px - px) < Math.abs(best.px - px) ? space : best))
 
-const sources = files.map((file) => ({ file, text: blank(readFileSync(file, 'utf8'), file) }))
+const sources = [...new Set([...files, ...context])].map((file) => {
+  const raw = readFileSync(file, 'utf8')
+  const relations = new Map()
+  for (const m of raw.matchAll(
+    /\/\/ @lintje-data (\w+) (\w+)\[\]\.(\w+)\s*\n[^\n]*?\.data\s*=(?!=)/g,
+  )) {
+    relations.set(m.index + m[0].lastIndexOf('.data'), m.slice(1))
+  }
+  return { file, text: blank(raw, file), relations }
+})
 // A host may name its own custom properties, wherever it sets them.
 const declared = new Set(
   sources.flatMap(({ text }) =>
@@ -231,20 +245,29 @@ const declared = new Set(
 const ids = tagIds(sources, tagsIn)
 const dataPath = join(dirname(reference), 'data-types.json')
 const types = existsSync(dataPath) ? JSON.parse(readFileSync(dataPath, 'utf8')).types : {}
+const modules = analyse(sources, ids)
 const findings = []
+const reported = new Set()
+const reportAt = (file, at, kind, found, fix) => {
+  const key = JSON.stringify([file, at, kind, found, fix])
+  if (reported.has(key)) return
+  reported.add(key)
+  const source = sources.find((s) => s.file === file)
+  findings.push({ file, line: source.text.slice(0, at).split('\n').length, kind, found, fix })
+}
 const tags = new Set()
 const assignments = []
 for (const { file, text } of sources) {
+  if (!files.includes(file)) continue
   const lineAt = (index) => text.slice(0, index).split('\n').length
-  const report = (index, kind, found, fix) =>
-    findings.push({ file, line: lineAt(index), kind, found, fix })
+  const report = (index, kind, found, fix) => reportAt(file, index, kind, found, fix)
 
   const record = (index, status, element) => {
     if (element) tags.add(element.tagName)
     assignments.push({ file, line: lineAt(index), status })
   }
   if (!file.endsWith('.css'))
-    checkBindings(file, text, ids, elements, events, types, report, record)
+    checkBindings(file, text, { ids, elements, events, types, report, record, modules, reportAt })
 
   // The CSS: the whole of a stylesheet, or the style blocks and attributes of anything else.
   const regions = file.endsWith('.css')

@@ -291,6 +291,124 @@ item.data = { chart, description }
     )
   })
 
+  it('checks helper arguments and the returned element at the original lines', () => {
+    const file = join(dir, 'helpers-flow.js')
+    writeFileSync(
+      file,
+      `function draw(root, data) {
+  const view = root.querySelector('lintje-page-header')
+  view.data = data
+  return view
+}
+function edit(target) {
+  target.data = { ...target.data, editTypo: true }
+}
+const view = draw(stage, { title:'A', initTypo: true })
+edit(view)
+draw(stage, { title:'B', otherTypo: true })
+view.data = { ...view.data, finalTypo: true }`,
+    )
+    const result = run('check.mjs', reference, '--coverage', file)
+    expect(result.status).toBe(1)
+    for (const [line, name] of [
+      [7, 'editTypo'],
+      [9, 'initTypo'],
+      [11, 'otherTypo'],
+      [12, 'finalTypo'],
+    ]) {
+      expect(result.out).toContain(`helpers-flow.js:${line}  fout  lintje-page-header.data.${name}`)
+    }
+    expect(result.out).toContain(
+      '3 datatoewijzingen gevonden · 1 gecontroleerd · 2 deels gecontroleerd · 0 overgeslagen',
+    )
+  })
+
+  it('checks destructured lists, tuple data, indexed calls and spread factories', () => {
+    const file = join(dir, 'lists.js')
+    writeFileSync(
+      file,
+      `const rows = [{title:'One'}, {title:'Two', rowTypo:1}]
+const [a,b] = stage.querySelectorAll('lintje-page-header')
+a.data=rows[1]
+const patch = option => ({ patchTypo:option })
+b.data={...b.data,...patch(value)}
+const selected=[...stage.querySelectorAll('lintje-page-header')].find(x=>x.id===id)
+selected.data={title,findTypo:1}
+for(const header of stage.querySelectorAll('lintje-page-header')){header.data={title,loopTypo:1}}
+const pairs=[['A',{title:'one'}],['B',{title:'two',tupleTypo:1}]]
+pairs.map(([label, data]) => ({setup(stage){a.data=data}}))
+const render=(files)=>({setup(stage){
+  stage.querySelectorAll('lintje-page-header').forEach((item,index)=>(item.data=files[index]))
+}})
+render([{title:'A'},{title:'B',fileTypo:2}])`,
+    )
+    const result = run('check.mjs', reference, '--coverage', file)
+    for (const name of ['rowTypo', 'patchTypo', 'findTypo', 'loopTypo', 'tupleTypo', 'fileTypo'])
+      expect(result.out).toContain('lintje-page-header.data.' + name)
+    expect(result.out).toContain('6 fout(en)')
+    expect(result.out).toContain(
+      '6 datatoewijzingen gevonden · 5 gecontroleerd · 1 deels gecontroleerd · 0 overgeslagen',
+    )
+  })
+
+  it('links explicit context without executing imports or counting their assignments', () => {
+    const file = join(dir, 'consume.js')
+    const source = join(dir, 'factory.js')
+    writeFileSync(
+      source,
+      `throw new Error('never execute')
+export const header = () => ({title:'Title', factoryTypo: true})
+other.data = dynamic`,
+    )
+    writeFileSync(
+      file,
+      `import {header as make} from './factory.js'
+const value=make()
+document.querySelector('lintje-page-header').data=value`,
+    )
+    expect(run('check.mjs', reference, '--coverage', file).out).toContain('1 overgeslagen')
+    const result = run('check.mjs', reference, '--coverage', '--context=' + source, file)
+    expect(result.out).toContain('factory.js:2  fout  lintje-page-header.data.factoryTypo')
+    expect(result.out).toContain('1 datatoewijzingen gevonden · 1 gecontroleerd')
+  })
+
+  it('checks dynamic patches only with the declared catalogue and a known tag', () => {
+    const file = join(dir, 'state.js')
+    const catalogue = join(dir, 'catalogue.js')
+    writeFileSync(
+      file,
+      `// @lintje-data tag states[].data
+if(view.data) view.data={ ...view.data,...state.data }`,
+    )
+    writeFileSync(
+      catalogue,
+      `const states=[{data:{stateTypo: true}}]
+const item={tag:'lintje-chart',states:states}`,
+    )
+    expect(run('check.mjs', reference, '--coverage', file).out).toContain('1 overgeslagen')
+    const result = run('check.mjs', reference, '--coverage', file, catalogue)
+    expect(result.out).toContain('catalogue.js:1  fout  lintje-chart.data.stateTypo')
+    expect(result.out).toContain('1 fout(en)')
+    expect(result.out).toContain('1 deels gecontroleerd')
+  })
+
+  it('keeps ambiguous targets, computed indices and unresolved calls out of coverage', () => {
+    const file = join(dir, 'dynamic.js')
+    writeFileSync(
+      file,
+      `function edit(view){ view.data={wrong: true} }
+edit(stage.querySelector('lintje-chart'))
+edit(stage.querySelector('lintje-page-header'))
+const items=[{wrong:true}]
+const chart=stage.querySelector('lintje-chart')
+chart.data=items[index]
+chart.data=unknown()`,
+    )
+    const result = run('check.mjs', reference, '--coverage', file)
+    expect(result.status).toBe(0)
+    expect(result.out).toContain('3 overgeslagen')
+  })
+
   it('checks captions, variants, inherited fields and values supplied at runtime', () => {
     const table = "document.querySelector('lintje-data-table').data = "
     expect(check('table.js', table + "{ rows,columns,rowKey:'id',caption:'  ' }")[0]).toContain(

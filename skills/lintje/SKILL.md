@@ -109,6 +109,9 @@ Draai de controle op de bestanden van één pagina samen, inclusief scripts en s
 node <deze skill>/check.mjs <naslag>/tokens.json --coverage <bestand…>
 ```
 
+Geef bij een geïmporteerde hulpfunctie het gedeelde bestand mee met `--context=bestand`.
+Controleer de gedeeltelijk gecontroleerde en overgeslagen gegevens ook in de browser.
+
 Hij meldt per regel een tag, attribuut, waarde, slot, event of token dat niet bestaat, een literal
 kleur, een primitief en ruimte buiten de 4 px-schaal, met wat erin hoort. Een hint is een verouderde
 naam, een icoon zonder bestand in het pakket, of een `<table>`, `<dialog>`, `<button>`, `<select>` of `<input>` waar een tag voor is. Bij een bekende tag controleert hij ook de herkomst van events en de velden van een direct

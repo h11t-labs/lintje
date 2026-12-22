@@ -98,3 +98,28 @@ De controle telt statische vindplaatsen van `.data =` en ingebedde data, ook als
 van een toewijzing onbekend is. Ze voert je code niet uit. Ze kan geen uitspraak doen over
 alle geneste waarden, later gewijzigde objecten of de volledigheid van de gevonden code.
 Controleer dynamische waarden met TypeScript en bekijk het resultaat in de browser.
+
+### Hulpfuncties en gedeelde gegevens
+
+De controle volgt onder meer het element dat een hulpfunctie teruggeeft, argumenten van
+lokale functies, vaste posities in een lijst en de elementen uit `querySelectorAll`.
+Bij verschillende mogelijke tags blijft de toewijzing overgeslagen. Bij een object met
+`...vorige` controleert ze de zichtbare velden en meldt ze de dekking als gedeeltelijk.
+
+Geef een gedeeld bestand mee met `--context=bestand` om bijvoorbeeld de velden van een
+geïmporteerde functie te volgen. Je kunt deze optie herhalen. Alleen de opgegeven bestanden
+worden gelezen. De toewijzingen van een contextbestand tellen niet mee. Een verkeerd veld
+dat daar staat, krijgt wel het regelnummer uit dat bestand.
+
+Zo controleer je de stijlgids vanuit de hoofdmap van deze repository.
+
+```bash
+node bin/lintje.mjs check --coverage --context=examples/_data/chat.js examples/styleguide/index.html examples/styleguide/*.js examples/styleguide/specimens/*.js
+```
+
+De stijlgids kiest bij het tekenen van een toestand de tag uit een catalogus. De aanwijzing
+`// @lintje-data tag states[].data` direct boven de toewijzing vertelt de controle waar de
+tagnaam en de wijzigingen in de meegegeven JS-bestanden staan. Bij een vaste `tag` toetst ze
+de velden in elk herkenbaar `data`-object van `states` aan die tag. De uitkomst is gedeeltelijk
+omdat de bestaande gegevens van het element pas in de browser bekend zijn. Zonder herkenbare
+gegevens blijft de toewijzing overgeslagen.
