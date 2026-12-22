@@ -65,6 +65,7 @@ export type {
   ChartLink,
   LineSeriesData,
   BarSeriesData,
+  GroupedBarSeriesData,
   ScatterPoint,
   ScatterSeriesData,
   MapSpec,

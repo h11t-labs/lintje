@@ -1,5 +1,5 @@
 import { buildDataTypes, buildManifest, declarationsByTag } from './manifest.mjs'
-import { checkData } from '../skills/lintje/data.mjs'
+import { checkData } from './check/data.mjs'
 
 let elements, types
 

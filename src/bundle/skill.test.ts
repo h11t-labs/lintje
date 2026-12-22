@@ -22,10 +22,17 @@ writeFileSync(join(dir, 'custom-elements.json'), JSON.stringify(buildManifest('s
 writeFileSync(join(dir, 'data-types.json'), JSON.stringify(buildDataTypes('src')))
 
 const run = (script: string, ...args: string[]) => {
-  const result = spawnSync(process.execPath, [`skills/lintje/${script}`, ...args], {
+  // The skill only starts the check; the check itself is what the build bundles.
+  const folder = script === 'check.mjs' ? 'scripts/check' : 'skills/lintje'
+  const result = spawnSync(process.execPath, [`${folder}/${script}`, ...args], {
     encoding: 'utf8',
   })
-  return { status: result.status, out: result.stdout, lines: result.stdout.trim().split('\n') }
+  return {
+    status: result.status,
+    out: result.stdout,
+    err: result.stderr,
+    lines: result.stdout.trim().split('\n'),
+  }
 }
 
 describe('a skill', () => {
@@ -67,7 +74,8 @@ describe('reference.mjs on tokens.json', () => {
   })
 })
 
-describe('check.mjs', () => {
+// Each run starts Node and loads the parser, which takes a second or more on a busy machine.
+describe('check.mjs', { timeout: 20_000 }, () => {
   const page = join(dir, 'page.html')
   writeFileSync(
     page,
@@ -122,6 +130,17 @@ describe('check.mjs', () => {
     return run('check.mjs', reference, file)
       .lines.slice(0, -1)
       .map((line) => line.replace(`${file}:`, ''))
+  }
+
+  /** What the check says of each script, in one run: every run loads the parser again. */
+  const checkAll = (scripts: string[]) => {
+    const files = scripts.map((code, i) => {
+      const file = join(dir, `script-${i}.js`)
+      writeFileSync(file, code)
+      return file
+    })
+    const { lines } = run('check.mjs', reference, ...files)
+    return files.map((file) => lines.filter((line) => line.startsWith(`${file}:`)).join('\n'))
   }
 
   it('reads JSON in an HTML example inside a template literal', () => {
@@ -357,23 +376,145 @@ chart.data=unknown()`,
     expect(result.out).toContain('3 overgeslagen')
   })
 
+  it('asks for no field of an object that is filled in after its declaration', () => {
+    const table = "document.querySelector('lintje-data-table').data = data"
+    const start = "const data = { rows, columns, rowKey: 'id', caption: '' }\n"
+    const changes = [
+      "data.caption = 'Loketten'",
+      "Object.assign(data, { caption: 'Loketten' })",
+      'fill(data)',
+      'const same = data',
+      "data['caption'] = title",
+    ]
+    const found = checkAll([
+      ...changes.map((change) => `${start}${change}\n${table}`),
+      "const data = { chart: { kind: 'line' } }\ndata.chart.kind = kind\ndocument.querySelector('lintje-chart').data = data",
+      // A field that does not exist stays wrong, and reading an object changes nothing.
+      `const data = { typo: 1 }\ndata.caption = title\n${table}`,
+      `${start}if (data.rows) show()\n${table}`,
+      // The same object under another name, and a copy that shares what is nested.
+      `${start}const holder = {}\nholder.data = data\nholder.data.caption = 'Loketten'\n${table}`,
+      "const data = { chart: { kind: 'line' }, description }\nconst copy = { ...data }\nObject.assign(copy.chart, rest)\ndocument.querySelector('lintje-chart').data = data",
+      "const data = { chart: { kind: 'line' }, description }\nconst chart = data.chart || {}\nObject.assign(chart, rest)\ndocument.querySelector('lintje-chart').data = data",
+      `const data = { rows, columns, rowKey: 'id', caption, temp: 1 }\ndelete data.temp\n${table}`,
+    ])
+    expect(found.slice(0, 6)).toEqual(['', '', '', '', '', ''])
+    expect(found[6]).toContain('data.typo')
+    expect(found[7]).toContain('caption')
+    expect(found.slice(8)).toEqual(['', '', '', ''])
+  })
+
+  it('reads through a type, as `as`, `satisfies` and `!` leave the value alone', () => {
+    const file = join(dir, 'typed.ts')
+    writeFileSync(
+      file,
+      `const head = document.querySelector('lintje-page-header') as LintjePageHeader
+head.data = { title: 'Titel', wrong: 1 } satisfies PageHeaderData
+head!.data = { title: 'Titel', other: 1 } as PageHeaderData
+const data = { title: 'Titel', third: 1 } as const
+;(head as any).data = data
+const { data: part } = { data: {} }
+head.data = part
+const find = ((s: string) => document.querySelector(s)) satisfies (s: string) => Element | null
+find('lintje-page-header')!.data = { title: 'Titel', fourth: 1 }`,
+    )
+    const { out } = run('check.mjs', reference, '--coverage', file)
+    for (const field of ['wrong', 'other', 'third', 'fourth'])
+      expect(out).toContain(`data.${field}`)
+    expect(out).toContain('4 fout(en), 0 hint(s)')
+    expect(out).toContain('5 datatoewijzingen gevonden · 4 gecontroleerd')
+  })
+
+  it('reads only the scripts that run, with what a server template fills in', () => {
+    const chart = "document.querySelector('lintje-chart').data = "
+    expect(
+      check(
+        'template.html',
+        `<!-- <script>${chart}{ typo: 1 }</script> -->
+<script type="importmap">{"imports":{"a":"./a.js"}}</script>
+<script type=" application/ld+json ">{"@context":"x"}</script>
+<template><script>${chart}{}</script></template>
+<script src="host.js">${chart}{}</script>
+<script type="text/template"><p>{{ text }}</p></script>
+<script>
+const rows = {{ rows|safe }};
+{% if wide %}
+${chart}{ chart: { kind: '{{ kind }}' }, description: "{% trans 'Omzet' %}" }
+{% endif %}
+</script>
+<script>const total = <%= total %>; const name = <?= $name ?>;
+const list = <?php echo json_encode($rows); ?>;
+${chart}{ <?php echo $fields; ?> };
+${chart}{ {% include 'fields.js' %} };</script>`,
+      ),
+    ).toEqual([])
+    const lines = check(
+      'typed.html',
+      `<script type="module" data-note="skip src=x">
+{% if wide %}
+${chart}{ chart, description, typo: 1 }
+{% endif %}
+</script>`,
+    )
+    expect(lines).toHaveLength(1)
+    expect(lines[0]).toContain('3  fout  lintje-chart.data.typo')
+  })
+
+  it('names a file it cannot read and an option it does not know', () => {
+    const missing = run('check.mjs', reference, join(dir, 'missing.html'))
+    expect(missing.status).toBe(2)
+    expect(missing.err).toMatch(/^Kan .*missing\.html niet lezen: bestaat niet\.\n$/)
+    expect(run('check.mjs', reference, dir).err).toContain('is een map')
+    const option = run('check.mjs', reference, '--covrage', 'page.html')
+    expect(option.status).toBe(2)
+    expect(option.err).toContain('Onbekende optie: --covrage')
+    expect(run('check.mjs', reference, '--summary', '--help')).toMatchObject({
+      status: 0,
+      out: 'npx lintje check [--coverage] [--context=bestand] <bestand…>\n',
+    })
+  })
+
+  it('starts from the skill, also with a version that knows no coverage', () => {
+    const start = (base: string, ...args: string[]) =>
+      spawnSync(process.execPath, ['skills/lintje/check.mjs', join(base, 'tokens.json'), ...args], {
+        encoding: 'utf8',
+      })
+    const install = (name: string, code: string) => {
+      const base = join(dir, name)
+      mkdirSync(join(base, 'skills/lintje'), { recursive: true })
+      writeFileSync(join(base, 'skills/lintje/check.mjs'), code)
+      return base
+    }
+    const show = 'console.log(JSON.stringify(process.argv.slice(3)))'
+    const args = ['--coverage', '--context=base.html', 'page.html']
+    expect(JSON.parse(start(install('new', `// --coverage\n${show}`), ...args).stdout)).toEqual(
+      args,
+    )
+    const old = start(install('old', show), ...args)
+    expect(JSON.parse(old.stdout)).toEqual(['page.html'])
+    expect(old.stderr).toContain('weggelaten')
+    const none = start(join(dir, 'nowhere'), 'page.html')
+    expect(none.status).toBe(2)
+    expect(none.stderr).toContain('Geen controle gevonden')
+  })
+
   it('checks captions, variants, inherited fields and values supplied at runtime', () => {
     const table = "document.querySelector('lintje-data-table').data = "
-    expect(check('table.js', table + "{ rows,columns,rowKey:'id',caption:'  ' }")[0]).toContain(
-      'caption',
-    )
-    expect(
-      check('table.js', table + "{ ...base, title:'Naam, }',mode:'light',rows: make(a,b) }"),
-    ).toEqual([])
     const chart = "const c = document.createElement('lintje-chart'); c.data = "
-    expect(
-      check('plot.js', chart + "{ chart:{kind:'missing'}, description:'Omzet' }")[0],
-    ).toContain('chart.kind')
-    expect(check('plot.js', chart + '{ chart: {kind: dynamic}, description: getText() }')).toEqual(
-      [],
-    )
-    expect(check('plot.js', chart + "{ chart, description: '' }")[0]).toContain('beschrijving')
-    expect(check('plot.js', chart + '{chart, description, title, mode, state}')).toEqual([])
+    const [caption, spread, missing, dynamic, empty, short] = checkAll([
+      table + "{ rows,columns,rowKey:'id',caption:'  ' }",
+      table + "{ ...base, title:'Naam, }',mode:'light',rows: make(a,b) }",
+      chart + "{ chart:{kind:'missing'}, description:'Omzet' }",
+      chart + '{ chart: {kind: dynamic}, description: getText() }',
+      chart + "{ chart, description: '' }",
+      chart + '{chart, description, title, mode, state}',
+    ])
+    expect(caption).toContain('caption')
+    expect(spread).toBe('')
+    expect(missing).toContain('chart.kind')
+    expect(dynamic).toBe('')
+    expect(empty).toContain('beschrijving')
+    expect(short).toBe('')
   })
 
   it('checks nested data in a server-rendered markup and skips other properties', () => {

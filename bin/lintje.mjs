@@ -182,8 +182,6 @@ function hostsOf(host) {
 }
 
 if (process.argv[2] === 'check') {
-  if (!process.argv.slice(3).some((arg) => arg !== '--coverage'))
-    fail('npx lintje check [--coverage] [--context=bestand] <bestand…>', 2)
   const reference = join(ROOT, 'dist-elements/tokens.json')
   if (!existsSync(reference)) fail('Bouw eerst de naslag met npm run build:elements.', 2)
   process.argv.splice(2, 1, reference, '--summary')

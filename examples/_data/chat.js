@@ -68,7 +68,7 @@ export const weekChart = (state, compare = false) => ({
         axisTitle: 'Afgehandelde aanvragen per dag',
         series: [
           { label: '1 t/m 7 sep', values: daily.map((row) => row.requests) },
-          { label: '25 t/m 31 aug', values: daily.map((row) => row.requests_last_week) },
+          { label: '25 t/m 31 aug', values: daily.map((row) => row.requests_last_week), comparison: true },
         ],
       }
     : {

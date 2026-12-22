@@ -81,7 +81,8 @@ src/
                    in `composite`
   types.ts     het datacontract
 skills/            de skills voor een AI-assistent die met Lintje bouwt, elk een map met SKILL.md;
-                   skills/lintje/ draagt ook de controle (check.mjs) en het opzoekscript
+                   skills/lintje/ draagt ook het opzoekscript en de starter van de controle
+                   (check.mjs); de controle zelf staat in scripts/check/
 bin/lintje.mjs     `npx lintje`: de stijlgids, de voorbeelden en het installeren van de skills
 ```
 

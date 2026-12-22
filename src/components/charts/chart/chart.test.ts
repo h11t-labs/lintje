@@ -627,6 +627,28 @@ describe('lintje-chart series without a colour', () => {
     )
   })
 
+  it('does not count the comparison of grouped bars, and draws it grey in any place', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const element = await tile(
+      uncoloured({
+        kind: 'grouped-bar',
+        labels: LABELS,
+        series: [
+          { label: 'Vorige week', values: [3, 2, 1], comparison: true, color: 'red' },
+          { label: 'Deze week', values: [1, 2, 3] },
+        ],
+      }),
+    )
+    expect(warn).not.toHaveBeenCalled()
+    const fills = [...element.shadowRoot!.querySelectorAll('svg rect')]
+      .map((bar) => bar.getAttribute('fill'))
+      .filter((fill) => fill?.startsWith('var(--color-chart-'))
+    expect([...new Set(fills)]).toEqual([
+      'var(--color-chart-secondary)',
+      'var(--color-chart-default)',
+    ])
+  })
+
   it('does not count a comparison', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
     await tile(

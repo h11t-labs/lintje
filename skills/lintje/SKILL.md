@@ -106,7 +106,7 @@ geërfde leden van een element getypeerd.
 Draai de controle op de bestanden van één pagina samen, inclusief scripts en stylesheets.
 
 ```bash
-node <naslag>/skills/lintje/check.mjs <naslag>/tokens.json --coverage <bestand…>
+node <deze skill>/check.mjs <naslag>/tokens.json --coverage <bestand…>
 ```
 
 Geef extra HTML-id’s en CSS-variabelen mee met `--context=bestand`.

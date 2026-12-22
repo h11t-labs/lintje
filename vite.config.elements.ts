@@ -137,7 +137,11 @@ function emitAssets(): Plugin {
       for (const file of readdirSync(GUIDES).filter((name) => name.endsWith('.md'))) {
         writeFileSync(join(dir, 'guides', file), guide(file))
       }
-      cpSync(SKILLS, join(dir, 'skills'), { recursive: true })
+      // The checker run writes the check itself where a skill has the script that starts it.
+      cpSync(SKILLS, join(dir, 'skills'), {
+        recursive: true,
+        filter: (file) => file !== join(SKILLS, 'lintje', 'check.mjs'),
+      })
     },
   }
 }
@@ -167,7 +171,7 @@ export default defineConfig(({ mode }) => {
         license: { fileName: 'licenses.md' },
         target: 'node20',
         lib: {
-          entry: join(SKILLS, 'lintje/check.mjs'),
+          entry: resolvePath('./scripts/check/check.mjs'),
           formats: ['es'],
           fileName: () => 'check.mjs',
         },

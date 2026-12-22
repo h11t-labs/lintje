@@ -20,6 +20,7 @@ export type {
   ChartForecast,
   ChartKind,
   ChartSpec,
+  GroupedBarSeriesData,
   LineSeriesData,
   MapSpec,
   MapValue,

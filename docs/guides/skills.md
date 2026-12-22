@@ -90,7 +90,8 @@ Die meldingen veranderen de exitcode niet.
 - **Gecontroleerd** betekent dat de controle de veldnamen op het hoogste niveau aan het
   contract kon toetsen. Ook een fout telt als gecontroleerd.
 - **Deels gecontroleerd** betekent dat naast bekende velden ook dynamische velden voorkomen,
-  zoals in `{ ...basis, title }`. Verplichte velden kunnen dan in `basis` staan.
+  zoals in `{ ...basis, title }`. Verplichte velden kunnen dan in `basis` staan. Ook een object
+  dat je script na de declaratie nog aanvult of doorgeeft, telt als deels gecontroleerd.
 - **Overgeslagen** betekent dat bijvoorbeeld de tag onbekend is of dat een functie het
   hele object pas tijdens het uitvoeren teruggeeft.
 

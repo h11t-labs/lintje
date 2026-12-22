@@ -90,6 +90,18 @@ const bin = fileURLToPath(new URL('../bin/lintje.mjs', import.meta.url))
 const examples = fileURLToPath(new URL('../examples/', import.meta.url))
 const apps = readdirSync(examples).filter((name) => existsSync(join(examples, name, 'index.html')))
 
+// The path a host has in its CI since before `npx lintje check`.
+test('the script of the skill starts the packaged checker', () => {
+  const root = fileURLToPath(new URL('..', import.meta.url))
+  const output = execFileSync(
+    process.execPath,
+    ['skills/lintje/check.mjs', 'dist-elements/tokens.json', 'examples/index.html'],
+    { cwd: root, encoding: 'utf8' },
+  )
+  assert.match(output, /Geen vondsten/)
+  assert.ok(!existsSync(join(root, 'dist-elements/skills/lintje/bindings.mjs')))
+})
+
 // Check each application separately: two pages can use the same id for different tags.
 test('the packaged checker accepts the example applications', () => {
   assert.ok(apps.length)

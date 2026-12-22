@@ -20,7 +20,8 @@ find . -name custom-elements.json -not -path '*/.git/*' | xargs -n1 dirname
 node <naslag>/skills/lintje/check.mjs <naslag>/tokens.json --coverage <elk bestand met html, css of een template>
 ```
 
-Geef extra HTML-id’s en CSS-variabelen mee met `--context=bestand`.
+Geef extra HTML-id’s en CSS-variabelen mee met `--context=bestand`. Lintje 0.29.0 en ouder kent
+`--coverage` en `--context` niet: laat ze dan weg.
 Controleer de gedeeltelijk gecontroleerde en overgeslagen gegevens ook in de browser.
 
 Hij vindt wat niet bestaat of verouderd is: tags, attributen, waarden, slots, events, tokens en iconen.
