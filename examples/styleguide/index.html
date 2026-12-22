@@ -26,6 +26,7 @@
     <link rel="stylesheet" href="../../dist-elements/fonts.css" />
     <link rel="stylesheet" href="../../dist-elements/tokens.css" />
     <link rel="stylesheet" href="../../dist-elements/prose.css" />
+    <link rel="stylesheet" href="./chat.css" />
     <style>
       /* Layout, and the guide's own tooling: the line around a specimen, its label, the placeholders
          and the icon names. Every other visual pattern on this page is an element's own. */
@@ -473,10 +474,6 @@
         color: var(--color-text-muted);
       }
       .guide__popover-body { width: 280px; padding: var(--space-4); }
-      /* The chat scrolls with what scrolls around it: here a box of a fixed height that scrolls,
-         and a grid, so a short conversation keeps its question box at the box's bottom. */
-      .guide__chat { display: grid; height: 760px; overflow-y: auto; border: 1px solid var(--color-border-default); }
-      .guide__chat--start { height: 620px; }
       .guide__icons { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: var(--space-3); }
       .guide__icon {
         display: flex;
@@ -503,7 +500,6 @@
         .guide__way { grid-template-columns: minmax(0, 1fr) auto; }
         .guide__way > :first-child { grid-column: 1 / -1; }
         .guide__pair { grid-template-columns: minmax(0, 1fr); }
-        .guide__chat { height: 640px; }
       }
     </style>
   </head>

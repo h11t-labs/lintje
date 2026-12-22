@@ -15,6 +15,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { commands, page } from 'vitest/browser'
 import { iconIsMissing } from '../../icons/loader'
 import '../index'
+import '../../../examples/styleguide/chat.css'
 import { ELEMENTS, nameOf, type GuideElement } from './specimens'
 
 declare module 'vitest/browser' {
