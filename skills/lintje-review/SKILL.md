@@ -17,7 +17,7 @@ find . -name custom-elements.json -not -path '*/.git/*' | xargs -n1 dirname
 ## 1. Laat de controle lopen
 
 ```bash
-node <naslag>/skills/lintje/check.mjs <naslag>/tokens.json <elk bestand met html, css of een template>
+node <naslag>/skills/lintje/check.mjs <naslag>/tokens.json --coverage <elk bestand met html, css of een template>
 ```
 
 Hij vindt wat niet bestaat of verouderd is: tags, attributen, waarden, slots, events, tokens en iconen.

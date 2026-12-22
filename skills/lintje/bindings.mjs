@@ -63,9 +63,9 @@ function fieldsOf(types, type, seen = new Set()) {
 
 function checkObject(text, start, types, typeName, path, report, depth = 0) {
   const type = types[typeName]
-  if (!type || depth > 12 || !['interface', 'union'].includes(type.kind)) return
+  if (!type || depth > 12 || !['interface', 'union'].includes(type.kind)) return 'onbekend datatype'
   const parts = entries(text, start)
-  if (!parts) return
+  if (!parts) return 'object niet leesbaar'
   const fields = new Map()
   let dynamic = false
   for (const part of parts) {
@@ -87,7 +87,7 @@ function checkObject(text, start, types, typeName, path, report, depth = 0) {
           path + '.' + type.discriminant,
           `kies uit ${type.variants.map((v) => v.value).join(', ')}`,
         )
-      return
+      return value !== undefined || (!key && !dynamic) ? 'checked' : 'partial'
     }
     expected = [{ name: type.discriminant }, ...variant.fields]
   }
@@ -123,41 +123,114 @@ function checkObject(text, start, types, typeName, path, report, depth = 0) {
       if (!field.optional && !fields.has(field.name))
         report(start, 'fout', path + '.' + field.name, `verplicht in ${typeName}`)
     }
+  if (dynamic && !fields.size) return 'alle velden dynamisch'
+  return dynamic ? 'partial' : 'checked'
 }
 
-export function checkBindings(text, ids, elements, events, types, report) {
-  const selector = String.raw`document\.(getElementById|querySelector|createElement)\(\s*['"](#?[\w-]+)['"]\s*\)`
-  const resolve = (method, target) =>
-    method === 'getElementById'
-      ? ids.get(target)
-      : target.startsWith('#')
-        ? ids.get(target.slice(1))
-        : target
-  const bindings = new Map()
-  for (const m of text.matchAll(
-    new RegExp(String.raw`\b(?:const|let|var)\s+([\w$]+)\s*=\s*${selector}`, 'g'),
-  )) {
-    const tag = resolve(m[2], m[3])
-    bindings.set(m[1], bindings.has(m[1]) ? null : tag)
+// Only recognise wrappers that pass their sole parameter straight to a DOM lookup.
+const HELPER =
+  /^(?:\(([\w$]+)\)|([\w$]+))\s*=>\s*(?:\{\s*return\s+)?(?:[\w$]+)\.(getElementById|querySelector)\(\s*([\w$]+)\s*\)\s*(?=;|\n|\}|$)/
+const FUNCTION =
+  /^function\s+([\w$]+)\s*\(\s*([\w$]+)\s*\)\s*\{\s*return\s+[\w$]+\.(getElementById|querySelector)\(\s*([\w$]+)\s*\)\s*;?\s*\}/
+
+function lookup(method, target, ids) {
+  if (!target) return
+  if (method === 'getElementById') return ids.get(target)
+  if (method === 'querySelector') return target.startsWith('#') ? ids.get(target.slice(1)) : target
+  if (method === 'createElement') return target
+}
+
+function receiver(tokens, end, scope, ids) {
+  if (tokens[end]?.word === '!') end--
+  if (tokens[end]?.word !== ')')
+    return tokens[end - 1]?.word === '.' ? undefined : scope[tokens[end]?.word]?.tag
+  if (tokens[end - 2]?.word !== '(') return
+  const name = tokens[end - 3]?.word
+  const method = tokens[end - 4]?.word === '.' ? name : scope[name]?.helper
+  return lookup(method, literal(tokens[end - 1]), ids)
+}
+
+// Scan statements without treating documentation strings, markup and comments as assignments.
+function statements(code, offset, ids, elements, events, types, report, record) {
+  const pattern =
+    /\/\/[^\n]*|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`|[\w$]+|===?|=>|[^\s]/g
+  const tokens = []
+  for (const m of code.matchAll(pattern)) {
+    if (!m[0].startsWith('//')) tokens.push({ word: m[0], index: m.index })
   }
-  const use = new RegExp(
-    String.raw`(?:${selector}|(?<![.\w$])([\w$]+))\s*!?\s*\.\s*(?:addEventListener\(\s*['"\x60](lintje-[\w-]+)['"\x60]|data\s*=\s*\{)`,
-    'g',
-  )
-  for (const m of text.matchAll(use)) {
-    const element = elements.get(m[3] ? bindings.get(m[3]) : resolve(m[1], m[2]))
-    if (!element) continue
-    if (m[4]) {
-      if (events.has(m[4])) checkEvent(element, m[4], m.index, report)
+  // Each block inherits lookups until a local declaration shadows them.
+  const scopes = [Object.create(null)]
+  const word = (i) => tokens[i]?.word
+  for (const [i, t] of tokens.entries()) {
+    const scope = scopes.at(-1)
+    if (t.word === '{') scopes.push(Object.create(scope))
+    if (t.word === '}' && scopes.length > 1) scopes.pop()
+    if (t.word === 'function') {
+      const fn = FUNCTION.exec(code.slice(t.index))
+      if (word(i + 1)) scope[word(i + 1)] = fn && fn[2] === fn[4] ? { helper: fn[3] } : {}
+    }
+    if (['const', 'let', 'var'].includes(t.word) && word(i + 2) === '=' && tokens[i + 3]) {
+      const start = tokens[i + 3].index
+      const helper = HELPER.exec(code.slice(start))
+      const binding = {}
+      if (helper && (helper[1] ?? helper[2]) === helper[4]) binding.helper = helper[3]
+      else if (t.word === 'const' && word(i + 3) === '{') binding.object = start
+      else {
+        const first = i + 3
+        // A single call, optionally qualified by its DOM root, or another bound name.
+        const end =
+          word(first + 1) === '.' ? first + 5 : word(first + 1) === '(' ? first + 3 : first
+        if (
+          (end === first || word(end) === ')') &&
+          !['.', '?', '[', '&', '|'].includes(word(end + 1))
+        )
+          binding.tag = receiver(tokens, end, scope, ids)
+      }
+      scope[word(i + 1)] = binding
+    }
+    if (t.word !== '.') continue
+    const event =
+      word(i + 1) === 'addEventListener' && word(i + 2) === '(' && literal(tokens[i + 3])
+    const assignment = word(i + 1) === 'data' && word(i + 2) === '='
+    if (!assignment && !event) continue
+    const element = elements.get(receiver(tokens, i - 1, scope, ids))
+    const index = offset + t.index
+    if (event) {
+      if (element && events.has(event)) checkEvent(element, event, index, report)
       continue
     }
-    checkData(element, text, m.index + m[0].length - 1, types, report)
+    const value = tokens[i + 3]
+    let start
+    if (value?.word === '{') start = value.index
+    else if (
+      !tokens[i + 4] ||
+      [';', ')', '}', ','].includes(word(i + 4)) ||
+      code.slice(value.index, tokens[i + 4].index).includes('\n')
+    )
+      start = scope[value?.word]?.object
+    const status = !element
+      ? 'tag onbekend'
+      : start === undefined
+        ? 'dynamische waarde'
+        : checkData(element, code, start, types, (at, ...args) => report(offset + at, ...args))
+    record(index, status, element)
   }
+}
+
+export function checkBindings(file, text, ...args) {
+  if (/\.[cm]?[jt]sx?$/.test(file)) statements(text, 0, ...args)
+  else
+    for (const m of text.matchAll(/(<script\b[^>]*>)([\s\S]*?)<\/script>/gi)) {
+      if (!m[1].includes('application/json')) statements(m[2], m.index + m[1].length, ...args)
+    }
 }
 
 export function checkData(element, text, start, types, report) {
   const data = element.members.find((field) => field.name === 'data')
   const path = element.tagName + '.data'
-  if (!data) report(start, 'fout', path, 'deze tag heeft geen data-property')
-  else checkObject(text, start, types, data.type?.text?.replace(/ \| null$/, ''), path, report)
+  if (!data) {
+    report(start, 'fout', path, 'deze tag heeft geen data-property')
+    return 'checked'
+  }
+  return checkObject(text, start, types, data.type?.text?.replace(/ \| null$/, ''), path, report)
 }

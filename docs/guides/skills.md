@@ -63,7 +63,7 @@ Geef de bestanden van één pagina samen mee, ook de scripts. Zo kan de controle
 koppelen aan een luisteraar of een toewijzing in JavaScript.
 
 ```bash
-npx lintje check src/index.html src/app.js src/app.css
+npx lintje check --coverage src/index.html src/app.js src/app.css
 ```
 
 De controle meldt per bestand en regel onbekende tags, attributen, waarden, slots, events en tokens,
@@ -73,11 +73,28 @@ Ook bij eigen CSS voor bijvoorbeeld een knop geeft de controle een hint als de k
 vormgeving wijzen op een bestaand component.
 
 Bij een vast id of een tagnaam herkent de controle `document.getElementById`,
-`document.querySelector` en `document.createElement`. Ze leest een object dat je direct aan
-`.data` toewijst en de JSON in een onderliggend `script` met `type="application/json"`.
+`document.querySelector` en `document.createElement`. Ook een eenvoudige hulpfunctie als
+`const $ = (id) => document.getElementById(id)` werkt, zowel bij `$('kop').data` als via
+`const kop = $('kop')`. De controle leest een object dat je direct aan `.data` toewijst,
+een lokaal met `const` gedeclareerd object en de JSON in een onderliggend `script` met
+`type="application/json"`.
 Ze meldt onbekende en ontbrekende velden, ook bij een vaste grafieksoort. Een grafiek heeft een
 leesbare `description` nodig en een tabel een `caption`.
 
-De controle voert je code niet uit. Ze slaat berekende selectors en losse datavariabelen over.
-Bij een spread zoals `{ ...basis, title }` kunnen verplichte velden in `basis` staan.
+### Wat de dekking zegt
+
+De laatste regel telt unieke herkende tagnamen en gevonden datatoewijzingen in de bron.
+Met `--coverage` zie je ook per bestand en regel waarom een controle onvolledig is.
+Die meldingen veranderen de exitcode niet.
+
+- **Gecontroleerd** betekent dat de controle de veldnamen op het hoogste niveau aan het
+  contract kon toetsen. Ook een fout telt als gecontroleerd.
+- **Deels gecontroleerd** betekent dat naast bekende velden ook dynamische velden voorkomen,
+  zoals in `{ ...basis, title }`. Verplichte velden kunnen dan in `basis` staan.
+- **Overgeslagen** betekent dat bijvoorbeeld de tag onbekend is of dat een functie het
+  hele object pas tijdens het uitvoeren teruggeeft.
+
+De controle telt statische vindplaatsen van `.data =` en ingebedde data, ook als het doel
+van een toewijzing onbekend is. Ze voert je code niet uit. Ze kan geen uitspraak doen over
+alle geneste waarden, later gewijzigde objecten of de volledigheid van de gevonden code.
 Controleer dynamische waarden met TypeScript en bekijk het resultaat in de browser.

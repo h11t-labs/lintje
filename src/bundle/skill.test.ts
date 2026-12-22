@@ -231,6 +231,66 @@ plot.data = {chart: {kind:'line',labels:[],series:[],typo:2}, bad: true}`,
     expect(out).toContain('lintje-chart.data.bad')
   })
 
+  it('counts static, partial and skipped assignments through DOM helpers', () => {
+    const markup = join(dir, 'helpers.html')
+    const script = join(dir, 'helpers.js')
+    writeFileSync(
+      markup,
+      '<lintje-chart id="plot"></lintje-chart><lintje-page-header id="head"></lintje-page-header>',
+    )
+    writeFileSync(
+      script,
+      `const $ = (id) => document.getElementById(id)
+function find(selector) { return document.querySelector(selector) }
+const view = $('plot')
+const data = {chart,description,typo:1}
+view.data = data
+$('plot').addEventListener('lintje-change', onChange)
+find('#head').data = {title}
+$('plot').data = { ...base, title }
+$(variable).data = { bad: true }
+view.data = getData()
+view.data = { ...base }
+const sample = "view.data = { bad: true }"
+// view.data = {}
+if (view.data === previous) clear()
+`,
+    )
+    const result = run('check.mjs', reference, '--coverage', markup, script)
+    expect(result.status).toBe(1)
+    expect(result.out).toContain('helpers.js:4  fout  lintje-chart.data.typo')
+    expect(result.out).toContain('helpers.js:6  hint  lintje-change')
+    expect(result.out).toContain('helpers.js:9  overgeslagen (tag onbekend)')
+    expect(result.out).toContain('helpers.js:10  overgeslagen (dynamische waarde)')
+    expect(result.out).toContain('1 fout(en), 1 hint(s)')
+    expect(result.lines.at(-1)).toBe(
+      '2 unieke tags herkend · 6 datatoewijzingen gevonden · 2 gecontroleerd · 1 deels gecontroleerd · 3 overgeslagen',
+    )
+  })
+
+  it('distinguishes local lookups, shadowed names, ambiguous ids and embedded JSON', () => {
+    const file = join(dir, 'inline.html')
+    writeFileSync(
+      file,
+      `<lintje-chart id="shared"></lintje-chart>
+<lintje-page-header id="shared"><script type="application/json">{"title":"Titel"}</script></lintje-page-header>
+<script>
+const byId=id=>document.getElementById(id)
+byId('shared').data={bad}
+const find = selector => stage.querySelector(selector)
+const item = find('lintje-chart')
+{ const item = find('lintje-page-header'); item.data = {title} }
+item.data = { chart, description }
+</script>`,
+    )
+    const result = run('check.mjs', reference, '--coverage', file)
+    expect(result.status).toBe(0)
+    expect(result.out).toContain('inline.html:5  overgeslagen (tag onbekend)')
+    expect(result.out).toContain(
+      '4 datatoewijzingen gevonden · 3 gecontroleerd · 0 deels gecontroleerd · 1 overgeslagen',
+    )
+  })
+
   it('checks captions, variants, inherited fields and values supplied at runtime', () => {
     const table = "document.querySelector('lintje-data-table').data = "
     expect(check('table.js', table + "{ rows,columns,rowKey:'id',caption:'  ' }")[0]).toContain(

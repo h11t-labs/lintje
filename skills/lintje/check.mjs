@@ -3,7 +3,7 @@
  * wrong before it calls a page done. Plain Node, no dependencies: a host does not install Lintje's
  * tooling.
  *
- *   node check.mjs <tokens.json> <file…>
+ *   node check.mjs <tokens.json> [--coverage] <bestand…>
  *
  * The tag reference, `custom-elements.json`, is read from beside `tokens.json`. A `.css` file is
  * read whole; any other file in its `<style>` blocks and `style=""` attributes, for elements a
@@ -15,9 +15,12 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { checkBindings, checkData, checkEvent, tagIds } from './bindings.mjs'
 import { dirname, join } from 'node:path'
 
-const [reference, ...files] = process.argv.slice(2)
+const [reference, ...args] = process.argv.slice(2)
+const details = args.includes('--coverage')
+const files = args.filter((arg) => arg !== '--coverage' && arg !== '--summary')
+const coverage = details || args.includes('--summary')
 if (!reference || !files.length) {
-  console.error('node check.mjs <tokens.json> <file…>')
+  console.error('node check.mjs <tokens.json> [--coverage] <bestand…>')
   process.exit(2)
 }
 
@@ -229,12 +232,19 @@ const ids = tagIds(sources, tagsIn)
 const dataPath = join(dirname(reference), 'data-types.json')
 const types = existsSync(dataPath) ? JSON.parse(readFileSync(dataPath, 'utf8')).types : {}
 const findings = []
+const tags = new Set()
+const assignments = []
 for (const { file, text } of sources) {
   const lineAt = (index) => text.slice(0, index).split('\n').length
   const report = (index, kind, found, fix) =>
     findings.push({ file, line: lineAt(index), kind, found, fix })
 
-  if (!file.endsWith('.css')) checkBindings(text, ids, elements, events, types, report)
+  const record = (index, status, element) => {
+    if (element) tags.add(element.tagName)
+    assignments.push({ file, line: lineAt(index), status })
+  }
+  if (!file.endsWith('.css'))
+    checkBindings(file, text, ids, elements, events, types, report, record)
 
   // The CSS: the whole of a stylesheet, or the style blocks and attributes of anything else.
   const regions = file.endsWith('.css')
@@ -336,13 +346,19 @@ for (const { file, text } of sources) {
       const start = text.indexOf('>', index) + 1
       const end = text.indexOf('</script>', start)
       const json = text.slice(start, end)
-      if (end > start && /^\s*\{/.test(json) && !json.includes(FILLED))
-        checkData(around, text, start + json.indexOf('{'), types, report)
+      if (end > start) {
+        const status =
+          /^\s*\{/.test(json) && !json.includes(FILLED)
+            ? checkData(around, text, start + json.indexOf('{'), types, report)
+            : 'dynamische of niet-objectwaarde'
+        record(start, status, around)
+      }
     }
     const lost = around && misplaced(around, name, attributes)
     if (lost) parent.inside.push([index, lost[0], `<${name}> in <${parent.name}>`, lost[1]])
     if (name.startsWith('lintje-')) {
       const element = elements.get(name)
+      if (element) tags.add(name)
       if (elements.size && !element) report(index, 'fout', `<${name}>`, 'bestaat niet')
       for (const attribute of attributes) {
         const [kind, fix] = (element && judge(element, attribute, file)) ?? []
@@ -407,4 +423,18 @@ for (const { file, line, kind, found, fix } of findings) {
 const errors = findings.filter((finding) => finding.kind === 'fout').length
 const hints = findings.length - errors
 console.log(findings.length ? `${errors} fout(en), ${hints} hint(s)` : 'Geen vondsten.')
-process.exit(errors ? 1 : 0)
+if (coverage) {
+  const checked = assignments.filter((a) => a.status === 'checked').length
+  const partial = assignments.filter((a) => a.status === 'partial').length
+  if (details)
+    for (const { file, line, status } of assignments) {
+      if (status !== 'checked')
+        console.log(
+          `${file}:${line}  ${status === 'partial' ? 'deels gecontroleerd (dynamische velden)' : 'overgeslagen (' + status + ')'}`,
+        )
+    }
+  console.log(
+    `${tags.size} unieke tags herkend · ${assignments.length} datatoewijzingen gevonden · ${checked} gecontroleerd · ${partial} deels gecontroleerd · ${assignments.length - checked - partial} overgeslagen`,
+  )
+}
+process.exitCode = errors ? 1 : 0

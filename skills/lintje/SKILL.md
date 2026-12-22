@@ -106,7 +106,7 @@ geërfde leden van een element getypeerd.
 Draai de controle op de bestanden van één pagina samen, inclusief scripts en stylesheets.
 
 ```bash
-node <deze skill>/check.mjs <naslag>/tokens.json <bestand…>
+node <deze skill>/check.mjs <naslag>/tokens.json --coverage <bestand…>
 ```
 
 Hij meldt per regel een tag, attribuut, waarde, slot, event of token dat niet bestaat, een literal

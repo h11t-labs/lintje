@@ -95,9 +95,13 @@ test('the packaged checker accepts the example applications', () => {
   assert.ok(apps.length)
   for (const name of apps) {
     const files = readdirSync(join(examples, name)).filter((file) => /\.(html|js|css)$/.test(file))
-    execFileSync(process.execPath, [bin, 'check', ...files], {
+    const output = execFileSync(process.execPath, [bin, 'check', '--coverage', ...files], {
       cwd: join(examples, name),
-      stdio: 'inherit',
+      encoding: 'utf8',
     })
+    console.log(name, output)
+    assert.match(output, /unieke tags herkend/)
+    if (name === 'afspraak')
+      assert.match(output, /[1-9]\d* gecontroleerd · 0 deels gecontroleerd · 0 overgeslagen/)
   }
 })
