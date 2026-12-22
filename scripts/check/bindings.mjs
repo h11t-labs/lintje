@@ -12,24 +12,6 @@ export function tagIds(sources, tagsIn) {
   return ids
 }
 
-export function checkEvent(elements, element, name, index, report) {
-  if (element.events?.some((event) => event.name === name)) return
-  // A composite can document an event that bubbles out of a child it draws.
-  if (
-    element.description?.includes('`' + name + '`') &&
-    element.draws?.some((tag) =>
-      elements.get(tag)?.events?.some((event) => event.name === name && !event.description),
-    )
-  )
-    return
-  report(
-    index,
-    'hint',
-    name,
-    `<${element.tagName}> stuurt dit event niet zelf. Luister je naar een kind?`,
-  )
-}
-
 const TYPED = new Set([
   'TSAsExpression',
   'TSSatisfiesExpression',
@@ -64,69 +46,48 @@ function declaration(from) {
   return binding.path.node.id.type === 'Identifier' ? untyped(binding.path.node.init) : path.node
 }
 
-const isDataTarget = (node) =>
-  node.type === 'MemberExpression' && !node.computed && node.property.name === 'data'
-
-/** Whether a use of an object only reads it. Whatever else gets hold of it may fill it in. */
-function readsOnly(reference, value, ids) {
-  let path = reference
-  while (TYPED.has(path.parent.type)) path = path.parentPath
-  const { parent } = path
-  // A copy shares what is nested in it.
-  if (parent.type === 'SpreadElement')
-    return !value.properties?.some((field) =>
-      /^(Object|Array)Expression$/.test(untyped(field.value)?.type),
+// Only earlier uses in the same function can affect this assignment. A callback may run
+// at any time, so stay conservative across function boundaries.
+function dataAt(right, value, code) {
+  if (value?.type !== 'ObjectExpression') return unknown
+  const source = untypedPath(right)
+  const binding = constant(source)
+  let mutable = false
+  for (const use of binding?.referencePaths ?? []) {
+    if (use.node === source.node) continue
+    if (
+      use.node.start > source.node.start &&
+      use.getFunctionParent() === source.getFunctionParent()
     )
-  if (parent.type === 'AssignmentExpression' && parent.right === path.node)
-    return (
-      parent.operator === '=' &&
-      isDataTarget(parent.left) &&
-      Boolean(tagOf(path.parentPath.get('left.object'), ids))
+      continue
+    let path = use
+    while (
+      TYPED.has(path.parent.type) ||
+      (path.key === 'object' &&
+        (path.parentPath.isMemberExpression() || path.parentPath.isOptionalMemberExpression()))
+    ) {
+      path = path.parentPath
+    }
+    const parent = path.parent
+    if (parent.type === 'UnaryExpression' && parent.operator === 'delete') return unknown
+    if (
+      path.key === 'test' ||
+      parent.type === 'BinaryExpression' ||
+      parent.type === 'UnaryExpression' ||
+      parent.type === 'TemplateLiteral'
     )
-  let deep = false
-  while (
-    TYPED.has(path.parent.type) ||
-    (/^(Optional)?MemberExpression$/.test(path.parent.type) && path.parent.object === path.node)
-  ) {
-    deep ||= !TYPED.has(path.parent.type)
-    path = path.parentPath
+      continue
+    // A spread only shares nested objects and arrays.
+    if (
+      parent.type === 'SpreadElement' &&
+      !value.properties.some((field) =>
+        /^(Object|Array)Expression$/.test(untyped(field.value)?.type),
+      )
+    )
+      continue
+    mutable = true
   }
-  if (!deep) return false
-  // A member that is compared, tested or put in a string stays as it is; any other use may pass
-  // it on, as `data.chart || {}` does.
-  const use = path.parent
-  if (use.type === 'UnaryExpression') return use.operator !== 'delete'
-  return (
-    /^(BinaryExpression|TemplateLiteral)$/.test(use.type) ||
-    (/^(IfStatement|ConditionalExpression)$/.test(use.type) && path.key === 'test')
-  )
-}
-
-/** Whether the script takes a field off the object again: which ones are left is not known. */
-function loses(from) {
-  const binding = constant(untypedPath(from))
-  return Boolean(
-    binding?.referencePaths.some((use) => use.findParent(isDelete)?.isUnaryExpression()),
-  )
-}
-
-const isDelete = (path) =>
-  path.isStatement() || (path.isUnaryExpression() && path.node.operator === 'delete')
-
-/** Whether the script may change the object a name stands for after its declaration. */
-function changes(from, value, ids) {
-  const binding = constant(untypedPath(from))
-  return Boolean(binding) && !binding.referencePaths.every((use) => readsOnly(use, value, ids))
-}
-
-/** What is left to say of an object that changes later: the names it has, not what is missing. */
-function loosen(value) {
-  if (Array.isArray(value)) return value.map(loosen)
-  if (!value || typeof value !== 'object') return unknown
-  const open = Object.create(null)
-  for (const key of Object.keys(value)) open[key] = loosen(value[key])
-  open[spread] = true
-  return open
+  return literal(value, code, mutable)
 }
 
 function tagOf(path, ids) {
@@ -164,9 +125,10 @@ function tagOf(path, ids) {
   }
 }
 
-function literal(typed, code) {
+function literal(typed, code, mutable) {
   const node = untyped(typed)
-  if (!node) return unknown
+  if (!node || (mutable && !['ArrayExpression', 'ObjectExpression'].includes(node.type)))
+    return unknown
   switch (node.type) {
     case 'StringLiteral':
       return node.value.includes(FILLED_IN) ? unknown : node.value
@@ -176,16 +138,17 @@ function literal(typed, code) {
     case 'NullLiteral':
       return null
     case 'ArrayExpression':
-      return node.elements.map((element) => literal(element, code))
+      return node.elements.map((element) => literal(element, code, mutable))
     case 'ObjectExpression': {
       const data = Object.create(null)
       // A template statement may add fields, or leave some out.
-      if (code.slice(node.start, node.end).includes('/*' + FILLED_IN)) data[spread] = true
+      if (mutable || code.slice(node.start, node.end).includes('/*' + FILLED_IN))
+        data[spread] = true
       for (const field of node.properties) {
         const key = field.key?.name ?? field.key?.value
         if (field.computed || field.type !== 'ObjectProperty' || String(key).includes(FILLED_IN))
           data[spread] = true
-        else data[key] = literal(field.value, code)
+        else data[key] = literal(field.value, code, mutable)
       }
       return data
     }
@@ -194,7 +157,7 @@ function literal(typed, code) {
   }
 }
 
-function script(code, offset, file, { ids, elements, events, types, report, record }) {
+function script(code, offset, file, { ids, elements, listener, types, report, record }) {
   let ast
   try {
     ast = parse(code, {
@@ -216,33 +179,31 @@ function script(code, offset, file, { ids, elements, events, types, report, reco
       )
         return
       const element = elements.get(tagOf(path.get('left.object'), ids))
-      const value = declaration(path.get('right'))
-      const at = offset + left.start
-      const status = !element
-        ? 'tag onbekend'
-        : value?.type !== 'ObjectExpression' || loses(path.get('right'))
+      if (!element) return record(offset + left.start, 'tag onbekend')
+      const right = path.get('right')
+      const object = declaration(right)
+      const value = dataAt(right, object, code)
+      const status =
+        value === unknown
           ? 'dynamische waarde'
-          : checkData(
-              element,
-              changes(path.get('right'), value, ids)
-                ? loosen(literal(value, code))
-                : literal(value, code),
-              types,
-              (field, why) => report(offset + value.start, 'fout', field, why),
+          : checkData(element, value, types, (field, why) =>
+              report(offset + object.start, 'fout', field, why),
             )
-      record(at, status, element)
+      record(offset + left.start, status, element)
     },
-    CallExpression(path) {
+    'CallExpression|OptionalCallExpression'(path) {
       const { callee, arguments: args } = path.node
-      const name = args[0]?.value
-      if (
-        callee.type !== 'MemberExpression' ||
-        callee.property.name !== 'addEventListener' ||
-        !events.has(name)
-      )
+      const method = callee.type === 'Identifier' ? callee.name : callee.property?.name
+      if (method !== 'addEventListener' && method !== 'removeEventListener') return
+      const arg = args[0]
+      const name =
+        arg?.type === 'TemplateLiteral' && !arg.expressions.length
+          ? arg.quasis[0].value.cooked
+          : arg?.value
+      if (typeof name !== 'string' || !name.startsWith('lintje-') || name.includes(FILLED_IN))
         return
-      const element = elements.get(tagOf(path.get('callee.object'), ids))
-      if (element) checkEvent(elements, element, name, offset + callee.start, report)
+      const element = callee.object && elements.get(tagOf(path.get('callee.object'), ids))
+      listener(element, name, offset + callee.start)
     },
   })
 }

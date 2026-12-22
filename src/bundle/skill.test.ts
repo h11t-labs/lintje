@@ -376,6 +376,50 @@ chart.data=unknown()`,
     expect(result.out).toContain('3 overgeslagen')
   })
 
+  it('checks each assignment independently of later uses of the same object', () => {
+    const file = join(dir, 'order.js')
+    writeFileSync(
+      file,
+      `const chart = document.querySelector('lintje-chart')
+const options = { chart: {kind: 'line', labels: [], series: []} }
+chart.data = options
+console.log(options)
+options.description = 'Aanvragen'
+chart.data = options
+delete options.description`,
+    )
+    const result = run('check.mjs', reference, '--coverage', file)
+    expect(result.status).toBe(1)
+    expect(result.out).toContain('lintje-chart.data.description  verplicht in ChartData')
+    expect(result.out).toContain('1 fout(en), 0 hint(s)')
+    expect(result.out).toContain('1 gecontroleerd · 1 deels gecontroleerd · 0 overgeslagen')
+    const [logged] = checkAll([
+      `const data = {chart}
+document.querySelector('lintje-chart').data = data
+console.log(data)`,
+    ])
+    expect(logged).toContain('lintje-chart.data.description')
+  })
+
+  it('checks listener calls and markup bindings without treating text as code', () => {
+    const lines = check(
+      'listeners.html',
+      `<script type="application/ld+json">
+{"description":"addEventListener('lintje-tekst', handler) <div @lintje-tekst=fn></div>"}
+</script>
+<template><script>window.addEventListener('lintje-inert', fn)</script></template>
+<script>
+const example = "el.addEventListener('lintje-string', fn)"
+document.addEventListener('lintje-onbekend', fn)
+</script>
+<div @lintje-onbekend="fn"></div>`,
+    )
+    expect(lines).toEqual([
+      '7  fout  lintje-onbekend  is geen event van een tag',
+      '9  fout  lintje-onbekend  is geen event van een tag',
+    ])
+  })
+
   it('asks for no field of an object that is filled in after its declaration', () => {
     const table = "document.querySelector('lintje-data-table').data = data"
     const start = "const data = { rows, columns, rowKey: 'id', caption: '' }\n"
@@ -438,6 +482,7 @@ find('lintje-page-header')!.data = { title: 'Titel', fourth: 1 }`,
 <script type="text/template"><p>{{ text }}</p></script>
 <script>
 const rows = {{ rows|safe }};
+document.addEventListener('lintje-{{ action }}', handler)
 {% if wide %}
 ${chart}{ chart: { kind: '{{ kind }}' }, description: "{% trans 'Omzet' %}" }
 {% endif %}

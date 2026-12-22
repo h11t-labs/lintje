@@ -14,7 +14,7 @@
  */
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { checkData } from './data.mjs'
-import { checkBindings, checkEvent, tagIds } from './bindings.mjs'
+import { checkBindings, tagIds } from './bindings.mjs'
 import { dirname, join } from 'node:path'
 
 const [reference, ...args] = process.argv.slice(2)
@@ -104,7 +104,14 @@ function blank(text, file) {
   }
   fill(/\/\*[\s\S]*?\*\/|<!--[\s\S]*?-->/g, ' ')
   if (SCRIPT.test(file)) fill(/(?<=^|\s)\/\/.*/gm, ' ')
-  else fill(/\{\{[\s\S]*?\}\}|\{%[\s\S]*?%\}|\{#[\s\S]*?#\}|<\?[\s\S]*?\?>|<%[\s\S]*?%>/g, FILLED)
+  else {
+    // JSON-LD can quote markup as well as JavaScript. Neither belongs to the page.
+    fill(
+      /<script\b[^>]*\stype\s*=\s*["']?\s*application\/ld\+json(?=[\s"'>])[^>]*>[\s\S]*?<\/script\s*>/gi,
+      ' ',
+    )
+    fill(/\{\{[\s\S]*?\}\}|\{%[\s\S]*?%\}|\{#[\s\S]*?#\}|<\?[\s\S]*?\?>|<%[\s\S]*?%>/g, FILLED)
+  }
   return text
 }
 
@@ -267,12 +274,33 @@ for (const { file, text, raw } of sources) {
   const report = (index, kind, found, fix) =>
     findings.push({ file, line: lineAt(index), kind, found, fix })
 
+  function listener(element, name, index) {
+    if (!events.size) return
+    if (!events.has(name)) return report(index, 'fout', name, 'is geen event van een tag')
+    if (!element) return
+    if (element.events?.some((event) => event.name === name)) return
+    // A composite can document an event that bubbles out of a child it draws.
+    if (
+      element.description?.includes('`' + name + '`') &&
+      element.draws?.some((tag) =>
+        elements.get(tag)?.events?.some((event) => event.name === name && !event.description),
+      )
+    )
+      return
+    report(
+      index,
+      'hint',
+      name,
+      `<${element.tagName}> stuurt dit event niet zelf. Luister je naar een kind?`,
+    )
+  }
+
   const record = (index, status, element) => {
     if (element) tags.add(element.tagName)
     assignments.push({ file, line: lineAt(index), status })
   }
   if (!file.endsWith('.css'))
-    checkBindings(file, raw, { ids, elements, events, types, report, record })
+    checkBindings(file, raw, { ids, elements, listener, types, report, record })
 
   // The CSS: the whole of a stylesheet, or the style blocks and attributes of anything else.
   const regions = file.endsWith('.css')
@@ -393,6 +421,10 @@ for (const { file, text, raw } of sources) {
     }
     const lost = around && misplaced(around, name, attributes)
     if (lost) parent.inside.push([index, lost[0], `<${name}> in <${parent.name}>`, lost[1]])
+    for (const attribute of attributes) {
+      const event = /^(?:@|on:|\()(lintje-[\w-]+)/.exec(attribute.name)?.[1]
+      if (event) listener(elements.get(name), event, attribute.index)
+    }
     if (name.startsWith('lintje-')) {
       const element = elements.get(name)
       if (element) tags.add(name)
@@ -400,9 +432,6 @@ for (const { file, text, raw } of sources) {
       for (const attribute of attributes) {
         const [kind, fix] = (element && judge(element, attribute, file)) ?? []
         const { name: word, value } = attribute
-        const event = /^(?:@|on:|\()(lintje-[\w-]+)/.exec(word)?.[1]
-        if (element && events.has(event))
-          checkEvent(elements, element, event, attribute.index, report)
         if (
           icons.size &&
           (['icon', 'icon-left', 'icon-right'].includes(word) ||
@@ -443,13 +472,6 @@ for (const { file, text, raw } of sources) {
       const name = m[1]
       if (icons.has(`${name}.svg`)) continue
       report(m.index + m[0].indexOf(name), 'hint', `icon ${name}`, 'geen bestand in dist-icons')
-    }
-  }
-
-  if (events.size) {
-    const listens = /(?:EventListener\(\s*['"`]|[\s(]@|\son:|\()(lintje-[a-z-]+)(?=['"`)=.])/g
-    for (const m of text.matchAll(listens)) {
-      if (!events.has(m[1])) report(m.index, 'fout', m[1], 'is geen event van een tag')
     }
   }
 }
