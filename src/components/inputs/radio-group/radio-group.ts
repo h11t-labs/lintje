@@ -16,7 +16,7 @@ import { html, nothing, type PropertyDeclarations, type TemplateResult } from 'l
 import { classMap } from 'lit/directives/class-map.js'
 import { define } from '../../../core/element'
 import { shadowCss } from '../../../core/styles'
-import { iconStyles } from '../../../icons/render'
+import { iconStyles, renderIcon } from '../../../icons/render'
 import { OTHER_VALUE } from '../../shared/controls'
 import { renderOtherField } from '../../shared/other'
 import { LintjeChoiceGroupElement } from '../shared/input'
@@ -43,7 +43,7 @@ export class LintjeRadioGroup extends LintjeChoiceGroupElement {
   /**
    * A `description` stands under its label, tied to its radio. A `disabled` option is drawn off,
    * and the arrow keys and clicks pass it by. A `count` stands at the end of the row; `null` draws
-   * nothing.
+   * nothing. An `icon` stands before the label, hidden from a reader.
    */
   declare options?: FilterOption[]
   /** `cards`: the options side by side as cards, each with its description. */
@@ -95,6 +95,11 @@ export class LintjeRadioGroup extends LintjeChoiceGroupElement {
         @change=${() => this.choose(option.value)}
       />
       <span class="lintje-choice__radio" aria-hidden="true"></span>
+      ${
+        option.icon
+          ? html`<span class="lintje-choice__icon">${renderIcon(option.icon, { size: 16 })}</span>`
+          : nothing
+      }
       <span class=${classMap({ 'lintje-choice__label': true, 'is-empty': isEmptyCount(option.count) })}
         >${option.label}${
           cards && option.description

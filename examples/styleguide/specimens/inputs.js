@@ -1167,6 +1167,34 @@ export default {
           },
         },
         {
+          label: 'Met iconen',
+          note: 'Een `icon` op een optie staat voor haar label en is verborgen voor een schermlezer.',
+          html: '<lintje-radio-group name="p.weergave-icoon" label="Weergave"></lintje-radio-group>',
+          setup(stage) {
+            const group = stage.querySelector('lintje-radio-group')
+            group.options = [
+              { value: 'tegels', label: 'Tegels', icon: 'functioneel-tegelweergave', description: 'Elk item in een eigen vlak' },
+              { value: 'kalender', label: 'Kalender', icon: 'functioneel-kalender', count: 3 },
+              { value: 'kaart', label: 'Kaart', icon: 'functioneel-locatiemarker', disabled: true },
+            ]
+            group.value = 'tegels'
+          },
+        },
+        {
+          label: 'Kaarten met iconen',
+          wide: true,
+          html: '<lintje-radio-group name="p.weergave-icoon-kaart" label="Weergave" variant="cards"></lintje-radio-group>',
+          setup(stage) {
+            const group = stage.querySelector('lintje-radio-group')
+            group.options = [
+              { value: 'tegels', label: 'Tegels', icon: 'functioneel-tegelweergave', description: 'Elk item in een eigen vlak' },
+              { value: 'kalender', label: 'Kalender', icon: 'functioneel-kalender', description: 'Per dag en per week' },
+              { value: 'kaart', label: 'Kaart', icon: 'functioneel-locatiemarker', description: 'Op locatie' },
+            ]
+            group.value = 'tegels'
+          },
+        },
+        {
           label: 'Kaarten met een optie uit',
           wide: true,
           html: '<lintje-radio-group name="p.formaat-deels" label="Formaat" variant="cards"></lintje-radio-group>',
