@@ -906,6 +906,28 @@ export default {
           setup: (stage) => bijlagen(stage, ['id']),
         },
         {
+          label: 'Met iconen',
+          note: 'Een `icon` op een optie staat voor haar label en is verborgen voor een schermlezer.',
+          html: '<lintje-checkbox-group name="p.lagen-icoon" label="Lagen"></lintje-checkbox-group>',
+          setup(stage) {
+            const group = stage.querySelector('lintje-checkbox-group')
+            group.options = [
+              {
+                value: 'locaties',
+                label: 'Locaties',
+                icon: 'functioneel-locatiemarker',
+                children: [
+                  { value: 'panden', label: 'Panden', icon: 'functioneel-home', description: 'In eigen beheer' },
+                  { value: 'terreinen', label: 'Terreinen', icon: 'functioneel-tegelweergave' },
+                ],
+              },
+              { value: 'planning', label: 'Planning', icon: 'functioneel-kalender', count: 3 },
+              { value: 'personen', label: 'Personen', icon: 'functioneel-user', disabled: true },
+            ]
+            group.value = ['panden']
+          },
+        },
+        {
           label: 'Anders niet gekozen',
           note: 'Met `other` is de laatste optie "Anders, namelijk". Vink haar aan: het veld verschijnt eronder, als de volgende Tab-stop.',
           html: '<lintje-checkbox-group name="kanalen" label="Hoe hoorde u van de regeling?" hint="Kies alles wat van toepassing is." other other-placeholder="Bijvoorbeeld: op een informatieavond"></lintje-checkbox-group>',
