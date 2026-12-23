@@ -50,6 +50,27 @@ describe('lintje-checkbox-group', () => {
     expect(rows(element).every((row) => row.name === '')).toBe(true)
   })
 
+  it('hands the icon to a row, a parent and a child; without one the row has none', async () => {
+    const element = await mount({
+      options: [
+        {
+          value: 'team',
+          label: 'Team',
+          icon: 'test-team',
+          children: [{ value: 'lid', label: 'Lid', icon: 'test-lid' }],
+        },
+        { value: 'los', label: 'Los', icon: 'test-los' },
+        { value: 'zonder', label: 'Zonder icoon' },
+      ],
+    })
+    expect(rows(element).map((row) => row.getAttribute('icon'))).toEqual([
+      'test-team',
+      'test-lid',
+      'test-los',
+      null,
+    ])
+  })
+
   it('commits the checked values in the order of the options, once, from the group', async () => {
     const element = await mount({ name: 'bijlagen', selected: ['huur'] })
     const changes: unknown[] = []
