@@ -11,6 +11,31 @@ hernoemen of verwijderen is een brekende wijziging en begint hier met **Brekend:
 
 ## [Unreleased]
 
+## [0.30.0] - 2026-12-25
+
+### Toegevoegd
+
+- `lintje-radio-group` en `lintje-checkbox-group` tekenen het `icon` van een optie voor haar label,
+  verborgen voor een schermlezer. De varianten `lines` en `cards` tonen het, `tags` niet. (#616)
+- `lintje check --coverage` controleert pagina’s en toont welke datatoewijzingen het kan
+  toetsen. Elke pull request toont de wijzigingen in het publieke contract. Chromium
+  controleert de gegevens en events van de voorbeelden ook na interacties. (#615)
+- `GroupedBarSeriesData`: een reeks van een grafiek met gegroepeerde staven kan `comparison` zijn,
+  de grijze vergelijking zonder eigen kleur. (#615)
+- Chromium controleert in CI of de gebouwde bundel alle tags registreert en of de categorie
+  formulieren en de losse knop zelfstandig laden. (#610)
+
+### Gewijzigd
+
+- Tabellen hergebruiken de gesorteerde groepen, kolomtypen en selectie. De logweergave telt
+  zoekresultaten één keer voor de tegel en het vergrote venster. Menu’s, zwevende uitleg,
+  kopieerknoppen en staafgrafieken delen meer code. Knip controleert de broncode op ongebruikte
+  bestanden, exports en afhankelijkheden. (#612)
+- Chromium en WebKit starten de stijlgids als eerste. Firefox verdeelt de stijlgids en de
+  interactietests over vier processen die om en om met de stijlgids beginnen.
+  De controles op voorbeeldteksten, linkattributen, de inhoud van proza en de toestand van
+  het uploadveld draaien eenmalig in happy-dom. (#610)
+
 ## [0.29.0] - 2026-12-21
 
 ### Toegevoegd
@@ -1344,7 +1369,8 @@ hernoemen of verwijderen is een brekende wijziging en begint hier met **Brekend:
   (`src/categories.json`), met zes thema's in licht en donker, de styleguide, de handleidingen in
   `docs/guides/` en de voorbeeldapplicaties met fictieve data.
 
-[unreleased]: https://github.com/h11t-labs/lintje/compare/v0.29.0...HEAD
+[unreleased]: https://github.com/h11t-labs/lintje/compare/v0.30.0...HEAD
+[0.30.0]: https://github.com/h11t-labs/lintje/compare/v0.29.0...v0.30.0
 [0.29.0]: https://github.com/h11t-labs/lintje/compare/v0.28.0...v0.29.0
 [0.28.0]: https://github.com/h11t-labs/lintje/compare/v0.27.0...v0.28.0
 [0.27.0]: https://github.com/h11t-labs/lintje/compare/v0.26.0...v0.27.0
