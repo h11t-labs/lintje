@@ -153,6 +153,16 @@ describe('lintje-page-header without a shell', () => {
     )
   })
 
+  it('takes hidden tabs for no tabs, and follows them when they show', async () => {
+    const header = await mountAlone('<div slot="tabs" hidden>Delen</div>')
+    const slot = header.shadowRoot!.querySelector<HTMLSlotElement>('slot[name="tabs"]')!
+    slot.dispatchEvent(new Event('slotchange'))
+    expect(header.hasTabs).toBe(false)
+    ;(header.firstElementChild as HTMLElement).hidden = false
+    await new Promise((resolve) => setTimeout(resolve))
+    expect(header.hasTabs).toBe(true)
+  })
+
   it('leaves an empty actions slot out of the layout', async () => {
     const root = (await mountAlone()).shadowRoot!
     expect(root.querySelector('.lintje-page-header__actions')!.classList.contains('is-empty')).toBe(

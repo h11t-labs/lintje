@@ -19,6 +19,7 @@ server volstaat.
 | [`vertalen/`](vertalen/) | een tekst vertalen |
 | [`catalogus/`](catalogus/) | een productcatalogus: een startpagina met een vraag, de catalogus met filters en een productpagina |
 | [`afspraak/`](afspraak/) | een publieke website: een afspraak maken in vier stappen, met veelgestelde vragen, een taalkeuze en een pagina die niet bestaat |
+| [`zaakdossier/`](zaakdossier/) | de zaken van een behandelaar, en per zaak een pagina met tabs: overzicht, dossier, inspectie, notitie en logboek |
 | [`_data/`](_data/) | de fictieve cijfers die het dashboard, de chat en de styleguide delen |
 | [`_shared/`](_shared/) | de instellingen van de lezer die elke pagina deelt: thema's, emblemen, modus, wat meereist; en in `page.js` wat de applicaties op dezelfde manier doen |
 

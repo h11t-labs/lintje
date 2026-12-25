@@ -67,7 +67,8 @@
   --color-nav-active-edge: var(--color-navbar-active-edge);
 }
 .lintje-navbar__end > * { --lintje-tool-height: var(--h-navbar); }
-/* The colour runs to the edges; the content keeps to `--page-gutter`. */
+/* The colour runs to the edges; the content keeps to `--page-gutter`. On both ends the first
+   word and the last glyph stand on the content's edge: the entry and the tool pad themselves. */
 .lintje-navbar {
   position: relative;
   z-index: 30;
@@ -76,7 +77,7 @@
   justify-content: space-between;
   gap: 0 var(--space-4);
   height: var(--h-navbar);
-  padding: 0 calc(var(--space-3) + var(--page-gutter)) 0
+  padding: 0 calc(var(--page-pad-x) - var(--space-3) + var(--page-gutter)) 0
     calc(var(--page-pad-x) - var(--space-5) + var(--page-gutter));
   background: var(--color-nav-bg);
   color: var(--color-nav-text);
