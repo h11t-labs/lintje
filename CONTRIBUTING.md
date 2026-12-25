@@ -23,6 +23,16 @@ Een bijdrage is welkom. Welke weg ze neemt, hangt af van wat ze verandert:
 
 Een pull request slaagt voor `npm run typecheck`, `npm run lint`, `npm run check:unused`,
 `npm run format:check`, `npm test` en `npm run build:elements` — de CI draait ze ook, in Chromium, WebKit en Firefox.
+Met `npm run check:contract` vergelijk je de werkmap met `origin/main`. Geef een andere basis mee
+met bijvoorbeeld `npm run check:contract -- HEAD`. De opdracht gebruikt Git en tar.
+Bij een pull request vergelijkt de CI de proefmerge met de basiscommit en toont in het
+taakoverzicht wat verdwijnt, verandert en erbij komt. Het gaat om tags, properties, attributen,
+methoden, slots, events, datatypes en de declaraties van publieke tokens in `tokens.css`.
+De vergelijking leest de bron van beide versies met dezelfde manifestgenerator.
+Ze berekent geen afgeleide kleurwaarden en beoordeelt geen gedrag. Een verschil vraagt om
+beoordeling door de reviewer en blokkeert de merge op zichzelf niet.
+`npm run test:contract` test de vergelijking.
+
 Knip controleert met `npm run check:unused` op ongebruikte bestanden, exports en afhankelijkheden.
 De ingangen van het pakket, de voorbeelden en de skill staan in `knip.json`. Het script dat de
 tagreferentie maakt gebruikt de parser van Rolldown die Vite meelevert.
@@ -71,7 +81,8 @@ src/
                    in `composite`
   types.ts     het datacontract
 skills/            de skills voor een AI-assistent die met Lintje bouwt, elk een map met SKILL.md;
-                   skills/lintje/ draagt ook de controle (check.mjs) en het opzoekscript
+                   skills/lintje/ draagt ook het opzoekscript en de starter van de controle
+                   (check.mjs); de controle zelf staat in scripts/check/
 bin/lintje.mjs     `npx lintje`: de stijlgids, de voorbeelden en het installeren van de skills
 ```
 
@@ -429,10 +440,19 @@ De [indeling per testbestand](docs/test-pyramid.md) geeft aan welke controles ee
 nodig hebben. Splits een gemengd bestand per test. De lijst met voorbeelden en hun titels
 wordt één keer in happy-dom gecontroleerd. De browser tekent diezelfde voorbeelden.
 
+De stijlgids gebruikt het eerste voorbeeld ook als kopieerbaar startpunt in de referentie.
+Begin met de kleinste bruikbare set gegevens. Laat uitgebreidere interacties apart zien.
+In `examples/styleguide/basics.js` controleert `npm run typecheck` de voorbeelden via
+JSDoc tegen de properties van de elementen.
+
 Na `npm run build:elements` controleert `npm run test:bundle` in Chromium de productieversie.
 Elke ingang krijgt een lege pagina. De test laadt de volledige bundel, de categorie formulieren
 en de losse knop via de pakketexports, inclusief de bijbehorende bestanden uit `dist-elements/`.
-De Chromium-taak in CI bouwt de bundel en voert deze controle uit.
+De test opent ook de voorbeeldpagina’s en controleert de veldnamen van de getoonde data
+en de namen van verstuurde events. Hij filtert het dashboard, sorteert meldingen, verstuurt
+een chatvraag en kiest een tabelrij en een persoon in de stijlgids. Na elke handeling
+controleert hij het resultaat. De stijlgidstests gebruiken per specimen hetzelfde
+contract als `lintje check`. De Chromium-taak in CI bouwt de bundel en voert deze controle uit.
 
 De unittestbestanden die een worker draait, delen één venster (`isolate: false`): het opzetten
 ervan kostte de helft van de run. `src/bundle/unit-setup.ts` zet vóór elk bestand de pagina terug

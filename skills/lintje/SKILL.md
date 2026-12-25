@@ -103,16 +103,19 @@ geërfde leden van een element getypeerd.
 
 ## 5. Controleer
 
-Draai de controle op elk bestand met HTML of CSS: pagina's, templates, componenten, stylesheets.
+Draai de controle op de bestanden van één pagina samen, inclusief scripts en stylesheets.
 
 ```bash
-node <deze skill>/check.mjs <naslag>/tokens.json <bestand…>
+node <deze skill>/check.mjs <naslag>/tokens.json --coverage <bestand…>
 ```
+
+Geef extra HTML-id’s en CSS-variabelen mee met `--context=bestand`.
+Controleer de gedeeltelijk gecontroleerde en overgeslagen gegevens ook in de browser.
 
 Hij meldt per regel een tag, attribuut, waarde, slot, event of token dat niet bestaat, een literal
 kleur, een primitief en ruimte buiten de 4 px-schaal, met wat erin hoort. Een hint is een verouderde
-naam, een icoon zonder bestand in het pakket, of een `<table>`, `<dialog>`, `<button>`, `<select>` of `<input>` waar een tag voor is. Hij ziet
-niet wie een event stuurt en welke velden je data heeft: dat lees je na. Los elke fout op of noem hem
+naam, een icoon zonder bestand in het pakket, of een `<table>`, `<dialog>`, `<button>`, `<select>` of `<input>` waar een tag voor is. Bij een bekende tag controleert hij ook de herkomst van events en de velden van een direct
+toegewezen dataobject of ingebedde JSON. Lees dynamische koppelingen en waarden zelf na. Los elke fout op of noem hem
 bij je oplevering, met de reden.
 
 De pagina is klaar als:

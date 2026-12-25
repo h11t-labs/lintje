@@ -7,16 +7,21 @@
  *
  * Each part keeps all modes and widths of the specimens it draws.
  */
+import type { Rows, Events } from '../../../scripts/rendered.mjs'
+import { NO_FILE_ON_PURPOSE } from '../../../examples/styleguide/shared.js'
+import { takeEvents } from '../event-guard'
 import axe from 'axe-core'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { commands, page } from 'vitest/browser'
 import { iconIsMissing } from '../../icons/loader'
 import '../index'
+import '../../../examples/styleguide/chat.css'
 import { ELEMENTS, nameOf, type GuideElement } from './specimens'
 
 declare module 'vitest/browser' {
   interface BrowserCommands {
     parkPointer: () => Promise<void>
+    inspectContracts: (rows: Rows, events: Events) => Promise<string[]>
   }
 }
 
@@ -28,9 +33,6 @@ const VIEWPORTS = [
   { name: '390 px', width: 390, height: 844 },
 ]
 const WCAG = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
-
-/** The name a specimen uses to show an icon that has no file. */
-const NO_FILE_ON_PURPOSE = 'bestaat-niet'
 
 export const PARTS = 4
 
@@ -285,6 +287,21 @@ export function styleguide(part: number): void {
           draw(item)
           await settle()
           drawn++
+
+          // Only the host's data crosses the public contract. Children inside a shadow root
+          // can have internal shapes of their own.
+          const rows: Rows = []
+          for (const node of document.querySelectorAll<HTMLElement & { data?: unknown }>(
+            '.guide__stage *',
+          )) {
+            if (node.localName.startsWith('lintje-') && node.data != null)
+              rows.push([node.localName, node.data])
+          }
+          const events = takeEvents()
+          if (rows.length || events.length) {
+            const issues = await commands.inspectContracts(rows, events)
+            expect.soft(issues, issues.join('\n')).toEqual([])
+          }
 
           const undefinedTags = deep(document.body)
             .filter(

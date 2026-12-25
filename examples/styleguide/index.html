@@ -26,6 +26,7 @@
     <link rel="stylesheet" href="../../dist-elements/fonts.css" />
     <link rel="stylesheet" href="../../dist-elements/tokens.css" />
     <link rel="stylesheet" href="../../dist-elements/prose.css" />
+    <link rel="stylesheet" href="./chat.css" />
     <style>
       /* Layout, and the guide's own tooling: the line around a specimen, its label, the placeholders
          and the icon names. Every other visual pattern on this page is an element's own. */
@@ -220,8 +221,8 @@
       .guide__sk--cb, .guide__sk--cbx, .guide__sk--ra, .guide__sk--rax { width: var(--space-3); height: var(--space-3); }
       .guide__sk--cbx, .guide__sk--rax { background: var(--color-text-muted); }
       .guide__sk--ra, .guide__sk--rax { border: 1px solid var(--color-text-muted); border-radius: 50%; }
-      .guide__sk--tg { width: var(--space-6); height: var(--space-3); position: relative; }
-      .guide__sk--tg::after { content: ''; position: absolute; inset: 2px 2px 2px 50%; background: var(--color-text-muted); }
+      .guide__sk--tg { width: var(--space-8); height: var(--space-4); position: relative; }
+      .guide__sk--tg::after { content: ''; position: absolute; inset: var(--space-1) var(--space-1) var(--space-1) 50%; background: var(--color-text-muted); }
       .guide__sk--chip { width: var(--sk-w, var(--space-10)); height: var(--space-4); }
       .guide__sk--dot { width: var(--space-2); height: var(--space-2); border-radius: 50%; background: var(--color-text-muted); }
       .guide__sk--av { width: var(--space-5); height: var(--space-5); border-radius: 50%; background: var(--color-text-muted); }
@@ -261,7 +262,7 @@
       .guide__sk-row--stripe { padding: var(--space-1) var(--space-2); border-left: var(--space-1) solid var(--color-text-muted); }
       .guide__sk-row--fill { padding: var(--space-1) var(--space-2); background: var(--color-bg-subtle); border-left: 2px solid var(--color-text-muted); }
       /* Parts made of parts. */
-      .guide__sk--grip { display: grid; grid-template-columns: repeat(2, 3px); gap: 2px; width: auto; height: auto; border: 0; }
+      .guide__sk--grip { display: grid; grid-template-columns: repeat(2, 3px); gap: var(--space-1); width: auto; height: auto; border: 0; }
       .guide__sk--grip > i { display: block; width: 3px; height: 3px; border-radius: 50%; background: var(--color-text-muted); }
       .guide__sk--log { display: flex; flex-direction: column; gap: var(--space-4); width: 100%; padding-left: var(--space-5); position: relative; }
       .guide__sk--log::before { content: ''; position: absolute; left: 3px; top: 0; bottom: 0; width: 2px; background: var(--color-border-default); }
@@ -313,7 +314,7 @@
       .guide__sk--step > i { display: block; width: var(--space-4); height: var(--space-4); border: 2px solid var(--color-text-muted); }
       .guide__sk--step > i:nth-child(even) { flex: 1 1 0; height: 2px; border: 0; background: var(--color-border-default); }
       .guide__sk--step > i:nth-child(3) { background: var(--color-text-muted); }
-      .guide__sk--qr { display: grid; grid-template-columns: repeat(3, var(--space-5)); gap: 2px; }
+      .guide__sk--qr { display: grid; grid-template-columns: repeat(3, var(--space-5)); }
       .guide__sk--qr > i { display: block; height: var(--space-5); background: var(--color-text-muted); }
       .guide__sk--qr > i:nth-child(even) { background: var(--color-border-default); }
       .guide__card-body { display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-4); }
@@ -473,10 +474,6 @@
         color: var(--color-text-muted);
       }
       .guide__popover-body { width: 280px; padding: var(--space-4); }
-      /* The chat scrolls with what scrolls around it: here a box of a fixed height that scrolls,
-         and a grid, so a short conversation keeps its question box at the box's bottom. */
-      .guide__chat { display: grid; height: 760px; overflow-y: auto; border: 1px solid var(--color-border-default); }
-      .guide__chat--start { height: 620px; }
       .guide__icons { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: var(--space-3); }
       .guide__icon {
         display: flex;
@@ -503,7 +500,6 @@
         .guide__way { grid-template-columns: minmax(0, 1fr) auto; }
         .guide__way > :first-child { grid-column: 1 / -1; }
         .guide__pair { grid-template-columns: minmax(0, 1fr); }
-        .guide__chat { height: 640px; }
       }
     </style>
   </head>

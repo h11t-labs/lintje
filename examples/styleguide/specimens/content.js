@@ -417,23 +417,21 @@ export default {
             'blijft de pagina even breed als het scherm. Het element zet er een ' +
             '`lintje-prose__table` omheen, een Tab-stop met de naam "Tabel". Op de pagina zelf ' +
             'schrijf je dat omhulsel zelf.',
-          html: '<lintje-prose data-html></lintje-prose>',
-          setup(stage) {
-            stage.querySelector('[data-html]').html = `
-              <p>Wat je in het bestand instelt:</p>
+          html: `<lintje-prose>
               <table>
+                <caption>Instellingen en standaardwaarden</caption>
                 <thead><tr><th>Sleutel</th><th>Standaard</th><th>Betekenis</th></tr></thead>
                 <tbody>
                   <tr><td><code>organisation_name</code></td><td><code>"Rijksoverheid"</code></td><td>De naam naast het embleem</td></tr>
                   <tr><td><code>footer_links</code></td><td><code>[]</code></td><td>De links onder in de pagina, elk met een label en een adres</td></tr>
                 </tbody>
               </table>
-              <p>Een smalle tabel vult de kolom:</p>
               <table>
+                <caption>Wachttijd per loket</caption>
                 <thead><tr><th>Loket</th><th>Wachttijd</th></tr></thead>
                 <tbody><tr><td>Centrum</td><td>12 min</td></tr></tbody>
-              </table>`
-          },
+              </table>
+            </lintje-prose>`,
         },
       ],
     },

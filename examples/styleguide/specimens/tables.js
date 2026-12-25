@@ -1,4 +1,5 @@
 // The tables category (Tabellen en lijsten): the specimens of its elements.
+import { basicCard, basicTable, selectableTable } from '../basics.js'
 import { linkLog, log } from '../shared.js'
 import { desks, meta, regions } from '../../_data/load.js'
 
@@ -980,6 +981,18 @@ export default {
       title: 'De tabel: dashboardtabel, kiesbaar, laden en fout, en als werkblad met bewerken, acties, filters, labels, totalen, open rijen en groepen, ook op een applicatiepagina',
       specimens: [
         {
+          label: 'Twee kolommen',
+          note: 'Elke rij heeft een eigen id. Kies een kolomkop om de rijen te sorteren.',
+          html: '<lintje-data-table></lintje-data-table>',
+          setup: basicTable,
+        },
+        {
+          label: 'Rijen selecteren',
+          note: 'Vink een loket aan. De pagina geeft de gekozen rijen uit `lintje-checked-change` terug via `checkedIds`.',
+          html: '<lintje-data-table></lintje-data-table>',
+          setup: selectableTable,
+        },
+        {
           label: 'Werkblad',
           note:
             'Alles staat tegelijk aan: filters, kolommen kiezen, selectie, labels, drempels, ' +
@@ -1552,6 +1565,11 @@ export default {
       wide: true,
       title: 'Eén item uit een verzameling: een grijze regel, titel, tekst, status en hoogstens twee acties',
       specimens: [
+        {
+          label: 'Titel en beschrijving',
+          html: '<lintje-card></lintje-card>',
+          setup: basicCard,
+        },
         {
           label: 'Met schermafbeelding',
           note: 'Een kaart met een schermafbeelding, een status en twee acties.',

@@ -27,11 +27,19 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
+        with:
+          # A pull request checks out the merge commit; the contract is compared with its first
+          # parent, the base it was merged on.
+          fetch-depth: 2
       - uses: actions/setup-node@v7
         with:
           node-version: 26
           cache: npm
       - run: npm ci
+      - run: npm run test:contract
+      - name: Publiek contract
+        if: github.event_name == 'pull_request'
+        run: npm run check:contract -- HEAD^1
       - run: npm run typecheck
       - run: npm run lint
       - run: npm run check:unused

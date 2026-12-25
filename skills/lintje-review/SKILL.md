@@ -17,8 +17,12 @@ find . -name custom-elements.json -not -path '*/.git/*' | xargs -n1 dirname
 ## 1. Laat de controle lopen
 
 ```bash
-node <naslag>/skills/lintje/check.mjs <naslag>/tokens.json <elk bestand met html, css of een template>
+node <naslag>/skills/lintje/check.mjs <naslag>/tokens.json --coverage <elk bestand met html, css of een template>
 ```
+
+Geef extra HTML-id’s en CSS-variabelen mee met `--context=bestand`. Lintje 0.29.0 en ouder kent
+`--coverage` en `--context` niet: laat ze dan weg.
+Controleer de gedeeltelijk gecontroleerde en overgeslagen gegevens ook in de browser.
 
 Hij vindt wat niet bestaat of verouderd is: tags, attributen, waarden, slots, events, tokens en iconen.
 Klaar als elk bestand van de pagina erdoor is, scripts inbegrepen.
@@ -28,7 +32,7 @@ Klaar als elk bestand van de pagina erdoor is, scripts inbegrepen.
 Lees elke tag van de pagina op, met `node <naslag>/skills/lintje/reference.mjs
 <naslag>/custom-elements.json <tag>`, en loop de code na:
 
-- **Event en tag horen bij elkaar.** De controle kent elk event, niet wie het stuurt: luistert de
+- **Event en tag horen bij elkaar.** Controleer ook dynamische koppelingen. Luistert de
   pagina bij de tag die het stuurt, en leest ze de velden die in `detail` zitten?
 - **Data heeft de velden uit het type**, in `<naslag>/types/`: een veld dat er niet in staat, doet
   stil niets. Let op `caption` van een tabel en `description` van een grafiek.

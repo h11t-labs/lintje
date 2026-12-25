@@ -191,6 +191,11 @@ Verder lezen:
   [`examples/styleguide/`](examples/styleguide/)): per element zijn voorbeelden, hun code en wat
   je kunt instellen — attributen, eigenschappen, events en de plekken voor eigen inhoud.
 
+### Je pagina controleren
+
+Met `npx lintje check index.html app.js app.css` [controleer je de bestanden van een pagina](docs/guides/skills.md)
+op onder meer ongeldige tags, datavelden, events en tokens.
+
 ### Met een AI-assistent
 
 Bouw je met Claude Code, Codex, Cursor of een andere assistent, geef hem dan de skills van Lintje.

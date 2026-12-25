@@ -15,6 +15,7 @@
  * runs it in Chromium; `npm run test:browser:all` adds WebKit. The browsers come from
  * `npx playwright install chromium webkit`.
  */
+import { checkRendered, type Rows, type Events } from './scripts/rendered.mjs'
 import { statSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { playwright } from '@vitest/browser-playwright'
@@ -37,6 +38,9 @@ const parkPointer: BrowserCommand<[]> = async ({ page }) => {
 const emulateForcedColors: BrowserCommand<[on: boolean]> = async ({ page }, on) => {
   await page.emulateMedia({ forcedColors: on ? 'active' : 'none' })
 }
+
+const inspectContracts: BrowserCommand<[Rows, Events]> = async (_, rows, events) =>
+  checkRendered(rows, events)
 
 const engines = (process.env.LINTJE_BROWSERS ?? 'chromium').split(',') as Engine[]
 
@@ -116,7 +120,7 @@ const browserProject = (group: Engine[], index: number) => ({
       // A failed test writes no picture into `src/`.
       screenshotFailures: false,
       viewport: { width: 1440, height: 900 },
-      commands: { emulatePrint, emulateForcedColors, parkPointer },
+      commands: { emulatePrint, emulateForcedColors, parkPointer, inspectContracts },
       // WebKit on the Linux runner of the CI misses a one-second poll now and then (a viewport
       // that has not flipped yet, a toast's close button not drawn yet); on macOS it never
       // does. One more try separates that from a real failure.

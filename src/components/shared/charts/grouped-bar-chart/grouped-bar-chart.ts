@@ -42,10 +42,12 @@ export function renderGroupedBarChart(spec: GroupedBarSpec, options: ChartOption
 
   measureBars(options, small)
 
+  const first = spec.series.findIndex((row) => !row.comparison)
   const series = spec.series.map((row, j) => ({
     ...row,
     color:
-      chartColor(row.color) ?? (j === 0 ? DEFAULT_SERIES_COLOR : 'var(--color-chart-secondary)'),
+      (row.comparison ? undefined : chartColor(row.color)) ??
+      (j === first ? DEFAULT_SERIES_COLOR : 'var(--color-chart-secondary)'),
     hidden: controller.hiddenSeries.includes(row.label),
   }))
   const visible = series.filter((row) => !row.hidden)

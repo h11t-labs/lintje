@@ -59,13 +59,65 @@ Heb je geen npm of geen nieuwe Node, kopieer dan de mappen uit `dist-elements/sk
 
 ## Je code laten controleren zonder assistent
 
-De controle uit de skill is een los script, ook te gebruiken in je CI:
+Geef de bestanden van één pagina samen mee, ook de scripts. Zo kan de controle een id uit de HTML
+koppelen aan een luisteraar of een toewijzing in JavaScript.
 
 ```bash
-node node_modules/lintje/skills/lintje/check.mjs node_modules/lintje/dist-elements/tokens.json src/*.html src/*.css
+npx lintje check --coverage src/index.html src/app.js src/app.css
 ```
 
-Het meldt per regel een tag, attribuut, waarde, slot, event of token dat niet bestaat, een eigen kleur
-en ruimte buiten de schaal. Bij een fout eindigt het met code 1. Een hint, zoals een verouderde naam,
-houdt niets tegen. Het leest HTML, CSS, JavaScript en templates van onder meer Vue, React, Django en
-Jinja; wat een template pas later invult, slaat het over.
+De controle meldt per bestand en regel onbekende tags, attributen, waarden, slots, events en tokens,
+eigen kleuren en ruimte buiten de schaal. Een fout geeft exitcode 1. Hints laten de controle slagen.
+Een icoon kan bijvoorbeeld uit je eigen set komen, en een event kan opborrelen uit een kind.
+Ook bij eigen CSS voor bijvoorbeeld een knop geeft de controle een hint als de klassenaam en
+vormgeving wijzen op een bestaand component.
+
+Bij een vast id of een tagnaam herkent de controle `document.getElementById`,
+`document.querySelector` en `document.createElement`. Ook een eenvoudige hulpfunctie als
+`const $ = (id) => document.getElementById(id)` werkt, zowel bij `$('kop').data` als via
+`const kop = $('kop')`. De controle leest een object dat je direct aan `.data` toewijst,
+een lokaal met `const` gedeclareerd object en de JSON in een onderliggend `script` met
+`type="application/json"`.
+Ze meldt onbekende en ontbrekende velden, ook bij een vaste grafieksoort. Een grafiek heeft een
+leesbare `description` nodig en een tabel een `caption`.
+
+### Wat de dekking zegt
+
+De laatste regel telt unieke herkende tagnamen en gevonden datatoewijzingen in de bron.
+Met `--coverage` zie je ook per bestand en regel waarom een controle onvolledig is.
+Die meldingen veranderen de exitcode niet.
+
+- **Gecontroleerd** betekent dat de controle de veldnamen op het hoogste niveau aan het
+  contract kon toetsen. Ook een fout telt als gecontroleerd.
+- **Deels gecontroleerd** betekent dat naast bekende velden ook dynamische velden voorkomen,
+  zoals in `{ ...basis, title }`. Verplichte velden kunnen dan in `basis` staan. Ook een object
+  dat je vóór de toewijzing aanvult of doorgeeft, telt als deels gecontroleerd. Een latere
+  aanroep in dezelfde functie verandert de eerdere controle niet. Bij callbacks kan de
+  controle de uitvoervolgorde niet altijd bepalen.
+- **Overgeslagen** betekent dat bijvoorbeeld de tag onbekend is of dat een functie het
+  hele object pas tijdens het uitvoeren teruggeeft.
+
+De controle telt statische vindplaatsen van `.data =` en ingebedde data, ook als het doel
+van een toewijzing onbekend is. Ze voert je code niet uit. Ze kan geen uitspraak doen over
+alle geneste waarden, later gewijzigde objecten of de volledigheid van de gevonden code.
+Controleer dynamische waarden met TypeScript en bekijk het resultaat in de browser.
+
+### Hulpfuncties en browsercontroles
+
+De controle herkent directe DOM-aanroepen en eenvoudige hulpfuncties zoals
+`const $ = id => document.getElementById(id)`. Ze volgt één vaste verwijzing naar een
+object. Een geïmporteerde functie of een lus kan pas tijdens het uitvoeren bepalen welke
+gegevens een element krijgt. Met `--context=bestand` geef je extra HTML-id’s en CSS-variabelen
+mee. Toewijzingen in dat bestand tellen niet mee.
+
+Zo controleer je de bron van de stijlgids na de build.
+
+```bash
+node bin/lintje.mjs check --coverage examples/styleguide/index.html examples/styleguide/*.js examples/styleguide/specimens/*.js
+```
+
+In deze repository toetst `npm run test:browser` de gegevens van de getoonde
+stijlgidsvoorbeelden aan hetzelfde contract. Na `npm run build:elements` opent
+`npm run test:bundle` ook de voorbeeldpagina’s in Chromium. Deze controles zien de
+daadwerkelijk getoonde gegevens en verstuurde events. Eén toewijzing kan daarbij
+meerdere keren of helemaal niet worden uitgevoerd.
