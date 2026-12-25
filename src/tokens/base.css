@@ -103,6 +103,7 @@ input, select, textarea { font: inherit; color: inherit; }
 /* A point, on a map or in a scatter plot, grows from its middle. */
 @keyframes lintje-point-grow { from { transform: scale(0); } }
 @keyframes lintje-drop-in { from { transform: translateY(-10px); } to { transform: none; } }
+@keyframes lintje-drop-out { from { transform: none; } to { transform: translateY(-10px); } }
 @keyframes lintje-popover-in {
   from { opacity: 0; transform: translateY(-6px); }
   to   { opacity: 1; transform: none; }

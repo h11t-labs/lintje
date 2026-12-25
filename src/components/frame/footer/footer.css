@@ -39,6 +39,8 @@
 
 .lintje-footer__link,
 .lintje-footer__meta-link {
+  /* Holds the hidden words of an external link, so they stay inside the link. */
+  position: relative;
   display: inline-flex; align-items: center;
   min-height: var(--h-touch);
   color: inherit;
@@ -61,6 +63,19 @@
 .lintje-footer__bottom:first-child { padding-top: 0; border-top: 0; }
 .lintje-footer__meta { display: flex; flex-wrap: wrap; gap: 0 var(--space-6); }
 .lintje-footer__meta-link { font: var(--text-small); }
+/* Last in the row, at its right end; the arrow says where it goes before the words do. */
+.lintje-footer__top {
+  display: inline-flex; align-items: center; gap: var(--space-1);
+  min-height: var(--h-touch);
+  margin-left: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: var(--text-small);
+  cursor: pointer;
+}
+.lintje-footer__top:hover { text-decoration: underline; text-underline-offset: 0.2em; }
 /* The full text colour: a muted one would fall under 4.5:1 on the theme's fill. */
 .lintje-footer__note { margin: 0; font: var(--text-small); }
 

@@ -130,9 +130,9 @@ Wat de nieuwe huisstijl anders tekent:
   in de primaire kleur, van rand tot rand en recht: de huisstijl rondt nooit een vlak dat van de
   pagina afloopt. Een filterbalk staat onder die kop. Wil je het menu toch gevuld, of in de oude huisstijl licht, zet
   dan zelf `nav-tone="filled"` of `nav-tone="light"` op `lintje-shell`.
-- **Kleine ronde hoeken** (4 px) op knoppen, velden, het vinkje en de chips. Een omkaderd blok
-  (een kaart, een tegel, een dialoog, een melding) en de voet zijn recht, zoals de huisstijl ze
-  tekent. De grote hoek (een lint, 48 px) staat op een lade, die van de rand van het venster komt,
+- **Kleine ronde hoeken** (4 px) op knoppen, velden, het vinkje, de chips en een kaart die als
+  geheel een link is. Elk ander omkaderd blok (een kaart met knoppen, een tegel, een dialoog, een
+  melding) en de voet zijn recht, zoals de huisstijl ze tekent. De grote hoek (een lint, 48 px) staat op een lade, die van de rand van het venster komt,
   en op een band met `narrow`, die binnen de marges staat; `data-style-new-corner="square"` laat
   hem weg.
 - **De standaardkleur is lintblauw** in plaats van donkerblauw, zonder thema en bij `rijksoverheid`.

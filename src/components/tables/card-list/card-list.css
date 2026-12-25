@@ -23,7 +23,14 @@
 :host([layout='row']) .lintje-card-list,
 :host([layout='horizontal']) .lintje-card-list { --card-list-min: var(--w-card-wide); }
 .lintje-card-list__item { min-width: 0; }
+/* The wash holds the cards, so they need no frame of their own; square, as it runs edge to edge. */
+.lintje-card-list--wash {
+  row-gap: var(--space-8);
+  padding: var(--space-10) calc(var(--page-pad-x) + var(--page-gutter));
+  background: var(--color-hero-bg);
+}
 
 @media screen and (max-width: 767px) {
   .lintje-card-list { grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
+  .lintje-card-list--wash { row-gap: var(--space-6); padding-block: var(--space-8); }
 }

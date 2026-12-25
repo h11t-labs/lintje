@@ -441,6 +441,58 @@ export default {
           },
         },
         {
+          label: 'Naam en zoekveld op een balk',
+          note:
+            'Met `name-bar` krijgt een website haar naam groot in een balk in de primaire kleur, met het ' +
+            'zoekveld open. Het menu eronder is licht en de paginakop is geen band. Zoeken stuurt ' +
+            '`lintje-search-submit`. Een pagina met `external` opent in een nieuw tabblad, met het teken.',
+          html: `<lintje-shell name-bar>
+            <lintje-language-nav slot="end"></lintje-language-nav>
+            <lintje-page-header slot="header">
+              <lintje-breadcrumbs slot="breadcrumbs"></lintje-breadcrumbs>
+            </lintje-page-header>
+            <p>De naam en het zoekveld scrollen met het logo weg; het menu blijft staan.</p>
+          </lintje-shell>`,
+          setup(stage) {
+            const shell = stage.querySelector('lintje-shell')
+            shell.style.minHeight = '0'
+            languages(stage)
+            shell.data = {
+              name: 'Groene Straten',
+              emblem: emblem(),
+              navigation: [
+                { label: 'Home', href: '#home' },
+                { label: 'Onderwerpen', href: '#onderwerpen', active: true },
+                { label: 'Nieuws', href: '#nieuws' },
+                { label: 'Contact', href: '#contact' },
+                { label: 'Overheid.nl', href: 'https://www.overheid.nl', external: true },
+              ],
+              search: true,
+            }
+            stage.querySelector('lintje-page-header').data = { title: 'Regenwater opvangen' }
+            stage.querySelector('lintje-breadcrumbs').items = [{ label: 'Home', href: '#home' }, { label: 'Onderwerpen', href: '#onderwerpen' }]
+          },
+        },
+        {
+          label: 'Naambalk op een telefoon',
+          note: 'De ene balk onder het logo draagt de naam in dezelfde kleur, en zoeken is er een icoon.',
+          frame: true,
+          phone: true,
+          html: `<lintje-shell name-bar>
+            <lintje-page-header slot="header"></lintje-page-header>
+            <p>Inhoud van de pagina.</p>
+          </lintje-shell>`,
+          setup(stage) {
+            stage.querySelector('lintje-shell').data = {
+              name: 'Groene Straten',
+              emblem: emblem(),
+              navigation: [{ label: 'Onderwerpen', href: '#onderwerpen', active: true }],
+              search: true,
+            }
+            stage.querySelector('lintje-page-header').data = { title: 'Regenwater opvangen' }
+          },
+        },
+        {
           label: 'Smalle paginakop',
           note:
             'Met `narrow` staat de band van de paginakop binnen de marges, in de kolom van de inhoud, ' +
@@ -1058,6 +1110,26 @@ export default {
           },
         },
         {
+          label: 'Foto met een linklijst',
+          note:
+            'Zonder `heading` is het blok op de foto smal en staat het los: voor een `lintje-link-list` ' +
+            'met een eigen kop. Op een telefoon staat de foto boven het blok.',
+          html: `<lintje-hero tone="wash">
+            <img slot="backdrop" src="../contentwebsite/media/straat.svg" alt="Een rij huizen met groene daken en bomen langs de straat">
+            <lintje-link-list heading="Direct naar" level="2"></lintje-link-list>
+          </lintje-hero>`,
+          setup(stage) {
+            const list = stage.querySelector('lintje-link-list')
+            list.items = [
+              { label: 'Subsidie aanvragen', href: '#subsidie' },
+              { label: 'Een boom melden', href: '#boom' },
+              { label: 'Veelgestelde vragen', href: '#vragen' },
+              { label: 'Nieuws', href: '#nieuws' },
+            ]
+            list.addEventListener('lintje-navigate', (event) => event.preventDefault())
+          },
+        },
+        {
           label: 'Foto met een blok in de primaire kleur',
           note:
             'Met `tone="primary"` is het blok op de foto de primaire kleur, met in de nieuwe huisstijl ' +
@@ -1137,6 +1209,23 @@ export default {
               tagline: 'Datacatalogus — het dataplatform van de organisatie',
               links: [{ label: 'Privacy', href: '#el-footer' }, { label: 'Toegankelijkheid', href: '#el-footer' }, { label: 'Cookies', href: '#el-footer' }],
               note: 'Versie 1.0.0',
+            }
+            footer.addEventListener('lintje-navigate', (event) => event.preventDefault())
+          },
+        },
+        {
+          label: 'Naar boven en een link naar buiten',
+          note:
+            'Met `back-to-top` eindigt de onderste rij in "Naar boven", voor een site met lange ' +
+            'pagina\'s. Een link met `external` opent in een nieuw tabblad en draagt het teken.',
+          html: '<lintje-footer back-to-top></lintje-footer>',
+          setup(stage) {
+            const footer = stage.querySelector('lintje-footer')
+            footer.data = {
+              columns: [
+                { heading: 'Service', links: [{ label: 'Contact', href: '#el-footer' }, { label: 'Overheid.nl', href: 'https://www.overheid.nl', external: true }] },
+              ],
+              links: [{ label: 'Privacy', href: '#el-footer' }, { label: 'Toegankelijkheid', href: '#el-footer' }],
             }
             footer.addEventListener('lintje-navigate', (event) => event.preventDefault())
           },

@@ -3,7 +3,8 @@ import { readFileSync } from 'node:fs'
 import { resolve as resolvePath } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import './attachment'
-import { fileIcon, type LintjeAttachment } from './attachment'
+import type { LintjeAttachment } from './attachment'
+import { fileIcon } from '../../shared/files'
 import type { UploadFile } from '../../shared/files'
 
 async function mount(props: Partial<LintjeAttachment>): Promise<LintjeAttachment> {

@@ -171,6 +171,18 @@ describe('renderNavBar', () => {
     expect(asked).toEqual([1, 1, null])
   })
 
+  it('closes the open group when the pointer moves on to another entry, not inside the group', () => {
+    const asked: (number | null)[] = []
+    const root = draw({ open: 1, onOpen: (index) => asked.push(index) })
+    const over = (element: Element): boolean =>
+      element.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }))
+    over(root.querySelector('.lintje-navbar__group .lintje-navbar__entry')!)
+    over(root.querySelector('.lintje-navbar__submenu a')!)
+    expect(asked).toEqual([])
+    over(root.querySelector('a.lintje-navbar__entry')!)
+    expect(asked).toEqual([null])
+  })
+
   it('keeps the bar one row: what the fit is measured on stands apart from the outcome', () => {
     const css = headerCss.replace(/\/\*[\s\S]*?\*\//g, '')
     expect(css).toMatch(/\.lintje-navbar \{[^}]*height: var\(--h-navbar\)/)

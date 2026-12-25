@@ -1,0 +1,57 @@
+:host { display: block; min-width: 0; }
+:host([hidden]) { display: none; }
+
+/* ------------------------------------------------------------------------ */
+
+.lintje-link-list { display: flex; flex-direction: column; gap: var(--space-3); }
+.lintje-link-list__heading { margin: 0; font: var(--text-h2); }
+.lintje-link-list__list {
+  list-style: none; margin: 0; padding: 0;
+  display: grid;
+  /* A column is never narrower than a line of links, nor narrower than its share of the most columns. */
+  grid-template-columns: repeat(
+    auto-fill,
+    minmax(
+      max(
+        min(100%, var(--w-link-column)),
+        calc((100% - (var(--link-list-columns) - 1) * var(--grid-gutter)) / var(--link-list-columns))
+      ),
+      1fr
+    )
+  );
+  gap: var(--space-2) var(--grid-gutter);
+}
+.lintje-link-list__item { display: flex; min-width: 0; }
+
+/* On a fill (the primary block of a hero) the surface sets `--lintje-link-list-ink`. Positioned,
+   so it holds the words only a screen reader hears. */
+.lintje-link-list__link {
+  position: relative;
+  display: flex; align-items: flex-start; gap: var(--space-2);
+  min-width: 0; min-height: var(--h-target-text);
+  color: var(--lintje-link-list-ink, var(--color-link));
+  font: var(--text-body);
+  text-decoration: none;
+}
+.lintje-link-list__link:hover { color: var(--lintje-link-list-ink, var(--color-link-hover)); }
+.lintje-link-list__link:hover .lintje-link-list__label {
+  text-decoration: underline; text-underline-offset: 0.2em;
+}
+.lintje-link-list__label { min-width: 0; overflow-wrap: anywhere; }
+/* As high as a line, so the mark keeps to the first one when the label wraps. */
+.lintje-link-list__mark { flex: none; display: flex; align-items: center; height: 1lh; }
+
+/* The band: the primary itself, square, as every plane that runs edge to edge. */
+.lintje-link-list--primary {
+  --lintje-link-list-ink: var(--color-hero-primary-text);
+  --lintje-focus: var(--color-hero-primary-focus);
+  --lintje-focus-inner: var(--color-hero-primary-focus-inner);
+  padding: var(--space-8) calc(var(--page-pad-x) + var(--page-gutter));
+  background: var(--color-hero-primary-bg);
+  color: var(--color-hero-primary-text);
+}
+.lintje-link-list--primary .lintje-link-list__list { row-gap: var(--space-4); }
+
+@media screen and (max-width: 767px) {
+  .lintje-link-list__list { grid-template-columns: minmax(0, 1fr); }
+}

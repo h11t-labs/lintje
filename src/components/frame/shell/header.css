@@ -57,6 +57,33 @@
 }
 :where(.lintje-shell.is-phone) .lintje-logobar__environment-short { display: inline; }
 
+/* The name bar stays above the veil as the logo bar does. It runs edge to edge, so it is square. */
+.lintje-namebar {
+  position: relative;
+  z-index: 31;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-8);
+  box-sizing: border-box;
+  min-height: var(--h-name-bar);
+  padding: 0 calc(var(--page-pad-x) + var(--page-gutter));
+  background: var(--color-hero-primary-bg);
+  color: var(--color-hero-primary-text);
+  --lintje-focus: var(--color-hero-primary-focus);
+  --lintje-focus-inner: var(--color-hero-primary-focus-inner);
+}
+.lintje-namebar__name {
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  font: var(--text-h1);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+/* At the end of the bar, also without a name beside it. */
+.lintje-namebar__search { flex: none; width: min(var(--w-name-bar-search), 50%); margin-left: auto; }
+
 /* The bar is the submenu's positioning context, which is why a group is not one. Hover, active
    and edge are set on the bar for what inherits, and on each element at its end, because an
    element with a shadow root declares the tokens again on its own host. */
@@ -166,6 +193,13 @@
   overflow-y: auto;
   overscroll-behavior: contain;
 }
+/* Closing, it rises out of sight as it came, faster and speeding up, and takes no pointer. */
+.lintje-navbar__submenu.is-closing {
+  pointer-events: none;
+  animation:
+    lintje-fade-out var(--dur-popover) linear forwards,
+    lintje-drop-out var(--dur-popover) var(--ease-out-motion) forwards;
+}
 .lintje-navbar__heading {
   margin: var(--space-6) 0 var(--space-3);
   color: var(--color-text-muted);
@@ -236,14 +270,15 @@
   pointer-events: none;
   animation: lintje-fade-in var(--dur-scrim) var(--ease-in-motion);
 }
+.lintje-header-scrim.is-closing { animation: lintje-fade-out var(--dur-popover) linear forwards; }
 
 @media print {
-  .lintje-logobar, .lintje-navbar, .lintje-header-scrim { display: none; }
+  .lintje-logobar, .lintje-namebar, .lintje-navbar, .lintje-header-scrim { display: none; }
 }
 
 /* Forced colours: the browser drops the fill that carries the active page and the open group. */
 @media (forced-colors: active) {
-  .lintje-navbar { border-bottom: 1px solid CanvasText; }
+  .lintje-namebar, .lintje-navbar { border-bottom: 1px solid CanvasText; }
   .lintje-navbar__entry.is-current { border-bottom-color: Highlight; }
   .lintje-navbar__entry.is-open { outline: 1px solid CanvasText; outline-offset: -1px; }
   .lintje-navbar__entry:is(.is-no-page, .is-no-access),

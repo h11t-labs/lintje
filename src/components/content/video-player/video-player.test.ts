@@ -378,4 +378,9 @@ describe('lintje-video-player', () => {
       .dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }))
     expect(times).toEqual([{ time: 5 }])
   })
+
+  it('shows its own picture before the video plays', async () => {
+    const element = await mount({ poster: 'still.svg' })
+    expect(element.shadowRoot!.querySelector('video')!.getAttribute('poster')).toBe('still.svg')
+  })
 })

@@ -1,8 +1,9 @@
 /** The compact foot in a browser: small and on one row, in both house styles. */
 import { afterEach, describe, expect, it } from 'vitest'
-import { page } from 'vitest/browser'
+import { page, userEvent } from 'vitest/browser'
 import './footer'
 import type { LintjeFooter } from './footer'
+import { TAB } from '../../../core/test-keys'
 
 async function mount(): Promise<LintjeFooter> {
   const element = Object.assign(document.createElement('lintje-footer'), {
@@ -56,4 +57,22 @@ describe('the compact foot', () => {
       expect(links.top).toBeLessThan(tagline.bottom)
     },
   )
+})
+
+describe('Naar boven', () => {
+  it('scrolls to the top, where the next Tab starts', async () => {
+    const first = Object.assign(document.createElement('button'), { textContent: 'Eerste' })
+    const room = document.createElement('div')
+    room.style.height = '3000px'
+    document.body.append(first, room)
+    const element = await mount()
+    element.backToTop = true
+    await element.updateComplete
+    window.scrollTo(0, 2500)
+    expect(window.scrollY).toBeGreaterThan(1000)
+    await userEvent.click(part(element, '.lintje-footer__top'))
+    await expect.poll(() => window.scrollY).toBe(0)
+    await userEvent.keyboard(TAB)
+    expect(document.activeElement).toBe(first)
+  })
 })

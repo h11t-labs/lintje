@@ -32,6 +32,8 @@ import '../../components/map/map/map'
 import type { GraphData, MapData } from '../../types'
 import '../../components/chat/chat-composer/chat-composer'
 import '../../components/forms/error-summary/error-summary'
+import '../../components/tables/link-list/link-list'
+import '../../components/frame/shell/shell'
 import '../../components/inputs/range/range'
 import '../../components/inputs/select/select'
 import '../../components/overlays/dialog/dialog'
@@ -321,6 +323,19 @@ describe('the links of a list', () => {
     expect(links).toHaveLength(3)
     for (const link of links) expect(link.getBoundingClientRect().height).toBeGreaterThanOrEqual(24)
   })
+
+  it('are each at least 24 px high in lintje-link-list', async () => {
+    const list = Object.assign(document.createElement('lintje-link-list'), {
+      items: [
+        { label: 'Nieuws', href: '#nieuws' },
+        { label: 'Agenda', href: '#agenda' },
+      ],
+    })
+    await append(list)
+    const links = [...list.shadowRoot!.querySelectorAll<HTMLElement>('.lintje-link-list__link')]
+    expect(links).toHaveLength(2)
+    for (const link of links) expect(link.getBoundingClientRect().height).toBeGreaterThanOrEqual(24)
+  })
 })
 
 /** A colour as this browser writes it, alpha included, so `transparent` is a colour too. */
@@ -570,6 +585,27 @@ const RING_ROWS: RingRow[] = [
     ring: (element) => shadow(element, '.lintje-attachment__remove'),
   },
   {
+    name: 'a link of lintje-link-list',
+    mount: () =>
+      lit('lintje-link-list', (list) =>
+        Object.assign(list, { items: [{ label: 'Aanvragen', href: '#aanvragen' }] }),
+      ),
+    target: (element) => shadow(element, '.lintje-link-list__link'),
+    ring: (element) => shadow(element, '.lintje-link-list__link'),
+  },
+  {
+    name: 'a link of lintje-link-list as a band',
+    mount: () =>
+      lit('lintje-link-list', (list) =>
+        Object.assign(list, {
+          tone: 'primary',
+          items: [{ label: 'Aanvragen', href: '#aanvragen' }],
+        }),
+      ),
+    target: (element) => shadow(element, '.lintje-link-list__link'),
+    ring: (element) => shadow(element, '.lintje-link-list__link'),
+  },
+  {
     name: 'lintje-card as a link',
     mount: () =>
       lit('lintje-card', (card) =>
@@ -625,6 +661,21 @@ const RING_ROWS: RingRow[] = [
     },
     target: (element) => shadow(element, '.lintje-chat-composer__input'),
     ring: (element) => shadow(element, '.lintje-chat-composer__frame'),
+    framed: true,
+  },
+  {
+    name: 'the search field on the primary band of lintje-shell name-bar',
+    mount: async () => {
+      const shell = await lit('lintje-shell', (element) => {
+        element.setAttribute('name-bar', '')
+        Object.assign(element, { data: { name: 'Vergunningen', navigation: [], search: true } })
+      })
+      const field = shadow(shell, '.lintje-namebar lintje-text-input')
+      await (field as Updating).updateComplete
+      return field
+    },
+    target: (element) => shadow(element, '.lintje-text-input__control'),
+    ring: (element) => shadow(element, '.lintje-text-input'),
     framed: true,
   },
 ]

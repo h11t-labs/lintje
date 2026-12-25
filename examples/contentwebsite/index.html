@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="nl" data-mode="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Home — Groene Straten</title>
+    <!--
+      Groene Straten: a content website as the government runs many of them — a fictional programme
+      with topics, news, publications and an agenda, and nobody signed in. Three kinds of page: the
+      start page, an overview with its filters, and a page to read. There is no backend:
+      `content.js` is what an editor would write, `app.js` puts it on the page.
+
+      `npx lintje examples` serves it, at /examples/contentwebsite/.
+        ?pagina=onderwerpen               every topic, and the A to Z
+        ?onderwerp=regenwater             one topic: text, steps, a video, questions, downloads
+        ?pagina=nieuws                    the overviews; filters stand in the URL, a default never:
+        ?pagina=publicaties               &zoek=dak  &soort=verhaal  &onderwerp=tuinen (once per
+        ?pagina=zoeken                    choice)  &periode=2026-11-01..2026-12-17  &blad=2
+        ?bericht=ronde-2027               one news item, publication or meeting (&publicatie=,
+        ?publicatie=…, ?bijeenkomst=…     &bijeenkomst=)
+        ?pagina=agenda, ?pagina=contact   the meetings per month; contact and the newsletter
+        ?pagina=english                   the one page in English
+        anything else                     the page that does not exist (404)
+        ?mode=dark, ?theme=defensie, ?style=classic   as in the other examples
+    -->
+    <link rel="icon" type="image/svg+xml" href="../favicon.svg" />
+    <link rel="stylesheet" href="../../dist-elements/fonts.css" />
+    <link rel="stylesheet" href="../../dist-elements/tokens.css" />
+    <!-- The running text stands in the page itself, for anchors, search and a search engine. -->
+    <link rel="stylesheet" href="../../dist-elements/prose.css" />
+    <style>
+      /* Layout only: every visual pattern on these pages is an element's own. */
+      body {
+        margin: 0;
+        background: var(--color-bg-page);
+        color: var(--color-text-primary);
+        font: var(--text-ui);
+        font-family: var(--font-ui);
+        -webkit-font-smoothing: antialiased;
+      }
+      .view { display: flex; flex-direction: column; gap: var(--space-10); }
+      .section { display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; }
+      :is(.view, .section)[hidden] { display: none; }
+      .section__title { margin: 0; font: var(--text-h2); }
+      .section > lintje-button { align-self: flex-start; }
+      .row { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+      .row[hidden] { display: none; }
+
+      .search { align-self: stretch; }
+
+      /* A page to read: the text in its column, the list of sections or the facts beside it. The
+         list stands before the text in the source, the facts after it, as a phone shows them. */
+      .read { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--space-8) var(--space-10); }
+      .read__text { flex: 999 1 560px; min-width: 0; max-width: var(--w-text); display: flex; flex-direction: column; gap: var(--space-10); }
+      .read__sections { flex: 1 1 240px; max-width: var(--w-nav); }
+      .read__facts { flex: 1 1 280px; }
+      @media screen and (max-width: 1023.98px) {
+        .read__sections, .read__facts { flex-basis: 100%; max-width: none; }
+      }
+      @media screen and (min-width: 1024px) {
+        .read__sections { order: 1; position: sticky; top: calc(var(--h-topbar) + var(--space-6)); }
+      }
+      .results { display: flex; flex-direction: column; gap: var(--space-6); }
+    </style>
+  </head>
+  <body>
+    <lintje-shell id="shell" name-bar>
+      <lintje-language-nav slot="end" id="language"></lintje-language-nav>
+
+      <!-- The ways on stand in a block on the picture; the hero has no title, so the block is narrow. -->
+      <lintje-hero slot="full" id="hero" hidden>
+        <img slot="backdrop" src="media/straat.svg" alt="Een rij huizen met groene daken, bomen en bloemen langs de straat" />
+        <lintje-link-list id="start-ways" heading="Direct naar" level="2"></lintje-link-list>
+      </lintje-hero>
+
+      <!-- The subjects stand on a tint right under the picture, so they read apart from the news. -->
+      <lintje-card-list slot="full" id="start-topics" tone="wash" level="2" label="Onderwerpen" hidden></lintje-card-list>
+
+      <lintje-page-header slot="header" id="page-header" hidden>
+        <lintje-breadcrumbs slot="breadcrumbs" id="crumbs"></lintje-breadcrumbs>
+        <p slot="meta" id="page-meta" hidden></p>
+      </lintje-page-header>
+
+      <!-- The start page. -->
+      <div class="view" data-view="start" hidden>
+        <lintje-announcement id="start-notice"></lintje-announcement>
+        <section class="section" aria-labelledby="news-title">
+          <h2 class="section__title" id="news-title">Nieuws</h2>
+          <lintje-card-list id="start-news" level="3"></lintje-card-list>
+          <lintje-button id="start-news-more" variant="secondary">Al het nieuws</lintje-button>
+        </section>
+        <lintje-grid>
+          <lintje-tile span="6" flush heading="Veel bekeken" level="2"><lintje-list id="start-popular" label="Veel bekeken"></lintje-list></lintje-tile>
+          <lintje-tile span="6" flush heading="Agenda" level="2"><lintje-list id="start-events" label="De eerste bijeenkomsten"></lintje-list></lintje-tile>
+        </lintje-grid>
+      </div>
+
+      <!-- Every topic, and the words a reader looks under. -->
+      <div class="view" data-view="topics" hidden>
+        <lintje-card-list id="topics" level="3" label="Onderwerpen" max-columns="4"></lintje-card-list>
+        <section class="section" aria-labelledby="index-title">
+          <h3 class="section__title" id="index-title">Van A tot Z</h3>
+          <lintje-tile flush><lintje-list id="index" level="4" label="Onderwerpen van A tot Z"></lintje-list></lintje-tile>
+        </section>
+      </div>
+
+      <!-- An overview: the news, the publications or everything a search finds. -->
+      <div class="view" data-view="overview" hidden>
+        <lintje-filter-column id="filters">
+          <div class="results">
+            <lintje-card-list id="results" layout="row" max-columns="1" level="3" empty-heading="Niets gevonden" empty-icon="functioneel-zoek"
+              empty-text="Niets past bij uw zoekterm en uw filters. Wis een filter of zoek op een ander woord.">
+              <lintje-button slot="empty" id="reset" variant="secondary">Alle filters wissen</lintje-button>
+            </lintje-card-list>
+            <lintje-pagination id="pages"></lintje-pagination>
+          </div>
+        </lintje-filter-column>
+      </div>
+
+      <!-- The meetings, in runs per month. -->
+      <div class="view" data-view="agenda" hidden>
+        <lintje-tile flush><lintje-list id="agenda" label="Bijeenkomsten"></lintje-list></lintje-tile>
+      </div>
+
+      <!-- A page to read: a topic, a news item, a publication, a meeting or the page in
+           English. Its headings are the running text's, from h3 on: the title above them is an h2. -->
+      <div class="view" data-view="read" hidden>
+        <div class="read">
+          <lintje-sub-nav class="read__sections" id="sections" expanded label="Op deze pagina" hidden></lintje-sub-nav>
+          <article class="read__text">
+            <lintje-cells id="facts" columns="2" hidden></lintje-cells>
+            <lintje-prose id="body"></lintje-prose>
+            <div class="row" id="actions" hidden></div>
+            <lintje-download-list id="download" label="Het bestand" hidden></lintje-download-list>
+            <section class="section" id="steps-section" aria-labelledby="stappen" hidden>
+              <div class="lintje-prose"><h3 id="stappen"></h3></div>
+              <lintje-accordion id="steps" level="4" toggle-all></lintje-accordion>
+            </section>
+            <section class="section" id="video-section" aria-labelledby="video" hidden>
+              <div class="lintje-prose"><h3 id="video"></h3></div>
+              <lintje-video-player id="player" captions></lintje-video-player>
+              <lintje-expander id="transcript" level="4" heading="De tekst van de video"><lintje-prose id="transcript-text"></lintje-prose></lintje-expander>
+            </section>
+            <section class="section" id="faq-section" aria-labelledby="vragen" hidden>
+              <div class="lintje-prose"><h3 id="vragen">Veelgestelde vragen</h3></div>
+              <lintje-accordion id="faq" level="4"></lintje-accordion>
+            </section>
+            <section class="section" id="downloads-section" aria-labelledby="downloads" hidden>
+              <div class="lintje-prose"><h3 id="downloads">Publicaties</h3></div>
+              <lintje-download-list id="downloads-list" label="Publicaties"></lintje-download-list>
+            </section>
+            <lintje-link-list id="see-also" heading="Zie ook" hidden></lintje-link-list>
+            <lintje-page-feedback id="feedback"></lintje-page-feedback>
+          </article>
+          <lintje-tile class="read__facts" id="belongs" flush heading="Hoort bij" level="3" hidden>
+            <lintje-list id="belongs-list" label="Hoort bij"></lintje-list>
+          </lintje-tile>
+        </div>
+        <section class="section" id="related-section" aria-labelledby="related-title" hidden>
+          <div class="lintje-prose"><h3 id="related-title">Meer over dit onderwerp</h3></div>
+          <lintje-card-list id="related" level="4"></lintje-card-list>
+        </section>
+      </div>
+
+      <!-- Contact, and the newsletter. -->
+      <div class="view" data-view="contact" hidden>
+        <lintje-grid>
+          <lintje-tile span="6" heading="Vraag het ons" level="3"><lintje-description-list id="contact-ways" layout="column"></lintje-description-list></lintje-tile>
+          <lintje-tile span="6" id="nieuwsbrief" heading="Nieuwsbrief" level="3">
+            <form class="section" id="newsletter" novalidate>
+              <lintje-prose text="Elke maand een tip voor uw straat en het laatste nieuws. Afmelden kan in elke nieuwsbrief."></lintje-prose>
+              <lintje-text-input name="email" type="email" label="E-mailadres" autocomplete="email" required></lintje-text-input>
+              <div class="row"><lintje-button type="submit" variant="primary">Aanmelden</lintje-button></div>
+            </form>
+            <lintje-announcement id="newsletter-done" hidden></lintje-announcement>
+          </lintje-tile>
+        </lintje-grid>
+      </div>
+
+      <!-- An address that leads nowhere. -->
+      <div class="view" data-view="missing" hidden>
+        <lintje-error-page id="missing" code="404" heading="Deze pagina bestaat niet"
+          text="Het adres klopt niet, of de pagina is verplaatst. Zoek wat u nodig heeft, of ga verder via een van de pagina’s hieronder.">
+          <form class="search" id="missing-search" role="search">
+            <lintje-text-input type="search" name="zoek" label="Zoeken" action="Zoek"></lintje-text-input>
+          </form>
+        </lintje-error-page>
+      </div>
+
+      <lintje-footer slot="footer" id="footer" back-to-top></lintje-footer>
+    </lintje-shell>
+    <lintje-app-search id="search" label="Zoeken op deze site"></lintje-app-search>
+
+    <script type="module" src="app.js"></script>
+  </body>
+</html>

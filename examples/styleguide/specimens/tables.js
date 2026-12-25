@@ -898,6 +898,34 @@ const KINDS = [
   { id: 'dash', title: 'Dashboards', href: '#el-card-list', meta: ['3 producten'], description: 'Stuurinformatie per organisatie.' },
 ]
 
+const SUBJECTS = [
+  { id: 'regen', title: 'Regenwater opvangen', href: '#el-card-list', icon: 'natuur-en-milieu-wolk-met-regen-voor-zon', description: 'Regenton, wadi, regenpijp afkoppelen.' },
+  { id: 'bomen', title: 'Bomen in de straat', href: '#el-card-list', icon: 'natuur-en-milieu-boom-met-bank', description: 'Een boom aanvragen, adopteren of melden.' },
+  { id: 'tuinen', title: 'Tuinen zonder tegels', href: '#el-card-list', icon: 'natuur-en-milieu-jonge-plant-komt-uit-grond', description: 'Tegels eruit, planten erin, geveltuin.' },
+  { id: 'hitte', title: 'Hitte in de stad', href: '#el-card-list', icon: 'natuur-en-milieu-zon', description: 'Schaduw, koele plekken, hitteplan.' },
+]
+
+const FILES = [
+  { title: 'Regenwater in de stad: wat werkt', href: '#regenwater', format: 'PDF', size: 1_250_000, pages: 24, description: 'Rapport, 12 december 2026' },
+  { title: 'Subsidieregeling Groene Straten 2027', href: '#regeling', format: 'PDF', size: 389_000, pages: 8, description: 'Regeling, 1 december 2026' },
+  { title: 'Metingen wateroverlast per wijk', href: '#metingen', format: 'ODS', size: 98_000, description: 'Dataset, 28 november 2026' },
+]
+
+const WAYS = ['Subsidie aanvragen', 'Een boom melden', 'Veelgestelde vragen', 'Nieuws', 'Agenda', 'Contact'].map(
+  (label) => ({ label, href: `#${label.toLowerCase().replaceAll(' ', '-')}` }),
+)
+
+/** A link list that reports its link instead of leaving the page. */
+function linkList(stage, items) {
+  const write = log(stage)
+  const list = stage.querySelector('lintje-link-list')
+  list.items = items
+  list.addEventListener('lintje-navigate', (event) => {
+    event.preventDefault()
+    write(`lintje-navigate ${JSON.stringify(event.detail)}`)
+  })
+}
+
 /** A card that reports its link and its actions instead of leaving the page. */
 function listen(stage) {
   const write = log(stage)
@@ -1580,6 +1608,24 @@ export default {
           },
         },
         {
+          label: 'Met een foto',
+          note:
+            'Met `kind: \'photo\'` wordt een foto of illustratie rond het midden afgesneden; een ' +
+            'schermafbeelding vanaf linksboven, waar de titel en het menu staan.',
+          html: '<lintje-card></lintje-card>',
+          setup(stage) {
+            stage.querySelector('lintje-card').data = {
+              id: 'foto',
+              title: 'Tegels eruit, planten erin',
+              href: '#el-card',
+              meta: ['Nieuws', '12 december 2026'],
+              description: 'Een straat haalde in één middag zestig tegels weg.',
+              media: { src: 'media/foto.svg', alt: '', kind: 'photo' },
+            }
+            listen(stage)
+          },
+        },
+        {
           label: 'Met behandelaar en meelezers',
           note:
             'Een persoon en een rijtje personen als feit. Op een kaart die een link is, is het ' +
@@ -1625,10 +1671,24 @@ export default {
         },
         {
           label: 'Als link',
-          note: 'De hele kaart is een link. De titel is de tabstop.',
-          html: '<lintje-card></lintje-card>',
+          note:
+            'De hele kaart is een link en ziet eruit als een knop: de kleine hoek en de lijn van ' +
+            'de tweede knop. De kaart ernaast heeft eigen knoppen en blijft recht. De titel is de tabstop.',
+          html: '<div class="guide__pair"><lintje-card></lintje-card><lintje-card></lintje-card></div>',
           setup(stage) {
-            stage.querySelector('lintje-card').data = KINDS[0]
+            const [link, actions] = stage.querySelectorAll('lintje-card')
+            link.data = KINDS[0]
+            actions.data = { ...PRODUCTS[0], media: undefined }
+            listen(stage)
+          },
+        },
+        {
+          label: 'Als link met een foto',
+          note: 'De foto volgt de hoek van de kaart, ook met `layout="row"`.',
+          html: '<div class="guide__pair"><lintje-card></lintje-card><lintje-card layout="row"></lintje-card></div>',
+          setup(stage) {
+            const data = { ...KINDS[2], media: PRODUCTS[0].media }
+            for (const [index, card] of stage.querySelectorAll('lintje-card').entries()) card.data = { ...data, id: `photo-${index}` }
             listen(stage)
           },
         },
@@ -1731,8 +1791,39 @@ export default {
           },
         },
         {
+          label: 'Vier kolommen',
+          note:
+            'Met `max-columns="4"` mag een kaart smaller worden, zodat er vier in de kolom van de ' +
+            'inhoud passen, zoals het nieuws op een website. Is de kolom smaller, dan vallen er af.',
+          html: '<lintje-card-list label="Nieuws" max-columns="4" level="3"></lintje-card-list>',
+          setup(stage) {
+            stage.querySelector('lintje-card-list').items = [
+              { id: 'n1', title: 'Tegels eruit, planten erin', href: '#el-card-list', meta: ['Nieuws', '12 december 2026'], description: 'Een straat haalde in één middag zestig tegels weg.', media: { src: 'media/foto.svg', alt: '', kind: 'photo' } },
+              { id: 'n2', title: 'Subsidieronde opent op 1 maart', href: '#el-card-list', meta: ['Nieuws', '10 december 2026'], description: 'Vanaf maart kunt u weer aanvragen.', media: { src: 'media/foto.svg', alt: '', kind: 'photo' } },
+              { id: 'n3', title: 'Een boom voor elke straat', href: '#el-card-list', meta: ['Nieuws', '4 december 2026'], description: 'Bewoners kiezen samen de plek.', media: { src: 'media/foto.svg', alt: '', kind: 'photo' } },
+              { id: 'n4', title: 'Wadi in het park klaar', href: '#el-card-list', meta: ['Nieuws', '1 december 2026'], description: 'Het water zakt nu in een dag weg.', media: { src: 'media/foto.svg', alt: '', kind: 'photo' } },
+            ]
+            listen(stage)
+          },
+        },
+        {
+          label: 'Zonder kader op een tint',
+          note:
+            'Met `tone="wash"` voor de onderwerpen van een website: een groot icoon, en de titel is de ' +
+            'link. In `lintje-shell` staat de lijst in het slot `full`, van rand tot rand.',
+          html: '<lintje-card-list tone="wash" label="Onderwerpen"></lintje-card-list>',
+          setup(stage) {
+            stage.querySelector('lintje-card-list').items = SUBJECTS
+            listen(stage)
+          },
+        },
+        {
           label: 'Laden',
           html: '<lintje-card-list loading loading-count="3"></lintje-card-list>',
+        },
+        {
+          label: 'Laden op een tint',
+          html: '<lintje-card-list tone="wash" loading loading-count="3"></lintje-card-list>',
         },
         {
           label: 'Leeg',
@@ -1745,6 +1836,77 @@ export default {
             '<lintje-card-list empty-heading="Geen producten gevonden" empty-icon="functioneel-zoek" ' +
             'empty-text="Geen product past bij je zoekterm en je filters. Wis een filter of zoek op een ander woord.">' +
             '<lintje-button slot="empty" variant="secondary">Alle filters wissen</lintje-button></lintje-card-list>',
+        },
+      ],
+    },
+    {
+      tag: 'lintje-link-list',
+      wide: true,
+      title: 'Korte verwijzingen met een pijltje ervoor: los, op een band of op een foto',
+      specimens: [
+        {
+          label: 'Los op de pagina',
+          note: 'Een eigen kop en de links onder elkaar, bij een artikel of onderaan een onderwerp.',
+          html: '<lintje-link-list heading="Zie ook"></lintje-link-list>',
+          setup: (stage) => linkList(stage, WAYS.slice(0, 3)),
+        },
+        {
+          label: 'Als band',
+          note:
+            'Met `tone="primary"` is de lijst een band van rand tot rand, voor onder een foto: drie ' +
+            'kolommen, op een telefoon onder elkaar. In `lintje-shell` staat hij in het slot `full`.',
+          html: '<lintje-link-list tone="primary" label="Direct naar"></lintje-link-list>',
+          setup: (stage) => linkList(stage, WAYS),
+        },
+        {
+          label: 'Naar een andere site',
+          note:
+            '`max-columns` zegt hoeveel links er hoogstens naast elkaar staan. Een link met `external` ' +
+            'opent in een nieuw tabblad, met het teken erachter. Een lang label breekt af naast het pijltje.',
+          html: '<lintje-link-list heading="Meer informatie" max-columns="2"></lintje-link-list>',
+          setup: (stage) =>
+            linkList(stage, [
+              { label: 'Voorwaarden voor de subsidie voor groene daken, gevels en geveltuinen bij huurwoningen', href: '#voorwaarden' },
+              { label: 'Nieuws', href: '#nieuws' },
+              { label: 'Alle regels op een rij', href: 'https://example.com/regels', external: true },
+            ]),
+        },
+      ],
+    },
+    {
+      tag: 'lintje-download-list',
+      wide: true,
+      title: 'Bestanden om te downloaden: wat je krijgt staat er al onder',
+      specimens: [
+        {
+          label: 'Een lijst van publicaties',
+          note:
+            'Elke rij is een link naar het bestand. Onder de titel staan het formaat, de omvang, de ' +
+            'grootte en de eigen regel van de host.',
+          html: '<lintje-download-list heading="Publicaties"></lintje-download-list>',
+          setup: (stage) => (stage.querySelector('lintje-download-list').items = FILES),
+        },
+        {
+          label: 'Eén bestand met een tweede versie',
+          note: 'Een bestand in de tekst is een lijst van één. Een toegankelijke versie staat als link onder de feiten.',
+          html: '<lintje-download-list label="Het rapport"></lintje-download-list>',
+          setup: (stage) =>
+            (stage.querySelector('lintje-download-list').items = [
+              {
+                ...FILES[0],
+                versions: [{ label: 'Toegankelijke versie', href: '#regenwater-odt', format: 'ODT', size: 215_000 }],
+              },
+            ]),
+        },
+        {
+          label: 'Smal',
+          note: 'Een lange titel breekt af; het downloadteken blijft aan het eind.',
+          html: '<div style="max-width: 360px"><lintje-download-list label="Publicaties"></lintje-download-list></div>',
+          setup: (stage) =>
+            (stage.querySelector('lintje-download-list').items = [
+              { ...FILES[1], title: 'Subsidieregeling Groene Straten 2027, met de toelichting per artikel' },
+              FILES[2],
+            ]),
         },
       ],
     },

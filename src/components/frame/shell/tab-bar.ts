@@ -6,6 +6,7 @@ import { html, nothing, type TemplateResult } from 'lit'
 import { classMap } from 'lit/directives/class-map.js'
 import { renderIcon } from '../../../icons/render'
 import { isPlainClick } from '../../../core/links'
+import { externalTarget, externalWords } from '../../shared/external-mark'
 import type { ShellGroup, ShellLink } from '../../../types'
 import { hasPage, isAction } from './header'
 import { navBadge } from './navigation'
@@ -100,14 +101,16 @@ function pageTab(shell: LintjeShell, item: ShellLink): TemplateResult {
   return html`<a
     class=${classMap({ 'lintje-tab-bar__tab': true, 'focus-inset': true, 'is-current': active })}
     href=${item.href as string}
+    target=${externalTarget(item.external).target}
+    rel=${externalTarget(item.external).rel}
     aria-current=${active ? 'page' : nothing}
     @click=${(event: MouseEvent) => {
-      if (!isPlainClick(event)) return
+      if (item.external || !isPlainClick(event)) return
       shell.closeTabSheets()
       shell.follow(item.href as string, event)
     }}
   >
-    ${glyph(item.icon, item.iconSrc, badge(item, false))} ${label(item.label)}
+    ${glyph(item.icon, item.iconSrc, badge(item, false))} ${label(item.label)}${externalWords(item.external)}
   </a>`
 }
 
@@ -117,7 +120,7 @@ function partTab(shell: LintjeShell, part: TabPart): TemplateResult | typeof not
     if (!shell.data?.search) return nothing
     return html`<button
       type="button"
-      class="lintje-tab-bar__tab focus-inset"
+      class="lintje-tab-bar__tab lintje-tab-bar__tab--search focus-inset"
       aria-keyshortcuts="/"
       @click=${() => {
         shell.closeTabSheets()

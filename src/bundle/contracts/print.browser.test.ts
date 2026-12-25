@@ -47,6 +47,7 @@ import '../../components/inputs/date-range/date-range'
 import '../../components/inputs/find/find'
 import '../../components/inputs/tag-input/tag-input'
 import '../../components/content/attachment/attachment'
+import '../../components/tables/link-list/link-list'
 import '../../components/actions/date-stepper/date-stepper'
 import '../../components/inputs/multiselect/multiselect'
 import type { TreeNode } from '../../components/tables/tree-view/tree-view'
@@ -449,6 +450,44 @@ describe('the shell on paper', () => {
       expect(head.textContent).toContain('Dashboard Vergunningen · Acceptatie')
     })
   }
+
+  it('leaves its name bar out too', async () => {
+    const shell = await mount<HTMLElement & { data: ShellData }>('lintje-shell', (element) => {
+      element.setAttribute('name-bar', '')
+      element.data = { ...data, search: true }
+    })
+    const bar = shadow(shell, '.lintje-namebar')
+    const { screen, paper } = await onPaper(() => getComputedStyle(bar).display)
+    expect(screen).toBe('flex')
+    expect(paper).toBe('none')
+  })
+})
+
+describe('references on paper', () => {
+  it.each([undefined, 'primary'])('prints a link list with its heading (tone %s)', async (tone) => {
+    const list = await mount('lintje-link-list', (element) =>
+      Object.assign(element, {
+        heading: 'Zie ook',
+        tone,
+        items: [{ label: 'Subsidie aanvragen', href: '#subsidie' }],
+      }),
+    )
+    const read = () => {
+      const block = getComputedStyle(shadow(list, '.lintje-link-list'))
+      return {
+        shown: ['.lintje-link-list__heading', '.lintje-link-list__label'].every((part) =>
+          shadow(list, part).checkVisibility({ visibilityProperty: true }),
+        ),
+        ink: getComputedStyle(shadow(list, '.lintje-link-list__link')).color,
+        fill: block.backgroundColor,
+        fillPrints: block.getPropertyValue('print-color-adjust'),
+      }
+    }
+    const { screen, paper } = await onPaper(read)
+    expect(paper.shown).toBe(true)
+    // The band prints its fill, so its light words stay readable.
+    if (tone) expect(paper).toEqual({ ...screen, fillPrints: 'exact' })
+  })
 })
 
 describe('a table on paper', () => {

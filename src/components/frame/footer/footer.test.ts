@@ -95,4 +95,28 @@ describe('lintje-footer', () => {
     expect(root.querySelector('.lintje-footer__note')).toBeNull()
     expect(root.querySelectorAll('a')).toHaveLength(1)
   })
+
+  it('opens an external link in a new tab, with the mark and the words for a screen reader', async () => {
+    const root = (
+      await mount({
+        links: [{ label: 'Overheid.nl', href: 'https://www.overheid.nl', external: true }],
+      })
+    ).shadowRoot!
+    const link = root.querySelector('a')!
+    expect(link.target).toBe('_blank')
+    expect(link.rel).toBe('noopener')
+    expect(link.querySelector('.lintje-external-mark')).not.toBeNull()
+    expect(link.textContent).toContain('opent in een nieuw tabblad')
+  })
+
+  it('ends the bottom row in Naar boven, which takes the reader to the top', async () => {
+    const element = await mount({ links: [{ label: 'Privacy', href: '/privacy' }] })
+    expect(element.shadowRoot!.querySelector('.lintje-footer__top')).toBeNull()
+    element.backToTop = true
+    await element.updateComplete
+    const button = element.shadowRoot!.querySelector<HTMLButtonElement>('.lintje-footer__top')!
+    expect(button.textContent!.trim()).toBe('Naar boven')
+    button.click()
+    expect(document.activeElement).toBe(document.body)
+  })
 })
