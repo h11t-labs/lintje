@@ -137,7 +137,7 @@
   },
   "devDependencies": {
     "@babel/parser": "^7.29.21",
-    "@babel/traverse": "^7.29.20",
+    "@babel/traverse": "^8.1.8",
     "@dagrejs/dagre": "3.1.5",
     "@nl-rvo/assets": "1.2.1",
     "@types/d3-force": "^3.0.10",
