@@ -272,7 +272,7 @@ export class LintjeFilterBar extends LintjeElement {
     modified: boolean,
     stacked: boolean,
     onChange: (value: FilterValue) => void,
-  ): TemplateResult {
+  ): TemplateResult | typeof nothing {
     const options = filter.options ?? []
     switch (filter.kind) {
       case 'select':
@@ -315,6 +315,8 @@ export class LintjeFilterBar extends LintjeElement {
           @lintje-change=${(event: CustomEvent<{ value: boolean }>) => onChange(event.detail.value)}
         ></lintje-toggle>`
       default:
+        if (!Object.hasOwn(sharedControls, filter.kind)) return nothing
+        // The surrounding lintje-field draws the label and dot. The control only carries the modified state.
         return sharedControls[filter.kind]({
           filter,
           value,

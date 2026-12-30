@@ -550,6 +550,7 @@ export class LintjeFilterColumn extends LintjeElement {
           (filter.steps?.length ?? 0) < 2
         )
           return nothing
+        if (!Object.hasOwn(sharedControls, filter.kind)) return nothing
         return sharedControls[filter.kind]({
           filter,
           value,
