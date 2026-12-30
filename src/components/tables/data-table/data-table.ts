@@ -1579,7 +1579,6 @@ export class LintjeDataTable extends LintjeContentTileElement {
     </th>`
   }
 
-  /** The desktop's last column: the rows' menus, and in its head the column chooser. */
   /**
    * Whether this copy draws the slots: only the one the reader sees (the modal while it is open,
    * the phone's table below 768 px), since the first slot of a name in the shadow root takes the
