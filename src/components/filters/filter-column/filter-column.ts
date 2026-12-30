@@ -38,13 +38,10 @@ import '../../actions/button/button'
 import '../../overlays/popover/popover'
 import '../../inputs/checkbox-group/checkbox-group'
 import '../../inputs/radio-group/radio-group'
-import '../../inputs/segmented/segmented'
 import '../../inputs/toggle/toggle'
-import '../../inputs/text-input/text-input'
-import '../../inputs/number-input/number-input'
-import '../../inputs/range/range'
 import '../../inputs/date-input/date-input'
 import '../filter-sheet/filter-sheet'
+import { sharedControls } from '../shared/filter-controls'
 import { LiveMessage } from '../../shared/live-message'
 import { FrameResizeObserver } from '../../shared/frame-resize-observer'
 import { overflowCount, type OverflowItem } from '../../shared/overflow'
@@ -522,7 +519,6 @@ export class LintjeFilterColumn extends LintjeElement {
     onChange: (value: FilterValue) => void,
   ): TemplateResult | typeof nothing {
     const options = filter.options ?? []
-    const steps = filter.steps ?? []
     const hide = nameAbove(scope)
     switch (filter.kind) {
       case 'multiselect':
@@ -543,73 +539,25 @@ export class LintjeFilterColumn extends LintjeElement {
           .options=${options}
           @lintje-change=${(event: CustomEvent<{ value: string }>) => onChange(event.detail.value)}
         ></lintje-radio-group>`
-      case 'segmented':
-        if (!options.length) return nothing
-        return html`<lintje-segmented
-          stacked
-          label=${filter.label}
-          ?hide-label=${hide}
-          value=${typeof value === 'string' ? value : ''}
-          .options=${options}
-          @lintje-change=${(event: CustomEvent<{ value: string }>) => onChange(event.detail.value)}
-        ></lintje-segmented>`
       case 'toggle':
         return this.toggle(filter, value, scope, onChange)
-      case 'text':
-        return html`<lintje-text-input
-          stacked
-          type="search"
-          clearable
-          commit="input"
-          label=${filter.label}
-          ?hide-label=${hide}
-          placeholder=${filter.placeholder ?? nothing}
-          .value=${typeof value === 'string' ? value : ''}
-          @lintje-change=${(event: CustomEvent<{ value: string }>) => onChange(event.detail.value)}
-        ></lintje-text-input>`
-      case 'number':
-        return html`<lintje-number-input
-          stacked
-          label=${filter.label}
-          ?hide-label=${hide}
-          .value=${typeof value === 'number' ? value : null}
-          .min=${filter.min}
-          .max=${typeof filter.max === 'number' ? filter.max : undefined}
-          .step=${filter.step ?? 1}
-          unit=${filter.unit ?? nothing}
-          ?no-stepper=${filter.unit !== undefined}
-          @lintje-change=${(event: CustomEvent<{ value: number | null }>) => onChange(event.detail.value)}
-        ></lintje-number-input>`
-      case 'slider':
-        if (steps.length < 2) return nothing
-        return html`<lintje-range
-          single
-          stacked
-          label=${filter.label}
-          ?hide-label=${hide}
-          unit=${filter.unit ?? nothing}
-          .steps=${steps}
-          .value=${typeof value === 'number' || typeof value === 'string' ? value : (steps[0] ?? null)}
-          @lintje-change=${(event: CustomEvent<{ value: number | string }>) => onChange(event.detail.value)}
-        ></lintje-range>`
-      case 'range': {
-        if (steps.length < 2) return nothing
-        const [from, to] = Array.isArray(value)
-          ? (value as [number, number])
-          : [0, steps.length - 1]
-        return html`<lintje-range
-          stacked
-          label=${filter.label}
-          ?hide-label=${hide}
-          .steps=${steps}
-          .from=${from}
-          .to=${to}
-          .distribution=${filter.distribution}
-          @lintje-change=${(event: CustomEvent<{ value: [number, number] }>) => onChange(event.detail.value)}
-        ></lintje-range>`
-      }
       case 'date-range':
         return this.period(filter, value, scope, onChange)
+      default:
+        if (filter.kind === 'segmented' && !options.length) return nothing
+        if (
+          (filter.kind === 'slider' || filter.kind === 'range') &&
+          (filter.steps?.length ?? 0) < 2
+        )
+          return nothing
+        return sharedControls[filter.kind]({
+          filter,
+          value,
+          onChange,
+          stacked: true,
+          hideLabel: hide,
+          bar: false,
+        })
     }
   }
 
