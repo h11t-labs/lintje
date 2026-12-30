@@ -53,6 +53,15 @@ describe('the range of a map', () => {
     expect([0.02, 0.05, 0.08].map((value) => classFor(value, drawing))).toEqual([1, 3, 4])
   })
 
+  it('puts a figure on a bound in the class that starts there', () => {
+    expect(classFor(-0.8, layer([-2, -0.8, 1]))).toBe(2)
+  })
+
+  it('names a middle size between the smallest and the largest', () => {
+    expect(legend([0.81, 0.9], true, 'points')).toContain('0,85')
+    expect(legend([0, 5e-324], true, 'points')).toBeTruthy()
+  })
+
   it('draws a point below zero as the smallest, never without a size', () => {
     expect(pointRadius(-4, 20)).toBe(3)
     expect(pointRadius(-4, 0)).toBe(3)

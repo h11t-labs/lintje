@@ -905,6 +905,15 @@ describe('an open cell while the host sends other rows', () => {
     await userEvent.keyboard('{Tab}')
     expect(edits).toEqual([{ id: 'b', column: 'title', value: 'Half' }])
   })
+
+  it('still saves when the reader presses beside the field', async () => {
+    const { edits } = await typing()
+    const beside = document.createElement('button')
+    beside.textContent = 'Ernaast'
+    document.body.append(beside)
+    await userEvent.click(beside)
+    expect(edits).toEqual([{ id: 'b', column: 'title', value: 'Half' }])
+  })
 })
 
 describe('the line the selection bar sticks at', () => {

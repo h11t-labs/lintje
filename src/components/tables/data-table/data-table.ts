@@ -2720,7 +2720,17 @@ export class LintjeDataTable extends LintjeContentTileElement {
     const press = (event: MouseEvent): void => {
       if (event.shiftKey) event.preventDefault()
     }
-    return html`<label class="lintje-choice${disabled ? ' is-disabled' : ''}" @mousedown=${press}>
+    // Firefox leaves a click with Shift at the label, so the label hands it to the checkbox itself.
+    const click = (event: MouseEvent): void => {
+      if (!event.shiftKey || disabled) return
+      event.preventDefault()
+      const input = (event.currentTarget as HTMLLabelElement).querySelector('input')!
+      input.focus({ preventScroll: true })
+      input.dispatchEvent(
+        new MouseEvent('click', { shiftKey: true, bubbles: true, cancelable: true }),
+      )
+    }
+    return html`<label class="lintje-choice${disabled ? ' is-disabled' : ''}" @mousedown=${press} @click=${click}>
       <input
         type="checkbox"
         class="lintje-choice__input"

@@ -115,15 +115,21 @@ export function tickDecimals(ticks: readonly number[]): number {
 
 /**
  * The decimals a chart writes its figures with: those of its most precise value, so 2.6 does not
- * read 3. A computed value (a third, a sum in floating point) has no precision of its own: at most
- * two, and more only where every value is so small that two would leave no figure.
+ * read 3. A value with more than three is a computed one (a third) without a precision of its own:
+ * at most two, and more only where every value is so small that two would leave no figure.
  */
 export function figureDecimals(values: readonly (number | null | undefined)[]): number {
   const known = values.filter((value): value is number => value != null && Number.isFinite(value))
   const largest = Math.max(0, ...known.map(Math.abs))
   if (largest === 0) return 0
   const cap = Math.min(6, Math.max(2, 1 - Math.floor(Math.log10(largest))))
-  return Math.max(0, ...known.map((value) => fractionDigits(Number(value.toFixed(cap)))))
+  return Math.max(
+    0,
+    ...known.map((value) => {
+      const given = fractionDigits(tidy(value))
+      return given <= 3 ? given : fractionDigits(Number(value.toFixed(cap)))
+    }),
+  )
 }
 
 export interface AxisScale {

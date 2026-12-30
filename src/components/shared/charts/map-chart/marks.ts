@@ -42,7 +42,8 @@ export const CLASSES = [
 /** The class of a figure: five equal steps from the layer's `low` to its `max`. */
 export function classFor(value: number, { low, max }: Pick<MapDrawing, 'low' | 'max'>): number {
   if (max <= low) return 0
-  return Math.max(0, Math.min(4, Math.floor(((value - low) / (max - low)) * 5)))
+  // A figure on a bound falls in the class that starts there, whatever the division leaves off.
+  return Math.max(0, Math.min(4, Math.floor(((value - low) / (max - low)) * 5 + 1e-9)))
 }
 
 /** A figure's share of the largest, for a size or a width: below zero there is nothing smaller. */

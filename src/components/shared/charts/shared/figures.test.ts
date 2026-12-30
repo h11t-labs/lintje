@@ -60,6 +60,7 @@ describe('the scale', () => {
 describe('the decimals of the figures', () => {
   it('are those of the most precise value', () => {
     expect(figureDecimals([3, 2.6, 9.25, null])).toBe(2)
+    expect(figureDecimals([1.231, 1.234])).toBe(3)
     expect(figureDecimals([3, 4, null, undefined])).toBe(0)
     expect(figureDecimals([])).toBe(0)
   })
@@ -76,6 +77,7 @@ describe('the decimals of the figures', () => {
 
 it('names a class of a histogram with the decimals of its bounds', () => {
   expect(binLabel({ from: 0.02, to: 0.08 }, 'uur')).toBe('0,02 tot 0,08 uur')
+  expect(binLabel({ from: 1.231, to: 1.234 })).toBe('1,231 tot 1,234')
   expect(binLabel({ from: 8, to: 10 })).toBe('8 tot 10')
 })
 

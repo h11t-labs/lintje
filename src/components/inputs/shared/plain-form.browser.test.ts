@@ -4,6 +4,7 @@ import { userEvent } from 'vitest/browser'
 import '../multiselect/multiselect'
 import '../date-range/date-range'
 import '../range/range'
+import '../number-input/number-input'
 import '../select/select'
 
 type Field = HTMLElement & { updateComplete: Promise<unknown> }
@@ -99,6 +100,24 @@ describe('a plain form', () => {
       ['veld', '0'],
       ['veld', '3'],
     ])
+  })
+})
+
+describe('a form submitted from the change itself', () => {
+  it.each([
+    ['lintje-range', { single: true, steps: [5, 10, 15], value: 5 }, '10'],
+    ['lintje-number-input', { value: 5, step: 5, required: true }, '10'],
+  ])('posts the new value: %s', async (tag, props, value) => {
+    const { form, field } = await inForm(tag, props)
+    const seen: unknown[] = []
+    form.addEventListener('submit', (event) => {
+      event.preventDefault()
+      seen.push(posted(form))
+    })
+    field.addEventListener('lintje-change', () => form.requestSubmit())
+    part(field, 'input').focus()
+    await userEvent.keyboard(tag === 'lintje-range' ? '{ArrowRight}' : '{ArrowUp}{Tab}')
+    expect(seen.at(0)).toEqual([['veld', value]])
   })
 })
 

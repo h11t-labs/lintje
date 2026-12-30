@@ -70,8 +70,9 @@ function renderClasses(drawing: MapDrawing, expanded: boolean): TemplateResult {
 function middle(min: number, max: number): number {
   const floor = Math.max(min, max > 1 ? 1 : max / 100)
   const centre = Math.sqrt(floor * max)
-  let best = max / 4
-  for (let power = 10 ** Math.floor(Math.log10(floor)); power <= max; power *= 10)
+  let best = max / 4 > min ? max / 4 : centre
+  // A figure too small for a power of ten has no round number beside it.
+  for (let power = 10 ** Math.floor(Math.log10(floor)); power > 0 && power <= max; power *= 10)
     for (const lead of [1, 2, 5]) {
       const figure = lead * power
       if (figure <= min || figure >= max) continue

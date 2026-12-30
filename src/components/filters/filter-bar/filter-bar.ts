@@ -178,7 +178,8 @@ export class LintjeFilterBar extends LintjeElement {
     this.sheetWasOpen = sheetOpen
     // A standalone bar keeps its hands off the shell: two bars writing one store would
     // re-render each other without end.
-    if (this.data?.standalone) return
+    if (this.data?.standalone) return this.#leaveShell()
+    this.#inShell = true
     // Written while updating, not after: the store tells this element too, and a later write
     // would schedule a second update (lit.dev/msg/change-in-update).
     const parts = sentence(this.visible, this.values)
@@ -196,9 +197,18 @@ export class LintjeFilterBar extends LintjeElement {
 
   override disconnectedCallback(): void {
     super.disconnectedCallback()
-    this.#sentenceSize?.disconnect()
-    this.#sentenceSize = null
-    if (this.data?.standalone) return
+    this.#unwatchSentence()
+    this.#leaveShell()
+  }
+
+  /** The bar told the shell about itself, and has that to take back. */
+  #inShell = false
+
+  /** When the bar goes, or turns standalone: what the shell knew of it goes too. */
+  #leaveShell(): void {
+    if (!this.#inShell) return
+    this.#inShell = false
+    this.#unwatchSentence()
     rooms.delete(this)
     const left = [...rooms.values()].at(-1)
     if (left !== undefined) return showRoom(left)
@@ -208,6 +218,7 @@ export class LintjeFilterBar extends LintjeElement {
 
   protected override updated(changed: PropertyValues<this>): void {
     super.updated(changed)
+    this.#watchSentence()
     if (this.#toZone) {
       this.#toZone = false
       void this.#focusZone()
@@ -226,11 +237,6 @@ export class LintjeFilterBar extends LintjeElement {
     if (!this.mobile.matches) zone?.focus()
   }
 
-  protected override firstUpdated(changed: PropertyValues<this>): void {
-    super.firstUpdated(changed)
-    this.#watchSentence()
-  }
-
   #sentenceSize: ResizeObserver | null = null
   /** The zone's closed bar from 768 px up, as it reports it. */
   #barHeight = 0
@@ -241,12 +247,19 @@ export class LintjeFilterBar extends LintjeElement {
     const zone = this.renderRoot.querySelector('lintje-filter-zone')
     if (this.data?.standalone || !zone || !this.isConnected) return
     const height = this.mobile.matches ? zone.getBoundingClientRect().height : this.#barHeight
+    this.#inShell = true
     rooms.delete(this)
     rooms.set(this, height)
     showRoom(height)
   }
 
+  #unwatchSentence(): void {
+    this.#sentenceSize?.disconnect()
+    this.#sentenceSize = null
+  }
+
   #watchSentence(): void {
+    if (this.data?.standalone || !this.isConnected) return
     const zone = this.renderRoot.querySelector('lintje-filter-zone')
     if (this.#sentenceSize || !zone || typeof ResizeObserver === 'undefined') return
     this.#sentenceSize = new ResizeObserver(() => this.#reportHeight())
