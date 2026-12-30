@@ -19,16 +19,13 @@ import {
 import { LintjeElement, define, type FrameSettings } from '../../../core/element'
 import { shadowCss } from '../../../core/styles'
 import '../../inputs/field/field'
-import '../../inputs/segmented/segmented'
 import '../../inputs/select/select'
 import '../../inputs/multiselect/multiselect'
-import '../../inputs/range/range'
 import '../../inputs/date-range/date-range'
 import '../../inputs/toggle/toggle'
-import '../../inputs/text-input/text-input'
-import '../../inputs/number-input/number-input'
 import '../filter-zone/filter-zone'
 import '../filter-sheet/filter-sheet'
+import { sharedControls } from '../shared/filter-controls'
 import { MOBILE, MediaController } from '../../../core/media'
 import {
   clearFilterZone,
@@ -275,22 +272,9 @@ export class LintjeFilterBar extends LintjeElement {
     modified: boolean,
     stacked: boolean,
     onChange: (value: FilterValue) => void,
-  ): TemplateResult {
+  ): TemplateResult | typeof nothing {
     const options = filter.options ?? []
     switch (filter.kind) {
-      // Every control is `hide-label`: the `lintje-field` around it draws the label.
-      // `modified` on the segmented: the field draws the dot, the control only carries the state.
-      case 'segmented':
-        return html`<lintje-segmented
-          ?stacked=${stacked}
-          hide-label
-          single-line
-          label=${filter.label}
-          value=${(value as string) ?? ''}
-          .options=${options}
-          ?modified=${modified}
-          @lintje-change=${(event: CustomEvent<{ value: string }>) => onChange(event.detail.value)}
-        ></lintje-segmented>`
       case 'select':
         return html`<lintje-select
           ?stacked=${stacked}
@@ -323,32 +307,6 @@ export class LintjeFilterBar extends LintjeElement {
             onChange({ from: pickerToIso(picked.from), to: pickerToIso(picked.to) })}
         ></lintje-date-range>`
       }
-      case 'range': {
-        const steps = filter.steps ?? []
-        const [from, to] = (value as [number, number] | null) ?? [0, steps.length - 1]
-        return html`<lintje-range
-          ?stacked=${stacked}
-          hide-label
-          label=${filter.label}
-          .steps=${steps}
-          .from=${from}
-          .to=${to}
-          @lintje-change=${(event: CustomEvent<{ value: [number, number] }>) => onChange(event.detail.value)}
-        ></lintje-range>`
-      }
-      case 'slider': {
-        const steps = filter.steps ?? []
-        return html`<lintje-range
-          single
-          ?stacked=${stacked}
-          hide-label
-          label=${filter.label}
-          unit=${filter.unit ?? nothing}
-          .steps=${steps}
-          .value=${typeof value === 'number' || typeof value === 'string' ? value : (steps[0] ?? null)}
-          @lintje-change=${(event: CustomEvent<{ value: number | string }>) => onChange(event.detail.value)}
-        ></lintje-range>`
-      }
       case 'toggle':
         return html`<lintje-toggle
           hide-label
@@ -356,29 +314,18 @@ export class LintjeFilterBar extends LintjeElement {
           ?checked=${value === true}
           @lintje-change=${(event: CustomEvent<{ value: boolean }>) => onChange(event.detail.value)}
         ></lintje-toggle>`
-      case 'text':
-        return html`<lintje-text-input
-          ?stacked=${stacked}
-          hide-label
-          clearable
-          label=${filter.label}
-          .value=${typeof value === 'string' ? value : ''}
-          placeholder=${filter.placeholder ?? nothing}
-          @lintje-change=${(event: CustomEvent<{ value: string }>) => onChange(event.detail.value)}
-        ></lintje-text-input>`
-      case 'number':
-        return html`<lintje-number-input
-          ?stacked=${stacked}
-          hide-label
-          label=${filter.label}
-          .value=${typeof value === 'number' ? value : null}
-          .min=${filter.min}
-          .max=${typeof filter.max === 'number' ? filter.max : undefined}
-          .step=${filter.step ?? 1}
-          unit=${filter.unit ?? nothing}
-          ?no-stepper=${filter.unit !== undefined}
-          @lintje-change=${(event: CustomEvent<{ value: number | null }>) => onChange(event.detail.value)}
-        ></lintje-number-input>`
+      default:
+        if (!Object.hasOwn(sharedControls, filter.kind)) return nothing
+        // The surrounding lintje-field draws the label and dot. The control only carries the modified state.
+        return sharedControls[filter.kind]({
+          filter,
+          value,
+          onChange,
+          stacked,
+          hideLabel: true,
+          modified,
+          bar: true,
+        })
     }
   }
 

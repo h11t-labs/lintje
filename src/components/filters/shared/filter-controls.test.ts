@@ -80,3 +80,15 @@ it.each(['', 'Onbekend', '10'])('omits a slider step outside the declared values
   expect(valueText(filter, value)).toBe('alle')
   expect(filterChips([filter])).toEqual([])
 })
+
+it.each(['lintje-filter-bar', 'lintje-filter-column'] as const)(
+  '%s still draws the next filter after an unknown kind from a JavaScript host',
+  async (tag) => {
+    const view = document.createElement(tag)
+    const unknown = { ...level, key: 'onbekend', kind: 'unknown' } as unknown as FilterDefinition
+    view.data = { filters: [unknown, level] }
+    document.body.append(view)
+    await view.updateComplete
+    expect(view.shadowRoot!.querySelector('lintje-range')?.value).toBe('Hoog')
+  },
+)
