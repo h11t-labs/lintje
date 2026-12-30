@@ -12,3 +12,5 @@
 - Een andere tab in de tabbalk opent in één tik als er al een paneel open staat. (#623)
 - Enter in het zoekveld van de applicatie zoekt eerst de term die er staat, en een speler stopt als
   zijn `src` leeg wordt. (#623)
+- Een formulier dat de host vanuit `lintje-change` verstuurt, bevat de nieuwe waarde van het veld.
+  (#623)

@@ -179,6 +179,8 @@ export class LintjeFilterBar extends LintjeElement {
     // A standalone bar keeps its hands off the shell: two bars writing one store would
     // re-render each other without end.
     if (this.data?.standalone) return this.#leaveShell()
+    // An update still planned when the bar went tells the shell nothing.
+    if (!this.isConnected) return
     this.#inShell = true
     // Written while updating, not after: the store tells this element too, and a later write
     // would schedule a second update (lit.dev/msg/change-in-update).
@@ -192,7 +194,8 @@ export class LintjeFilterBar extends LintjeElement {
 
   override connectedCallback(): void {
     super.connectedCallback()
-    if (this.hasUpdated) this.#watchSentence()
+    // What the shell knew of the bar went when it left the page.
+    if (this.hasUpdated) this.requestUpdate()
   }
 
   override disconnectedCallback(): void {

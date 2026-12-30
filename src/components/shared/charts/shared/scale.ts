@@ -126,7 +126,7 @@ export function figureDecimals(values: readonly (number | null | undefined)[]): 
   return Math.max(
     0,
     ...known.map((value) => {
-      const given = fractionDigits(tidy(value))
+      const given = fractionDigits(Number(value.toPrecision(15)))
       return given <= 3 ? given : fractionDigits(Number(value.toFixed(cap)))
     }),
   )

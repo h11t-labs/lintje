@@ -61,6 +61,7 @@ describe('the decimals of the figures', () => {
   it('are those of the most precise value', () => {
     expect(figureDecimals([3, 2.6, 9.25, null])).toBe(2)
     expect(figureDecimals([1.231, 1.234])).toBe(3)
+    expect(figureDecimals([1234567890.123])).toBe(3)
     expect(figureDecimals([3, 4, null, undefined])).toBe(0)
     expect(figureDecimals([])).toBe(0)
   })

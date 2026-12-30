@@ -117,7 +117,20 @@ describe('a form submitted from the change itself', () => {
     field.addEventListener('lintje-change', () => form.requestSubmit())
     part(field, 'input').focus()
     await userEvent.keyboard(tag === 'lintje-range' ? '{ArrowRight}' : '{ArrowUp}{Tab}')
-    expect(seen.at(0)).toEqual([['veld', value]])
+    expect(seen).toEqual([[['veld', value]]])
+  })
+
+  it('is not held back by a number refused before the press on plus', async () => {
+    const { form, field } = await inForm('lintje-number-input', { value: 5, step: 5, min: 0 })
+    const seen: unknown[] = []
+    form.addEventListener('submit', (event) => {
+      event.preventDefault()
+      seen.push(posted(form))
+    })
+    field.addEventListener('lintje-change', () => form.requestSubmit())
+    await userEvent.fill(part(field, 'input'), '-1')
+    await userEvent.click(part(field, '.lintje-number-input__step--up'))
+    expect(seen).toEqual([[['veld', '10']]])
   })
 })
 
