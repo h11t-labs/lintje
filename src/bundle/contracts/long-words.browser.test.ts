@@ -14,7 +14,9 @@ import '../../components/feedback/announcement/announcement'
 import '../../components/feedback/error-page/error-page'
 import '../../components/feedback/progress-bar/progress-bar'
 import '../../components/forms/error-summary/error-summary'
+import '../../components/forms/page-feedback/page-feedback'
 import '../../components/frame/breadcrumbs/breadcrumbs'
+import '../../components/frame/footer/footer'
 import '../../components/frame/hero/hero'
 import '../../components/frame/page-header/page-header'
 import '../../components/frame/sub-nav/sub-nav'
@@ -28,6 +30,9 @@ import '../../components/overlays/dialog/dialog'
 import '../../components/overlays/drawer/drawer'
 import '../../components/overlays/modal/modal'
 import '../../components/feedback/job-list/job-list'
+import '../../components/tables/card/card'
+import '../../components/tables/download-list/download-list'
+import '../../components/tables/link-list/link-list'
 import '../../components/tables/list/list'
 import { frames } from '../../core/test-frames'
 
@@ -186,6 +191,57 @@ const ROWS: Row[] = [
     props: { data: { title: WORD, description: MAIL } },
   },
   { name: 'hero', tag: 'lintje-hero', props: { heading: WORD, description: MAIL } },
+  {
+    name: 'link list',
+    tag: 'lintje-link-list',
+    props: { heading: WORD, items: [{ label: WORD, href: '#a', external: true }] },
+  },
+  {
+    name: 'download list',
+    tag: 'lintje-download-list',
+    props: {
+      heading: WORD,
+      items: [
+        {
+          title: FILE,
+          href: '#a',
+          format: 'PDF',
+          size: 1_200_000,
+          description: WORD,
+          versions: [{ label: WORD, href: '#b', format: 'ODT' }],
+        },
+      ],
+    },
+  },
+  { name: 'page feedback', tag: 'lintje-page-feedback', props: { question: `${WORD}?` } },
+  {
+    name: 'card without a frame',
+    tag: 'lintje-card',
+    props: {
+      plain: true,
+      data: {
+        title: WORD,
+        description: WORD,
+        href: '#a',
+        icon: 'zoeken',
+        meta: [WORD],
+        facts: [{ label: WORD, value: 'Ja' }],
+        status: { label: WORD, tone: 'success' },
+      },
+    },
+  },
+  {
+    name: 'footer',
+    tag: 'lintje-footer',
+    props: {
+      data: {
+        tagline: WORD,
+        columns: [{ heading: WORD, links: [{ label: WORD, href: '#a', external: true }] }],
+        links: [{ label: WORD, href: '#b', external: true }],
+      },
+      backToTop: true,
+    },
+  },
 ]
 
 /** Every element under `root`, shadow roots and slotted content included. */

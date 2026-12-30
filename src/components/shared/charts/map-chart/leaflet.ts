@@ -720,6 +720,8 @@ export class LeafletSurface {
       ((left + right) / 2 - area.left) / scale,
       ((top + bottom) / 2 - area.top) / scale,
       markTip(drawing, value),
+      undefined,
+      (bottom - top) / 2 / scale,
     )
   }
 

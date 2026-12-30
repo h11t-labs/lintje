@@ -373,6 +373,23 @@ export default {
           html: `<lintje-prose>${PROSE}</lintje-prose>`,
         },
         {
+          label: 'Inleiding en tekstkader',
+          note:
+            'Een artikel opent met `class="lintje-prose__lead"` op de eerste alinea, een stap groter. ' +
+            'Wat een lezer niet mag missen, staat in een `div` met `class="lintje-prose__frame"` op ' +
+            'een tint, recht.',
+          html: '<lintje-prose data-html></lintje-prose>',
+          setup(stage) {
+            stage.querySelector('[data-html]').html = `
+              <p class="lintje-prose__lead">Regen die in uw tuin de grond in zakt, hoeft niet door het riool.</p>
+              <p>Op een tegel kan regen maar één kant op: naar de put. Zakt het water in de grond of staat het in een ton, dan krijgt het riool minder te verwerken.</p>
+              <div class="lintje-prose__frame">
+                <h3>Goed om te weten</h3>
+                <p>Laat het water minstens twee meter van de gevel de grond in. Heeft uw huis een kelder, houd dan drie meter aan.</p>
+              </div>`
+          },
+        },
+        {
           label: 'Gedempt',
           note: 'Met `tone="muted"` staat één alinea in het grijs.',
           html: '<lintje-prose tone="muted" text="Bron: Zaaksysteem · waarde van 08:15. Dit is de tone=&quot;muted&quot;-variant: één alinea, 13 grijs."></lintje-prose>',
@@ -701,6 +718,16 @@ export default {
         {
           label: 'Rust',
           html: '<lintje-video-player name="Hoorzitting zaal 4"></lintje-video-player>',
+          setup(stage) {
+            const player = stage.querySelector('lintje-video-player')
+            player.segments = SEGMENTS
+            player.src = silentRecording()
+          },
+        },
+        {
+          label: 'Met een startbeeld',
+          note: 'Met `poster` staat een eigen beeld voor de video tot hij speelt.',
+          html: '<lintje-video-player name="Regen in uw straat" poster="media/foto.svg"></lintje-video-player>',
           setup(stage) {
             const player = stage.querySelector('lintje-video-player')
             player.segments = SEGMENTS

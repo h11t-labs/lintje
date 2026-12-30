@@ -54,7 +54,7 @@ function readIcons() {
  */
 const COMPONENT_ICONS = [
   'functioneel-foto-vergroten', // the tile's Vergroot
-  'functioneel-downloaden', // the tile's Download
+  'functioneel-downloaden', // the tile's Download, download list
   'functioneel-kruis', // modal, sheet, chip, announcement, toast
   'functioneel-vinkje', // selected
   'functioneel-delta-omlaag', // select, accordion, filter toggle, tree, chat strip
@@ -72,7 +72,7 @@ const COMPONENT_ICONS = [
   'functioneel-zoek', // search field
   'functioneel-kalender', // date range
   'lichaam-oog', // the "Je ziet" sentence
-  'functioneel-externe-link', // card: an action that opens in a new tab
+  'functioneel-externe-link', // card, link list, footer, shell: a link that opens in a new tab
   'functioneel-menu', // mobile header
   'functioneel-refresh', // map: the reset; chat: answer again; video player: load again
   'functioneel-lasso', // map: choose with a lasso
@@ -116,9 +116,9 @@ const COMPONENT_ICONS = [
   'multimedia-player-full-screen', // video player: full screen
   'multimedia-player-full-screen-uitgaan', // video player: leave full screen
   'functioneel-ondertiteling', // the video player's captions
-  'op-kantoor-document-blanco', // file upload: a file row; attachment: any other file
-  'op-kantoor-document-met-lijnen', // attachment: a document or text
-  'op-kantoor-document-met-vlakken-en-lijnen-erop', // attachment: a spreadsheet
+  'op-kantoor-document-blanco', // file upload: a file row; attachment, download list: any other file
+  'op-kantoor-document-met-lijnen', // attachment, download list: a document or text
+  'op-kantoor-document-met-vlakken-en-lijnen-erop', // attachment, download list: a spreadsheet
   'op-kantoor-document-met-tekst-csv', // attachment: a CSV
   'functioneel-paperclip', // chat: add an attachment
   'lichaam-duim-omhoog', // chat: a good answer
@@ -126,7 +126,7 @@ const COMPONENT_ICONS = [
   'functioneel-verzenden', // chat: send the question
   'multimedia-player-stop', // chat: stop an answer that is arriving
   'functioneel-pijl-omlaag', // chat: to the newest turn
-  'functioneel-pijl-omhoog', // chat: the divider over a trimmed conversation
+  'functioneel-pijl-omhoog', // chat: the divider over a trimmed conversation; footer: Naar boven
   'gereedschap-half-tandwiel-half-brein', // AI label: made by a model
   'symbolen-en-abstract-opsomming', // the text editor's toolbar
   'functioneel-link', // the text editor's toolbar

@@ -69,6 +69,7 @@ export class LintjeVideoPlayer extends LintjePlayerElement {
     segments: { attribute: false },
     captions: { type: Boolean, reflect: true },
     describedSrc: { type: String, attribute: 'described-src' },
+    poster: { type: String },
     described: { type: Boolean, reflect: true },
     fullscreen: { state: true },
     muted: { state: true },
@@ -84,6 +85,11 @@ export class LintjeVideoPlayer extends LintjePlayerElement {
    * keeps the moment.
    */
   declare describedSrc?: string
+  /**
+   * The picture that stands before the video plays, a still or an illustration; without it the
+   * browser shows the first frame it loads.
+   */
+  declare poster?: string
   /** Whether the described version plays; the reader switches it. */
   described: boolean = false
 
@@ -310,6 +316,7 @@ export class LintjeVideoPlayer extends LintjePlayerElement {
         playsinline
         .muted=${this.muted}
         src=${this.source || nothing}
+        poster=${this.poster || nothing}
         @click=${() => this.toggle()}
       ></video>
       ${this.renderOverlay()}

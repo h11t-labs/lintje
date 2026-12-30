@@ -6,10 +6,18 @@ import type { ChartController, TooltipState } from './controller'
 import { isKeyMark, renderKeyMark, renderSymbol } from './axes'
 import { lineCasing } from './colors'
 
+/** The top under a mark, else over it; for a large area it clears only the middle. */
+function clearOf(y: number, reach: number, height: number, room: number): number | undefined {
+  return [reach + 4, 12]
+    .flatMap((gap) => [y + gap, y - gap - height])
+    .find((top) => top >= 0 && top + height <= room)
+}
+
 /**
  * Places the tooltip right of its mark, flipping near the tile's edge and rising near its
- * foot. A directive, not a `ref`: it runs on every move. Coordinates go through the CSSOM
- * because `style-src 'self'` drops style attributes.
+ * foot; under or over a mark of a known height where neither side has room. A directive, not a `ref`: it runs
+ * on every move. Coordinates go through the CSSOM because `style-src 'self'` drops style
+ * attributes.
  */
 class PlaceTooltipDirective extends Directive {
   constructor(partInfo: PartInfo) {
@@ -25,24 +33,37 @@ class PlaceTooltipDirective extends Directive {
 
   override update(part: ElementPart, [state]: [TooltipState]): typeof nothing {
     const element = part.element as HTMLElement
+    // It glides from mark to mark, not to its first place: it would cross the pointer on its way.
+    const first = !element.style.left
+    if (first) element.style.transition = 'none'
     element.style.top = `${Math.max(0, state.y - 12)}px`
-    // The width follows from the content, which has committed by the next frame.
+    // The size follows from the content, which has committed by the next frame.
     requestAnimationFrame(() => {
       if (!element.isConnected) return
       const available = element.parentElement?.clientWidth ?? Infinity
       const width = element.offsetWidth
       // Within the chart top to bottom too: past its foot a modal's body would cut it off.
       const room = element.parentElement?.clientHeight ?? Infinity
-      const top = Math.min(state.y - 12, room - element.offsetHeight)
-      element.style.top = `${Math.max(0, top)}px`
+      const height = element.offsetHeight
+      let top: number | undefined = Math.min(state.y - 12, room - height)
       let left = state.side === 'left' ? state.x - 12 - width : state.x + 12
       // It takes the pointer, so it never stands over its own mark: what does not fit right
       // of it goes left of it, or of where the mark ends (`flip`).
       if (left + width > available - 8) {
         left = (state.flip ?? state.x) - 12 - width
-        if (left < 0) left = (available - width) / 2
+        if (left < 0) {
+          left = (available - width) / 2
+          if (state.reach != null) top = clearOf(state.y, state.reach, height, room)
+        }
       }
+      // With room on no side it covers its mark, and lets the pointer through to it.
+      element.style.pointerEvents = top === undefined ? 'none' : ''
+      element.style.top = `${Math.max(0, top ?? Math.min(state.y - 12, room - height))}px`
       element.style.left = `${Math.max(0, Math.min(left, available - width - 8))}px`
+      if (first) {
+        void element.offsetWidth
+        element.style.transition = ''
+      }
     })
     return nothing
   }

@@ -6,7 +6,7 @@
  * at its default width; the phone is tested at 390 px. The side layout, "Weergave" and the
  * mobile menu are in `shell-parts.test.ts`.
  */
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import './shell'
 import '../page-header/page-header'
 import type { LintjeShell } from './shell'
@@ -245,8 +245,74 @@ describe('lintje-shell', () => {
       expect(button.textContent!.trim()).toBe('Beheer')
       expect(button.getAttribute('aria-expanded')).toBe('false')
       expect(button.classList.contains('is-current')).toBe(true)
-      expect(element.shadowRoot!.querySelector('.lintje-navbar__submenu')).toBeNull()
+      expect(
+        element.shadowRoot!.querySelector('.lintje-navbar__submenu:not(.is-closing)'),
+      ).toBeNull()
       expect(element.shadowRoot!.querySelector('.lintje-header-scrim')).toBeNull()
+    })
+
+    it('lets the closed submenu fade out, inert, and takes it away when the fade ends', async () => {
+      const element = await mount(GROUPED)
+      trigger(element).dispatchEvent(new MouseEvent('mouseenter'))
+      await element.updateComplete
+      await leaveBar(element)
+      const root = element.shadowRoot!
+      const fading = root.querySelector<HTMLElement>('.lintje-navbar__submenu.is-closing')!
+      expect(fading.inert).toBe(true)
+      expect(trigger(element).getAttribute('aria-expanded')).toBe('false')
+      expect(root.querySelector('.lintje-header-scrim.is-closing')).not.toBeNull()
+      fading.dispatchEvent(new AnimationEvent('animationend'))
+      await element.updateComplete
+      expect(root.querySelector('.lintje-navbar__submenu')).toBeNull()
+      expect(root.querySelector('.lintje-header-scrim')).toBeNull()
+    })
+
+    it('drops a fading submenu when its group opens again or the shell leaves the page', async () => {
+      const element = await mount(GROUPED)
+      const root = element.shadowRoot!
+      const open = async (): Promise<void> => {
+        trigger(element).dispatchEvent(new MouseEvent('mouseenter'))
+        await element.updateComplete
+      }
+      await open()
+      await leaveBar(element)
+      await open()
+      expect(root.querySelector('.is-closing')).toBeNull()
+      expect(root.querySelector<HTMLElement>('.lintje-navbar__submenu')!.inert).toBe(false)
+      await leaveBar(element)
+      expect(root.querySelector('.lintje-navbar__submenu.is-closing')).not.toBeNull()
+      element.remove()
+      document.body.append(element)
+      await element.updateComplete
+      expect(root.querySelector('.is-closing')).toBeNull()
+    })
+
+    it('gives each fade its own time, and takes it away without an animation end', async () => {
+      const element = await mount(GROUPED)
+      const fading = (): Element | null =>
+        element.shadowRoot!.querySelector('.lintje-navbar__submenu.is-closing')
+      const openAndLeave = async (): Promise<void> => {
+        trigger(element).dispatchEvent(new MouseEvent('mouseenter'))
+        await element.updateComplete
+        await leaveBar(element)
+      }
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+      try {
+        await openAndLeave()
+        vi.advanceTimersByTime(500)
+        await openAndLeave()
+        vi.advanceTimersByTime(500)
+        await element.updateComplete
+        expect(fading()).not.toBeNull()
+        vi.advanceTimersByTime(200)
+        await element.updateComplete
+        expect(fading()).toBeNull()
+        await openAndLeave()
+        element.remove()
+        expect(vi.getTimerCount()).toBe(0)
+      } finally {
+        vi.useRealTimers()
+      }
     })
 
     it('opens its submenu named by its entry, the pages as links and the veil over the page', async () => {
@@ -277,7 +343,9 @@ describe('lintje-shell', () => {
       await element.updateComplete
       document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
       await element.updateComplete
-      expect(element.shadowRoot!.querySelector('.lintje-navbar__submenu')).toBeNull()
+      expect(
+        element.shadowRoot!.querySelector('.lintje-navbar__submenu:not(.is-closing)'),
+      ).toBeNull()
       expect(element.shadowRoot!.activeElement).toBe(trigger(element))
 
       press(trigger(element))
@@ -285,7 +353,9 @@ describe('lintje-shell', () => {
       expect(element.shadowRoot!.querySelector('.lintje-navbar__submenu')).not.toBeNull()
       document.body.dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true }))
       await element.updateComplete
-      expect(element.shadowRoot!.querySelector('.lintje-navbar__submenu')).toBeNull()
+      expect(
+        element.shadowRoot!.querySelector('.lintje-navbar__submenu:not(.is-closing)'),
+      ).toBeNull()
     })
 
     it('closes on Escape without taking the focus when it was opened by the pointer', async () => {
@@ -298,7 +368,9 @@ describe('lintje-shell', () => {
       expect(element.shadowRoot!.querySelector('.lintje-navbar__submenu')).not.toBeNull()
       document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
       await element.updateComplete
-      expect(element.shadowRoot!.querySelector('.lintje-navbar__submenu')).toBeNull()
+      expect(
+        element.shadowRoot!.querySelector('.lintje-navbar__submenu:not(.is-closing)'),
+      ).toBeNull()
       expect(document.activeElement).toBe(elsewhere)
     })
 
@@ -432,7 +504,9 @@ describe('lintje-shell', () => {
       await element.updateComplete
       expect(click.defaultPrevented).toBe(false)
       expect(sent).toEqual([{ href: '/gebruikers' }])
-      expect(element.shadowRoot!.querySelector('.lintje-navbar__submenu')).toBeNull()
+      expect(
+        element.shadowRoot!.querySelector('.lintje-navbar__submenu:not(.is-closing)'),
+      ).toBeNull()
     })
   })
 })
@@ -491,5 +565,113 @@ describe('the heading outline', () => {
     viewport(390)
     await element.updateComplete
     expect(await headings(element)).toEqual(['H2:Teamoverleg'])
+  })
+})
+
+describe('lintje-shell with name-bar', () => {
+  afterEach(() => viewport(1024))
+
+  async function named(data: ShellData = DATA, width?: number): Promise<LintjeShell> {
+    const element = await mount(data)
+    element.setAttribute('name-bar', '')
+    if (width) viewport(width)
+    await element.updateComplete
+    return element
+  }
+
+  it('draws the name and the open field between the logo bar and a light menu', async () => {
+    const element = await named()
+    const root = element.shadowRoot!
+    const bar = root.querySelector<HTMLElement>('.lintje-namebar')!
+    expect(bar.previousElementSibling!.className).toBe('lintje-logobar')
+    expect(bar.querySelector('h1')!.textContent).toBe('Transcriptie')
+    expect(bar.querySelector('lintje-text-input')!.label).toBe('Zoeken op deze site')
+    expect(root.querySelector('.lintje-shell__nav h1')).toBeNull()
+    expect(root.querySelector('.lintje-shell__nav [aria-label="Zoeken"]')).toBeNull()
+    expect(element.dataset.tone).toBe('light')
+    expect(await headings(element)).toEqual(['H1:Transcriptie', 'H2:Teamoverleg'])
+  })
+
+  it('leaves the page head plain, as the bar is the page’s one band', async () => {
+    const element = await named()
+    const header = element.querySelector<LintjePageHeader>('lintje-page-header')!
+    const isBand = async (): Promise<boolean> => {
+      await new Promise((resolve) => setTimeout(resolve))
+      await header.updateComplete
+      return header.shadowRoot!.querySelector('.lintje-page-header--band') !== null
+    }
+    expect(await isBand()).toBe(false)
+    element.removeAttribute('name-bar')
+    element.setAttribute('nav-tone', 'light')
+    expect(await isBand()).toBe(true)
+  })
+
+  it('sends the term once as lintje-search-submit, and none of the field’s own events', async () => {
+    const element = await named()
+    const sent: unknown[] = []
+    for (const name of ['lintje-search-submit', 'lintje-action', 'lintje-change'])
+      element.addEventListener(name, (event) => sent.push([name, (event as CustomEvent).detail]))
+    const field = element.shadowRoot!.querySelector('lintje-text-input')!
+    await field.updateComplete
+    const input = field.shadowRoot!.querySelector('input')!
+    input.value = ' groene daken '
+    input.dispatchEvent(new Event('input', { bubbles: true, composed: true }))
+    input.dispatchEvent(new Event('change', { bubbles: true }))
+    expect(sent).toEqual([])
+    field.shadowRoot!.querySelector<HTMLElement>('.lintje-text-input__action')!.click()
+    expect(sent).toEqual([['lintje-search-submit', { query: 'groene daken' }]])
+    const form = element.shadowRoot!.querySelector('form')!
+    form.dispatchEvent(new Event('submit', { cancelable: true }))
+    expect(sent).toHaveLength(2)
+  })
+
+  it('is the name alone without search', async () => {
+    const element = await named({ ...DATA, search: false })
+    expect(element.shadowRoot!.querySelector('.lintje-namebar h1')).not.toBeNull()
+    expect(element.shadowRoot!.querySelector('.lintje-namebar form')).toBeNull()
+  })
+
+  it('gives way to the phone’s one bar, with search as an icon', async () => {
+    const element = await named(DATA, 390)
+    const root = element.shadowRoot!
+    expect(root.querySelector('.lintje-namebar')).toBeNull()
+    expect(root.querySelector('.lintje-mobile-header h1')!.textContent).toBe('Transcriptie')
+    let asked = 0
+    element.addEventListener('lintje-search-open', () => asked++)
+    root.querySelector<HTMLElement>('.lintje-mobile-header [aria-label="Zoeken"]')!.click()
+    expect(asked).toBe(1)
+  })
+
+  it('does nothing in the side layout, and says so once', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const element = await named({ ...DATA, layout: 'side' })
+    expect(element.shadowRoot!.querySelector('.lintje-namebar')).toBeNull()
+    expect(element.dataset.tone).toBe('filled')
+    element.data = { ...DATA, layout: 'side', name: 'Opnames' }
+    await element.updateComplete
+    expect(warn.mock.calls.filter(([text]) => String(text).includes('name-bar'))).toHaveLength(1)
+    warn.mockRestore()
+  })
+})
+
+describe('lintje-shell with a page on another site', () => {
+  it('opens it in a new tab, with the mark, and leaves the host out of it', async () => {
+    const element = await mount({
+      ...DATA,
+      navigation: [{ label: 'Overheid.nl', href: 'https://www.overheid.nl', external: true }],
+    })
+    element.setAttribute('layout', 'top')
+    await element.updateComplete
+    const link = element.shadowRoot!.querySelector<HTMLAnchorElement>(
+      'a[href="https://www.overheid.nl"]',
+    )!
+    expect(link.target).toBe('_blank')
+    expect(link.rel).toBe('noopener')
+    expect(link.querySelector('.lintje-external-mark')).not.toBeNull()
+    let navigated = false
+    element.addEventListener('lintje-navigate', () => (navigated = true))
+    link.addEventListener('click', (event) => event.preventDefault())
+    link.click()
+    expect(navigated).toBe(false)
   })
 })

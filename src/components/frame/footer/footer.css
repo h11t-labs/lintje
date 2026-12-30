@@ -7,6 +7,7 @@
   background: var(--color-footer-bg);
   color: var(--color-footer-text);
   font: var(--text-ui);
+  overflow-wrap: anywhere;
 }
 .lintje-footer {
   --lintje-focus: var(--color-footer-focus);
@@ -39,14 +40,20 @@
 
 .lintje-footer__link,
 .lintje-footer__meta-link {
-  display: inline-flex; align-items: center;
-  min-height: var(--h-touch);
+  /* Holds the hidden words of an external link, so they stay inside the link. */
+  position: relative;
+  display: inline-flex; align-items: flex-start;
+  /* The room above and below one line makes the target; a label that wraps grows from there. */
+  padding-block: calc((var(--h-touch) - 1lh) / 2);
   color: inherit;
   text-decoration: none;
 }
+/* As high as a line, so the icon keeps to the first one when the label wraps. */
+.lintje-footer__chevron,
+.lintje-footer .lintje-external-mark { flex: none; display: flex; align-items: center; height: 1lh; }
 /* A list of text links keeps the house style's rhythm: a line high, 12 px apart; in the new style
    a chevron first. */
-.lintje-footer__link { min-height: var(--h-target-text); gap: var(--space-1); }
+.lintje-footer__link { padding-block: max(0px, (var(--h-target-text) - 1lh) / 2); gap: var(--space-1); }
 .lintje-footer__link:hover,
 .lintje-footer__meta-link:hover { text-decoration: underline; text-underline-offset: 0.2em; }
 
@@ -61,6 +68,19 @@
 .lintje-footer__bottom:first-child { padding-top: 0; border-top: 0; }
 .lintje-footer__meta { display: flex; flex-wrap: wrap; gap: 0 var(--space-6); }
 .lintje-footer__meta-link { font: var(--text-small); }
+/* Last in the row, at its right end; the arrow says where it goes before the words do. */
+.lintje-footer__top {
+  display: inline-flex; align-items: center; gap: var(--space-1);
+  min-height: var(--h-touch);
+  margin-left: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: var(--text-small);
+  cursor: pointer;
+}
+.lintje-footer__top:hover { text-decoration: underline; text-underline-offset: 0.2em; }
 /* The full text colour: a muted one would fall under 4.5:1 on the theme's fill. */
 .lintje-footer__note { margin: 0; font: var(--text-small); }
 

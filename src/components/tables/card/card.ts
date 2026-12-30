@@ -1,11 +1,11 @@
 /**
  * `<lintje-card>` — one item of a collection: a product, a dataset, a recording, an app.
  *
- * Square and flat; in a grid it is drawn by `lintje-card-list`. A card is either a link or carries
- * actions, never both: with an `href` and no actions the whole card is clickable. Icon actions
- * stand beside the title, also on a card that is a link; one with `pressed` is a switch, and the
- * host sets the new `pressed` after the event. The card knows no domain: "toegang" or "eigenaar"
- * are the host's words.
+ * Flat; in a grid it is drawn by `lintje-card-list`. A card is either a link or carries actions,
+ * never both: with an `href` and no actions the whole card is clickable and takes the corner and
+ * the edge of a secondary button; any other card is square. Icon actions stand beside the title,
+ * also on a card that is a link; one with `pressed` is a switch, and the host sets the new
+ * `pressed` after the event. The card knows no domain: "toegang" or "eigenaar" are the host's words.
  *
  * Events: `lintje-navigate` `{ href }` (a plain click on the title, the card or an action with an
  * `href`), `lintje-card-action` `{ id, value, pressed? }` (an action without `href`; `pressed`
@@ -91,8 +91,11 @@ export interface CardMedia {
   src: string
   /** Empty for a picture that only decorates. */
   alt: string
-  /** `image` is a screenshot above the card; `logo` a square beside the title. */
-  kind?: 'image' | 'logo'
+  /**
+   * `image` is a screenshot above the card, cut from its top left corner; `photo` a photo or
+   * illustration, cut around its middle; `logo` a square beside the title.
+   */
+  kind?: 'image' | 'photo' | 'logo'
 }
 
 /**
@@ -137,6 +140,7 @@ export class LintjeCard extends LintjeElement {
     level: { type: Number },
     headingLevel: { type: Number, attribute: 'heading-level' },
     compact: { type: Boolean, reflect: true },
+    plain: { type: Boolean, reflect: true },
     loading: { type: Boolean, reflect: true },
   }
 
@@ -153,6 +157,12 @@ export class LintjeCard extends LintjeElement {
   declare headingLevel?: 2 | 3 | 4
   /** The muted line, title, status and the first action only: a narrow column or a phone. */
   compact: boolean = false
+  /**
+   * Without a frame of its own, on a ground that holds several (`lintje-card-list tone="wash"`):
+   * a large icon beside the title and the text. The title is the link, not the whole card, and a
+   * picture or logo is left out.
+   */
+  plain: boolean = false
   /** Draws the card's shape in skeletons, at the size the content will take. */
   loading: boolean = false
   // The region is drawn from the first load on, and stays, so the change to "geladen" is heard.
@@ -193,7 +203,7 @@ export class LintjeCard extends LintjeElement {
   }
 
   private get isLink(): boolean {
-    return Boolean(this.data?.href) && this.actions.length === 0
+    return Boolean(this.data?.href) && this.actions.length === 0 && !this.plain
   }
 
   private onCardClick(event: MouseEvent): void {
@@ -336,11 +346,16 @@ export class LintjeCard extends LintjeElement {
   private renderMedia(media: CardMedia): TemplateResult {
     return (media.kind ?? 'image') === 'logo'
       ? html`<img class="lintje-card__logo" src=${media.src} alt=${media.alt} />`
-      : html`<img class="lintje-card__image" src=${media.src} alt=${media.alt} loading="lazy" />`
+      : html`<img
+          class=${classMap({ 'lintje-card__image': true, 'lintje-card__image--photo': media.kind === 'photo' })}
+          src=${media.src}
+          alt=${media.alt}
+          loading="lazy"
+        />`
   }
 
   private renderLoading(): TemplateResult {
-    return html`<div class="lintje-card is-loading">
+    return html`<div class=${classMap({ 'lintje-card': true, 'is-loading': true, 'is-plain': this.plain })}>
       <div class="lintje-card__body">
         <lintje-skeleton width="40%" height="14px"></lintje-skeleton>
         <lintje-skeleton width="70%" height="24px"></lintje-skeleton>
@@ -365,38 +380,39 @@ export class LintjeCard extends LintjeElement {
   private renderCard(): TemplateResult {
     const data = this.data
     if (this.busy || !data) return this.renderLoading()
-    const media = this.compact ? undefined : data.media
+    const media = this.compact || this.plain ? undefined : data.media
     const logo = media?.kind === 'logo'
     const horizontal = this.horizontal
     // Upright, a logo stands beside the title; across, every picture has the left column.
     const column = media && (horizontal || !logo)
     const meta = (data.meta ?? []).filter((part) => part.trim() !== '').join(' · ')
     const actions = this.actions
+    const size = this.compact ? 20 : 24
+    const icon =
+      data.media?.kind === 'logo' && !this.plain
+        ? nothing
+        : renderKindIcon(
+            data,
+            { size: this.plain && !this.compact ? 32 : size, className: 'lintje-card__icon' },
+            { size, className: 'lintje-card__mark' },
+          )
     return html`<article
       class=${classMap({
         'lintje-card': true,
         'is-link': this.isLink,
         'is-compact': this.compact,
+        'is-plain': this.plain,
         'is-horizontal': horizontal,
         'has-logo': logo,
       })}
       @click=${this.onCardClick}
     >
       ${column ? html`<div class="lintje-card__media">${this.renderMedia(media!)}</div>` : nothing}
+      ${this.plain ? icon : nothing}
       <div class="lintje-card__main">
         <div class="lintje-card__body">
           <div class="lintje-card__head">
-            ${
-              media && logo && !column
-                ? this.renderMedia(media)
-                : data.media?.kind === 'logo'
-                  ? nothing
-                  : renderKindIcon(
-                      data,
-                      { size: this.compact ? 20 : 24, className: 'lintje-card__icon' },
-                      { size: this.compact ? 20 : 24, className: 'lintje-card__mark' },
-                    )
-            }
+            ${media && logo && !column ? this.renderMedia(media) : this.plain ? nothing : icon}
             <div class="lintje-card__heading">
               ${meta ? html`<p class="lintje-card__meta">${meta}</p>` : nothing}
               ${this.renderTitle(data)}

@@ -72,6 +72,23 @@
   --color-nav-active: var(--color-navbar-active);
   --color-nav-active-edge: var(--color-navbar-active-edge);
 }
+/* With a name bar the phone's one bar under the logo carries the name, so it takes that bar's fill. */
+:host([name-bar][layout='top']) .lintje-mobile-header,
+:host([name-bar][layout='top']) .lintje-mobile-header * {
+  --color-nav-bg: var(--color-hero-primary-bg);
+  --color-nav-text: var(--color-hero-primary-text);
+  --color-nav-text-sub: var(--color-hero-primary-text);
+  --color-nav-hover: var(--color-action-inverse-secondary-hover);
+  --color-nav-hover-text: var(--color-hero-primary-text);
+  --color-nav-active: transparent;
+  --color-nav-active-edge: var(--color-hero-primary-text);
+  --color-nav-active-text: var(--color-hero-primary-text);
+  --color-nav-line: var(--color-hero-primary-line);
+  --color-nav-avatar-bg: var(--color-action-inverse);
+  --color-nav-avatar-text: var(--color-action-inverse-text);
+  --color-focus-on-theme: var(--color-hero-primary-focus);
+  --color-focus-on-theme-inner: var(--color-hero-primary-focus-inner);
+}
 /* A white bar and a white rail are told from the page by a line, drawn inside so nothing moves. */
 :host([data-tone='light']) .lintje-navbar { box-shadow: inset 0 -1px 0 var(--color-nav-line); }
 /* The open entry paints over the bar, so it carries the line itself, at the bar's edge: below
@@ -163,7 +180,8 @@
   padding: var(--page-pad-y) calc(var(--page-pad-x) + var(--page-gutter)) 0;
 }
 .lintje-shell__main > slot[name='header']::slotted(lintje-page-header[has-tabs]) { padding-inline: 0; }
-:host([data-tone='light']) .lintje-shell__main > slot[name='header']::slotted(lintje-page-header) { padding: 0; }
+/* Under a name bar the head is no band (`watchBand`), so it keeps the column's padding. */
+:host([data-tone='light']:not([name-bar][layout='top'])) .lintje-shell__main > slot[name='header']::slotted(lintje-page-header) { padding: 0; }
 :where(.lintje-shell.is-phone) .lintje-shell__main > slot[name='header']::slotted(*) { padding-top: var(--space-4); }
 /* In the earlier style a head with tabs stands above a bar in `full` (`is-head-above`), still in
    the content column, as far from the content as it stood in it. */

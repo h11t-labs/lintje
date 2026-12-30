@@ -1190,7 +1190,7 @@ describe('the top layout submenu', () => {
     focusOut(page, content)
     await shell.updateComplete
     expect(shell.openGroup).toBeNull()
-    expect(root(shell).querySelector('.lintje-navbar__submenu')).toBeNull()
+    expect(root(shell).querySelector('.lintje-navbar__submenu:not(.is-closing)')).toBeNull()
     content.remove()
   })
 
@@ -1201,7 +1201,7 @@ describe('the top layout submenu', () => {
     expect(shell.openGroup).toBeNull()
     viewport(1024)
     await shell.updateComplete
-    expect(root(shell).querySelector('.lintje-navbar__submenu')).toBeNull()
+    expect(root(shell).querySelector('.lintje-navbar__submenu:not(.is-closing)')).toBeNull()
   })
 
   it('leaves Escape to a dialog opened over the bar', async () => {
@@ -1305,7 +1305,7 @@ describe('the top layout when the entries do not fit', () => {
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
     await shell.updateComplete
     expect(shell.openGroup).toBeNull()
-    expect(root(shell).querySelector('.lintje-navbar__submenu')).toBeNull()
+    expect(root(shell).querySelector('.lintje-navbar__submenu:not(.is-closing)')).toBeNull()
     expect(root(shell).activeElement).toBe(button)
   })
 

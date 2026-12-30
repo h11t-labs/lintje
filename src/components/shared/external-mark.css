@@ -1,0 +1,6 @@
+.lintje-external-mark {
+  display: inline-block;
+  flex: none;
+  margin-left: var(--space-1);
+  vertical-align: -0.125em;
+}

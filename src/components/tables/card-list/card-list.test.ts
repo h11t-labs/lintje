@@ -130,3 +130,53 @@ describe('lintje-card-list', () => {
     expect(empty.getAttribute('level')).toBe('2')
   })
 })
+
+describe('lintje-card-list with tone="wash"', () => {
+  const items = [
+    {
+      id: 'a',
+      title: 'Bomen',
+      href: '#bomen',
+      icon: 'functioneel-zoek',
+      description: 'Een boom aanvragen.',
+      media: { src: 'data:,', alt: '' },
+    },
+  ]
+
+  it('draws its cards without a frame: only the title is the link, without a picture', async () => {
+    const element = await mount({ tone: 'wash', items })
+    expect(element.shadowRoot!.querySelector('.lintje-card-list--wash')).not.toBeNull()
+    const card = element.shadowRoot!.querySelector<LintjeCard>('lintje-card')!
+    await card.updateComplete
+    const root = card.shadowRoot!
+    const frame = root.querySelector('article')!
+    expect(frame.classList.contains('is-plain')).toBe(true)
+    expect(frame.classList.contains('is-link')).toBe(false)
+    expect(root.querySelector('img, .lintje-card__chevron')).toBeNull()
+    const sent: unknown[] = []
+    element.addEventListener('lintje-navigate', (event) => {
+      event.preventDefault()
+      sent.push((event as CustomEvent).detail)
+    })
+    root.querySelector<HTMLElement>('.lintje-card__description')!.click()
+    expect(sent).toEqual([])
+    root.querySelector<HTMLElement>('.lintje-card__link')!.click()
+    expect(sent).toEqual([{ href: '#bomen' }])
+  })
+
+  it('keeps the frame off its skeletons too', async () => {
+    const element = await mount({ tone: 'wash', loading: true, loadingCount: 1 })
+    const card = element.shadowRoot!.querySelector<LintjeCard>('lintje-card')!
+    await card.updateComplete
+    expect(card.shadowRoot!.querySelector('.lintje-card.is-plain.is-loading')).not.toBeNull()
+  })
+
+  it('lets a card narrow with four columns, so four fit in the content column', async () => {
+    const list = await mount({ items: [{ id: 'a', title: 'A' }], maxColumns: 4 })
+    const grid = list.shadowRoot!.querySelector<HTMLElement>('.lintje-card-list')!
+    expect(grid.style.getPropertyValue('--card-list-min')).toBe('var(--w-card-narrow)')
+    list.maxColumns = 3
+    await list.updateComplete
+    expect(grid.style.getPropertyValue('--card-list-min')).toBe('')
+  })
+})

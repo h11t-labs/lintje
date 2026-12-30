@@ -11,6 +11,7 @@ import '../../components/frame/app-search/app-search'
 import '../../components/content/attachment/attachment'
 import '../../components/content/audio-player/audio-player'
 import '../../components/frame/breadcrumbs/breadcrumbs'
+import '../../components/tables/link-list/link-list'
 import '../../components/tables/card-list/card-list'
 import '../../components/tables/card/card'
 import '../../components/charts/chart/chart'
@@ -627,6 +628,19 @@ const ROWS: Row[] = [
       append(create('lintje-shell', { data: { name: 'Vergunningen', navigation: NAVIGATION } })),
     wide: (element) => shown(element, '.lintje-shell__nav a[href="#aanvragen"]'),
     phone: (element) => shown(element, '.lintje-mobile-header__button--menu'),
+  },
+  {
+    tag: 'lintje-shell',
+    marker: 'the open search field of the name bar gives way to an icon',
+    mount: () => {
+      const shell = create('lintje-shell', {
+        data: { name: 'Vergunningen', navigation: NAVIGATION, search: true },
+      })
+      shell.setAttribute('name-bar', '')
+      return append(shell)
+    },
+    wide: (element) => shown(element, '.lintje-namebar lintje-text-input'),
+    phone: (element) => shown(element, '.lintje-mobile-header [aria-label="Zoeken"]'),
   },
   {
     tag: 'lintje-shell',
@@ -1743,6 +1757,29 @@ const ROWS: Row[] = [
     },
     phone: (element) => {
       const [first, second] = all(element.shadowRoot!, '.lintje-photo-wall__item')
+      return below(first!, second!)
+    },
+  },
+  {
+    tag: 'lintje-link-list',
+    marker: 'the links of a band stand under each other',
+    mount: () =>
+      append(
+        create('lintje-link-list', {
+          tone: 'primary',
+          items: [
+            { label: 'Nieuws', href: '#nieuws' },
+            { label: 'Agenda', href: '#agenda' },
+            { label: 'Contact', href: '#contact' },
+          ],
+        }),
+      ),
+    wide: (element) => {
+      const [first, second, third] = all(element.shadowRoot!, '.lintje-link-list__link')
+      return seen(first) && level(first!, second!) && level(second!, third!)
+    },
+    phone: (element) => {
+      const [first, second] = all(element.shadowRoot!, '.lintje-link-list__link')
       return below(first!, second!)
     },
   },

@@ -47,6 +47,16 @@
 .lintje-prose :is(h1, h2) { text-wrap: var(--prose-heading-wrap); }
 
 .lintje-prose p { font: var(--text-body); }
+/* The opening paragraph of an article, as a content site sets it above the text. */
+.lintje-prose .lintje-prose__lead { font: var(--text-translation); }
+/* What a reader must not miss beside the text, on a wash; square, as a framed block is. Not an
+   `aside`: inside `main` that would be a landmark of its own. */
+.lintje-prose .lintje-prose__frame { padding: var(--space-5) var(--space-6); background: var(--color-prose-frame-bg); }
+.lintje-prose .lintje-prose__frame > * + * { margin-top: var(--space-3); }
+.lintje-prose .lintje-prose__frame > :is(h2, h3, h4, h5) { font: var(--prose-h4-font); }
+@media (forced-colors: active) {
+  .lintje-prose .lintje-prose__frame { border: 1px solid CanvasText; }
+}
 .lintje-prose strong { font-weight: 700; }
 .lintje-prose em { font-style: italic; }
 .lintje-prose small { font: var(--text-small); color: var(--color-text-muted); }

@@ -1,6 +1,13 @@
 // The forms category (Formulier): the specimens of its elements.
 import { log } from '../shared.js'
 
+/** A feedback question that reports what the reader sent. */
+function feedback(stage) {
+  const write = log(stage)
+  for (const name of ['lintje-feedback', 'lintje-feedback-comment'])
+    stage.addEventListener(name, (event) => write(`${name} ${JSON.stringify(event.detail)}`))
+}
+
 const SAVED = { titel: 'Onbeheerde tas', omschrijving: 'Tas zonder eigenaar bij de balie.' }
 
 const FIELDS = `
@@ -414,6 +421,34 @@ export default {
             <lintje-button variant="secondary">Vorige stap</lintje-button>
             <lintje-button variant="primary">Volgende stap</lintje-button>
           </lintje-form-actions>`,
+        },
+      ],
+    },
+    {
+      tag: 'lintje-page-feedback',
+      title: 'De vraag of een tekst geholpen heeft, onder die tekst',
+      specimens: [
+        {
+          label: 'De vraag',
+          note: 'Een regel onder een lijn, aan het eind van de tekst. Druk op Ja of Nee om de volgende stap te zien.',
+          html: '<lintje-page-feedback></lintje-page-feedback>',
+          setup: (stage) => feedback(stage),
+        },
+        {
+          label: 'Na Nee',
+          note: 'Het veld komt op dezelfde plek, en de focus gaat erheen. Het veld is niet verplicht.',
+          html: '<lintje-page-feedback state="comment"></lintje-page-feedback>',
+          setup: (stage) => feedback(stage),
+        },
+        {
+          label: 'Na het antwoord',
+          html: '<lintje-page-feedback state="done"></lintje-page-feedback>',
+        },
+        {
+          label: 'In een smal paneel',
+          note: 'Met een kortere vraag in `question`. Waar Ja en Nee er niet naast passen, staan ze eronder.',
+          html: '<div style="max-width: 280px"><lintje-page-feedback question="Had u hier iets aan?"></lintje-page-feedback></div>',
+          setup: (stage) => feedback(stage),
         },
       ],
     },

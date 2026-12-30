@@ -24,6 +24,7 @@ import { LintjeElement, define } from '../../../core/element'
 import { shadowCss } from '../../../core/styles'
 import { isPlainClick } from '../../../core/links'
 import { iconStyles, renderIcon } from '../../../icons/render'
+import { watchBand } from '../shared/band'
 import bandInkCss from '../shared/band-ink.css?inline'
 import heroCss from './hero.css?inline'
 
@@ -45,7 +46,8 @@ export class LintjeHero extends LintjeElement {
     hasBackdrop: { state: true },
   }
 
-  /** Heading of the hero. */
+  /** Heading of the hero. Without one a `backdrop` carries a narrow block, for a `lintje-link-list`
+   * with a heading of its own. */
   heading: string = ''
   /**
    * `wash`: the start page's band in the primary's wash. `primary`: the page's head in the
@@ -58,27 +60,21 @@ export class LintjeHero extends LintjeElement {
    * without it the band runs edge to edge and is square. With a `backdrop` the photo carries
    * that corner and the text's block is square. */
   narrow: boolean = false
-  /** In a shell with a light menu, in any of its slots: primary unless the host chose a tone, read from the shell's `data-tone`. */
+  /** In a shell with a light menu and no name bar, in any of its slots: primary unless the host chose a tone. */
   band: boolean = false
-  /** Watches the shell's effective tone (`data-tone`), so the band follows a change of it. */
-  #tone: MutationObserver | null = null
+  #shell: MutationObserver | null = null
 
   override connectedCallback(): void {
     super.connectedCallback()
     // Only a direct child: a hero deeper in the content, such as a specimen, keeps its own tone.
     const shell = this.parentElement?.localName === 'lintje-shell' ? this.parentElement : null
     if (!shell) return
-    const read = (): void => {
-      this.band = shell.dataset.tone === 'light'
-    }
-    read()
-    this.#tone = new MutationObserver(read)
-    this.#tone.observe(shell, { attributes: true, attributeFilter: ['data-tone'] })
+    this.#shell = watchBand(shell, (band) => (this.band = band))
   }
 
   override disconnectedCallback(): void {
-    this.#tone?.disconnect()
-    this.#tone = null
+    this.#shell?.disconnect()
+    this.#shell = null
     super.disconnectedCallback()
   }
   /** The introduction below the heading, a few sentences, drawn. */
@@ -124,6 +120,7 @@ export class LintjeHero extends LintjeElement {
       class=${classMap({
         'lintje-hero': true,
         'lintje-hero--primary': this.tone === 'primary' || (this.band && !this.tone),
+        'has-title': Boolean(this.heading),
         'has-overlap': this.hasOverlap,
         'has-aside': this.hasAside,
         'has-panel': this.hasPanel,
@@ -137,10 +134,14 @@ export class LintjeHero extends LintjeElement {
         <div class="lintje-hero__body">
           <slot name="breadcrumbs"></slot>
           <slot name="status"></slot>
-          <div class="lintje-hero__heading">
-            <h2 class="lintje-hero__title">${this.heading}</h2>
-            ${this.intro ? html`<p class="lintje-hero__description">${this.intro}</p>` : nothing}
-          </div>
+          ${
+            this.heading || this.intro
+              ? html`<div class="lintje-hero__heading">
+                  ${this.heading ? html`<h2 class="lintje-hero__title">${this.heading}</h2>` : nothing}
+                  ${this.intro ? html`<p class="lintje-hero__description">${this.intro}</p>` : nothing}
+                </div>`
+              : nothing
+          }
           <slot></slot>
           ${
             this.action && this.href

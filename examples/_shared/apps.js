@@ -46,7 +46,14 @@ export const APPS = [
     text: 'Een publieke website: een startpagina met veelgestelde vragen, een afspraak in vier stappen met een tijd kiezen, de fouten boven het formulier en een pagina die niet bestaat.',
     tags: 'lintje-hero · lintje-language-nav · lintje-accordion · lintje-stepper · lintje-slot-picker · lintje-form · lintje-timeline · lintje-qr-code · lintje-dialog · lintje-error-page',
   },
+  {
+    href: 'contentwebsite/',
+    icon: 'computer-en-internet-website',
+    label: 'Contentwebsite',
+    action: 'Bekijk de website',
+    text: 'Een website om te lezen: onderwerpen, nieuws met filters, een agenda, publicaties en zoeken, met een inhoudsopgave, een video en de vraag of de pagina hielp.',
+  },
 ]
 
 /** The applications whose menu always stands above the page: `menu` and `layout` mean nothing there. */
-export const APP_PAGES = ['meldingen/', 'transcriptie/', 'vertalen/', 'catalogus/', 'afspraak/']
+export const APP_PAGES = ['meldingen/', 'transcriptie/', 'vertalen/', 'catalogus/', 'afspraak/', 'contentwebsite/']

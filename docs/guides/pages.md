@@ -17,8 +17,8 @@ Kies op wat de lezer komt doen. Past niets precies, neem dan de soort die het di
 | één ding te bekijken en erover te beslissen | detailpagina | [hieronder](#een-detailpagina), `examples/catalogus/?product=vertalen` |
 | iets aan te vragen of door te geven | taak | [hieronder](#een-taak), `examples/afspraak/?pagina=afspraak` |
 | in te stellen hoe de applicatie werkt | instellingen | [hieronder](#instellingen), `examples/transcriptie/?pagina=instellingen` |
-| te beginnen | startpagina | [hieronder](#een-startpagina), `examples/catalogus/` en `examples/afspraak/` |
-| een lange tekst te lezen | leespagina | `lintje-prose`, met [een inhoudsopgave](page-contents.md) |
+| te beginnen | startpagina | [hieronder](#een-startpagina), `examples/catalogus/`, `examples/afspraak/` en `examples/contentwebsite/` |
+| een lange tekst te lezen | leespagina | `lintje-prose`, met [een inhoudsopgave](page-contents.md); `examples/contentwebsite/?onderwerp=regenwater` |
 | iets te vragen over de gegevens | gesprek | `lintje-chat`, alleen in de `full`-slot; `examples/chat/` |
 
 De voorbeelden staan in het npm-pakket, in `node_modules/lintje/examples/`.
@@ -200,6 +200,13 @@ Iets aanvragen, melden of doorgeven: de lezer vult in, kijkt na en verstuurt.
 - **Eén `lintje-hero`** in de `full`-slot: wat je hier kunt, in een titel, een paar zinnen en één weg
   verder. Zoekt de lezer hier, dan staat het zoekveld erin (`lintje-text-input` met
   `type="search"`). Een werkpagina dieper in heeft geen hero.
+- **Een website zet `name-bar` op `lintje-shell`**: haar naam groot in een balk met het zoekveld open
+  ernaast (`search: true` in de data). `lintje-search-submit` `{ query }` brengt de lezer naar jouw
+  pagina met resultaten; op een telefoon opent het icoon `lintje-app-search`, zoals in een applicatie.
+- **De onderwerpen van een website** zijn een `lintje-card-list` met `tone="wash"` in de
+  `full`-slot: zonder kader, op een tint. Geef elk onderwerp een `icon` en een korte `description`.
+- **Korte verwijzingen staan in een `lintje-link-list`**: met `tone="primary"` als band onder de foto,
+  in de `full`-slot na de hero, of in het blok op de foto van een hero zonder `heading`.
 - **Daaronder wat de meeste lezers zoeken**: kaarten (`lintje-card-list`), recent werk, veelgestelde
   vragen (`lintje-accordion`). Wat iedereen moet weten, staat open op de pagina en niet in een
   uitklapper.

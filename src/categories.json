@@ -144,7 +144,7 @@
     "heading": "Invoer",
     "label": "Formulier",
     "icon": "op-kantoor-document-met-potlood",
-    "intro": "Het formulier om de velden heen: secties, stappen door een taak, een groep velden die zich herhaalt, de samenvatting van fouten en de knoppen onderaan.",
+    "intro": "Het formulier om de velden heen: secties, stappen door een taak, een groep velden die zich herhaalt, de samenvatting van fouten, de knoppen onderaan en de vraag of een tekst geholpen heeft.",
     "elements": [
       "form",
       "form-section",
@@ -152,7 +152,8 @@
       "repeater",
       "repeater-row",
       "error-summary",
-      "form-actions"
+      "form-actions",
+      "page-feedback"
     ],
     "composite": ["form", "repeater", "repeater-row"]
   },
@@ -197,13 +198,15 @@
     "heading": "Gegevens",
     "label": "Tabellen en lijsten",
     "icon": "symbolen-en-abstract-opsomming",
-    "intro": "De tabel als overzicht en als werkblad, met het bladeren eronder, en gegevens die geen tabel zijn: een lijst, kaarten voor een verzameling, eigenschappen met hun waarde, de feiten van één ding naast elkaar, een boom, een volgorde, een tijdlijn of logboek, een persoon en een rijtje personen.",
+    "intro": "De tabel als overzicht en als werkblad, met het bladeren eronder, en gegevens die geen tabel zijn: een lijst, kaarten voor een verzameling, korte verwijzingen onder elkaar, bestanden om te downloaden, eigenschappen met hun waarde, de feiten van één ding naast elkaar, een boom, een volgorde, een tijdlijn of logboek, een persoon en een rijtje personen.",
     "elements": [
       "data-table",
       "pagination",
       "list",
       "card",
       "card-list",
+      "link-list",
+      "download-list",
       "description-list",
       "cells",
       "tree-view",

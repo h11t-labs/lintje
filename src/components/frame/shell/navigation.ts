@@ -16,6 +16,7 @@ import type { ShellData, ShellLink } from '../../../types'
 import type { LintjeShell } from './shell'
 import type { LintjeUserMenu } from '../user-menu/user-menu'
 import { isPlainClick } from '../../../core/links'
+import { externalMark, externalTarget } from '../../shared/external-mark'
 import { deepActiveElement, focusTarget, holdsFocus, tabbables } from '../../../core/focus'
 import { lengthPx } from '../../../core/length'
 import { titleWhenCut } from '../../shared/cut-text'
@@ -304,6 +305,8 @@ export function navRow(shell: LintjeShell, item: ShellLink, open: boolean): Temp
   if (page) {
     return tip(html`<a
       href=${item.href as string}
+      target=${externalTarget(item.external).target}
+      rel=${externalTarget(item.external).rel}
       class=${classMap({
         'lintje-nav__item': true,
         'focus-inset': true,
@@ -311,9 +314,9 @@ export function navRow(shell: LintjeShell, item: ShellLink, open: boolean): Temp
       })}
       aria-current=${item.active ? 'page' : nothing}
       @click=${(event: MouseEvent) => {
-        if (isPlainClick(event)) shell.follow(item.href as string, event)
+        if (!item.external && isPlainClick(event)) shell.follow(item.href as string, event)
       }}
-      >${content}</a
+      >${content}${externalMark(item.external)}</a
     >`)
   }
   return tip(html`<span

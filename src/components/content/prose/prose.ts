@@ -7,6 +7,8 @@
  * page's `prose.css`; without that sheet it has the block's font and colour only. The same sheet
  * styles a block with `class="lintje-prose"`. A table in `html` or in the slot gets a wrapper,
  * `lintje-prose__table`, that scrolls it sideways; in a block with the class the host writes it.
+ * An article's opening paragraph takes `class="lintje-prose__lead"`, and a text frame is a `div`
+ * with `class="lintje-prose__frame"`.
  */
 import { html, type PropertyDeclarations, type PropertyValues, type TemplateResult } from 'lit'
 import { unsafeHTML } from 'lit/directives/unsafe-html.js'

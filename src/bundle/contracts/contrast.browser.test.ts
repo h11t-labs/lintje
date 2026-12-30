@@ -6,6 +6,7 @@
  * not by its yellow fill alone.
  */
 import { afterEach, describe, expect, it } from 'vitest'
+import { page } from 'vitest/browser'
 import '../../components/chat/chat/chat'
 import '../../components/chat/chat-questions/chat-questions'
 import '../../components/content/code/code'
@@ -15,7 +16,10 @@ import '../../components/content/photo-wall/photo-wall'
 import type { ChatData, ChatQuestionsData, MapData, PhotoWallItem } from '../../types'
 import '../../components/actions/icon/icon'
 import '../../components/tables/list/list'
+import '../../components/tables/link-list/link-list'
+import '../../components/frame/hero/hero'
 import '../../components/tables/card/card'
+import '../../components/tables/card-list/card-list'
 import '../../components/layout/tile/tile'
 import '../../components/frame/page-header/page-header'
 import '../../components/frame/shell/shell'
@@ -218,7 +222,9 @@ const ROWS: Row[] = [
   },
 ]
 
-afterEach(() => {
+afterEach(async () => {
+  if (window.innerWidth < 768) await page.viewport(1440, 900)
+  document.documentElement.removeAttribute('data-theme')
   document.documentElement.dataset.mode = 'light'
   delete document.documentElement.dataset.styleVersion
   document.body.replaceChildren()
@@ -348,6 +354,105 @@ describe('a page header as band', () => {
       }
     },
   )
+})
+
+describe('a link list on a fill', () => {
+  const THEMES = ['rijksoverheid', 'defensie', 'marechaussee']
+  const links = [{ label: 'Nieuws', href: '#nieuws' }]
+
+  it.each(LOOKS)(
+    'is read as a band and in a primary hero in the %s style, %s',
+    async (style, mode) => {
+      look(style, mode)
+      for (const theme of THEMES) {
+        document.documentElement.dataset.theme = theme
+        const band = await mount<Lit & { items: unknown[] }>('lintje-link-list', (list) => {
+          list.setAttribute('tone', 'primary')
+          list.items = links
+        })
+        const hero = await mount<Lit>('lintje-hero', (element) => {
+          element.setAttribute('tone', 'primary')
+          const list = document.createElement('lintje-link-list')
+          element.append(Object.assign(list, { items: links }))
+        })
+        await frames()
+        // A slotted list's parent is the hero itself, so the hero's block is named as its ground.
+        for (const [list, ground] of [
+          [band, shadow(band, '.lintje-link-list')],
+          [hero.querySelector('lintje-link-list')!, shadow(hero, '.lintje-hero__body')],
+        ] as const) {
+          const link = shadow(list, '.lintje-link-list__link')
+          const ratio = contrastOf(getComputedStyle(link).color, opacityOf(link), groundOf(ground))
+          expect(ratio, `${theme}, ${list.parentElement!.localName}`).toBeGreaterThanOrEqual(4.5)
+        }
+        document.body.replaceChildren()
+      }
+      document.documentElement.removeAttribute('data-theme')
+    },
+  )
+})
+
+const ALL_THEMES = [
+  'rijksoverheid',
+  'defensie',
+  'marechaussee',
+  'landmacht',
+  'luchtmacht',
+  'marine',
+] as const
+
+function readable(element: Element, least: number, what: string): void {
+  const ratio = contrastOf(getComputedStyle(element).color, opacityOf(element), groundOf(element))
+  expect(ratio, what).toBeGreaterThanOrEqual(least)
+}
+
+describe('the name bar of the shell', () => {
+  it.each(LOOKS)(
+    'is read, and so is the phone’s bar in its place, in the %s style, %s',
+    async (style, mode) => {
+      look(style, mode)
+      for (const theme of ALL_THEMES) {
+        document.documentElement.dataset.theme = theme
+        const shell = await mount<Lit & { data: unknown }>('lintje-shell', (element) => {
+          element.setAttribute('name-bar', '')
+          element.data = { name: 'Groene Straten', navigation: [], search: true }
+        })
+        await frames()
+        readable(shadow(shell, '.lintje-namebar__name'), 4.5, `${theme}, name`)
+        await page.viewport(390, 800)
+        await expect.poll(() => shell.shadowRoot!.querySelector('.lintje-namebar')).toBeNull()
+        await frames()
+        for (const part of ['title', 'button--menu'])
+          readable(shadow(shell, `.lintje-mobile-header__${part}`), 4.5, `${theme}, ${part}`)
+        await page.viewport(1440, 900)
+        await expect.poll(() => window.innerWidth).toBe(1440)
+        document.body.replaceChildren()
+      }
+    },
+  )
+})
+
+describe('the cards of a card list on the wash', () => {
+  it.each(LOOKS)('are read in the %s style, %s', async (style, mode) => {
+    look(style, mode)
+    for (const theme of ALL_THEMES) {
+      document.documentElement.dataset.theme = theme
+      const list = await mount<Lit & { items: unknown[] }>('lintje-card-list', (element) => {
+        element.setAttribute('tone', 'wash')
+        element.items = [
+          { id: 'a', title: 'Bomen', href: '#bomen', meta: ['Thema'], description: 'Een boom.' },
+        ]
+      })
+      await frames()
+      const card = shadow(list, 'lintje-card')
+      for (const part of ['link', 'description', 'meta']) {
+        // Defensie's orange as a word on a light ground is the accepted shortfall of that theme.
+        const orange = part === 'link' && theme === 'defensie' && mode === 'light'
+        readable(shadow(card, `.lintje-card__${part}`), orange ? 2.8 : 4.5, `${theme}, ${part}`)
+      }
+      document.body.replaceChildren()
+    }
+  })
 })
 
 describe('a search match in lintje-highlight', () => {

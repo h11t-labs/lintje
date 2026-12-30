@@ -1,8 +1,10 @@
 /**
- * Files as the host keeps them, and what the upload field, the chat's question box and the
- * attachment chip all say about them: the size, the accepted types, a refusal and the news.
+ * Files as the host keeps them, and what the upload field, the chat's question box, the download
+ * list and the attachment chip all say about them: the size, the icon of the kind, the accepted
+ * types, a refusal and the news.
  */
 import { holdsFocus } from '../../core/focus'
+import { extensionOf } from './middle-cut'
 
 /** One file, as the host keeps it: chosen, sent along with a question or given back in an answer. */
 export interface UploadFile {
@@ -174,4 +176,30 @@ export class RowFocus {
     if (next) next.focus()
     else fallback()
   }
+}
+
+/** The first that fits, so CSV goes before text and a spreadsheet before a document. */
+const ICON_KINDS: { icon: string; types: RegExp; extensions: string[] }[] = [
+  { icon: 'op-kantoor-document-met-tekst-csv', types: /^text\/csv$/, extensions: ['csv'] },
+  {
+    icon: 'op-kantoor-document-met-vlakken-en-lijnen-erop',
+    types: /spreadsheetml\.sheet$|^application\/vnd\.ms-excel$|opendocument\.spreadsheet$/,
+    extensions: ['xlsx', 'xls', 'ods'],
+  },
+  {
+    icon: 'op-kantoor-document-met-lijnen',
+    types:
+      /^application\/pdf$|wordprocessingml\.document$|^application\/msword$|opendocument\.text$|^text\//,
+    extensions: ['pdf', 'docx', 'doc', 'odt', 'txt', 'md'],
+  },
+]
+const BLANK = 'op-kantoor-document-blanco'
+
+export function fileIcon(file: Pick<UploadFile, 'name' | 'type'>): string {
+  const type = file.type?.toLowerCase()
+  const extension = extensionOf(file.name).toLowerCase()
+  const kind = ICON_KINDS.find((entry) =>
+    type ? entry.types.test(type) : entry.extensions.includes(extension),
+  )
+  return kind?.icon ?? BLANK
 }

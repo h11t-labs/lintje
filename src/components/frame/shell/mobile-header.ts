@@ -15,6 +15,7 @@ import { versionText } from '../shared/version'
 import { renderShare, renderView } from './top-bar'
 import { renderTabBar, type TabPlan } from './tab-bar'
 import { isPlainClick } from '../../../core/links'
+import { externalMark, externalTarget } from '../../shared/external-mark'
 
 /** A row of the panel that opens a sheet of the shell's own: "Weergave" or "Delen". */
 function toolRow(label: string, icon: string, className: string, open: () => void): TemplateResult {
@@ -302,13 +303,15 @@ export function renderMobileItem(shell: LintjeShell, item: ShellLink): TemplateR
   // Selecting closes the menu.
   return html`<a
     href=${item.href as string}
+    target=${externalTarget(item.external).target}
+    rel=${externalTarget(item.external).rel}
     class=${classMap({ 'lintje-mobile-menu__item': true, 'is-current': Boolean(item.active) })}
     aria-current=${item.active ? 'page' : nothing}
     @click=${(event: MouseEvent) => {
-      if (!isPlainClick(event)) return
+      if (item.external || !isPlainClick(event)) return
       shell.menuOpen = false
       shell.follow(item.href as string, event)
     }}
-    >${content}</a
+    >${content}${externalMark(item.external)}</a
   >`
 }

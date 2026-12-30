@@ -97,6 +97,8 @@ export interface TooltipState {
   side?: 'left'
   /** Where the tooltip ends when it does not fit right of `x`; centred when it fits neither. */
   flip?: number
+  /** Half the mark's height: centred, the tooltip then stands clear of it, under or over it. */
+  reach?: number
 }
 
 /** What the chart asks the controller to watch; set by the chart, not by the host. */
@@ -410,12 +412,15 @@ export class ChartController {
         const area = anchor.getBoundingClientRect()
         const box = target.getBoundingClientRect()
         const scale = screenScale(anchor)
+        const top = Math.max(box.top, area.top)
+        const bottom = Math.min(box.bottom, area.bottom)
         this.showTooltipAt(
           ((Math.max(box.left, area.left) + Math.min(box.right, area.right)) / 2 - area.left) /
             scale,
-          ((Math.max(box.top, area.top) + Math.min(box.bottom, area.bottom)) / 2 - area.top) /
-            scale,
+          ((top + bottom) / 2 - area.top) / scale,
           content,
+          undefined,
+          (bottom - top) / 2 / scale,
         )
       },
       { x: event.clientX, y: event.clientY },
@@ -510,7 +515,13 @@ export class ChartController {
 
   /** The tooltip at a place relative to the `data-tooltip-anchor`: the keyboard's way in. */
   /** `place`: `left` stands it left of `x`; a number is where it ends when it does not fit right. */
-  showTooltipAt(x: number, y: number, content: TooltipContent, place?: 'left' | number): void {
+  showTooltipAt(
+    x: number,
+    y: number,
+    content: TooltipContent,
+    place?: 'left' | number,
+    reach?: number,
+  ): void {
     this.pointerKey = undefined
     this.tooltip = {
       x,
@@ -518,6 +529,7 @@ export class ChartController {
       content,
       side: place === 'left' ? 'left' : undefined,
       flip: typeof place === 'number' ? place : undefined,
+      reach,
     }
     this.watchEscape()
     this.requestUpdate()

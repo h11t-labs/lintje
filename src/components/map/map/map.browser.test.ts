@@ -4,7 +4,7 @@
  * flow's target (2.1.1, 2.5.8). happy-dom lays nothing out, and Leaflet pans with an animation.
  */
 import { afterEach, describe, expect, it } from 'vitest'
-import { commands, page, server, userEvent } from 'vitest/browser'
+import { cdp, commands, page, server, userEvent } from 'vitest/browser'
 import './map'
 import '../../overlays/modal/modal'
 import { TOOL_HINTS } from '../../shared/charts/map-chart/map-chart'
@@ -294,6 +294,54 @@ describe('the overview', () => {
 
 // Chromium's own box: a focused SVG element with a tabindex gets it even without
 // `:focus-visible`. WebKit does not focus an SVG element on a click.
+describe.runIf(matchMedia('(hover: hover)').matches)('the tooltip on a narrow map', () => {
+  it('stands clear of a mark with room on neither side, and stays under the pointer', async () => {
+    const element = await mount()
+    const target = mark(element, 'utr')
+    const tooltip = (): Element | null => root(element).querySelector('.lintje-chart-tooltip')
+    await userEvent.hover(target)
+    await expect.poll(tooltip).not.toBeNull()
+    // Longer than the grace of the pointer: a tooltip that left it would be gone.
+    await new Promise((resolve) => setTimeout(resolve, 600))
+    const area = root(element).querySelector('[data-tooltip-anchor]')!.getBoundingClientRect()
+    const point = target.getBoundingClientRect()
+    const box = tooltip()!.getBoundingClientRect()
+    // Neither side has room for it.
+    const middle = point.left + point.width / 2
+    expect(middle + 12 + box.width).toBeGreaterThan(area.right)
+    expect(middle - 12 - box.width).toBeLessThan(area.left)
+    expect(overlaps(box, point)).toBe(false)
+    expect(box.top).toBeGreaterThanOrEqual(area.top)
+    expect(box.bottom).toBeLessThanOrEqual(area.bottom)
+  })
+
+  it.skipIf(server.browser !== 'chromium')(
+    'comes at its first place without a glide, which would cross the pointer',
+    async () => {
+      const motion = (value: string): Promise<unknown> =>
+        cdp().send('Emulation.setEmulatedMedia', {
+          features: [{ name: 'prefers-reduced-motion', value }],
+        })
+      await motion('no-preference')
+      try {
+        const element = await mount()
+        const glides: string[] = []
+        root(element).addEventListener('transitionrun', (event) => {
+          if ((event.target as Element).matches('.lintje-chart-tooltip'))
+            glides.push((event as TransitionEvent).propertyName)
+        })
+        await userEvent.hover(mark(element, 'utr'))
+        await expect.poll(() => root(element).querySelector('.lintje-chart-tooltip')).not.toBeNull()
+        await new Promise((resolve) => setTimeout(resolve, 300))
+        expect(glides).toEqual([])
+      } finally {
+        // Back to what every browser test runs with.
+        await motion('reduce')
+      }
+    },
+  )
+})
+
 describe.runIf(server.browser === 'chromium')('a mark the pointer chose', () => {
   it('draws no box around a clicked point', async () => {
     const element = await mount()
