@@ -23,6 +23,7 @@ import {
   type SvgSlot,
 } from '../shared/axes'
 import { renderTooltip } from '../shared/tooltip'
+import { figureDecimals } from '../shared/scale'
 import type { ChartOptions, TooltipContent, TooltipRow } from '../shared/controller'
 import { markSelection, type MarkAttributes, type MarkSelection } from '../shared/mark-select'
 import { plotKeys, renderPlotStatus, type PlotPoint } from '../shared/plot-keys'
@@ -432,10 +433,17 @@ export function renderSankeyChart(spec: SankeySpec, options: ChartOptions): Temp
   const name = spec.label ?? 'Aantal'
   const color = chartColor(spec.color) ?? DEFAULT_SERIES_COLOR
   const showShare = spec.share !== false
-  const withUnit = (value: number) => `${formatNumber(value)}${spec.unit ? ` ${spec.unit}` : ''}`
+  const decimals = figureDecimals([
+    ...spec.flows.map((flow) => flow.value),
+    ...spec.steps.flatMap((step) => step.nodes.map((node) => node.value)),
+  ])
+  const withUnit = (value: number) =>
+    `${formatNumber(value, decimals)}${spec.unit ? ` ${spec.unit}` : ''}`
   const pct = (part: number, whole: number) => formatPercent(whole > 0 ? (part / whole) * 100 : 0)
   const count = (node: SankeyNodeModel) =>
-    node.unknown ? 'geen gegevens' : `${node.atLeast ? '≥ ' : ''}${formatNumber(node.size)}`
+    node.unknown
+      ? 'geen gegevens'
+      : `${node.atLeast ? '≥ ' : ''}${formatNumber(node.size, decimals)}`
   const countWithUnit = (node: SankeyNodeModel) =>
     node.unknown ? 'geen gegevens' : `${node.atLeast ? '≥ ' : ''}${withUnit(node.size)}`
   // A lower bound or an unknown has no share: a share of a guess is a guess.
@@ -451,7 +459,11 @@ export function renderSankeyChart(spec: SankeySpec, options: ChartOptions): Temp
   const selection = markSelection(options, links)
 
   return options.mobile
-    ? renderRows(spec, options, model, selection, { count, pct })
+    ? renderRows(spec, options, model, selection, {
+        count,
+        pct,
+        figure: (value) => formatNumber(value, decimals),
+      })
     : renderDrawing(spec, options, model, selection, {
         name,
         color,
@@ -806,6 +818,7 @@ function renderDrawing(
 interface RowsText {
   pct: (part: number, whole: number) => string
   count: (node: SankeyNodeModel) => string
+  figure: (value: number) => string
 }
 
 /**
@@ -820,7 +833,7 @@ function renderRows(
   text: RowsText,
 ): TemplateResult {
   const { controller, description } = options
-  const { count, pct } = text
+  const { count, figure, pct } = text
   controller.measure({ width: true })
   const width = controller.width
   const font = controller.font
@@ -894,7 +907,7 @@ function renderRows(
           const sentence =
             flow.value == null
               ? `${flow.to.label}: geen gegevens`
-              : `${flow.to.label}: ${formatNumber(flow.value)}, ${pct(flow.value, node.size)} van ${node.label}`
+              : `${flow.to.label}: ${figure(flow.value)}, ${pct(flow.value, node.size)} van ${node.label}`
           const mark = markOf(selection, link, flow.to.label, sentence)
           // A chosen node: the row into it stands for it, the rows out of it run through it.
           const state =
@@ -917,7 +930,7 @@ function renderRows(
               ${
                 flow.value == null
                   ? html`<span class="lintje-sankey__row-share">geen gegevens</span>`
-                  : html`<span class="lintje-sankey__row-count">${formatNumber(flow.value)}</span>
+                  : html`<span class="lintje-sankey__row-count">${figure(flow.value)}</span>
                       <span class="lintje-sankey__row-share">${pct(flow.value, node.size)}</span>`
               }
             </span>
@@ -933,7 +946,7 @@ function renderRows(
               <span class="lintje-sankey__row-name">Overig</span>
               ${
                 known
-                  ? html`<span class="lintje-sankey__row-count">${formatNumber(sum)}</span>
+                  ? html`<span class="lintje-sankey__row-count">${figure(sum)}</span>
                       <span class="lintje-sankey__row-share">${pct(sum, node.size)}</span>`
                   : html`<span class="lintje-sankey__row-share">geen gegevens</span>`
               }
@@ -970,7 +983,7 @@ function renderRows(
                     <span class="lintje-sankey__row-mark">
                       <span class="lintje-sankey__swatch lintje-sankey__swatch--rest"></span>
                       <span class="lintje-sankey__row-name">eindigt hier</span>
-                      <span class="lintje-sankey__row-count">${formatNumber(node.rest)}</span>
+                      <span class="lintje-sankey__row-count">${figure(node.rest)}</span>
                       <span class="lintje-sankey__row-share">${pct(node.rest, node.size)}</span>
                     </span>
                   </li>`

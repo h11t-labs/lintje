@@ -4,7 +4,7 @@
  * One formatter per decimals count. `toLocaleString` with options builds an `Intl.NumberFormat`
  * on every call, some fifty times the cost of formatting with one that stands: a table asks for
  * a figure per cell it measures, and the charts for one per label and tick. The count is a
- * setting the host names, not a figure from its data, so this holds a handful of entries.
+ * setting the host names or a chart's own, which is capped, so this holds a handful of entries.
  */
 const NUMBER_FORMATS = new Map<number, Intl.NumberFormat>()
 
@@ -24,16 +24,16 @@ export function formatNumber(n: number, decimals = 0): string {
 }
 
 /** In full if it fits, otherwise abbreviated (121k). */
-export function formatCompactNumber(n: number): string {
+export function formatCompactNumber(n: number, decimals = 0): string {
   if (Math.abs(n) >= 1_000_000) return `${formatNumber(n / 1_000_000, 1)} mln`
   if (Math.abs(n) >= 10_000) return `${Math.round(n / 1000)}k`
-  return formatNumber(n)
+  return formatNumber(n, decimals)
 }
 
 /** Full if it fits in `available` px, otherwise abbreviated. */
-export function formatDataLabel(n: number, available: number): string {
-  const full = formatNumber(n)
-  return dataLabelFits(full, available) ? full : formatCompactNumber(n)
+export function formatDataLabel(n: number, available: number, decimals = 0): string {
+  const full = formatNumber(n, decimals)
+  return dataLabelFits(full, available) ? full : formatCompactNumber(n, decimals)
 }
 
 /** The estimated width of one character of the 12 px axis and data label font. */

@@ -117,3 +117,62 @@ describe('the legend table of a pie that drills', () => {
     expect(picked).toEqual(['zuid'])
   })
 })
+
+describe('a pie of one part', () => {
+  const only = async (donut: boolean, none = false): Promise<SVGPathElement> => {
+    const element = document.createElement('lintje-chart') as ChartElement
+    element.data = {
+      chart: {
+        kind: 'pie',
+        donut,
+        segments: [
+          { label: 'Geldig', value: 12 },
+          ...(none ? [{ label: 'Verlopen', value: 0 }] : []),
+        ],
+      },
+      description: 'Alles is geldig.',
+    }
+    document.body.append(element)
+    await element.updateComplete
+    return element.renderRoot.querySelector<SVGPathElement>('.lintje-pie-chart__segment')!
+  }
+  const filled = (path: SVGPathElement, x: number, y: number) =>
+    path.isPointInFill(new DOMPoint(x, y))
+
+  it('draws no seam for a part of nothing beside it', async () => {
+    const whole = await only(false, true)
+    expect(
+      (whole.getRootNode() as ShadowRoot).querySelectorAll('.lintje-pie-chart__segment'),
+    ).toHaveLength(1)
+  })
+
+  it('fills the whole circle', async () => {
+    const path = await only(false)
+    const { x, width, height } = path.getBBox()
+    expect(x).toBeCloseTo(0)
+    expect(width).toBeGreaterThan(50)
+    expect(height).toBeCloseTo(width)
+    const r = width / 2
+    for (const [dx, dy] of [
+      [0, 0],
+      [0.9, 0],
+      [-0.9, 0],
+      [0, 0.9],
+      [0, -0.9],
+    ])
+      expect(filled(path, r + dx * r, r + dy * r)).toBe(true)
+  })
+
+  it('fills the whole ring of a donut and leaves its hole', async () => {
+    const path = await only(true)
+    const r = path.getBBox().width / 2
+    expect(filled(path, r, r)).toBe(false)
+    for (const [dx, dy] of [
+      [0.8, 0],
+      [-0.8, 0],
+      [0, 0.8],
+      [0, -0.8],
+    ])
+      expect(filled(path, r + dx * r, r + dy * r)).toBe(true)
+  })
+})

@@ -120,6 +120,12 @@ export class LintjeNotifications extends LintjeElement {
     if (returnFocus) this.bell?.focus()
   }
 
+  /** Another tab of the shell was tapped: the sheet closes and the focus stays with that tab. */
+  leave(): void {
+    this.#hold.release(false)
+    this.open = false
+  }
+
   // The focus leaving the element closes the popover; the sheet below 768 px holds the focus.
   // A press that takes no focus blurs to nothing, or to a focusable box around the element.
   private readonly onFocusOut = (event: FocusEvent): void => {

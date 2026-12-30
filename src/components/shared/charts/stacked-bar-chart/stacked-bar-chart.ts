@@ -9,7 +9,14 @@ import { barLayout, measureBars } from '../shared/bar-layout'
 import { html, svg, nothing, type TemplateResult } from 'lit'
 import { ref } from 'lit/directives/ref.js'
 import { styleProps } from '../../../../core/style-props'
-import { DEFAULT_PLOT_AREA, LABEL_ROOM_BELOW, axisColumn, band, valueScale } from '../shared/scale'
+import {
+  DEFAULT_PLOT_AREA,
+  LABEL_ROOM_BELOW,
+  axisColumn,
+  band,
+  figureDecimals,
+  valueScale,
+} from '../shared/scale'
 import {
   formatNumber,
   formatPercent,
@@ -114,6 +121,7 @@ export function renderStackedBarChart(spec: StackedBarSpec, options: ChartOption
   const { min, max, ticks } = normalized
     ? { min: 0, max: 100, ticks: [0, 25, 50, 75, 100] }
     : valueScale(reach)
+  const decimals = figureDecimals(spec.series.flatMap((row) => row.values))
   const axis = axisColumn(ticks, controller.width, { font: controller.font })
   // A total stands at the end of its stack, so not where a stack goes up and down: it would
   // name a length nobody sees.
@@ -134,7 +142,8 @@ export function renderStackedBarChart(spec: StackedBarSpec, options: ChartOption
   const showTotals =
     hasTotals &&
     shown.every(
-      (total) => total == null || dataLabelFits(formatDataLabel(total, bandWidth), bandWidth - 4),
+      (total) =>
+        total == null || dataLabelFits(formatDataLabel(total, bandWidth, decimals), bandWidth - 4),
     )
 
   // The ladder spreads with the number of parts in it, as the pie spreads its parts; the
@@ -157,7 +166,7 @@ export function renderStackedBarChart(spec: StackedBarSpec, options: ChartOption
     value == null
       ? NO_DATA
       : !normalized
-        ? formatNumber(value)
+        ? formatNumber(value, decimals)
         : totals[i] == null || value < 0
           ? NO_SHARE
           : formatPercent(share(value, i))
@@ -237,7 +246,7 @@ export function renderStackedBarChart(spec: StackedBarSpec, options: ChartOption
               : selection.of(
                   segment.row.links?.[i],
                   `${label} · ${segment.row.label}`,
-                  `${label}, ${segment.row.label}: ${formatNumber(segment.raw)}`,
+                  `${label}, ${segment.row.label}: ${formatNumber(segment.raw, decimals)}`,
                 )
             boxes.push({
               x: group.x,
@@ -294,7 +303,7 @@ export function renderStackedBarChart(spec: StackedBarSpec, options: ChartOption
           hasTotals && shown[i] != null
             ? svg`<g class="lintje-chart__series ${showTotals ? '' : 'is-off'}">
                 <text x=${group.center} y=${shown[i]! < 0 ? bottom + 15 : top - 5} text-anchor="middle"
-                      class="lintje-chart__data-label" font-weight="700">${formatDataLabel(shown[i]!, group.bandWidth)}</text>
+                      class="lintje-chart__data-label" font-weight="700">${formatDataLabel(shown[i]!, group.bandWidth, decimals)}</text>
               </g>`
             : nothing
         }

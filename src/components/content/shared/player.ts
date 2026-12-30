@@ -224,9 +224,15 @@ export abstract class LintjePlayerElement extends LintjeElement {
     }
   }
 
+  #sourced = false
+
   protected override updated(changed: PropertyValues<this>): void {
     super.updated(changed)
     const media = this.media
+    // Without its `src` a media element plays on until it loads again.
+    const sourced = media?.hasAttribute('src') ?? false
+    if (this.#sourced && !sourced) media?.load()
+    this.#sourced = sourced
     if (media === this.listening) return
     for (const [name, handler] of this.mediaEvents) {
       this.listening?.removeEventListener(name, handler)

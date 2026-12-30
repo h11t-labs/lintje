@@ -34,6 +34,16 @@ export function groupRows(source: Row[], rows: Row[], column: TableColumnData): 
   return [...groups.values()]
 }
 
+/** Row keys as keys for the drawing, which takes each once: rows without one all read "undefined". */
+export function uniqueKeys(keys: string[]): string[] {
+  const seen = new Map<string, number>()
+  return keys.map((key) => {
+    const count = seen.get(key) ?? 0
+    seen.set(key, count + 1)
+    return count ? `${key}\u001f${count}` : key
+  })
+}
+
 export function tablePages(
   rows: Row[],
   groups: Group[] | null,

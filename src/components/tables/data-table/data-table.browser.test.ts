@@ -9,6 +9,9 @@ import { page, userEvent } from 'vitest/browser'
 import { deepActiveElement } from '../../../core/focus'
 import { TAB } from '../../../core/test-keys'
 import './data-table'
+import '../../frame/shell/shell'
+import '../../filters/filter-bar/filter-bar'
+import '../../overlays/drawer/drawer'
 import type { DataTableData, TableColumnData } from '../../../types'
 
 type TableElement = HTMLElement & { data: DataTableData; updateComplete: Promise<unknown> }
@@ -734,5 +737,283 @@ describe('a clickable row under the pointer', () => {
     const before = getComputedStyle(row).backgroundColor
     await userEvent.hover(row)
     expect(getComputedStyle(row).backgroundColor).toBe(before)
+  })
+})
+
+describe('a range with Shift', () => {
+  const rows = [
+    { id: 'a', name: 'Aanvraag a', region: 'Noord' },
+    { id: 'b', name: 'Aanvraag b', region: 'Zuid' },
+    { id: 'c', name: 'Aanvraag c', region: 'Noord' },
+    { id: 'd', name: 'Aanvraag d', region: 'Zuid' },
+    { id: 'e', name: 'Aanvraag e', region: 'Noord' },
+  ]
+  const data: DataTableData = {
+    caption: 'Aanvragen',
+    rowKey: 'id',
+    selectable: true,
+    bulkActions: [{ value: 'sluiten', label: 'Sluiten' }],
+    columns: [
+      { key: 'name', header: 'Aanvraag' },
+      { key: 'region', header: 'Regio' },
+    ],
+    rows,
+  }
+  const box = (element: TableElement, name: string): HTMLElement =>
+    [...element.shadowRoot!.querySelectorAll<HTMLElement>('.lintje-data-table__full tbody label')]
+      .find((label) => label.textContent!.includes(name))!
+      .querySelector<HTMLElement>('.lintje-choice__box')!
+
+  async function range(more: Partial<DataTableData>, from: string, to: string): Promise<string[]> {
+    const element = await mount({ ...data, ...more })
+    let ids: string[] = []
+    element.addEventListener('lintje-checked-change', (event) => {
+      ids = (event as CustomEvent<{ ids: string[] }>).detail.ids
+    })
+    await userEvent.click(box(element, from))
+    await element.updateComplete
+    await userEvent.keyboard('{Shift>}')
+    await userEvent.click(box(element, to))
+    await userEvent.keyboard('{/Shift}')
+    await element.updateComplete
+    return ids
+  }
+
+  it('checks every row between two presses of the mouse', async () => {
+    expect(await range({}, 'Aanvraag a', 'Aanvraag c')).toEqual(['a', 'b', 'c'])
+  })
+
+  it('follows the rows as they are drawn in groups', async () => {
+    // Noord: a c e, then Zuid: b d.
+    expect(await range({ groupBy: 'region' }, 'Aanvraag a', 'Aanvraag e')).toEqual(['a', 'c', 'e'])
+    document.body.replaceChildren()
+    expect(await range({ groupBy: 'region' }, 'Aanvraag e', 'Aanvraag b')).toEqual(['e', 'b'])
+  })
+})
+
+describe('an open cell while the host sends other rows', () => {
+  const data = (names: string[]): DataTableData => ({
+    caption: 'Aanvragen',
+    rowKey: 'id',
+    defaultSort: { key: 'nr', direction: 'asc' },
+    columns: [
+      { key: 'title', header: 'Titel', editor: { kind: 'text' } },
+      { key: 'nr', header: 'Nr' },
+    ],
+    rows: names.map((id, nr) => ({ id, title: `Titel ${id}`, nr })),
+  })
+  async function typing(
+    first = data(['a', 'b', 'c']),
+  ): Promise<{ element: TableElement; edits: unknown[] }> {
+    const element = await mount(first)
+    const edits: unknown[] = []
+    element.addEventListener('lintje-cell-edit', (event) =>
+      edits.push((event as CustomEvent).detail),
+    )
+    const cell = [...element.shadowRoot!.querySelectorAll<HTMLElement>('[data-cell]')].find((one) =>
+      one.dataset.cell!.startsWith('b'),
+    )!
+    cell.focus()
+    await userEvent.keyboard('{Enter}')
+    await expect.poll(() => deepActiveElement()?.localName).toBe('input')
+    await userEvent.keyboard('Half')
+    return { element, edits }
+  }
+
+  it.each([
+    ['above it', ['x', 'a', 'b', 'c']],
+    ['in another order', ['b', 'c', 'a']],
+    ['fewer', ['b', 'c']],
+  ])('keeps the text and the focus and saves nothing: %s', async (_, names) => {
+    const { element, edits } = await typing()
+    element.data = data(names)
+    await element.updateComplete
+    expect(edits).toEqual([])
+    const field = deepActiveElement() as HTMLInputElement
+    expect(field.value).toBe('Half')
+    expect(field.closest<HTMLElement>('[data-cell]')!.dataset.cell).toContain('b')
+    await userEvent.keyboard(' af{Enter}')
+    expect(edits).toEqual([{ id: 'b', column: 'title', value: 'Half af' }])
+  })
+
+  it('keeps the text over another value from the host', async () => {
+    const { element, edits } = await typing()
+    const next = data(['a', 'b', 'c'])
+    next.rows[1]!.title = 'Van de host'
+    element.data = next
+    await element.updateComplete
+    expect((deepActiveElement() as HTMLInputElement).value).toBe('Half')
+    await userEvent.keyboard('{Escape}')
+    await element.updateComplete
+    expect(edits).toEqual([])
+    expect(element.shadowRoot!.querySelector('.lintje-data-table__full')!.textContent).toContain(
+      'Van de host',
+    )
+  })
+
+  it('keeps the correction of a refused value while another cell opens', async () => {
+    const refused = (): DataTableData => ({
+      ...data(['a', 'b', 'c']),
+      cellErrors: [{ id: 'b', column: 'title', message: 'Te kort', value: 'B' }],
+    })
+    const element = await mount(refused())
+    const field = () =>
+      element.shadowRoot!.querySelector<HTMLInputElement>('.lintje-data-table__editor.is-error')!
+    await userEvent.fill(field(), 'Beter')
+    const other = [...element.shadowRoot!.querySelectorAll<HTMLElement>('[data-cell]')].find(
+      (cell) => cell.dataset.cell!.startsWith('a'),
+    )!
+    await userEvent.dblClick(other)
+    element.data = refused()
+    await element.updateComplete
+    expect(field().value).toBe('Beter')
+    // The refusal goes and another comes: its own value counts again.
+    element.data = data(['a', 'b', 'c'])
+    await element.updateComplete
+    element.data = refused()
+    await element.updateComplete
+    expect(field().value).toBe('B')
+  })
+
+  it('goes along to another group with its text, caret and focus', async () => {
+    const grouped = (region: string): DataTableData => {
+      const next = data(['a', 'b', 'c'])
+      next.columns.push({ key: 'region', header: 'Regio' })
+      next.groupBy = 'region'
+      next.rows.forEach((row) => (row.region = row.id === 'b' ? region : 'Noord'))
+      return next
+    }
+    const { element, edits } = await typing(grouped('Noord'))
+    await userEvent.keyboard('{ArrowLeft}')
+    element.data = grouped('Zuid')
+    await element.updateComplete
+    expect(edits).toEqual([])
+    await userEvent.keyboard('X')
+    expect((deepActiveElement() as HTMLInputElement).value).toBe('HalXf')
+  })
+
+  it('closes without a save when its row leaves', async () => {
+    const { element, edits } = await typing()
+    element.data = data(['a', 'c'])
+    await element.updateComplete
+    expect(edits).toEqual([])
+    expect(element.shadowRoot!.querySelector('.lintje-data-table__editor')).toBeNull()
+  })
+
+  it('still saves when the reader leaves the field', async () => {
+    const { edits } = await typing()
+    await userEvent.keyboard('{Tab}')
+    expect(edits).toEqual([{ id: 'b', column: 'title', value: 'Half' }])
+  })
+
+  it('still saves when the reader presses beside the field', async () => {
+    const { edits } = await typing()
+    const beside = document.createElement('button')
+    beside.textContent = 'Ernaast'
+    document.body.append(beside)
+    await userEvent.click(beside)
+    expect(edits).toEqual([{ id: 'b', column: 'title', value: 'Half' }])
+  })
+})
+
+describe('the line the selection bar sticks at', () => {
+  const data: DataTableData = {
+    caption: 'Aanvragen',
+    rowKey: 'id',
+    selectable: true,
+    checkedIds: ['r0'],
+    bulkActions: [{ value: 'sluiten', label: 'Sluiten' }],
+    pageSize: 100,
+    columns: [
+      { key: 'name', header: 'Aanvraag' },
+      { key: 'open', header: 'Open' },
+    ],
+    rows: Array.from({ length: 80 }, (_, i) => ({ id: `r${i}`, name: `Aanvraag ${i}`, open: i })),
+  }
+  const table = (): TableElement =>
+    Object.assign(document.createElement('lintje-data-table') as TableElement, { data })
+  const bar = (element: TableElement) =>
+    inShadow<HTMLElement>(element, '.lintje-data-table__selection').getBoundingClientRect()
+  const check = async (element: TableElement): Promise<void> => {
+    await element.updateComplete
+    if (!element.shadowRoot!.querySelector('.lintje-data-table__selection'))
+      inShadow<HTMLElement>(element, '.lintje-data-table__full tbody .lintje-choice__input').click()
+    await element.updateComplete
+  }
+
+  afterEach(() => window.scrollTo(0, 0))
+
+  it('is the top of the page without a shell', async () => {
+    await page.viewport(1280, 700)
+    const element = table()
+    document.body.append(element)
+    await check(element)
+    window.scrollTo(0, 900)
+    await expect.poll(() => bar(element).top).toBeCloseTo(0, 0)
+  })
+
+  it('is the shell’s bar, and the filter bar under it when the page has one', async () => {
+    await page.viewport(1280, 700)
+    const shell = document.createElement('lintje-shell')
+    shell.data = { name: 'Aanvragen', navigation: [{ label: 'Aanvragen', href: '#' }] }
+    const element = table()
+    shell.append(element)
+    document.body.append(shell)
+    await shell.updateComplete
+    await check(element)
+    window.scrollTo(0, 900)
+    const top = () => inShadow<HTMLElement>(shell, '.lintje-navbar').getBoundingClientRect().bottom
+    await expect.poll(() => Math.round(bar(element).top - top())).toBe(0)
+
+    const filters = document.createElement('lintje-filter-bar')
+    filters.data = {
+      filters: [
+        {
+          key: 'regio',
+          label: 'Regio',
+          kind: 'select',
+          options: [{ value: 'alle', label: 'Alle' }],
+          default: 'alle',
+          value: 'alle',
+        },
+      ],
+    } as typeof filters.data
+    shell.prepend(filters)
+    await expect.poll(() => bar(element).top - top()).toBeGreaterThan(30)
+    const zone = filters.shadowRoot!.querySelector('lintje-filter-zone')!
+    await expect
+      .poll(() => {
+        const stuck = zone.shadowRoot!.querySelector('.is-sticky')
+        return stuck && Math.round(bar(element).top - stuck.getBoundingClientRect().bottom)
+      })
+      .toBe(0)
+    // The bar of the next page comes before this one goes.
+    const next = document.createElement('lintje-filter-bar')
+    next.data = filters.data
+    shell.prepend(next)
+    await next.updateComplete
+    await new Promise((resolve) => setTimeout(resolve, 100))
+    filters.remove()
+    await expect.poll(() => bar(element).top - top()).toBeGreaterThan(30)
+    next.remove()
+    await expect.poll(() => Math.round(bar(element).top - top())).toBe(0)
+  })
+
+  it('is the top of the drawer it stands in', async () => {
+    await page.viewport(1280, 700)
+    const shell = document.createElement('lintje-shell')
+    shell.data = { name: 'Aanvragen', navigation: [{ label: 'Aanvragen', href: '#' }] }
+    const drawer = document.createElement('lintje-drawer')
+    drawer.open = true
+    drawer.heading = 'Aanvragen'
+    const element = table()
+    drawer.append(element)
+    shell.append(drawer)
+    document.body.append(shell)
+    await drawer.updateComplete
+    await check(element)
+    const body = inShadow<HTMLElement>(drawer, '.lintje-drawer__body')
+    body.scrollTop = 600
+    await expect.poll(() => Math.round(bar(element).top - body.getBoundingClientRect().top)).toBe(0)
   })
 })

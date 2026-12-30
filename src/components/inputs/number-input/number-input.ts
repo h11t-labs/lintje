@@ -116,6 +116,8 @@ export class LintjeNumberInput extends LintjeFormInputElement {
     next = Math.round(next * 1e6) / 1e6
     if (next === this.value) return
     this.value = next
+    // Before the commit: a number typed and refused earlier would hold back the form.
+    this.refuse('')
     this.commit(next)
     this.#live.say(String(next))
   }

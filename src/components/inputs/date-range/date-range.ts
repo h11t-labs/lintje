@@ -316,8 +316,11 @@ export class LintjeDateRange extends LintjeInputElement {
   }
 
   private apply(): void {
+    if (this.isDisabled) return
+    const chosen = { from: iso(this.draft.from), to: iso(this.draft.to) }
+    this.value = chosen
     // `lintje-change` speaks dd-mm-yyyy; `lintje-values-change` (the URL) ISO.
-    this.announce({ ...this.draft }, { from: iso(this.draft.from), to: iso(this.draft.to) })
+    this.announce({ ...this.draft }, chosen)
     void this.close()
   }
 

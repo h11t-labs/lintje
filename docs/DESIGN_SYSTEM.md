@@ -1664,6 +1664,13 @@ op de kaart heeft, met gelijke oppervlakte, zodat geen reeks luider is. Een punt
 de oppervlaktekleur, zodat punten die elkaar overlappen te onderscheiden blijven. Alleen de punten
 die de host noemt, tonen hun naam; de rest leest de lezer uit de tooltip of de CSV.
 
+**Een grafiek schrijft een getal zo precies als de host het geeft**: zijn preciesste waarde bepaalt
+de decimalen van alle getallen, en een berekende waarde wordt afgerond. De as schrijft de decimalen
+van haar eigen stappen en telt alleen gehele getallen als alle waarden geheel zijn.
+
+**Op de kaart begint een schaal bij 0, of bij de laagste waarde als die lager is.** Een punt of een
+stroom onder nul heeft geen eigen grootte en staat als de kleinste; het getal staat in de tooltip.
+
 **Een kaart stapelt haar lagen en blijft één kaart.** De eerste laag ligt onder en de laatste
 boven, en het toetsenbord volgt de stapel; een choropleet kleurt het land zelf en ligt daarom
 altijd onderop. Er is één selectie over alle lagen en één legenda, boven de kaart zoals bij
@@ -2116,7 +2123,9 @@ kleinste correctie, en leg die hier vast.
   en een eigen balk van de host met
   `data-sticky`, die de shell meet. Wat onder de balk van de shell plakt (de zin van de
   filterbalk, de vraag van het gesprek), plakt onder de tabrij van een paginakop met tabs, en meet
-  zijn ruimte opnieuw zodra die lijn verschuift. De foutsamenvatting scrolt een veld naar het midden. Een element
+  zijn ruimte opnieuw zodra die lijn verschuift. De selectiebalk van de tabel plakt daar ook, en
+  onder de zin van de filterbalk als die er staat; in een venster plakt hij aan de bovenrand van
+  de inhoud. De foutsamenvatting scrolt een veld naar het midden. Een element
   waar de focus toch onder belandt, scrollen de actiebalk, de toast en de selectiebalk van de tabel
   van zich vrij, met rand en al. Een toast staat boven wat verder onderaan plakt, nooit eroverheen;
   boven de tabs ook, behalve als een blad ze bedekt. Over een open venster ligt hij wel heen,

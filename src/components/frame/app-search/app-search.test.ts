@@ -158,6 +158,26 @@ describe('lintje-app-search', () => {
     expect(terms).toEqual([{ query: 'teamo' }])
   })
 
+  it('searches the typed term on Enter instead of opening a result of the previous one', async () => {
+    const element = await mount({ open: true, query: 'team', groups: GROUPS })
+    const seen: unknown[] = []
+    for (const name of ['lintje-search', 'lintje-navigate', 'lintje-close'])
+      element.addEventListener(name, (event) => {
+        event.preventDefault()
+        seen.push([name, (event as CustomEvent).detail])
+      })
+    input(element).value = 'vergunning'
+    input(element).dispatchEvent(new Event('input', { bubbles: true }))
+    key(element, 'Enter')
+    expect(seen).toEqual([['lintje-search', { query: 'vergunning' }]])
+    vi.advanceTimersByTime(1000)
+    expect(seen).toHaveLength(1)
+    element.groups = [{ label: 'Opnames', items: [GROUPS[0]!.items[1]!] }]
+    await element.updateComplete
+    key(element, 'Enter')
+    expect(seen[1]).toEqual(['lintje-navigate', { href: '/opnames/470' }])
+  })
+
   it('opens a page with lintje-navigate, an action with lintje-action, and then asks to close', async () => {
     const element = await mount({ open: true, groups: GROUPS })
     const sent: [string, unknown][] = []

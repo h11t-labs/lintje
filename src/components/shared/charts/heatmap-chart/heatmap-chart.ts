@@ -3,6 +3,7 @@ import { html, nothing, type TemplateResult } from 'lit'
 import { ref } from 'lit/directives/ref.js'
 import { styleProps } from '../../../../core/style-props'
 import { formatNumber } from '../../../../core/format'
+import { figureDecimals } from '../shared/scale'
 import { gridStaggerStyle } from '../shared/stagger'
 import { renderLegend } from '../shared/axes'
 import { renderTooltip } from '../shared/tooltip'
@@ -39,9 +40,10 @@ const WHOLE_WORD = 5
  * word that stays whole. In `ch`, the width of a digit; a separator takes half of one.
  */
 function columnWidths(labels: readonly string[], values: HeatmapGrid['values']) {
+  const decimals = figureDecimals(values.flat())
   const width = (text: string) => text.length - (text.match(/[.,:]/g)?.length ?? 0) / 2
   const longest = (texts: string[]) => Math.max(0, ...texts.map(width))
-  const figures = values.flat().map((value) => (value == null ? '' : formatNumber(value)))
+  const figures = values.flat().map((value) => (value == null ? '' : formatNumber(value, decimals)))
   const words = labels.flatMap((label) => label.split(/\s+/))
   return {
     '--lintje-heatmap-figure': `${longest(figures)}ch`,
@@ -87,6 +89,7 @@ export function renderHeatmap(spec: HeatmapSpec, options: ChartOptions): Templat
   const links = swap ? swap.links : spec.links
   const compact = swap ? true : (spec.compact ?? spec.small ?? false)
   const { unit } = spec
+  const decimals = figureDecimals(values.flat())
   const selection = markSelection(options, (links ?? []).flat())
 
   /* The classes follow the values drawn; a `bounds` from the spec keeps them fixed over time. */
@@ -104,7 +107,7 @@ export function renderHeatmap(spec: HeatmapSpec, options: ChartOptions): Templat
 
   const cellName = (row: number, column: number) => `${rowLabels[row]} · ${columnLabels[column]}`
   const cellSentence = (row: number, column: number, value: number) =>
-    `${rowLabels[row]} ${columnLabels[column]}: ${formatWithUnit(value, unit)}, klasse ${classes[classFor(value)].label}`
+    `${rowLabels[row]} ${columnLabels[column]}: ${formatWithUnit(value, unit, decimals)}, klasse ${classes[classFor(value)].label}`
   const contentAt = (row: number, column: number): TooltipContent => {
     const value = values[row]?.[column]
     if (value == null) {
@@ -114,7 +117,11 @@ export function renderHeatmap(spec: HeatmapSpec, options: ChartOptions): Templat
     return {
       title: cellName(row, column),
       rows: [
-        { label: `klasse ${klass.label}`, value: formatWithUnit(value, unit), color: klass.color },
+        {
+          label: `klasse ${klass.label}`,
+          value: formatWithUnit(value, unit, decimals),
+          color: klass.color,
+        },
       ],
     }
   }
@@ -270,7 +277,7 @@ export function renderHeatmap(spec: HeatmapSpec, options: ChartOptions): Templat
                       @mouseleave=${compact ? undefined : () => controller.pointerLeft()}
                       aria-pressed=${mark.clickable ? mark.pressed : isSelected}
                       aria-label=${cellSentence(row, column, value)}
-                    >${formatNumber(value)}</button>
+                    >${formatNumber(value, decimals)}</button>
                   </td>
                 `
               })}
@@ -286,7 +293,7 @@ export function renderHeatmap(spec: HeatmapSpec, options: ChartOptions): Templat
           ? html`
         <p class="lintje-heatmap__selection">
           <b>${rowLabels[selected.row]} ${columnLabels[selected.column]}</b> ·
-          ${formatWithUnit(values[selected.row][selected.column]!, unit)} · klasse
+          ${formatWithUnit(values[selected.row][selected.column]!, unit, decimals)} · klasse
           ${classes[classFor(values[selected.row][selected.column]!)].label}
         </p>
       `

@@ -65,6 +65,18 @@ function sentence(filters: FilterDefinition[], values: Values): SentencePart[] {
   return parts
 }
 
+/**
+ * The height of each bar that sticks on the page, the latest told last. Usually one; the next
+ * page's bar may already stand when the previous one goes.
+ */
+const rooms = new Map<object, number>()
+
+/** What sticks further down the page (a table's selection bar) stands under this height. */
+function showRoom(height: number): void {
+  setFrameState({ sentenceHeight: height })
+  document.documentElement.style.setProperty('--lintje-filter-bar-room', `${height}px`)
+}
+
 export class LintjeFilterBar extends LintjeElement {
   static override styles = shadowCss(layoutCss)
 
@@ -166,7 +178,10 @@ export class LintjeFilterBar extends LintjeElement {
     this.sheetWasOpen = sheetOpen
     // A standalone bar keeps its hands off the shell: two bars writing one store would
     // re-render each other without end.
-    if (this.data?.standalone) return
+    if (this.data?.standalone) return this.#leaveShell()
+    // An update still planned when the bar went tells the shell nothing.
+    if (!this.isConnected) return
+    this.#inShell = true
     // Written while updating, not after: the store tells this element too, and a later write
     // would schedule a second update (lit.dev/msg/change-in-update).
     const parts = sentence(this.visible, this.values)
@@ -179,18 +194,34 @@ export class LintjeFilterBar extends LintjeElement {
 
   override connectedCallback(): void {
     super.connectedCallback()
-    if (this.hasUpdated) this.#watchSentence()
+    // What the shell knew of the bar went when it left the page.
+    if (this.hasUpdated) this.requestUpdate()
   }
 
   override disconnectedCallback(): void {
     super.disconnectedCallback()
-    this.#sentenceSize?.disconnect()
-    this.#sentenceSize = null
-    if (!this.data?.standalone) clearFilterZone()
+    this.#unwatchSentence()
+    this.#leaveShell()
+  }
+
+  /** The bar told the shell about itself, and has that to take back. */
+  #inShell = false
+
+  /** When the bar goes, or turns standalone: what the shell knew of it goes too. */
+  #leaveShell(): void {
+    if (!this.#inShell) return
+    this.#inShell = false
+    this.#unwatchSentence()
+    rooms.delete(this)
+    const left = [...rooms.values()].at(-1)
+    if (left !== undefined) return showRoom(left)
+    clearFilterZone()
+    document.documentElement.style.removeProperty('--lintje-filter-bar-room')
   }
 
   protected override updated(changed: PropertyValues<this>): void {
     super.updated(changed)
+    this.#watchSentence()
     if (this.#toZone) {
       this.#toZone = false
       void this.#focusZone()
@@ -209,11 +240,6 @@ export class LintjeFilterBar extends LintjeElement {
     if (!this.mobile.matches) zone?.focus()
   }
 
-  protected override firstUpdated(changed: PropertyValues<this>): void {
-    super.firstUpdated(changed)
-    this.#watchSentence()
-  }
-
   #sentenceSize: ResizeObserver | null = null
   /** The zone's closed bar from 768 px up, as it reports it. */
   #barHeight = 0
@@ -222,12 +248,21 @@ export class LintjeFilterBar extends LintjeElement {
   // sentence wraps; above, the closed bar's, whose reset wraps under the sentence on a narrow host.
   #reportHeight(): void {
     const zone = this.renderRoot.querySelector('lintje-filter-zone')
-    if (this.data?.standalone || !zone) return
+    if (this.data?.standalone || !zone || !this.isConnected) return
     const height = this.mobile.matches ? zone.getBoundingClientRect().height : this.#barHeight
-    setFrameState({ sentenceHeight: height })
+    this.#inShell = true
+    rooms.delete(this)
+    rooms.set(this, height)
+    showRoom(height)
+  }
+
+  #unwatchSentence(): void {
+    this.#sentenceSize?.disconnect()
+    this.#sentenceSize = null
   }
 
   #watchSentence(): void {
+    if (this.data?.standalone || !this.isConnected) return
     const zone = this.renderRoot.querySelector('lintje-filter-zone')
     if (this.#sentenceSize || !zone || typeof ResizeObserver === 'undefined') return
     this.#sentenceSize = new ResizeObserver(() => this.#reportHeight())

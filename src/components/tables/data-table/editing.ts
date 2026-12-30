@@ -99,6 +99,13 @@ export interface EditingHost {
   editCell(detail: TableCellRef & { value: string | null }): void
 }
 
+/** The open field that has the focus, its cell and its caret, while the table draws. */
+interface HeldField {
+  field: HTMLElement
+  cell: string
+  caret: [number | null, number | null]
+}
+
 export class CellEditing {
   editing: TableCellRef | null = null
   /** What the table's status line reads out: saving, saved, refused. */
@@ -117,6 +124,11 @@ export class CellEditing {
   // The table the reader works in (the tile's or the modal's).
   #table: Element | null = null
   #focus: { key: string; target: 'cell' | 'editor' } | null = null
+  /** The table is drawing: a field that loses the focus now was moved or removed, not left. */
+  #drawing = false
+  #held: HeldField | null = null
+  /** What the reader typed so far: an open field keeps it when the host sends another value. */
+  readonly #drafts = new Map<string, string>()
 
   constructor(host: EditingHost) {
     this.#host = host
@@ -134,6 +146,11 @@ export class CellEditing {
       this.#dismissed.clear()
     }
     this.#errors = new Map(errors.map((error) => [cellKey(error), error]))
+    // A refusal that is gone takes the correction typed under it along.
+    for (const key of this.#drafts.keys()) {
+      const open = this.editing !== null && cellKey(this.editing) === key
+      if (!open && !this.#errors.has(key)) this.#drafts.delete(key)
+    }
     this.#busy = new Set((data?.busyCells ?? []).map(cellKey))
     for (const [key, value] of this.#pending) {
       if (this.#busy.has(key)) continue
@@ -155,27 +172,30 @@ export class CellEditing {
     if (pending !== undefined) return { kind: 'busy', value: pending }
     if (this.#busy.has(key)) return { kind: 'busy', value: editText(original) }
     const error = this.#errors.get(key)
+    const draft = this.#drafts.get(key)
     if (error && !this.#dismissed.has(key)) {
       return {
         kind: 'editor',
-        value: error.value ?? this.#refused.get(key) ?? editText(original),
+        value: draft ?? error.value ?? this.#refused.get(key) ?? editText(original),
         error: error.message,
       }
     }
     if (this.editing && cellKey(this.editing) === key)
-      return { kind: 'editor', value: editText(original) }
+      return { kind: 'editor', value: draft ?? editText(original) }
     return { kind: 'rest' }
   }
 
   open(ref: TableCellRef, from: Element): void {
     this.#table = from.closest('table')
     this.editing = ref
+    this.#drafts.delete(cellKey(ref))
     this.#focus = { key: cellKey(ref), target: 'editor' }
     this.#host.requestUpdate()
   }
 
   cancel(ref: TableCellRef): void {
     const key = cellKey(ref)
+    this.#drafts.delete(key)
     if (this.#errors.has(key)) this.#dismissed.add(key)
     this.#refused.delete(key)
     if (this.editing && cellKey(this.editing) === key) this.editing = null
@@ -192,6 +212,7 @@ export class CellEditing {
     grid: EditGrid,
   ): void {
     const key = cellKey(ref)
+    this.#drafts.delete(key)
     const refused = this.#errors.has(key) && !this.#dismissed.has(key)
     if (refused || value !== editText(original)) {
       if (refused) this.#dismissed.add(key)
@@ -229,7 +250,46 @@ export class CellEditing {
     return Boolean(column?.editor) && !this.#pending.has(key) && !this.#busy.has(key)
   }
 
-  restoreFocus(root: ParentNode): void {
+  /** Before the table draws: which open field has the focus. */
+  beforeDraw(root: ParentNode): void {
+    this.#drawing = true
+    const field = root.querySelector<HTMLElement>('.lintje-data-table__editor:focus')
+    const cell = field?.closest<HTMLElement>('[data-cell]')?.dataset.cell
+    const caret: [number | null, number | null] =
+      field instanceof HTMLInputElement ? [field.selectionStart, field.selectionEnd] : [null, null]
+    this.#held = field && cell !== undefined ? { field, cell, caret } : null
+  }
+
+  afterDraw(root: ParentNode): void {
+    this.#drawing = false
+    const held = this.#held
+    this.#held = null
+    // A field that left with its row is closed without a save: the reader did not leave it.
+    const { editing } = this
+    if (editing) {
+      const key = cellKey(editing)
+      const cells = [...root.querySelectorAll<HTMLElement>('[data-cell]')]
+      if (!cells.some((cell) => cell.dataset.cell === key)) {
+        this.editing = null
+        this.#drafts.delete(key)
+      }
+    }
+    if (this.#focus) this.#restoreFocus(root)
+    else if (held && !held.field.matches(':focus')) this.#refocus(root, held)
+  }
+
+  /** A field that moved with its row lost the focus on the way; in another group it is a new one. */
+  #refocus(root: ParentNode, { field, cell, caret }: HeldField): void {
+    if (field.isConnected) return field.focus()
+    const scope: ParentNode = this.#table?.isConnected ? this.#table : root
+    const next = [...scope.querySelectorAll<HTMLElement>('[data-cell]')]
+      .find((candidate) => candidate.dataset.cell === cell)
+      ?.querySelector<HTMLElement>('.lintje-data-table__editor')
+    next?.focus()
+    if (next instanceof HTMLInputElement) next.setSelectionRange(...caret)
+  }
+
+  #restoreFocus(root: ParentNode): void {
     const focus = this.#focus
     if (!focus) return
     this.#focus = null
@@ -292,9 +352,14 @@ export class CellEditing {
         this.commit(ref, field.value, original, event.shiftKey ? 'previous' : 'next', grid)
       }
     }
+    const onInput = (event: Event): void => {
+      const { value } = event.currentTarget as HTMLInputElement | HTMLSelectElement
+      this.#drafts.set(cellKey(ref), value)
+    }
     // Leaving the field saves it; a refused value stays open until Enter or Escape.
     const onBlur = (event: FocusEvent): void => {
-      if (mode.error || !this.editing || cellKey(this.editing) !== cellKey(ref)) return
+      if (this.#drawing || mode.error || !this.editing || cellKey(this.editing) !== cellKey(ref))
+        return
       this.commit(ref, (event.currentTarget as HTMLInputElement).value, original, null, grid)
     }
     const classes = classMap({
@@ -310,6 +375,7 @@ export class CellEditing {
             aria-label=${label}
             aria-invalid=${mode.error ? 'true' : nothing}
             aria-describedby=${errorId ?? nothing}
+            @input=${onInput}
             @keydown=${onKeydown}
             @blur=${onBlur}
           >
@@ -329,6 +395,7 @@ export class CellEditing {
             aria-invalid=${mode.error ? 'true' : nothing}
             aria-describedby=${errorId ?? nothing}
             .value=${mode.value}
+            @input=${onInput}
             @keydown=${onKeydown}
             @blur=${onBlur}
           />`

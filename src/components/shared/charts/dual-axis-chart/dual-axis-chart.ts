@@ -10,6 +10,7 @@ import {
   axisColumn,
   band,
   barSpan,
+  figureDecimals,
   fractionDigits,
   pairedScales,
   yPosition,
@@ -53,6 +54,8 @@ export function renderDualAxisChart(spec: DualAxisSpec, options: ChartOptions): 
 
   const known = (values: (number | null)[]) => values.filter((value) => value != null)
   const [l, r] = pairedScales(known(left.values), [...known(right.values), threshold ?? 0])
+  const leftDecimals = figureDecimals(left.values)
+  const rightDecimals = figureDecimals(right.values)
   const leftAxis = axisColumn(l.ticks, controller.width, { font: controller.font })
   const rightAxis = axisColumn(r.ticks, controller.width, { font: controller.font })
   const area = chartArea(options, { left: leftAxis.width, right: rightAxis.width })
@@ -67,8 +70,8 @@ export function renderDualAxisChart(spec: DualAxisSpec, options: ChartOptions): 
   const rightHidden = controller.hiddenSeries.includes('right')
   const thresholdOff = controller.hiddenSeries.includes(THRESHOLD_KEY)
   const off = (hidden: boolean) => `lintje-chart__series ${hidden ? 'is-off' : ''}`
-  const withUnit = (value: number | null, unit?: string) =>
-    value == null ? 'geen gegevens' : `${formatNumber(value)}${unit ? ` ${unit}` : ''}`
+  const withUnit = (value: number | null, decimals: number, unit?: string) =>
+    value == null ? 'geen gegevens' : `${formatNumber(value, decimals)}${unit ? ` ${unit}` : ''}`
   // The norm with its own decimals, in Dutch, with the unit of the axis it stands on.
   const normText =
     threshold == null
@@ -121,13 +124,19 @@ export function renderDualAxisChart(spec: DualAxisSpec, options: ChartOptions): 
     rows: [
       ...(leftHidden
         ? []
-        : [{ label: left.label, value: withUnit(left.values[i], left.unit), color: leftColor }]),
+        : [
+            {
+              label: left.label,
+              value: withUnit(left.values[i], leftDecimals, left.unit),
+              color: leftColor,
+            },
+          ]),
       ...(rightHidden
         ? []
         : [
             {
               label: right.label,
-              value: withUnit(right.values[i], right.unit),
+              value: withUnit(right.values[i], rightDecimals, right.unit),
               color: rightColor,
               // The swatch has the legend's form: the right series is a line.
               marker: 'line' as const,

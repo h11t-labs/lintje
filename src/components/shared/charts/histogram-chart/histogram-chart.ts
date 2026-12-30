@@ -7,7 +7,7 @@
 import { html, svg, nothing, type TemplateResult } from 'lit'
 import { ref } from 'lit/directives/ref.js'
 import { styleProps } from '../../../../core/style-props'
-import { axisColumn, axisScale, yPosition, type PlotArea } from '../shared/scale'
+import { axisColumn, figureDecimals, valueScale, yPosition, type PlotArea } from '../shared/scale'
 import { formatNumber, formatPercent, textWidth, type TextFont } from '../../../../core/format'
 import { staggerStyle } from '../shared/stagger'
 import { DEFAULT_SERIES_COLOR, chartColor, lineCasing } from '../shared/colors'
@@ -87,9 +87,9 @@ function stepDescription(form: SetForm, set: { label: string; color?: string }):
   return `De ${formWords(form)} is ${what}.`
 }
 
-/** A bound as written: whole numbers whole, anything else with one decimal. */
+/** A bound as written: with its own decimals. */
 function bound(value: number): string {
-  return formatNumber(value, Number.isInteger(value) ? 0 : 1)
+  return formatNumber(value, figureDecimals([value]))
 }
 
 /** A class as the tooltip and the table name it: "8 tot 10 dagen", "30 dagen of meer". */
@@ -175,7 +175,8 @@ export function renderHistogramChart(spec: HistogramSpec, options: ChartOptions)
   const total = totalOf(counts)
   const comparisonTotal = comparison ? totalOf(compared) : null
   // Both sets share the axis, which stays when either is switched off.
-  const { max, ticks } = axisScale(Math.max(...known(counts), ...known(compared), 1))
+  const { max, ticks } = valueScale([...known(counts), ...known(compared)])
+  const decimals = figureDecimals([...counts, ...compared])
   const axis = axisColumn(ticks, controller.width, { font: controller.font })
   const defaults = chartArea(options)
   const area = chartArea(options, {
@@ -209,7 +210,11 @@ export function renderHistogramChart(spec: HistogramSpec, options: ChartOptions)
     setTotal: number | null,
     swatch: { color: string; marker?: 'translucent' | 'dashed' | 'line' },
   ) => [
-    { label: name, value: count == null ? 'geen gegevens' : formatNumber(count), ...swatch },
+    {
+      label: name,
+      value: count == null ? 'geen gegevens' : formatNumber(count, decimals),
+      ...swatch,
+    },
     ...(count != null && setTotal != null && setTotal > 0
       ? [{ label: 'Aandeel', value: formatPercent((count / setTotal) * 100, 1), ...swatch }]
       : []),

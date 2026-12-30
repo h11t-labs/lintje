@@ -14,6 +14,7 @@ import {
   band,
   barSpan,
   type PlotArea,
+  figureDecimals,
 } from '../shared/scale'
 import { formatNumber, formatDataLabel, dataLabelFits, textWidth } from '../../../../core/format'
 import { staggerStyle, zeroStyle } from '../shared/stagger'
@@ -83,6 +84,11 @@ export function renderBarChart(spec: BarSpec, options: ChartOptions): TemplateRe
     values.filter((value): value is number => value != null),
     from != null ? intervalValues(spec.forecast) : [],
   )
+  const decimals = figureDecimals([
+    ...values,
+    ...(trend ?? []),
+    ...(from != null ? intervalValues(spec.forecast) : []),
+  ])
   const axis = axisColumn(ticks, controller.width, { font: controller.font })
   // Between the band of the last measured bar and that of the first forecast one; it does not
   // depend on the top, which leaves the forecast's word a row of its own when it needs one.
@@ -98,7 +104,8 @@ export function renderBarChart(spec: BarSpec, options: ChartOptions): TemplateRe
   const showLabels =
     dataLabels &&
     values.every(
-      (value) => value == null || dataLabelFits(formatDataLabel(value, barWidth), bandWidth - 4),
+      (value) =>
+        value == null || dataLabelFits(formatDataLabel(value, barWidth, decimals), bandWidth - 4),
     )
   const labelRoom = min < 0 && showLabels ? LABEL_ROOM_BELOW : 0
   const area = chartArea(options, {
@@ -124,17 +131,17 @@ export function renderBarChart(spec: BarSpec, options: ChartOptions): TemplateRe
     rows: [
       {
         label: name,
-        value: values[i] == null ? NO_DATA : formatNumber(values[i]!),
+        value: values[i] == null ? NO_DATA : formatNumber(values[i]!, decimals),
         color,
         ...(isForecast(i) ? { marker: 'open' as const } : {}),
       },
-      ...(isForecast(i) && spec.forecast ? [intervalRow(spec.forecast, i)] : []),
+      ...(isForecast(i) && spec.forecast ? [intervalRow(spec.forecast, i, decimals)] : []),
       // The trend's figure, as the CSV gives it; the swatch is its line.
       ...(trend
         ? [
             {
               label: 'Trend',
-              value: trend[i] == null ? NO_DATA : formatNumber(trend[i]!),
+              value: trend[i] == null ? NO_DATA : formatNumber(trend[i]!, decimals),
               color: 'var(--color-chart-emphasis)',
               marker: 'line' as const,
             },
@@ -212,7 +219,7 @@ export function renderBarChart(spec: BarSpec, options: ChartOptions): TemplateRe
       const mark = selection.of(
         links?.[i],
         labels[i],
-        `${labels[i]}${ahead ? ` ${forecastLabel.toLowerCase()}` : ''}: ${formatNumber(value)}`,
+        `${labels[i]}${ahead ? ` ${forecastLabel.toLowerCase()}` : ''}: ${formatNumber(value, decimals)}`,
       )
       // An open bar keeps its edge inside its band, and stands on the zero line.
       const inset = ahead ? 0.75 : 0
@@ -239,7 +246,7 @@ export function renderBarChart(spec: BarSpec, options: ChartOptions): TemplateRe
             showLabels
               ? svg`<text x=${slot.center} y=${below ? Math.max(y + height, interval?.bottom ?? 0) + 15 : Math.min(y, interval?.top ?? y) - 5} text-anchor="middle"
                           class="lintje-chart__data-label">
-                    ${formatDataLabel(value, slot.width)}
+                    ${formatDataLabel(value, slot.width, decimals)}
                   </text>`
               : nothing
           }

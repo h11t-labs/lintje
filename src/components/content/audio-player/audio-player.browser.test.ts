@@ -180,3 +180,22 @@ describe('lintje-audio-player draws what is still to come', () => {
     })
   }
 })
+
+it('stops when its `src` goes while it plays, and plays the next one', async () => {
+  const element = await mount(null)
+  const audio = media(element)
+  audio.muted = true
+  await userEvent.click(element.shadowRoot!.querySelector<HTMLElement>('.lintje-player__play')!)
+  await expect.poll(() => audio.paused).toBe(false)
+  let errors = 0
+  audio.addEventListener('error', () => errors++)
+  element.src = ''
+  await element.updateComplete
+  expect(audio.paused).toBe(true)
+  await new Promise((resolve) => setTimeout(resolve, 200))
+  expect(errors).toBe(0)
+  expect(audio.currentTime).toBe(0)
+  element.src = silence(30)
+  await expect.poll(() => audio.duration, { timeout: 5000 }).toBe(30)
+  expect(audio.paused).toBe(true)
+})
