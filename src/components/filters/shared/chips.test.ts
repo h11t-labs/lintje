@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { FilterDefinition } from '../../../types'
 import { clearedValues, filterChips } from './chips'
 
@@ -18,6 +18,15 @@ const options = [
 const texts = (filters: FilterDefinition[]) => filterChips(filters).map((chip) => chip.text)
 
 describe('filterChips', () => {
+  it('copies the selection only when removing a chip', () => {
+    const value = ['a', 'b', 'c']
+    const copies = vi.spyOn(value, 'filter')
+    const chips = filterChips([base({ options, value })])
+    expect(copies).not.toHaveBeenCalled()
+    expect(chips[1].without).toEqual(['a', 'c'])
+    expect(copies).toHaveBeenCalledTimes(1)
+  })
+
   it('gives no chip for a hidden filter or one at its default', () => {
     expect(
       filterChips([
