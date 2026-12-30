@@ -2041,6 +2041,8 @@ kleinste correctie, en leg die hier vast.
   waarin tekst afbreekt, wordt zo hoog als die tekst, met haar vinkje, icoon of greep op de eerste
   regel, en wat een element zelf meet — de assen en labels van een grafiek, of een rij stappen
   past — meet met de lettergrootte en de letter- en woordafstand van wat het tekent.
+- **Een woord dat langer is dan zijn regel, breekt af.** Een samenstelling of een bestandsnaam
+  schuift nooit onder een knop, en maakt nooit een venster, tegel of pagina breder dan zijn plek.
 - **Wat verdwijnt terwijl de focus erop staat, geeft de focus eerst door**: een toast terug naar
   waar hij vandaan kwam (anders `<main>`), een gesloten mededeling naar de volgende stop op de
   pagina, "Alles gelezen" naar de eerste melding. Een rij in een boom die de host dichtvouwt of
@@ -2053,6 +2055,9 @@ kleinste correctie, en leg die hier vast.
   (`passFocus()`). Neemt de andere weergave bij 768 px de knop met de focus weg, dan landt de
   focus in hetzelfde element: op dezelfde knop in de nieuwe weergave, anders op zijn eerste stop
   (`landFocus()`, via `MediaController`).
+  Haalt nieuwe `data` de rij of tab met de focus weg, dan gaat hij naar wat nu op die plek staat,
+  anders naar de laatste; in een rij tabs naar de gekozen tab. Staat de lezer intussen in een ander
+  veld, dan blijft de focus daar.
 - **Een sessie die verloopt, waarschuwt minstens 20 seconden vooraf** en wordt met één knop
   verlengd (WCAG 2.2.1): in een `lintje-dialog alert persistent`, waarin Escape en de achtergrond
   niets doen omdat de sessie hoe dan ook afloopt.

@@ -1,5 +1,5 @@
 /** The sortable list in a browser: a row dragged by its grip with a mouse and a finger, and the focus after. */
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cdp, page, server, userEvent } from 'vitest/browser'
 import { deepActiveElement } from '../../../core/focus'
 import './sortable-list'
@@ -13,9 +13,9 @@ const ITEMS: SortableItem[] = [
   { id: 'eigenaar', label: 'Eigenaar' },
 ]
 
-async function mount(): Promise<LintjeSortableList> {
+async function mount(items: SortableItem[] = ITEMS): Promise<LintjeSortableList> {
   const element = Object.assign(document.createElement('lintje-sortable-list'), {
-    items: ITEMS,
+    items,
     name: 'kolommen',
     label: 'Volgorde van de kolommen',
   })
@@ -292,5 +292,64 @@ describe('lintje-sortable-list with a row that opens, at 390 px', () => {
     await settle(element)
     expect(rows(element).map((entry) => entry.dataset.id)).toEqual(['brief', 'tekening'])
     expect(values).toEqual([])
+  })
+})
+
+describe('new items during a drag', () => {
+  /** A made-up pointer cannot be captured: without this the press throws before the drag begins. */
+  beforeEach(() => {
+    vi.spyOn(Element.prototype, 'setPointerCapture').mockImplementation(() => {})
+  })
+  afterEach(() => vi.restoreAllMocks())
+
+  it.each([
+    ['keeps the drag while the rows are as high', false, 'Bee'],
+    ['ends the drag when a row beside it opens', true, 'Bee'],
+    ['ends the drag when a title beside it wraps', false, 'Een heel lange titel '.repeat(8)],
+  ])('%s', async (_, open, label) => {
+    const rowsOf = (opened: boolean, title: string): SortableItem[] => [
+      { id: 'a', label: 'A', content: 'a', open: opened },
+      // Another word on one line leaves the row as high as it was.
+      { id: 'b', label: title },
+      { id: 'c', label: 'C' },
+    ]
+    const element = await mount(rowsOf(false, 'B'))
+    element.checkable = true
+    await settle(element)
+    const local = collect(element, 'lintje-change')
+    const from = grip(element, 'c')
+    const y = from.getBoundingClientRect().top + 10
+    const send = (type: string, clientY: number): boolean =>
+      from.dispatchEvent(
+        new PointerEvent(type, { bubbles: true, composed: true, button: 0, pointerId: 1, clientY }),
+      )
+    send('pointerdown', y)
+    send('pointermove', y - 60)
+    await settle(element)
+    element.items = rowsOf(open, label)
+    await settle(element)
+    send('pointerup', y - 60)
+    await settle(element)
+    expect(local).toHaveLength(open || label !== 'Bee' ? 0 : 1)
+  })
+
+  it('ends the drag, so no other row is moved', async () => {
+    const element = await mount()
+    const local = collect(element, 'lintje-change')
+    const from = grip(element, 'datum')
+    const y = from.getBoundingClientRect().top + 10
+    const send = (type: string, clientY: number): boolean =>
+      from.dispatchEvent(
+        new PointerEvent(type, { bubbles: true, composed: true, button: 0, pointerId: 1, clientY }),
+      )
+    send('pointerdown', y)
+    send('pointermove', y + 60)
+    await settle(element)
+    element.items = [{ id: 'nieuw', label: 'Nieuw' }, ...ITEMS]
+    await settle(element)
+    send('pointerup', y + 60)
+    await settle(element)
+    expect(local).toEqual([])
+    expect(labels(element)).toEqual(['Nieuw', 'Naam', 'Datum', 'Status', 'Eigenaar'])
   })
 })

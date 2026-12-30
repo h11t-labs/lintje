@@ -107,17 +107,24 @@ export class LintjeTextInput extends LintjeFormInputElement {
     this.commit(next)
   }
 
+  // Only a real change counts as typing: one that changes nothing brings no update, and the
+  // host's next value would be taken for it.
+  private take(event: Event): void {
+    const { value } = event.target as HTMLInputElement
+    if (value === this.value) return
+    this.#typed = true
+    this.value = value
+  }
+
   private onInput(event: Event): void {
     if (this.readonly) return
-    this.#typed = true
-    this.value = (event.target as HTMLInputElement).value
+    this.take(event)
     if (this.commitOn === 'input') this.typing.schedule(() => this.send(this.value))
   }
 
   private change(event: Event): void {
     if (this.readonly) return
-    this.#typed = true
-    this.value = (event.target as HTMLInputElement).value
+    this.take(event)
     if (this.commitOn === 'input') {
       this.typing.flush()
       return
@@ -127,8 +134,7 @@ export class LintjeTextInput extends LintjeFormInputElement {
 
   private onKeydown(event: KeyboardEvent): void {
     if (event.key === 'Enter' && this.commitOn === 'input' && !this.readonly) {
-      this.#typed = true
-      this.value = (event.target as HTMLInputElement).value
+      this.take(event)
       this.typing.flush()
     }
     this.submitOnEnter(event, () => this.change(event))

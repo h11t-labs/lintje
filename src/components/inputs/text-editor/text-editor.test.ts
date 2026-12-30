@@ -214,3 +214,30 @@ describe('the Link button', () => {
     expect(element.shadowRoot!.getElementById(id)?.getAttribute('panel-role')).toBe('dialog')
   })
 })
+
+describe('leaving the editor', () => {
+  it('commits what the reader changed, not how the editor writes the value', async () => {
+    const element = await mount({ value: '# Titel\n\n*cursief* tekst\n\n* punt' })
+    const sent: unknown[] = []
+    element.addEventListener('lintje-change', (event) =>
+      sent.push((event as CustomEvent<{ value: string }>).detail.value),
+    )
+    const leave = (): boolean =>
+      surface(element).dispatchEvent(new FocusEvent('focusout', { bubbles: true, composed: true }))
+    leave()
+    expect(sent).toEqual([])
+    expect(element.value).toBe('# Titel\n\n*cursief* tekst\n\n* punt')
+    const text = surface(element).querySelector('p')!
+    const before = text.innerHTML
+    text.append(' erbij')
+    leave()
+    await element.updateComplete
+    // Back to what it was: a change all the same, now that the host holds the other text.
+    surface(element).querySelector('p')!.innerHTML = before
+    leave()
+    expect(sent).toEqual([
+      '### Titel\n\n_cursief_ tekst erbij\n\n- punt',
+      '### Titel\n\n_cursief_ tekst\n\n- punt',
+    ])
+  })
+})

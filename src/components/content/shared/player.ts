@@ -79,8 +79,13 @@ export abstract class LintjePlayerElement extends LintjeElement {
   }
 
   set currentTime(seconds: number) {
-    this.seek(Number(seconds))
+    this.#asked = Math.max(0, Number(seconds) || 0)
+    this.seek(this.#asked)
+    this.requestUpdate()
   }
+
+  /** What the host set `currentTime` to since the last update: with a new `src`, it is that file's. */
+  #asked: number | null = null
 
   protected get media(): HTMLMediaElement | null {
     return this.renderRoot?.querySelector<HTMLMediaElement>(this.mediaSelector) ?? null
@@ -217,10 +222,10 @@ export abstract class LintjePlayerElement extends LintjeElement {
       this.ready = false
       this.failed = false
       this.playing = false
-      this.position = 0
-      this.heard = 0
+      this.position = this.#asked ?? 0
+      this.heard = this.position
       this.mediaDuration = Number.NaN
-      this.pendingSeek = null
+      this.pendingSeek = this.#asked
     }
   }
 
@@ -228,6 +233,7 @@ export abstract class LintjePlayerElement extends LintjeElement {
 
   protected override updated(changed: PropertyValues<this>): void {
     super.updated(changed)
+    this.#asked = null
     const media = this.media
     // Without its `src` a media element plays on until it loads again.
     const sourced = media?.hasAttribute('src') ?? false

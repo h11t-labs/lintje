@@ -3,6 +3,7 @@ import { html, nothing, svg, type TemplateResult } from 'lit'
 import { classMap } from 'lit/directives/class-map.js'
 import { styleProps } from '../../../core/style-props'
 import { formatNumber } from '../../../core/format'
+import { figureDecimals } from '../../shared/charts/shared/scale'
 import type { KpiGauge } from '../../../types'
 
 /** The arc's geometry in viewBox units, which are px at its full width. */
@@ -29,6 +30,9 @@ export interface GaugeView {
   figureAbove?: boolean
 }
 
+/** A number of the scale, with its own decimals. */
+const written = (n: number): string => formatNumber(n, figureDecimals([n]))
+
 interface Scale {
   min: number
   max: number
@@ -50,13 +54,13 @@ function point(radius: number, share: number): [number, number] {
 function description(view: GaugeView, scale: Scale): string {
   const { gauge, value } = view
   const target =
-    gauge.target == null ? '' : `, ${gauge.targetLabel ?? 'doel'} ${formatNumber(gauge.target)}`
-  const figure = value == null || !view.ready ? '' : `${formatNumber(value)} `
-  return `${figure}op een schaal van ${formatNumber(scale.min)} tot ${formatNumber(scale.max)}${target}`
+    gauge.target == null ? '' : `, ${gauge.targetLabel ?? 'doel'} ${written(gauge.target)}`
+  const figure = value == null || !view.ready ? '' : `${written(value)} `
+  return `${figure}op een schaal van ${written(scale.min)} tot ${written(scale.max)}${target}`
 }
 
 function targetText(gauge: KpiGauge): string {
-  return `${gauge.targetLabel ?? 'doel'} ${formatNumber(gauge.target!)}`
+  return `${gauge.targetLabel ?? 'doel'} ${written(gauge.target!)}`
 }
 
 /**
@@ -118,13 +122,13 @@ function arc(view: GaugeView, figure: TemplateResult): TemplateResult {
       onStart
         ? nothing
         : html`<span class="lintje-gauge__label lintje-gauge__label--limit" aria-hidden="true"
-          ${styleProps({ left: left(-RADIUS), top: '100%' })}>${formatNumber(scale.min)}</span>`
+          ${styleProps({ left: left(-RADIUS), top: '100%' })}>${written(scale.min)}</span>`
     }
     ${
       onEnd
         ? nothing
         : html`<span class="lintje-gauge__label lintje-gauge__label--limit" aria-hidden="true"
-          ${styleProps({ left: left(RADIUS), top: '100%' })}>${formatNumber(scale.max)}</span>`
+          ${styleProps({ left: left(RADIUS), top: '100%' })}>${written(scale.max)}</span>`
     }
     ${
       hasTarget
@@ -174,8 +178,8 @@ function linear(view: GaugeView, figure: TemplateResult): TemplateResult {
         }
       </div>
       <div class="lintje-gauge__scale">
-        <span>${formatNumber(scale.min)}</span>
-        <span>${formatNumber(scale.max)}</span>
+        <span>${written(scale.min)}</span>
+        <span>${written(scale.max)}</span>
       </div>
     </div>`
 }

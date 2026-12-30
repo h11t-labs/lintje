@@ -69,8 +69,10 @@
   .lintje-attachment__detail { grid-area: 2 / 2; }
   .lintje-attachment__sign { grid-area: 1 / 3 / span 2; align-self: center; }
 }
+/* A name too short to cut keeps its width beside a long reason. */
+.lintje-attachment__name:not(:has(.lintje-middle-cut__stem)) { flex: none; max-width: 100%; }
 /* A reason that does not fit beside the name wraps inside the chip (320 px), which grows. */
-.lintje-attachment__detail { flex: 0 1 auto; min-width: 0; color: var(--color-text-muted); }
+.lintje-attachment__detail { flex: 0 1 auto; min-width: 0; color: var(--color-text-muted); overflow-wrap: anywhere; }
 /* On the error tint the red word falls short of 4.5:1: the mark carries the tone, the reason is
    in the text colour, as in a status block. */
 .lintje-attachment.is-error .lintje-attachment__detail { color: var(--color-text-primary); }

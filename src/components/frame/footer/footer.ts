@@ -91,7 +91,7 @@ export class LintjeFooter extends LintjeElement {
       target=${target}
       rel=${rel}
       @click=${(event: MouseEvent) => this.onLink(event, item)}
-      >${chevron ? renderIcon('functioneel-delta-rechts', { size: 16 }) : nothing}${item.label}${externalMark(item.external)}</a
+      >${chevron ? html`<span class="lintje-footer__chevron">${renderIcon('functioneel-delta-rechts', { size: 16 })}</span>` : nothing}${item.label}${externalMark(item.external)}</a
     >`
   }
 

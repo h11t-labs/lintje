@@ -304,6 +304,8 @@ export class LintjeMenuButton extends LintjeElement {
   // names the popover, because the `role="menu"` panel is in the popover's shadow root.
   private readonly menuId = uniqueId('lintje-menu')
   private pendingFocus: { level: Level; index: number } | null = null
+  /** Where the focus stood before new `items`: the row there may leave. */
+  private heldRow: { level: Level; index: number } | null = null
   /** Index in `rows` of the row whose submenu is open. */
   private sub: number | null = null
   private readonly mobile = new MediaController(this, MOBILE)
@@ -443,6 +445,26 @@ export class LintjeMenuButton extends LintjeElement {
     return this.rowElements(level).findIndex((row) => row === active)
   }
 
+  private rowWithFocus(): { level: Level; index: number } | null {
+    const row = this.shadowRoot?.activeElement
+    const menu = row?.closest('.lintje-menu')
+    if (!row || !menu) return null
+    const index = [...menu.querySelectorAll('.lintje-menu__row')].indexOf(row as HTMLElement)
+    const sub =
+      menu.classList.contains('lintje-menu--sub') || (this.sub !== null && this.mobile.matches)
+    return { level: sub ? 'sub' : 'root', index }
+  }
+
+  /** The row with the focus left: the row now in its place takes it, else the last one. */
+  private focusNear({ level, index }: { level: Level; index: number }): void {
+    // Its whole submenu may have left.
+    const inSub = level === 'sub' && this.parent !== null && opensMenu(this.parent)
+    const at = level === 'sub' && !inSub ? (this.sub ?? 0) : index
+    const last = this.levelRows(inSub ? 'sub' : 'root').length - 1
+    if (last < 0) this.trigger?.focus()
+    else this.pendingFocus = { level: inSub ? 'sub' : 'root', index: Math.min(at, last) }
+  }
+
   private readonly onTriggerKeydown = (event: KeyboardEvent): void => {
     if (this.unavailable || this.panel) return
     this.#menu.onTriggerKeydown(event)
@@ -569,6 +591,21 @@ export class LintjeMenuButton extends LintjeElement {
       clearTimeout(this.hoverTimer)
       this.sub = null
     }
+    this.heldRow = changed.has('items') && this.hasUpdated && this.open ? this.rowWithFocus() : null
+    // An open submenu goes with its own row; without that row or its submenu it closes, or below
+    // 768 px another row's submenu, or "Terug" alone, would stand there.
+    if (changed.has('items') && this.sub !== null) {
+      const owner = changed.get('items')?.filter(isItem)[this.sub]
+      const own = (row: MenuItem | undefined): boolean =>
+        row !== undefined &&
+        row.value === owner?.value &&
+        // A blank value names no row, so there the label does.
+        (row.value !== '' || row.label === owner?.label) &&
+        opensMenu(row)
+      const at = own(this.rows[this.sub]) ? this.sub : this.rows.findIndex(own)
+      if (at < 0 && this.heldRow?.level === 'sub') this.heldRow = { level: 'root', index: this.sub }
+      this.sub = at < 0 ? null : at
+    }
     // Across 768 px an open submenu stays open and changes its view; the focus in it follows.
     const mobile = this.mobile.matches
     if (this.sub !== null && mobile !== this.wasMobile && this.matches(':focus-within'))
@@ -596,6 +633,9 @@ export class LintjeMenuButton extends LintjeElement {
     super.updated(changed)
     const subPopover = this.renderRoot.querySelector<LintjePopover>('.lintje-menu-button__sub')
     if (subPopover) void subPopover.updateComplete.then(() => this.readSubSide(subPopover))
+    if (this.heldRow && this.open && !this.pendingFocus && !this.shadowRoot?.activeElement)
+      this.focusNear(this.heldRow)
+    this.heldRow = null
     if (this.open && this.pendingFocus !== null) {
       const { level, index } = this.pendingFocus
       // The rows are the popover's slotted content: they exist once the popover has drawn.

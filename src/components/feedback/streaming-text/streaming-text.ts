@@ -16,7 +16,7 @@ import {
 } from 'lit'
 import { classMap } from 'lit/directives/class-map.js'
 import { LintjeElement, define } from '../../../core/element'
-import { holdsFocus } from '../../../core/focus'
+import { deepActiveElement, holdsFocus, standsIn } from '../../../core/focus'
 import { shadowCss } from '../../../core/styles'
 import { iconStyles, renderIcon } from '../../../icons/render'
 import '../../actions/button/button'
@@ -64,8 +64,10 @@ export class LintjeStreamingText extends LintjeElement {
   private said = 0
   /** The waiting word goes in the region: a box inserted together with its word is not heard. */
   readonly #waiting = new LiveMessage(this)
-  /** "Stoppen" had the focus: hand it to "Opnieuw proberen" once that renders. */
-  private focusRetry = false
+  /** "Stoppen" was pressed: the state that follows takes that button away. */
+  private stopping = false
+  /** The control with the focus goes with this change of state: the next one takes it. */
+  private refocus = false
 
   private get ended(): boolean {
     return this.state === 'done' || this.state === 'stopped' || this.state === 'error'
@@ -73,10 +75,10 @@ export class LintjeStreamingText extends LintjeElement {
 
   protected override willUpdate(changed: PropertyValues<this>): void {
     super.willUpdate(changed)
-    // A stream that ends by itself takes "Stoppen" away as well, also from under the focus.
-    if (changed.get('state') === 'streaming' && this.ended) {
-      const stop = this.renderRoot.querySelector('.lintje-streaming-text__stop')
-      if (stop && holdsFocus(stop)) this.focusRetry = true
+    // Also a stream that ends by itself, and one that starts again from "Opnieuw proberen".
+    if (changed.has('state') && this.hasUpdated) {
+      this.refocus = this.stopping || holdsFocus(this)
+      this.stopping = false
     }
     if (changed.has('state') || changed.has('label')) {
       if (this.state === 'waiting') this.#waiting.say(this.label)
@@ -106,26 +108,37 @@ export class LintjeStreamingText extends LintjeElement {
 
   protected override updated(changed: PropertyValues<this>): void {
     super.updated(changed)
-    if (!this.focusRetry || !this.ended) return
-    this.focusRetry = false
+    if (!this.refocus) return
+    this.refocus = false
+    if (this.wentOn) return
     // The button's own root exists one update after this render.
-    const retry = this.renderRoot.querySelector<LintjeButton>('.lintje-streaming-text__retry')
-    if (retry) {
-      void retry.updateComplete.then(() => retry.shadowRoot?.querySelector('button')?.focus())
+    const button = this.renderRoot.querySelector<LintjeButton>(
+      '.lintje-streaming-text__foot lintje-button',
+    )
+    if (button) {
+      void button.updateComplete.then(() => {
+        if (!this.wentOn) button.shadowRoot?.querySelector('button')?.focus()
+      })
       return
     }
-    // Done offers no button: the finished text takes the focus.
+    // Waiting and done offer no button: the box takes the focus.
     this.renderRoot.querySelector<HTMLElement>('.lintje-streaming-text__box')?.focus()
   }
 
+  /** The reader who went on to another field stays there. */
+  private get wentOn(): boolean {
+    const active = deepActiveElement()
+    return active !== null && !standsIn(this, active)
+  }
+
   private stop(): void {
-    this.focusRetry = true
+    this.stopping = true
     this.emit('lintje-stop')
   }
 
   private renderBox(): TemplateResult | typeof nothing {
     if (this.state === 'waiting') {
-      return html`<div class="lintje-streaming-text__box lintje-streaming-text__box--waiting">
+      return html`<div class="lintje-streaming-text__box lintje-streaming-text__box--waiting" tabindex="-1">
         <lintje-spinner></lintje-spinner>
         <span class="lintje-streaming-text__waiting">${this.label}</span>
       </div>`

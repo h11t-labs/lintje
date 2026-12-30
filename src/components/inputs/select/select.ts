@@ -59,7 +59,9 @@ export class LintjeSelect extends LintjeInputElement {
   protected override updated(changed: PropertyValues<this>): void {
     super.updated(changed)
     const control = this.renderRoot.querySelector('select')
-    const option = [...(control?.options ?? [])].find(({ value }) => value === this.value)
+    const options = [...(control?.options ?? [])]
+    // A value without an option shows the first, as the browser does at the start.
+    const option = options.find(({ value }) => value === this.value) ?? options[0]
     if (option && !option.selected) option.selected = true
   }
 

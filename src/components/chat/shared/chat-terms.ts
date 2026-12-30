@@ -75,3 +75,34 @@ export function completions(word: string, vocabulary: ChatTermData[] = []): Chat
     })
     .slice(0, 5)
 }
+
+/**
+ * Where the text a completion takes the place of starts: at the longest piece before the caret
+ * that the label begins with, so "het aantal zak" does not become "het aantal Aantal zaken"; else
+ * at the word being typed.
+ */
+export function completionStart(text: string, caret: number, label: string): number {
+  const start = label.toLowerCase()
+  for (let at = Math.max(0, caret - label.length); at < caret; at++) {
+    const onWord = at === 0 || /\s/.test(text[at - 1]!)
+    if (onWord && start.startsWith(text.slice(at, caret).toLowerCase())) return at
+  }
+  return caret - wordBefore(text, caret).length
+}
+
+/**
+ * Where that text ends: with the caret inside a word, after the piece that continues the label,
+ * else after the rest of that word.
+ */
+export function completionEnd(text: string, start: number, caret: number, label: string): number {
+  const after = text.slice(caret).toLowerCase()
+  const rest = label.slice(caret - start).toLowerCase()
+  const goesOn = label.toLowerCase().startsWith(text.slice(start, caret).toLowerCase())
+  let same = 0
+  while (goesOn && same < rest.length && after[same] === rest[same]) same++
+  const next = after[same]
+  if (same && (next === undefined || !WORD.test(next))) return caret + same
+  let end = caret
+  while (end < text.length && WORD.test(text[end]!)) end++
+  return end
+}

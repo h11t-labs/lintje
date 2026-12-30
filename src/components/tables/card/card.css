@@ -82,7 +82,7 @@
   display: flex; flex-direction: column; gap: var(--space-1);
   min-width: 0;
 }
-.lintje-card__meta { margin: 0; font: var(--text-small); color: var(--color-text-muted); }
+.lintje-card__meta { margin: 0; font: var(--text-small); color: var(--color-text-muted); overflow-wrap: anywhere; }
 .lintje-card__title {
   margin: 0;
   font: var(--text-h2);
@@ -97,7 +97,7 @@
 /* A linked card says it leads on with the chevron at the end of its title row. */
 .lintje-card__chevron { flex: none; color: var(--color-link); }
 
-.lintje-card__description { margin: 0; font: var(--text-body); }
+.lintje-card__description { margin: 0; font: var(--text-body); overflow-wrap: anywhere; }
 
 /* The facts read as a small table: a hairline between the rows, the value on the right. */
 .lintje-card__facts { margin: var(--space-2) 0 0; font: var(--text-small); }
@@ -110,7 +110,8 @@
 .lintje-card__fact:last-child { border-bottom: 1px solid var(--color-border-default); }
 /* A person's circle sets the row's height; the term stands in its middle. */
 .lintje-card__fact.has-person { align-items: center; }
-.lintje-card__fact-label { color: var(--color-text-muted); }
+/* A label keeps its longest word whole, up to a share that leaves the value readable. */
+.lintje-card__fact-label { max-width: 70%; color: var(--color-text-muted); overflow-wrap: break-word; }
 .lintje-card__fact-value {
   margin: 0;
   text-align: right;
@@ -126,6 +127,7 @@
   padding-top: var(--space-2);
   font: var(--text-small);
   font-weight: 700;
+  overflow-wrap: anywhere;
 }
 .lintje-card__status > .lintje-icon { flex: none; }
 .lintje-card__status--neutral { color: var(--color-text-muted); }

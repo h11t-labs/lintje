@@ -10,6 +10,7 @@
  */
 import { html, nothing, type PropertyDeclarations, type TemplateResult } from 'lit'
 import { classMap } from 'lit/directives/class-map.js'
+import { live } from 'lit/directives/live.js'
 import { define } from '../../../core/element'
 import { shadowCss } from '../../../core/styles'
 import { iconStyles, renderIcon } from '../../../icons/render'
@@ -72,8 +73,8 @@ export class LintjeCheckbox extends LintjeInputElement {
         <input
           type="checkbox"
           class="lintje-choice__input"
-          .checked=${this.checked}
-          .indeterminate=${dash}
+          .checked=${live(this.checked)}
+          .indeterminate=${live(dash)}
           aria-describedby=${this.describedBy}
           aria-invalid=${this.error ? 'true' : nothing}
           aria-required=${this.required ? 'true' : nothing}

@@ -161,14 +161,19 @@ export const hasPage = (item: ShellLink): boolean => Boolean(item.href) && !item
 export const isAction = (item: ShellLink): boolean =>
   Boolean(item.action) && !item.href && !item.noAccess
 
+/**
+ * What is chosen in a group closes the group with the row in it: the focus goes to the group's
+ * button, as Escape puts it there, and the host takes it on to its page or its dialog.
+ */
+function leaveGroup(options: NavBarOptions, row: Element): void {
+  const group = row.closest('.lintje-navbar__submenu')?.parentElement
+  if (group) passFocus(row, [group.querySelector<HTMLElement>(':scope > .lintje-navbar__entry')])
+  options.onOpen(null)
+}
+
 function follow(options: NavBarOptions, item: ShellLink, event: MouseEvent): void {
   if (item.external || !isPlainClick(event)) return
-  // A page chosen in a group closes the group with the link in it: the focus goes to the group's
-  // button, as Escape puts it there, and the host takes it on to its new page.
-  const link = event.currentTarget as Element
-  const group = link.closest('.lintje-navbar__submenu')?.parentElement
-  passFocus(link, [group?.querySelector<HTMLElement>(':scope > .lintje-navbar__entry')])
-  options.onOpen(null)
+  leaveGroup(options, event.currentTarget as Element)
   options.onNavigate(item, event)
 }
 
@@ -201,8 +206,8 @@ function actionButton(
       'is-current': Boolean(item.active),
     })}
     aria-current=${item.active ? 'page' : nothing}
-    @click=${() => {
-      options.onOpen(null)
+    @click=${(event: MouseEvent) => {
+      leaveGroup(options, event.currentTarget as Element)
       options.onAction?.(item)
     }}
   >

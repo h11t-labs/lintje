@@ -92,6 +92,8 @@
 /* The rail: a stub down to the first line's middle, the mark, and the line to the next row. */
 .lintje-timeline__rail {
   flex: 0 0 10px;
+  /* Today's stroke is wider than the rail and crosses it, instead of pushing it aside. */
+  min-width: 0;
   display: flex; flex-direction: column; align-items: center;
 }
 .lintje-timeline__stub {
@@ -233,9 +235,7 @@
 .lintje-timeline__list--row .lintje-timeline__today {
   position: absolute;
   bottom: 100%;
-  left: 0;
   padding: 0;
-  transform: translateX(-50%);
   white-space: nowrap;
 }
 .lintje-timeline__list--row .lintje-timeline__row--today.is-below .lintje-timeline__today {

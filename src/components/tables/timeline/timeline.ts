@@ -22,6 +22,7 @@ import {
 import { classMap } from 'lit/directives/class-map.js'
 import { LintjeElement, define } from '../../../core/element'
 import { isPlainClick } from '../../../core/links'
+import { textWidth } from '../../../core/format'
 import { MediaController, MOBILE } from '../../../core/media'
 import { shadowCss } from '../../../core/styles'
 import { styleProps } from '../../../core/style-props'
@@ -224,7 +225,7 @@ const LABEL_MIN = 160
 const LABEL_MAX = 300
 /** The space between two labels on one side, `--space-4`. */
 const LABEL_GAP = 16
-/** The room today's label takes above a lying rail, centred on its stroke. */
+/** The room today's label takes beside a lying rail before it is measured. */
 const TODAY_ROOM = 80
 /** The names of the sides before a lying rail: their 4rem column and the `--space-4` after it. */
 const NAMES = 80
@@ -245,6 +246,8 @@ export interface RowLayout {
   boundary: number
   end: number
   today?: number
+  /** Where today's label starts: centred on its stroke, inside the element, clear of a moment. */
+  todayLabel?: number
   /** A year at the start of each year, under a rail with every moment above it. */
   years: { x: number; label: string }[]
   fits: boolean
@@ -253,13 +256,15 @@ export interface RowLayout {
 /**
  * Where each moment stands on a lying rail `width` wide: in proportion to its time, the oldest
  * left whatever the order, with room after the last for its label and for every moment without
- * a time. It fits when each label has `LABEL_MIN` before the next one on its side.
+ * a time. It fits when each label has `LABEL_MIN` before the next one on its side, and today's
+ * label, `todayWidth` wide, stands clear of them.
  */
 export function rowLayout(
   moments: TimelineMoment[],
   placement: TimelinePlacement,
   width: number,
   todayAt?: string,
+  todayWidth = TODAY_ROOM,
 ): RowLayout {
   const times = moments.map((moment) => time(moment.at))
   const known = times.filter((value): value is number => value !== undefined)
@@ -287,13 +292,24 @@ export function rowLayout(
         : true,
   )
   const today = now !== undefined && now >= start ? scale(now) : undefined
-  // With labels on both sides today's label stands above the rail, so a label there ends before it.
-  const block = today !== undefined && placement !== 'start' ? today - TODAY_ROOM / 2 : undefined
+  // With labels on both sides today's label stands above the rail, between the labels there.
+  const above = placement !== 'start'
+  const next = Math.min(
+    width + LABEL_GAP,
+    ...(above && today !== undefined ? xs.filter((x, at) => up[at] && x >= today) : []),
+  )
+  const todayLabel =
+    today === undefined
+      ? undefined
+      : Math.max(0, Math.min(today - todayWidth / 2, next - LABEL_GAP - todayWidth))
+  const block = above ? todayLabel : undefined
   const places = moments.map((_, index) => {
     const x = xs[index]!
     const after = xs.filter((other, at) => up[at] === up[index] && other > x)
     let end = after.length ? Math.min(...after) - LABEL_GAP : width
-    if (up[index] && block !== undefined && block > x) end = Math.min(end, block)
+    if (up[index] && block !== undefined && x < today!) end = Math.min(end, block)
+    // Two moments at one place on one side stand over each other.
+    if (xs.some((other, at) => at !== index && up[at] === up[index] && other === x)) end = x
     return {
       x,
       up: up[index]!,
@@ -311,7 +327,11 @@ export function rowLayout(
   if (placement === 'start' && year(stop) - year(start) >= 2) {
     for (let label = year(start) + 1; label <= year(stop); label++) {
       const x = scale(Date.UTC(label, 0, 1))
-      if (today === undefined || Math.abs(x - today) > LABEL_GAP * 3) {
+      if (
+        todayLabel === undefined ||
+        x < todayLabel - LABEL_GAP ||
+        x > todayLabel + todayWidth + LABEL_GAP
+      ) {
         years.push({ x, label: String(label) })
       }
     }
@@ -322,8 +342,12 @@ export function rowLayout(
     boundary,
     end: Math.max(last, today ?? 0),
     today,
+    todayLabel,
     years,
-    fits: places.every((place) => place.width >= LABEL_MIN),
+    fits:
+      places.every((place) => place.width >= LABEL_MIN) &&
+      (todayLabel === undefined || todayWidth <= width) &&
+      (block === undefined || block + todayWidth <= next - LABEL_GAP),
   }
 }
 
@@ -345,6 +369,7 @@ export class LintjeTimeline extends LintjeElement {
     empty: { type: String },
     more: { state: true },
     width: { state: true },
+    todayWidth: { state: true },
   }
 
   /** The moments, in the order they stand: the oldest first, or the newest. */
@@ -378,6 +403,8 @@ export class LintjeTimeline extends LintjeElement {
   protected more = 0
   /** The element's width, measured: what a lying rail is laid out against. */
   protected width = 0
+  /** How wide today's label is on one line. */
+  protected todayWidth = 0
 
   protected override willUpdate(changed: PropertyValues<this>): void {
     super.willUpdate(changed)
@@ -387,12 +414,23 @@ export class LintjeTimeline extends LintjeElement {
   #mobile = new MediaController(this, MOBILE)
   #resize = new FrameResizeObserver(() => {
     if (this.clientWidth !== this.width) this.width = this.clientWidth
+    this.measureToday()
     this.fit()
   })
 
   override connectedCallback(): void {
     super.connectedCallback()
+    this.watch()
+  }
+
+  /** The element, and the rows it places itself: what a slot holds may grow after the drawing. */
+  private watch(): void {
+    this.#resize.disconnect()
+    if (!this.isConnected) return
     this.#resize.observe(this)
+    const placed =
+      '.lintje-timeline__list--sides > li, .lintje-timeline__list--row > li, .lintje-timeline__today'
+    for (const row of this.renderRoot?.querySelectorAll(placed) ?? []) this.#resize.observe(row)
   }
 
   override disconnectedCallback(): void {
@@ -403,6 +441,7 @@ export class LintjeTimeline extends LintjeElement {
   protected override updated(changed: PropertyValues<this>): void {
     super.updated(changed)
     this.fit()
+    this.watch()
   }
 
   private get twoSided(): boolean {
@@ -412,6 +451,20 @@ export class LintjeTimeline extends LintjeElement {
   private fit(): void {
     this.fitRow()
     this.fitSides()
+  }
+
+  private measureToday(): void {
+    const label = this.renderRoot.querySelector('.lintje-timeline__today')
+    if (!label || this.orientation !== 'horizontal') return
+    const { fontFamily, fontSize, letterSpacing, wordSpacing } = getComputedStyle(label)
+    const size = parseFloat(fontSize) || 14
+    const font = {
+      family: fontFamily,
+      letterSpacing: (parseFloat(letterSpacing) || 0) / size,
+      wordSpacing: (parseFloat(wordSpacing) || 0) / size,
+    }
+    const width = Math.ceil(textWidth(this.today ?? '', font, 700, size))
+    if (width !== this.todayWidth) this.todayWidth = width
   }
 
   /**
@@ -759,7 +812,11 @@ export class LintjeTimeline extends LintjeElement {
                 ${styleProps({ left: px(layout.today) })}
               >
                 <span class="lintje-timeline__tick" aria-hidden="true"></span>
-                <span class="lintje-timeline__today">${row.label}</span>
+                <span
+                  class="lintje-timeline__today"
+                  ${styleProps({ left: px(layout.todayLabel! - layout.today) })}
+                  >${row.label}</span
+                >
               </li>`
             }
             if (row.kind !== 'moment') return nothing
@@ -796,7 +853,13 @@ export class LintjeTimeline extends LintjeElement {
   private lying(from: number, to: number): RowLayout | undefined {
     if (this.orientation !== 'horizontal' || this.#mobile.matches || !this.width) return undefined
     const width = this.width - (this.placement === 'sides' && this.sides ? NAMES : 0)
-    const layout = rowLayout(this.moments.slice(from, to), this.placement, width, this.todayAt)
+    const layout = rowLayout(
+      this.moments.slice(from, to),
+      this.placement,
+      width,
+      this.todayAt,
+      this.todayWidth || undefined,
+    )
     return layout.fits ? layout : undefined
   }
 

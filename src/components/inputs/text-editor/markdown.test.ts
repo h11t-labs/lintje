@@ -159,3 +159,37 @@ describe('reduceHtml(): the paste filter', () => {
     expect(reduceHtml(pasted)).toBe('<p><strong>vet</strong> en <em>schuin</em></p>')
   })
 })
+
+describe('what other programs put on the clipboard', () => {
+  it('reads the blocks in an inline wrapper apart, as Google Docs wraps its copy', () => {
+    const pasted =
+      '<b style="font-weight:normal" id="docs-internal-guid-1"><p>Eerste alinea.</p>' +
+      '<p>Tweede <span style="font-weight:700">alinea</span>.</p><ul><li><p>een</p></li><li><p>twee</p></li></ul></b>'
+    expect(domToMarkdown(dom(pasted))).toBe('Eerste alinea.\n\nTweede **alinea**.\n\n- een\n- twee')
+  })
+
+  it('keeps the marks of a wrapper on each block in it', () => {
+    expect(domToMarkdown(dom('<strong><p>een</p><p>twee <em>drie</em></p></strong>'))).toBe(
+      '**een**\n\n**twee _drie_**',
+    )
+  })
+
+  it('marks bold in bold and italic in italic once', () => {
+    expect(
+      domToMarkdown(
+        dom('<p><strong><a href="https://a.nl/"><b>vet link</b></a></strong> tekst</p>'),
+      ),
+    ).toBe('**[vet link](https://a.nl/)** tekst')
+    expect(
+      domToMarkdown(
+        dom('<p><b><span style="font-weight:bold">vet</span></b> <em><i>let op</i></em></p>'),
+      ),
+    ).toBe('**vet** _let op_')
+  })
+
+  it('keeps the marks of a wrapper on a list in it', () => {
+    expect(domToMarkdown(dom('<strong><ul><li>een</li><li>twee</li></ul></strong>'))).toBe(
+      '- **een**\n- **twee**',
+    )
+  })
+})

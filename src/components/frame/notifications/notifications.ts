@@ -17,8 +17,10 @@ import {
 } from 'lit'
 import { classMap } from 'lit/directives/class-map.js'
 import { keyed } from 'lit/directives/keyed.js'
+import { repeat } from 'lit/directives/repeat.js'
 import { LintjeElement, define } from '../../../core/element'
 import { holdsFocus, standsIn } from '../../../core/focus'
+import { RowFocus } from '../../shared/files'
 import { MediaController, MOBILE } from '../../../core/media'
 import { shadowCss } from '../../../core/styles'
 import { iconStyles, renderIcon } from '../../../icons/render'
@@ -95,6 +97,7 @@ export class LintjeNotifications extends LintjeElement {
   #replaced = false
   readonly #news = new LiveMessage(this)
   #refocus = false
+  readonly #rowFocus = new RowFocus()
 
   readonly #mobile = new MediaController(this, MOBILE)
   readonly #leave = new SheetLeave(
@@ -163,26 +166,37 @@ export class LintjeNotifications extends LintjeElement {
     this.#replaced = before > 0 && count > 0 && count !== before
     this.#shown = count
     if (this.hasUpdated && count > before) this.#news.say(newsMessage(count - before))
+    this.#rowFocus.hold(this.#titles)
     const read = this.renderRoot.querySelector('.lintje-notifications__read')
     if (count === 0 && read && holdsFocus(read)) this.#refocus = true
   }
 
   protected override updated(changed: PropertyValues<this>): void {
     super.updated(changed)
+    // The next item, else the line that says the list is empty: the panel stays open.
+    this.#rowFocus.restore(this.#titles, () => this.#focusEmpty())
     if (this.#refocus) {
       this.#refocus = false
-      // The first item, else the line that says the list is empty: the panel stays open.
-      const root = this.renderRoot
-      ;(
-        root.querySelector<HTMLElement>('.lintje-notifications__title') ??
-        root.querySelector<HTMLElement>('.lintje-notifications__empty') ??
-        root.querySelector<HTMLElement>('.lintje-notifications__close')
-      )?.focus()
+      const first = this.#titles[0]
+      if (first) first.focus()
+      else this.#focusEmpty()
     }
     // Only the phone's sheet is modal.
     const sheet = this.open && this.#mobile.matches
     if (sheet && !this.#hold.held) this.#holdSheet()
     else if (!sheet && this.#hold.held) this.#hold.release()
+  }
+
+  get #titles(): HTMLElement[] {
+    return [...this.renderRoot.querySelectorAll<HTMLElement>('.lintje-notifications__title')]
+  }
+
+  #focusEmpty(): void {
+    const root = this.renderRoot
+    ;(
+      root.querySelector<HTMLElement>('.lintje-notifications__empty') ??
+      root.querySelector<HTMLElement>('.lintje-notifications__close')
+    )?.focus()
   }
 
   #holdSheet(): void {
@@ -212,6 +226,7 @@ export class LintjeNotifications extends LintjeElement {
     const title = item.href
       ? html`<a
           class="lintje-notifications__title"
+          data-id=${item.id}
           href=${item.href}
           @click=${(event: MouseEvent) => this.choose(item, event)}
           >${item.title}</a
@@ -219,6 +234,7 @@ export class LintjeNotifications extends LintjeElement {
       : html`<button
           type="button"
           class="lintje-notifications__title"
+          data-id=${item.id}
           @click=${(event: MouseEvent) => this.choose(item, event)}
         >
           ${item.title}
@@ -266,7 +282,11 @@ export class LintjeNotifications extends LintjeElement {
       ${
         this.items.length
           ? html`<ul class="lintje-notifications__list" role="list">
-            ${this.items.map((item) => this.renderItem(item))}
+            ${repeat(
+              this.items,
+              (item) => item.id,
+              (item) => this.renderItem(item),
+            )}
           </ul>`
           : html`<lintje-empty-state
               class="lintje-notifications__empty"

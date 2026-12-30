@@ -40,10 +40,12 @@
 /* The shared chip (`chip.css`), at the height of a chip inside a field. */
 .lintje-tag-input__chip {
   min-width: 0;
-  min-height: 0; height: var(--h-chip-field);
-  font-size: 0.875rem; white-space: nowrap;
+  min-height: var(--h-chip-field);
+  font-size: 0.875rem;
 }
 .lintje-tag-input.is-disabled .lintje-tag-input__chip { padding-right: var(--space-2); }
+/* A word longer than the field breaks before its cross, and its chip grows with it. */
+.lintje-tag-input__word { min-width: 0; overflow-wrap: anywhere; }
 /* A word typed twice flashes its chip, beside the words in the foot that say so. */
 .lintje-tag-input__chip.is-flash { border-color: var(--color-accent-line); }
 .lintje-tag-input__repeated { font: var(--text-small); color: var(--color-text-primary); }

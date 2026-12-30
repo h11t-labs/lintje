@@ -12,7 +12,7 @@
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
   gap: var(--space-3) var(--space-6);
 }
-.lintje-page-feedback__question { margin: 0; font: var(--text-body); font-weight: 700; }
+.lintje-page-feedback__question { margin: 0; font: var(--text-body); font-weight: 700; overflow-wrap: anywhere; }
 .lintje-page-feedback__answers { display: flex; gap: var(--space-3); }
 .lintje-page-feedback__form { display: flex; flex-direction: column; gap: var(--space-4); }
 .lintje-page-feedback__thanks {

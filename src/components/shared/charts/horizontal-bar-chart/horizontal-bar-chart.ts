@@ -83,7 +83,7 @@ export function renderHorizontalBarChart(
   const withUnit = (value: number | null) =>
     value == null ? NO_DATA : `${formatNumber(value, decimals)}${unit ? ` ${unit}` : ''}`
   // The figure of a bar below zero stands left of it, between the names and the longest one.
-  const figureRoom = Math.ceil(
+  const widestBelow = Math.ceil(
     Math.max(
       0,
       ...rows.map((row) =>
@@ -94,7 +94,18 @@ export function renderHorizontalBarChart(
     ),
   )
   const plotWidth = Math.max(40, width - barStart - 60)
-  const perUnit = Math.max(40, plotWidth - figureRoom) / (max - min)
+  const figureRoom = Math.max(0, Math.min(widestBelow, width - barStart - 40))
+  // The bars give way where a figure right of its bar would pass the edge of the drawing.
+  const fitting = Math.min(
+    Math.max(40, plotWidth - figureRoom) / (max - min),
+    ...rows.flatMap(({ value }) => {
+      if (value == null || value < 0 || value === min) return []
+      const figure = textWidth(withUnit(value), controller.font, 700) + FIGURE_GAP
+      return [Math.max(0, width - barStart - figureRoom - Math.ceil(figure)) / (value - min)]
+    }),
+  )
+  // Below that the figures no longer fit beside any bar: the bars keep a size to point at.
+  const perUnit = Math.max(fitting, 40 / (max - min))
   const zero = barStart + figureRoom - min * perUnit
   const xAt = (value: number) => zero + value * perUnit
   const normOff = threshold != null && controller.hiddenSeries.includes(THRESHOLD_KEY)

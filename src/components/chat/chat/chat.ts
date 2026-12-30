@@ -259,6 +259,9 @@ export class LintjeChat extends LintjeElement {
   protected override willUpdate(changed: PropertyValues<this>): void {
     super.willUpdate(changed)
     this.paged = scrollerOf(this) === scrollRoot()
+    // The turn being edited went with its conversation, and says nothing any more.
+    if (this.data && !this.data.turns?.some((turn) => turn.id === this.editingId))
+      this.editingId = null
     if ((changed.has('data') || changed.has('editingId')) && holdsFocus(this)) {
       void this.keepFocus()
     }

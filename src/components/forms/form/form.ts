@@ -210,6 +210,7 @@ export class LintjeForm extends LintjeElement {
       const name = controlName(control)
       if (!this.contains(control) && !present.has(name)) this.forget(name)
     }
+    if (removed.length && this.hasUpdated) this.#dropLinks()
   })
   readonly #mobile = new MediaController(this, MOBILE)
   readonly #fieldsDisabled = new PropertyHold('disabled')
@@ -225,7 +226,7 @@ export class LintjeForm extends LintjeElement {
     const value = (event as CustomEvent<{ value: unknown }>).detail.value
     // A field that leaves its value to its host gets it back here: the form is that host.
     if (!same(readControl(control), value)) writeControl(control, value)
-    this.#keep(name, value)
+    this.#keep(name, value, this.#blanks.get(control)?.value)
     this.#clearError(name, control)
     this.#recheckHeld()
     // The text of "Anders" no longer counts once it is not chosen, nor does its message.
@@ -238,7 +239,11 @@ export class LintjeForm extends LintjeElement {
     const name = controlName(control)
     if (control === this || !name) return
     const key = name + OTHER_SUFFIX
-    this.#keep(key, (event as CustomEvent<{ text: string }>).detail.text)
+    this.#keep(
+      key,
+      (event as CustomEvent<{ text: string }>).detail.text,
+      this.#blanks.get(control)?.other,
+    )
     this.#clearError(key)
     this.#settle('dirty')
   }
@@ -248,8 +253,11 @@ export class LintjeForm extends LintjeElement {
     trackPresses()
   }
 
-  #keep(key: string, value: unknown): void {
-    if (same(value, this.values[key])) delete this.#draft[key]
+  /** What a field held before the reader typed in it, for one that `values` does not name. */
+  readonly #blanks = new WeakMap<HTMLElement, { value: unknown; other?: string }>()
+
+  #keep(key: string, value: unknown, blank: unknown): void {
+    if (same(value, key in this.values ? this.values[key] : blank)) delete this.#draft[key]
     else this.#draft[key] = value
     this.#storeDraft()
   }
@@ -316,9 +324,33 @@ export class LintjeForm extends LintjeElement {
     this.addEventListener('click', this.#onClick)
     this.addEventListener('focusout', this.#onFocusOut)
     this.#fields.observe(this, { childList: true, subtree: true })
+    if (!this.hasUpdated) return
+    // Moved on the page: what the disconnect let go of is held again, the fields after those of
+    // the sections in this form.
+    this.#moved = this.busy
+    if (this.dirty) window.addEventListener('beforeunload', this.#onBeforeUnload)
+    // Nothing watched the fields while the form stood nowhere.
+    const fields = namedControls(this)
+    const present = new Set(fields.map(controlName))
+    const { values } = this
+    const gone = [...this.#heldNames].filter((name) => !present.has(name))
+    for (const name of gone) this.forget(name)
+    // Forgetting skips the write of `values` that the host set meanwhile.
+    if (gone.length && values !== this.#heldValues) this.#writeFields()
+    this.#adopt(fields.filter((control) => !this.#blanks.has(control)))
+    this.#dropLinks()
+    this.requestUpdate()
   }
 
+  #moved = false
+  /** The names of the fields as the form left the page. */
+  #heldNames = new Set<string>()
+  /** The `values` it left with. */
+  #heldValues: FormValues | null = null
+
   override disconnectedCallback(): void {
+    this.#heldNames = new Set(namedControls(this).map(controlName))
+    this.#heldValues = this.values
     this.#fields.disconnect()
     this.removeEventListener('lintje-change', this.#onChange)
     this.removeEventListener('lintje-other-change', this.#onOtherChange)
@@ -431,7 +463,7 @@ export class LintjeForm extends LintjeElement {
     this.#draft = {}
     this.#restored = null
     this.#removeDraft()
-    this.#writeFields()
+    this.#writeFields(true)
     this.#recheckHeld()
     this.#settle('')
   }
@@ -528,16 +560,36 @@ export class LintjeForm extends LintjeElement {
     } catch {}
   }
 
-  #writeFields(): void {
+  /** `blank`: a field without a value goes back to what it held at first. */
+  #writeFields(blank: boolean = false): void {
     const values = { ...this.values, ...this.#draft }
-    for (const control of namedControls(this)) this.#write(control, values)
+    for (const control of namedControls(this)) this.#write(control, values, blank)
   }
 
-  #write(control: HTMLElement, values: FormValues): void {
+  #write(control: HTMLElement, values: FormValues, blank: boolean = false): void {
+    const other = holdsOther(control)
+    const first = this.#blanks.get(control)
+    if (!first) {
+      this.#blanks.set(control, {
+        value: structuredClone(readControl(control)),
+        other: other ? (control.otherText ?? '') : undefined,
+      })
+    }
     const name = controlName(control)
     if (name in values) writeControl(control, values[name])
+    else if (blank && first) writeControl(control, structuredClone(first.value))
+    if (!other) return
     const key = name + OTHER_SUFFIX
-    if (holdsOther(control) && key in values) control.otherText = String(values[key] ?? '')
+    if (key in values) control.otherText = String(values[key] ?? '')
+    else if (blank && first) control.otherText = first.other ?? ''
+  }
+
+  /** A field that left takes its link and its name out of the summary; the host's line stays. */
+  #dropLinks(): void {
+    this.#recheckHeld()
+    if (!this.errors) return
+    this.#items = this.#placeErrors()
+    this.requestUpdate()
   }
 
   /** Takes the message under `key` away, from the errors and from `control`, else its field. */
@@ -716,7 +768,8 @@ export class LintjeForm extends LintjeElement {
       this.#recheckHeld()
     }
     this.#quiet = false
-    if (changed.has('busy')) {
+    if (changed.has('busy') || this.#moved) {
+      this.#moved = false
       if (this.busy) {
         this.#fieldsDisabled.apply([...namedControls(this), ...repeatersIn(this)], true)
       } else {

@@ -1220,3 +1220,56 @@ describe('the order of text and the sign of a change', () => {
     expect(glyph.getAttribute('title')).toBe('● 0,0%')
   })
 })
+
+describe('a table grouped on its first column', () => {
+  const data: DataTableData = {
+    caption: 'Aanvragen',
+    rowKey: 'id',
+    groupBy: 'service',
+    selectable: true,
+    columnChooser: true,
+    rowActions: [{ value: 'open', label: 'Openen' }],
+    columns: [
+      { key: 'service', header: 'Dienst' },
+      { key: 'name', header: 'Naam' },
+      { key: 'count', header: 'Aantal' },
+    ],
+    rows: [
+      { id: '1', service: 'Noord', name: 'Anna', count: 3 },
+      { id: '2', service: 'Noord', name: 'Carla', count: 5 },
+    ],
+  }
+
+  it('names a row after its first shown column', async () => {
+    const element = Object.assign(document.createElement('lintje-data-table'), { data })
+    document.body.append(element)
+    await element.updateComplete
+    const root = element.shadowRoot!
+    const table = root.querySelector('.lintje-data-table__full')!
+    const boxes = [...table.querySelectorAll('tbody .lintje-choice__label')].map((label) =>
+      label.textContent!.trim(),
+    )
+    expect(boxes).toContain('Anna selecteren')
+    expect(boxes).toContain('Carla selecteren')
+    expect(
+      [...table.querySelectorAll('tbody [aria-label], tbody [label]')]
+        .map((item) => item.getAttribute('aria-label') ?? item.getAttribute('label') ?? '')
+        .filter((name) => name.includes('Noord')),
+    ).toEqual([])
+
+    const changes: unknown[] = []
+    element.addEventListener('lintje-columns-change', (event) =>
+      changes.push((event as CustomEvent).detail),
+    )
+    root.querySelector<HTMLElement>('.lintje-data-table__chooser-button')!.click()
+    await element.updateComplete
+    expect(root.querySelector('.lintje-data-table__chooser-note')!.textContent).toBe(
+      'Naam staat altijd vooraan.',
+    )
+    const list = root.querySelector('lintje-sortable-list')!
+    expect(list.items.map((item) => item.label)).toEqual(['Aantal'])
+    list.dispatchEvent(new CustomEvent('lintje-checked-change', { detail: { ids: [] } }))
+    expect(changes).toEqual([{ order: ['name', 'count'], hidden: ['count'] }])
+    element.remove()
+  })
+})

@@ -81,7 +81,7 @@ export function renderBarChart(spec: BarSpec, options: ChartOptions): TemplateRe
   measureBars(options, small)
 
   const { min, max, ticks } = forecastScale(
-    values.filter((value): value is number => value != null),
+    [...values, ...(trend ?? [])].filter((value): value is number => value != null),
     from != null ? intervalValues(spec.forecast) : [],
   )
   const decimals = figureDecimals([

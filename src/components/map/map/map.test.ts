@@ -1745,3 +1745,84 @@ describe('lintje-map zoom stack', () => {
     expect(mapChartCss).not.toMatch(/^\.lintje-map-chart__hint\s*\{/m)
   })
 })
+
+describe('lintje-map layers switched off', () => {
+  beforeEach(() => {
+    document.body.innerHTML = ''
+  })
+
+  const layer = (label: string, id: string, lon: number, series?: 'sky-blue' | 'red') => ({
+    label,
+    variant: 'points' as const,
+    values: [{ id, label: id, value: 4, lon, lat: 52, series }],
+  })
+  const names = (element: MapTile) => [
+    ...element.renderRoot.querySelectorAll<HTMLButtonElement>('.lintje-map-legend__layer'),
+  ]
+  const off = (element: MapTile): string[] =>
+    names(element)
+      .filter((button) => button.getAttribute('aria-pressed') === 'false')
+      .map((button) => text(button))
+  const plots = (...list: ReturnType<typeof layer>[]): MapData =>
+    tileData({
+      variant: 'plots',
+      values: undefined,
+      seriesLabels: { 'sky-blue': 'Open', red: 'Dicht' },
+      plots: list,
+    } as Partial<MapData>)
+
+  it('stay off when a layer before them goes, and no other goes off for them', async () => {
+    const [a, b, c] = [
+      layer('Loketten', 'a', 5),
+      layer('Kantoren', 'b', 5.2),
+      layer('Balies', 'c', 5.4),
+    ]
+    const element = await mapTile(plots(a, b, c))
+    names(element)[1]!.click()
+    await element.updateComplete
+    expect(off(element)).toEqual(['Kantoren'])
+    element.data = plots(b, c)
+    await element.updateComplete
+    expect(off(element)).toEqual(['Kantoren'])
+    element.data = plots(a, c)
+    await element.updateComplete
+    expect(off(element)).toEqual([])
+  })
+
+  it('tells two layers of one name apart', async () => {
+    const element = await mapTile(
+      plots(layer('Loketten', 'a', 5), layer('Loketten', 'b', 5.2), layer('Loketten 2', 'c', 5.4)),
+    )
+    names(element)[1]!.click()
+    await element.updateComplete
+    expect(names(element).map((button) => button.getAttribute('aria-pressed'))).toEqual([
+      'true',
+      'false',
+      'true',
+    ])
+  })
+
+  it('are not chosen by an area, nor is a series switched off', async () => {
+    const data = plots(layer('Loketten', 'a', 5, 'sky-blue'), layer('Kantoren', 'b', 5.2, 'red'))
+    const element = await mapTile({
+      ...data,
+      controls: { circle: true },
+      selectedArea: { kind: 'circle', centre: [5.1, 52], radiusKm: 50 },
+    })
+    const areas: string[][] = []
+    element.addEventListener('lintje-area-select', (event) =>
+      areas.push((event as CustomEvent<{ ids: string[] }>).detail.ids),
+    )
+    expect(text(panel(element))).toContain('2 op de kaart')
+    names(element)[1]!.click()
+    await element.updateComplete
+    expect(text(panel(element))).toContain('1 op de kaart')
+    element.renderRoot.querySelector<HTMLButtonElement>('.lintje-legend__button')!.click()
+    await element.updateComplete
+    expect(text(panel(element))).not.toContain('1 op de kaart')
+    names(element)[1]!.click()
+    await element.updateComplete
+    // The host hears what the standing area holds now.
+    expect(areas).toEqual([['a'], [], ['b']])
+  })
+})

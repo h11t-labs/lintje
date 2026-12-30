@@ -317,3 +317,36 @@ describe('lintje-chat-answer', () => {
     expect(deepActiveElement()).toBe(down?.shadowRoot?.querySelector('button'))
   })
 })
+
+describe('an answer given again', () => {
+  it('starts without the rating of the one before', async () => {
+    const element = await answer({ current: true, turnId: 't1' })
+    const thumb = () =>
+      element.renderRoot.querySelector<HTMLElement & { pressed?: boolean }>(
+        '[label="Slecht antwoord"]',
+      )!
+    thumb().click()
+    await element.updateComplete
+    expect(element.rating).toBe('down')
+    element.state = 'streaming'
+    await element.updateComplete
+    element.state = 'ready'
+    element.lead = 'Het zijn er 150.000.'
+    await element.updateComplete
+    expect(element.rating).toBeNull()
+    expect(has(element, '.lintje-chat-answer__reasons')).toBe(false)
+  })
+
+  it('starts without it too when the host replaces a finished answer at once', async () => {
+    const element = await answer({ current: true, turnId: 't1' })
+    element.renderRoot.querySelector<HTMLElement>('[label="Slecht antwoord"]')!.click()
+    await element.updateComplete
+    expect(element.rating).toBe('down')
+    element.text = `${element.text} Meer staat in de tabel.`
+    await element.updateComplete
+    expect(element.rating).toBe('down')
+    element.lead = 'Heel iets anders.'
+    await element.updateComplete
+    expect(element.rating).toBeNull()
+  })
+})

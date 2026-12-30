@@ -26,7 +26,7 @@ import { LintjeElement, define } from '../../../core/element'
 import { MediaController, MOBILE } from '../../../core/media'
 import { shadowCss } from '../../../core/styles'
 import { iconStyles, renderIcon } from '../../../icons/render'
-import { AttributeHold, PropertyHold } from '../../shared/controls'
+import { AttributeHold, PropertyHold, isFree } from '../../shared/controls'
 import { DialogHold, ScrimClick } from '../../shared/dialog'
 import { focusTarget, tabbables } from '../../../core/focus'
 import dialogCss from './dialog.css?inline'
@@ -179,9 +179,12 @@ export class LintjeDialog extends LintjeElement {
         ['primary', 'danger'].includes(button.getAttribute('variant') ?? ''),
       )
       const answer = answers.at(-1) ?? buttons.at(-1)
-      this.#busy.apply(answer ? [answer] : [], true)
+      this.#busy.apply(
+        [answer].filter((button) => button !== undefined).filter(isFree('busy')),
+        true,
+      )
       this.#disabled.apply(
-        buttons.filter((button) => button !== answer),
+        buttons.filter((button) => button !== answer).filter(isFree('disabled')),
         true,
       )
     } else {

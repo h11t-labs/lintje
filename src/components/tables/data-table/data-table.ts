@@ -30,7 +30,7 @@ import { classMap } from 'lit/directives/class-map.js'
 import { ref } from 'lit/directives/ref.js'
 import { repeat } from 'lit/directives/repeat.js'
 import { define, type FrameSettings } from '../../../core/element'
-import { isNewTabClick } from '../../../core/links'
+import { isNewTabClick, selectsText } from '../../../core/links'
 import { fromSlotted } from '../../../core/slots'
 import { shadowCss } from '../../../core/styles'
 import { spanStyles } from '../../shared/grid-item-element'
@@ -100,6 +100,7 @@ import {
 import {
   columnsChange,
   filterOut,
+  sameFilter,
   isFilterActive,
   renderChooserButton,
   renderColumnChooser,
@@ -254,6 +255,7 @@ class ScrollEdges {
   end = false
 
   #element: HTMLElement | null = null
+  #tables = new WeakSet<Element>()
   #resize = new FrameResizeObserver(() => this.measure())
   readonly #notify: () => void
 
@@ -281,12 +283,24 @@ class ScrollEdges {
     this.measure()
     element.addEventListener('scroll', this.measure, { passive: true })
     this.#resize.observe(element)
-    if (element.firstElementChild) this.#resize.observe(element.firstElementChild)
+  }
+
+  /**
+   * Watches the tables in the scroller, once they are drawn: `watch` runs before that. Both the
+   * phone's and the desktop's, as CSS shows one and the other has no size to change.
+   */
+  tables(): void {
+    for (const table of this.#element?.children ?? []) {
+      if (this.#tables.has(table)) continue
+      this.#tables.add(table)
+      this.#resize.observe(table)
+    }
   }
 
   disconnect(): void {
     this.#element?.removeEventListener('scroll', this.measure)
     this.#resize.disconnect()
+    this.#tables = new WeakSet()
     this.#element = null
   }
 }
@@ -562,6 +576,8 @@ export class LintjeDataTable extends LintjeContentTileElement {
 
   protected override updated(changed: PropertyValues<this>): void {
     super.updated(changed)
+    this.#edges.tables()
+    this.#modalEdges.tables()
     this.#editing.afterDraw(this.renderRoot)
     this.#keepFocus()
   }
@@ -650,6 +666,10 @@ export class LintjeDataTable extends LintjeContentTileElement {
   private get columns(): TableColumnData[] {
     return this.#fields.all
   }
+  /** The column that names a row: the first one shown. */
+  private get nameColumn(): TableColumnData | undefined {
+    return this.#fields.ungrouped[0]
+  }
   private get rows(): Row[] {
     return this.data?.rows ?? []
   }
@@ -706,10 +726,10 @@ export class LintjeDataTable extends LintjeContentTileElement {
     return String(row[this.data?.rowKey ?? 'id'])
   }
 
-  /** The row's key, the name in its first column and the `href` the host minted on the row. */
+  /** The row's key, its name and the `href` the host minted on the row. */
   private rowDetail(row: Row): RowClickDetail {
     const id = this.rowKey(row)
-    const nameColumn = this.columns[0]
+    const nameColumn = this.nameColumn
     const name = nameColumn ? row[nameColumn.key] : null
     const href = row.href
     return {
@@ -879,20 +899,25 @@ export class LintjeDataTable extends LintjeContentTileElement {
   }
 
   private applyFilters(keys: string[], cleared: boolean): void {
-    this.#filterAsked = true
     const values = { ...this.filterValues }
+    let changed = false
     for (const key of keys) {
       const before = filterOut(values[key])
       const after = cleared ? null : filterOut(this.filterDraft[key])
       if (after) values[key] = after
       else delete values[key]
-      if (JSON.stringify(before) !== JSON.stringify(after)) {
+      if (!sameFilter(before, after)) {
+        changed = true
         this.emit('lintje-filter-change', { column: key, value: after })
       }
     }
-    this.filterValues = values
-    this.page = 0
-    this.mobilePage = 0
+    // Nothing asked: the host sends no other rows, so the page stays the one it sent.
+    if (changed) {
+      this.#filterAsked = true
+      this.filterValues = values
+      this.page = 0
+      this.mobilePage = 0
+    }
     this.closePanel()
   }
 
@@ -918,10 +943,7 @@ export class LintjeDataTable extends LintjeContentTileElement {
   }
 
   private chooserItems(): SortableItem[] {
-    const group = this.groupColumn
-    const [, ...rest] = shownColumns(this.columns, this.columnOrder, []).filter(
-      (column) => column !== group,
-    )
+    const [, ...rest] = shownColumns(this.#fields.ungrouped, this.columnOrder, [])
     const seen = JSON.stringify([rest.map((column) => [column.key, column.hint]), this.hiddenKeys])
     if (seen !== this.#chooserItems.seen) {
       const hidden = new Set(this.hiddenKeys)
@@ -939,7 +961,7 @@ export class LintjeDataTable extends LintjeContentTileElement {
   }
 
   private changeColumns(order: string[], checked: string[]): void {
-    const first = this.columns[0]
+    const first = this.nameColumn
     if (!first) return
     const change = columnsChange(first.key, order, checked)
     this.columnOrder = order
@@ -949,13 +971,13 @@ export class LintjeDataTable extends LintjeContentTileElement {
 
   /** Every column shown, in the order the host declared them. */
   private get columnsAreDefault(): boolean {
-    const [, ...rest] = this.columns
+    const [, ...rest] = this.#fields.ungrouped
     const order = this.columnOrder ?? rest.map((column) => column.key)
     return this.hiddenKeys.length === 0 && order.every((key, index) => key === rest[index]?.key)
   }
 
   private resetColumns(): void {
-    const [, ...rest] = this.columns
+    const [, ...rest] = this.#fields.ungrouped
     const keys = rest.map((column) => column.key)
     this.changeColumns(keys, keys)
     // The list is rebuilt from the new order, so it says the same as the table.
@@ -1156,7 +1178,7 @@ export class LintjeDataTable extends LintjeContentTileElement {
           role=${scrolls ? 'region' : nothing}
           aria-label=${scrolls ? (this.data?.caption ?? nothing) : nothing}
         >
-          <!-- Mobile representation: two columns (C8). First, so the scroller watches its width. -->
+          <!-- Mobile representation: two columns (C8). -->
           ${this.mobileTable(mobileRows, mobilePageCount, mobileSize, copy, mobileGroups)}
           ${this.fullTable(visible, pageCount, pageSize, edges, pageGroups, before)}
         </div>
@@ -1306,7 +1328,7 @@ export class LintjeDataTable extends LintjeContentTileElement {
     const panel = this.panel
     if (!panel || panel.edges !== edges) return nothing
     if (panel.kind === 'columns') {
-      const first = this.columns[0]
+      const first = this.nameColumn
       if (!first) return nothing
       return renderColumnChooser({
         first,
@@ -2439,7 +2461,7 @@ export class LintjeDataTable extends LintjeContentTileElement {
     row: Row,
     event?: MouseEvent,
   ): void {
-    if (event && fromSlotted(event, this.renderRoot)) return
+    if (event && (fromSlotted(event, this.renderRoot) || selectsText(event))) return
     const detail = this.rowDetail(row)
     if (event && detail.href && isNewTabClick(event)) {
       event.preventDefault()
@@ -2687,7 +2709,7 @@ export class LintjeDataTable extends LintjeContentTileElement {
   }
 
   private rowCheck(row: Row, id: string, isChecked: boolean): TemplateResult {
-    const nameColumn = this.columns[0]
+    const nameColumn = this.nameColumn
     const name = (nameColumn && formatText(nameColumn, row[nameColumn.key])) ?? id
     return this.checkbox(
       html`<span class="visually-hidden">${`${name} selecteren`}</span>`,

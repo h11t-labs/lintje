@@ -101,7 +101,8 @@ const beside = (node: Node | null): boolean =>
 
 export class FocusTrap {
   #container: HTMLElement | null = null
-  #opener: HTMLElement | null = null
+  /** Its own opener, then those of the windows it opened over: they may close before it does. */
+  #openers: (HTMLElement | null)[] = []
   /** A Tab the browser takes, left to it: a step out of the window wraps around instead. */
   #stepping: 'forward' | 'back' | null = null
 
@@ -166,9 +167,12 @@ export class FocusTrap {
    * `false` leaves the focus. Activated again while active, it keeps the original opener.
    */
   activate(container: HTMLElement, { focus = true }: { focus?: boolean | HTMLElement } = {}): void {
-    const opener = this.#container ? this.#opener : deepActiveElement()
+    const below = stack.at(-1)
+    const openers = this.#container
+      ? this.#openers
+      : [deepActiveElement(), ...(below ? below.#openers : [])]
     if (this.#container) this.deactivate(false)
-    this.#opener = opener
+    this.#openers = openers
     this.#container = container
     stack.push(this)
     document.addEventListener('keydown', this.#onKeyDown)
@@ -179,7 +183,8 @@ export class FocusTrap {
 
   /**
    * Stops and, unless `restore` is false, refocuses the opener; when that does not take the focus
-   * (removed, hidden, disabled), the page's content does. May leave from mid-stack.
+   * (removed, hidden, disabled), the opener of the window below does, else the page's content.
+   * From mid-stack it leaves the focus in the window on top.
    */
   deactivate(restore: boolean = true): void {
     const container = this.#container
@@ -189,11 +194,23 @@ export class FocusTrap {
     const at = stack.indexOf(this)
     if (at !== -1) stack.splice(at, 1)
     this.#container = null
-    const opener = this.#opener
-    this.#opener = null
+    const openers = this.#openers
+    this.#openers = []
+    if (!restore || at < stack.length) return
+    // Over a window that still stands, the focus stays in that window.
+    const next = stack.at(-1)
+    const under = next ? next.#container : null
     // Opened with nothing focused (`/` on the page), there is nothing to give back.
-    if (!restore || !opener || opener === document.body) return
-    if (opener.isConnected) opener.focus()
-    if (deepActiveElement() !== opener) focusContent(container)
+    if (!under && !openers.some((opener) => opener && opener !== document.body)) return
+    for (const opener of openers) {
+      if (!opener?.isConnected || opener === document.body) continue
+      if (under && !composedContains(under, opener) && !beside(opener)) continue
+      // WebKit focuses a button that stood in a window closed just before, though nothing draws it.
+      if (opener.checkVisibility?.() === false) continue
+      opener.focus()
+      if (deepActiveElement() === opener) return
+    }
+    if (under) under.focus()
+    else focusContent(container)
   }
 }

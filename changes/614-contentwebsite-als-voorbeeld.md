@@ -33,3 +33,5 @@
   toetsenbord erin, dan blijft het open. (#614)
 - De tooltip van een smalle kaart of heatmap staat niet meer over het teken waar hij bij hoort, maar
   eronder of erboven. Zo kun je het teken ook aanklikken. (#614)
+- Een lang woord in de voet of in een kaart breekt af en loopt niet meer uit zijn kolom. De iconen
+  van een link in de voet blijven daarbij op de eerste regel. (#614)

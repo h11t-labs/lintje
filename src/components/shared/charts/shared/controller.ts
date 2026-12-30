@@ -204,8 +204,8 @@ export class ChartController {
   thinnedLabels: string[] = []
   /** The series the reader points at or focuses in the legend; `null` for none. */
   emphasis: string | null = null
-  /** The layers of a stacked map switched off in its legend, by their place in the stack. */
-  hiddenLayers: number[] = []
+  /** The layers of a stacked map switched off in its legend, by their `key`. */
+  hiddenLayers: string[] = []
   /** The parts a treemap on a phone shows opened, by their id. */
   openParts: string[] = []
   selectedCell: { row: number; column: number } | null = null
@@ -618,10 +618,10 @@ export class ChartController {
     })
   }
 
-  toggleLayer(index: number): void {
-    this.hiddenLayers = this.hiddenLayers.includes(index)
-      ? this.hiddenLayers.filter((x) => x !== index)
-      : [...this.hiddenLayers, index]
+  toggleLayer(key: string): void {
+    this.hiddenLayers = this.hiddenLayers.includes(key)
+      ? this.hiddenLayers.filter((x) => x !== key)
+      : [...this.hiddenLayers, key]
     this.requestUpdate()
   }
 

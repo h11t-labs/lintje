@@ -510,3 +510,53 @@ describe('lintje-sortable-list with rows that open', () => {
     expect(element.shadowRoot!.activeElement).toBe(grip(element, 'brief'))
   })
 })
+
+describe('new items while a row is in the hand', () => {
+  const pick = (...ids: string[]): SortableItem[] =>
+    ids.map((id) => ITEMS.find((item) => item.id === id) ?? { id, label: id })
+  const changes = (element: LintjeSortableList): unknown[] => {
+    const sent: unknown[] = []
+    element.addEventListener('lintje-change', (event) => sent.push((event as CustomEvent).detail))
+    return sent
+  }
+
+  it('lets go of a row that is gone, and tells nothing', async () => {
+    const element = await mount()
+    const sent = changes(element)
+    await tapGrip(element, 'categorie')
+    expect(lifted(element, 'categorie')).toBe(true)
+    element.items = pick('titel', 'ernst', 'datum')
+    await element.updateComplete
+    await frame()
+    await frame()
+    expect(sent).toEqual([])
+    expect(status(element)).toBe('')
+    // The next row is picked up, not the drop of the last.
+    await tapGrip(element, 'ernst')
+    expect(lifted(element, 'ernst')).toBe(true)
+    await press(element, 'ernst', 'Escape')
+  })
+
+  it('keeps the row in the hand among other rows, and drops it where it stands', async () => {
+    const element = await mount()
+    const sent = changes(element)
+    await press(element, 'categorie', ' ')
+    element.items = pick('nieuw', 'titel', 'categorie', 'ernst', 'datum')
+    await element.updateComplete
+    expect(await said(element)).toBe('Plaats 3 van 5.')
+    await press(element, 'categorie', 'Escape')
+    expect(sent).toEqual([])
+    expect(labels(element)).toEqual(['nieuw', 'Titel', 'Categorie', 'Ernst', 'Datum'])
+  })
+
+  it('keeps the place the reader moved it to when the host sends the same rows', async () => {
+    const element = await mount()
+    const sent = changes(element)
+    await press(element, 'titel', ' ')
+    await press(element, 'titel', 'ArrowDown')
+    element.items = ITEMS.map((item) => ({ ...item }))
+    await element.updateComplete
+    await press(element, 'titel', ' ')
+    expect(sent).toEqual([{ value: ['categorie', 'titel', 'ernst', 'datum'] }])
+  })
+})

@@ -952,6 +952,34 @@ const TRANSCRIPT_ROWS: Row[] = [
     },
   },
   {
+    name: 'lintje-transcript :: a save that is done leaves the focus in the field the reader went on to',
+    run: async () => {
+      const element = await savingFromField()
+      const field = document.createElement('input')
+      document.body.append(field)
+      await userEvent.click(field)
+      Object.assign(element, { busyId: null, editingId: null })
+      await expect.poll(() => segmentField(element, 's2')).toBeNull()
+      await frames(2)
+      return () => field
+    },
+  },
+  {
+    name: 'lintje-transcript :: the field keeps its focus when the fragment above it leaves',
+    run: async () => {
+      const element = await transcript()
+      await editFromPencil(element, 's2')
+      const field = segmentField(element, 's2')
+      await userEvent.keyboard(' GETYPT')
+      element.segments = SEGMENTS.slice(1)
+      await element.updateComplete
+      await expect
+        .poll(() => (segmentField(element, 's2') as HTMLTextAreaElement).value)
+        .toContain('GETYPT')
+      return () => field
+    },
+  },
+  {
     name: 'lintje-transcript :: "Annuleren" hands its focus to the pencil',
     run: async () => {
       const element = await transcript()
@@ -1760,6 +1788,38 @@ const CONVERSATION_ROWS: Row[] = [
       const stream = await streaming()
       Object.assign(stream, { text: 'De aanvraag is goedgekeurd.', state: 'done' })
       return () => stream.shadowRoot!.querySelector('.lintje-streaming-text__box')
+    },
+  },
+  ...(['waiting', 'streaming'] as const).map((state): Row => ({
+    name: `lintje-streaming-text :: "Opnieuw proberen", gone while the text is ${state}, hands its focus to ${state === 'waiting' ? 'the box' : '"Stoppen"'}`,
+    run: async () => {
+      const stream = await streaming()
+      stream.state = 'stopped'
+      await expect
+        .poll(() => streamRetry(stream) !== null && active() === streamRetry(stream))
+        .toBe(true)
+      // Every retry waits first; the box that waits has the focus until "Stoppen" stands there.
+      stream.addEventListener('lintje-retry', () => (stream.state = 'waiting'))
+      await userEvent.keyboard('{Enter}')
+      const box = (): HTMLElement | null => inside(stream, '.lintje-streaming-text__box--waiting')
+      if (state === 'waiting') return box
+      await expect.poll(active).toBe(box())
+      stream.state = 'streaming'
+      return () => button(stream.shadowRoot!.querySelector('.lintje-streaming-text__stop'))
+    },
+  })),
+  {
+    name: 'lintje-streaming-text :: "Stoppen", pressed, leaves the focus in the field the reader went on to',
+    run: async () => {
+      const stream = await streaming()
+      const field = document.createElement('input')
+      document.body.append(field)
+      await userEvent.keyboard('{Enter}')
+      await userEvent.click(field)
+      stream.state = 'stopped'
+      await drawn(() => streamRetry(stream))
+      await frames(2)
+      return () => field
     },
   },
   {
@@ -3037,6 +3097,32 @@ const SHELL_VIEW_ROWS: Row[] = [
       return pin
     },
   },
+  {
+    name: 'lintje-shell :: an action chosen in a group of the bar hands its focus to the group’s button',
+    run: async () => {
+      const element = await shell({
+        navigation: [
+          { label: 'Overzicht', href: '#overzicht', active: true },
+          { label: 'Zaken', links: [{ label: 'Nieuwe zaak', action: 'nieuw' }] },
+        ],
+      })
+      const entry = (): HTMLElement | null =>
+        inside(element, '.lintje-navbar__entry--group:not(.lintje-navbar__entry--menu)')
+      await drawn(entry)
+      entry()!.focus()
+      await userEvent.keyboard('{Enter}')
+      const row = (): HTMLElement | null => inside(element, '.lintje-navbar__submenu button')
+      await drawn(row)
+      row()!.focus()
+      // Where a dialog the host opens now gives the focus back to.
+      let opener: Element | null = null
+      element.addEventListener('lintje-action', () => (opener = active()))
+      await userEvent.keyboard('{Enter}')
+      await expect.poll(() => inside(element, '.lintje-navbar__submenu')).toBeNull()
+      expect(opener).toBe(entry())
+      return entry
+    },
+  },
   ...[false, true].map((collapsed): Row => ({
     name: `lintje-shell :: a page chosen in ${collapsed ? '"Menu"' : 'a group'} of the bar, which the host routes, hands its focus to ${collapsed ? '"Menu"' : 'the group’s button'}`,
     run: async () => {
@@ -3225,6 +3311,103 @@ async function chartOnPhone(chart: unknown, id: string, place: number): Promise<
 }
 
 const PANEL_ROWS: Row[] = [
+  ...[1, 0].map((left): Row => ({
+    name: `lintje-notifications :: the last item, gone with ${left} left, hands its focus to ${left ? 'the item before it' : '"Geen meldingen"'}`,
+    run: async () => {
+      const bell = await mount<HTMLElement & { items: typeof NOTIFICATIONS }>(
+        'lintje-notifications',
+        { items: NOTIFICATIONS, open: true },
+      )
+      const titles = (): NodeListOf<HTMLElement> =>
+        bell.shadowRoot!.querySelectorAll<HTMLElement>('.lintje-notifications__title')
+      await drawn(() => titles()[1] ?? null)
+      titles()[1]!.focus()
+      bell.items = NOTIFICATIONS.slice(0, left)
+      return () => (left ? titles()[0]! : inside(bell, '.lintje-notifications__empty'))
+    },
+  })),
+  {
+    name: 'lintje-menu-button :: the last row, gone from the open menu, hands its focus to the row before it',
+    run: async () => {
+      const items = ['Een', 'Twee', 'Drie'].map((label) => ({ value: label, label }))
+      const menu = await mount<HTMLElement & { items: typeof items }>('lintje-menu-button', {
+        label: 'Acties',
+        items,
+      })
+      button(menu)!.focus()
+      await userEvent.keyboard('{ArrowUp}')
+      await expect.poll(() => active()?.textContent?.trim()).toBe('Drie')
+      menu.items = items.slice(0, 2)
+      return () => menu.shadowRoot!.querySelectorAll<HTMLElement>('.lintje-menu__row')[1] ?? null
+    },
+  },
+  {
+    name: 'lintje-menu-button :: a submenu whose own row leaves opens no other, its focus goes to the menu',
+    run: async () => {
+      const row = (label: string): object => ({
+        value: label,
+        label,
+        items: [{ value: `${label}-l`, label: `Link ${label}` }],
+      })
+      const menu = await mount<HTMLElement & { items: object[] }>('lintje-menu-button', {
+        label: 'Acties',
+        items: [row('Een'), row('Twee')],
+      })
+      button(menu)!.focus()
+      await userEvent.keyboard('{ArrowDown}')
+      await expect.poll(() => active()?.textContent?.trim()).toBe('Een')
+      await userEvent.keyboard('{ArrowRight}')
+      await expect.poll(() => active()?.textContent?.trim()).toBe('Link Een')
+      // A count that changes in the row leaves its submenu open.
+      menu.items = [{ ...row('Een'), label: 'Een (2)' }, row('Twee')]
+      await frames()
+      expect(active()?.textContent?.trim()).toBe('Link Een')
+      menu.items = [row('Twee')]
+      return () => menu.shadowRoot!.querySelectorAll<HTMLElement>('.lintje-menu__row')[0] ?? null
+    },
+  },
+  {
+    name: 'lintje-menu-button :: a submenu whose row without a value leaves opens no other, its focus goes to the menu',
+    run: async () => {
+      const row = (label: string): object => ({
+        value: '',
+        label,
+        items: [{ value: label, label: `Link ${label}` }],
+      })
+      const menu = await mount<HTMLElement & { items: object[] }>('lintje-menu-button', {
+        label: 'Acties',
+        items: [row('Een'), row('Twee'), row('Drie')],
+      })
+      button(menu)!.focus()
+      await userEvent.keyboard('{ArrowDown}{ArrowDown}')
+      await expect.poll(() => active()?.textContent?.trim()).toBe('Twee')
+      await userEvent.keyboard('{ArrowRight}')
+      await expect.poll(() => active()?.textContent?.trim()).toBe('Link Twee')
+      // The next row moves into its place.
+      menu.items = [row('Een'), row('Drie')]
+      return () => menu.shadowRoot!.querySelectorAll<HTMLElement>('.lintje-menu__row')[1] ?? null
+    },
+  },
+  {
+    name: 'lintje-menu-button :: a submenu whose rows leave hands its focus to its row in the menu',
+    run: async () => {
+      const row = { value: 'delen', label: 'Delen' }
+      const menu = await mount<HTMLElement & { items: object[] }>('lintje-menu-button', {
+        label: 'Acties',
+        items: [
+          { value: 'kopie', label: 'Kopie' },
+          { ...row, items: [{ value: 'l', label: 'Link' }] },
+        ],
+      })
+      button(menu)!.focus()
+      await userEvent.keyboard('{ArrowUp}')
+      await expect.poll(() => active()?.textContent?.trim()).toBe('Delen')
+      await userEvent.keyboard('{ArrowRight}')
+      await expect.poll(() => active()?.textContent?.trim()).toBe('Link')
+      menu.items = [{ value: 'kopie', label: 'Kopie' }, row]
+      return () => menu.shadowRoot!.querySelectorAll<HTMLElement>('.lintje-menu__row')[1] ?? null
+    },
+  },
   {
     name: 'lintje-notifications :: "Alles gelezen", with the list emptied by the host, hands its focus to "Geen meldingen"',
     run: async () => {
@@ -3271,6 +3454,37 @@ const PANEL_ROWS: Row[] = [
       again()!.focus()
       await userEvent.keyboard('{Enter}')
       return () => logLine(log, 'l39')
+    },
+  },
+  {
+    name: 'lintje-log-viewer :: "Weer tonen", with every line cleared, hands its focus to the active line',
+    run: async () => {
+      const log = await logViewer({})
+      ;(log as unknown as { clearedAfter: string }).clearedAfter = 'l39'
+      const again = (): HTMLElement | null =>
+        button(inside(log, '.lintje-log-viewer__note lintje-button'))
+      await drawn(again)
+      again()!.focus()
+      await userEvent.keyboard('{Enter}')
+      return () => logLine(log, 'l39')
+    },
+  },
+  {
+    name: 'lintje-log-viewer :: "Weer tonen" in the expanded log hands its focus to a line in that window',
+    run: async () => {
+      const log = await logViewer({ expandable: true })
+      ;(log as unknown as { clearedAfter: string }).clearedAfter = 'l19'
+      const expand = (): HTMLElement | null =>
+        inside(log, 'lintje-tile', 'lintje-icon-button[label="Vergroot"]')
+      await drawn(expand)
+      expand()!.click()
+      const box = (): HTMLElement | null => inside(log, '.lintje-log-viewer__log--expanded')
+      const again = (): HTMLElement | null =>
+        button(box()?.querySelector('.lintje-log-viewer__note lintje-button'))
+      await drawn(again)
+      again()!.focus()
+      await userEvent.keyboard('{Enter}')
+      return () => box()!.querySelector<HTMLElement>('.lintje-log-viewer__row[data-id="l39"]')
     },
   },
   {
@@ -3490,6 +3704,48 @@ const PANEL_ROWS: Row[] = [
       element.style.width = '400px'
       await expect.poll(() => last.inert).toBe(true)
       return more
+    },
+  },
+  {
+    name: 'lintje-tabs :: the last tab, gone from the row, hands its focus to the chosen tab',
+    run: async () => {
+      const element = await mount<LintjeTabs>('lintje-tabs', {
+        tabs: PARTS,
+        label: 'Onderdelen',
+        value: 'geschiedenis',
+      })
+      inside(element, '#tab-5')!.focus()
+      Object.assign(element, { tabs: PARTS.slice(0, 5), value: 'documenten' })
+      return () => inside(element, '#tab-2')
+    },
+  },
+  {
+    name: 'lintje-tabs :: a tab gone from the middle of the row hands its focus to the chosen tab',
+    run: async () => {
+      const element = await mount<LintjeTabs>('lintje-tabs', { tabs: PARTS, label: 'Onderdelen' })
+      inside(element, '#tab-3')!.focus()
+      element.tabs = PARTS.filter((_, index) => index !== 3)
+      return () => inside(element, '#tab-0')
+    },
+  },
+  {
+    name: 'lintje-tabs :: the last tab of all hands its focus to the next stop on the page',
+    run: async () => {
+      const element = await mount<LintjeTabs>('lintje-tabs', { tabs: PARTS, label: 'Onderdelen' })
+      const after = Object.assign(document.createElement('button'), { textContent: 'Verder' })
+      document.body.append(after)
+      inside(element, '#tab-0')!.focus()
+      element.tabs = []
+      return () => after
+    },
+  },
+  {
+    name: 'lintje-tabs :: a tab that moves up in the row keeps its focus',
+    run: async () => {
+      const element = await mount<LintjeTabs>('lintje-tabs', { tabs: PARTS, label: 'Onderdelen' })
+      inside(element, '#tab-3')!.focus()
+      element.tabs = PARTS.filter((_, index) => index !== 1)
+      return () => inside(element, '#tab-2')
     },
   },
   {

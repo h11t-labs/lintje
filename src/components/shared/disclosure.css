@@ -30,6 +30,7 @@
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   min-width: 0;
+  overflow-wrap: anywhere;
 }
 .lintje-disclosure__label--plain { display: block; }
 .lintje-disclosure__icon { grid-row: 1; }

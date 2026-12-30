@@ -7,6 +7,7 @@
   background: var(--color-footer-bg);
   color: var(--color-footer-text);
   font: var(--text-ui);
+  overflow-wrap: anywhere;
 }
 .lintje-footer {
   --lintje-focus: var(--color-footer-focus);
@@ -41,14 +42,18 @@
 .lintje-footer__meta-link {
   /* Holds the hidden words of an external link, so they stay inside the link. */
   position: relative;
-  display: inline-flex; align-items: center;
-  min-height: var(--h-touch);
+  display: inline-flex; align-items: flex-start;
+  /* The room above and below one line makes the target; a label that wraps grows from there. */
+  padding-block: calc((var(--h-touch) - 1lh) / 2);
   color: inherit;
   text-decoration: none;
 }
+/* As high as a line, so the icon keeps to the first one when the label wraps. */
+.lintje-footer__chevron,
+.lintje-footer .lintje-external-mark { flex: none; display: flex; align-items: center; height: 1lh; }
 /* A list of text links keeps the house style's rhythm: a line high, 12 px apart; in the new style
    a chevron first. */
-.lintje-footer__link { min-height: var(--h-target-text); gap: var(--space-1); }
+.lintje-footer__link { padding-block: max(0px, (var(--h-target-text) - 1lh) / 2); gap: var(--space-1); }
 .lintje-footer__link:hover,
 .lintje-footer__meta-link:hover { text-decoration: underline; text-underline-offset: 0.2em; }
 

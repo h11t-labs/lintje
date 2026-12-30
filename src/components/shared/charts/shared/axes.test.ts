@@ -1,7 +1,14 @@
 import { readFileSync, readdirSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { render, svg } from 'lit'
-import { renderAsOfMarker, renderLegend, thinLabels, thinNames, type LegendItem } from './axes'
+import {
+  keepInside,
+  renderAsOfMarker,
+  renderLegend,
+  thinLabels,
+  thinNames,
+  type LegendItem,
+} from './axes'
 import { ChartController } from './controller'
 import { DEFAULT_PLOT_AREA } from './scale'
 
@@ -37,6 +44,19 @@ describe('thinLabels', () => {
 
   it('leaves a single label alone', () => {
     expect(thinLabels(at(10).slice(0, 1))).toHaveLength(1)
+  })
+
+  it('keeps a label that would pass the edge of the drawing inside it', () => {
+    // "september 2026" is 91 px without a canvas.
+    const inside = keepInside(
+      [
+        { label: 'jan', x: 50 },
+        { label: 'september 2026', x: 292 },
+      ],
+      300,
+    )
+    expect(inside.map((label) => label.x)).toEqual([50, 300 - 91 / 2])
+    expect(keepInside([{ label: 'september 2026', x: 10 }], 300)[0]!.x).toBe(91 / 2)
   })
 
   it('measures a label where its anchor puts it', () => {

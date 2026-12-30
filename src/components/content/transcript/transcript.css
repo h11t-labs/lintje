@@ -126,7 +126,7 @@
 .lintje-transcript__time.is-static { color: var(--color-text-muted); text-decoration: none; }
 .lintje-transcript__time.is-static::after { content: none; }
 
-.lintje-transcript__text { margin: 0; font: var(--text-body); }
+.lintje-transcript__text { margin: 0; font: var(--text-body); overflow-wrap: anywhere; }
 :host([size='large']) .lintje-transcript__text { font: var(--text-translation); }
 /* Live: what the recogniser may still change reads as provisional, the caret as where it is. */
 .lintje-transcript__pending { font-style: italic; color: var(--color-text-muted); }
@@ -218,11 +218,22 @@
 /* --- Narrow: who and when on one line, the text under it --------------- */
 
 @container (max-width: 40rem) {
-  .lintje-transcript__segment {
-    grid-template-columns: fit-content(70%) auto minmax(0, 1fr) var(--h-icon-button);
-    grid-template-rows: auto auto;
-    grid-template-areas: 'who when . edit' 'body body body body';
+  /* The time and the labels follow the name, or stand under it where the two do not fit. */
+  :host(:not([layout='chat'])) .lintje-transcript__segment {
+    --lintje-transcript-edit: calc(var(--h-icon-button) + var(--space-3));
+    display: flex; flex-wrap: wrap; align-items: center;
     column-gap: var(--space-3);
+  }
+  :host(:not([layout='chat'])) .lintje-transcript__who {
+    max-width: calc(100% - var(--lintje-transcript-edit));
+    min-height: var(--h-icon-button);
+  }
+  :host(:not([layout='chat'])) .lintje-transcript__when { margin-right: var(--lintje-transcript-edit); }
+  :host(:not([layout='chat'])) .lintje-transcript__body { flex: 0 0 100%; }
+  :host(:not([layout='chat'])) .lintje-transcript__edit {
+    position: absolute;
+    top: var(--space-3);
+    right: var(--lintje-inset, var(--space-3));
   }
   .lintje-transcript__when { align-self: center; }
   .lintje-transcript__time::after { inset: min(0px, calc((100% - var(--h-target)) / 2)) 0; }

@@ -23,7 +23,7 @@ import {
 } from 'lit'
 import { classMap } from 'lit/directives/class-map.js'
 import { LintjeElement, define } from '../../../core/element'
-import { holdsFocus, passFocus } from '../../../core/focus'
+import { deepActiveElement, holdsFocus, passFocus } from '../../../core/focus'
 import { MOBILE, MediaController } from '../../../core/media'
 import { shadowCss } from '../../../core/styles'
 import { iconStyles, renderIcon } from '../../../icons/render'
@@ -130,6 +130,8 @@ export class LintjeTabs extends LintjeElement {
   private readonly mobile = new MediaController(this, MOBILE)
   /** Where the row stood before another tab was chosen, for the motion to the new one. */
   #from: Places | null = null
+  /** The tab that had the focus before new `tabs`. */
+  #focused: string | null = null
   #resize = new FrameResizeObserver(() => this.measure())
   #observed: Element[] = []
   /** Where the list last scrolled to by itself; anywhere else, the reader scrolled it. */
@@ -406,6 +408,11 @@ export class LintjeTabs extends LintjeElement {
     const before = changed.get('tabs') as TabItem[] | undefined
     const same =
       !before || before.map((tab) => tab.value).join() === this.tabs.map((tab) => tab.value).join()
+    // No tab is left to take the focus: it goes to the next stop on the page.
+    if (before?.length && !this.tabs.length) passFocus(this)
+    const active = before ? deepActiveElement() : null
+    this.#focused =
+      (active && before?.find((_, index) => this.tabElement(index) === active)?.value) ?? null
     const row = this.hasUpdated ? this.row : null
     const still = !same || (this.hasUpdated && changed.has('variant'))
     if (row && still) stopGlide(row)
@@ -421,6 +428,19 @@ export class LintjeTabs extends LintjeElement {
     this.measure(changed.has('value') || changed.has('tabs'))
     if (row && this.#from) glide(row, this.#from)
     this.#from = null
+    if (this.#focused !== null) this.landFocus(this.#focused)
+    this.#focused = null
+  }
+
+  /**
+   * The focus stays on its own tab, whose button may now hold another one. Has that tab left, the
+   * chosen one takes it, where Tab enters the row, or "Meer".
+   */
+  private landFocus(value: string): void {
+    const own = this.tabs.findIndex((tab) => tab.value === value)
+    const tab = this.tabElement(own < 0 ? this.selectedIndex : own)
+    if (tab && tab === this.shadowRoot?.activeElement) return
+    ;(tab?.inert ? this.more : tab)?.focus()
   }
 
   /** The chosen tab's name above its content, seen only while that tab is in "Meer". */

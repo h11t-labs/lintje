@@ -537,3 +537,12 @@ describe('the field', () => {
     expect(element.shadowRoot!.getElementById(id)?.getAttribute('panel-role')).toBe('dialog')
   })
 })
+
+describe('a preset after the last day', () => {
+  it('stays within it', () => {
+    const today = new Date(2026, 11, 1)
+    const max = new Date(2026, 10, 30)
+    for (const name of ['Vandaag', 'Deze maand'])
+      expect(presetRange(name, today, max)).toEqual({ from: '30-11-2026', to: '30-11-2026' })
+  })
+})
