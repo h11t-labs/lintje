@@ -1,8 +1,8 @@
-import type { CellValue, SortState, TableColumnData } from '../../../types'
+import type { DataTableData, CellValue, SortState, TableColumnData } from '../../../types'
 import type { Row, TableColumns } from './table-columns'
 export const MOBILE_PAGE_SIZE = 5
 /** One group of `groupBy`: its raw value as a key, and its rows in the sorted order. */
-export type Group = { key: string; value: CellValue; rows: Row[] }
+export type Group = { key: string; value: CellValue; rows: Row[]; totals?: DataTableData['totals'] }
 /** Text in Dutch order, its numbers as numbers: "Loket 2" before "Loket 10". */
 const TEXT_ORDER = new Intl.Collator('nl', { numeric: true })
 
@@ -23,12 +23,17 @@ export function sortRows(rows: Row[], columns: TableColumns, sort: SortState): R
 }
 
 /** Groups keep the first occurrence order even when their rows are sorted. */
-export function groupRows(source: Row[], rows: Row[], column: TableColumnData): Group[] {
+export function groupRows(
+  source: Row[],
+  rows: Row[],
+  column: TableColumnData,
+  totals?: DataTableData['groupTotals'],
+): Group[] {
   const groups = new Map<string, Group>()
   for (const row of source) {
     const value = row[column.key] ?? null
     const key = String(value)
-    if (!groups.has(key)) groups.set(key, { key, value, rows: [] })
+    if (!groups.has(key)) groups.set(key, { key, value, rows: [], totals: totals?.[key] })
   }
   for (const row of rows) groups.get(String(row[column.key] ?? null))?.rows.push(row)
   return [...groups.values()]
@@ -76,6 +81,7 @@ export function tablePages(
     : start
   return {
     groups,
+    collapsed,
     pageSize,
     units,
     mobileSize,

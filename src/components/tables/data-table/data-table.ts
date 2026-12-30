@@ -66,7 +66,6 @@ import type {
   SortState,
   StatusTone,
   TableColumnData,
-  TableDetailField,
   TableTotal,
 } from '../../../types'
 import { CellEditing, cellKey, type EditGrid } from './editing'
@@ -80,7 +79,7 @@ import { renderMiddleCut } from '../../shared/middle-cut'
 import middleCutCss from '../../shared/middle-cut.css?inline'
 import chipCss from '../../shared/chip.css?inline'
 import { renderRowActions, renderSelectionBar } from './actions'
-import { TableSelection, rangeIds, withRange, toggleScope } from './table-selection'
+import { rangeIds, withRange, toggleScope } from './table-selection'
 import {
   TableColumns,
   formatText,
@@ -89,14 +88,8 @@ import {
   isDateFormat,
   type Row,
 } from './table-columns'
-import {
-  groupRows,
-  sortRows,
-  tablePages,
-  uniqueKeys,
-  MOBILE_PAGE_SIZE,
-  type Group,
-} from './table-model'
+import { buildTableModel } from './table-view'
+import { uniqueKeys, MOBILE_PAGE_SIZE, type Group } from './table-model'
 import {
   columnsChange,
   filterOut,
@@ -213,17 +206,6 @@ const rowCount = (count: number): string => `${count} ${count === 1 ? 'rij' : 'r
 function totalParts(total: TableTotal | undefined): { value: CellValue; how?: string } {
   if (total != null && typeof total === 'object') return total
   return { value: total ?? null }
-}
-
-/** A detail field drawn as a column, so it formats like one. */
-function fieldColumn(field: TableDetailField): TableColumnData {
-  return {
-    key: field.key,
-    header: field.label,
-    format: field.format,
-    decimals: field.decimals,
-    unit: field.unit,
-  }
 }
 
 /**
@@ -661,7 +643,7 @@ export class LintjeDataTable extends LintjeContentTileElement {
   /* The data --------------------------------------------------------------- */
 
   #fields = new TableColumns()
-  #selection = new TableSelection([])
+  #snapshot?: ReturnType<typeof buildTableModel>
 
   private get columns(): TableColumnData[] {
     return this.#fields.all
@@ -705,17 +687,6 @@ export class LintjeDataTable extends LintjeContentTileElement {
 
   /* A row's detail --------------------------------------------------------- */
 
-  /**
-   * What a row's detail lists: the columns the chooser hides, then `detailFields`. Empty: rows
-   * have no detail on desktop.
-   */
-  private get detailColumns(): TableColumnData[] {
-    const shown = new Set(this.shown)
-    const group = this.groupColumn
-    const hidden = this.columns.filter((column) => !shown.has(column) && column !== group)
-    return [...hidden, ...(this.data?.detailFields ?? []).map(fieldColumn)]
-  }
-
   private toggleRow(id: string): void {
     this.openRows = this.openRows.includes(id)
       ? this.openRows.filter((entry) => entry !== id)
@@ -750,20 +721,6 @@ export class LintjeDataTable extends LintjeContentTileElement {
 
   private get activeSort(): SortState {
     return this.sort ?? this.initialSort
-  }
-
-  private get sortedRows(): Row[] {
-    if (this.host) return this.rows
-    return sortRows(this.rows, this.#fields, this.activeSort)
-  }
-
-  /** The rows in the order they are drawn, over every page: by group, without the shut ones. */
-  private get drawnRows(): Row[] {
-    const group = this.groupColumn
-    if (!group) return this.sortedRows
-    return groupRows(this.rows, this.sortedRows, group)
-      .filter(({ key }) => !this.shutGroups.includes(key))
-      .flatMap(({ rows }) => rows)
   }
 
   private toggleSort(column: TableColumnData): void {
@@ -837,14 +794,6 @@ export class LintjeDataTable extends LintjeContentTileElement {
   }
 
   /* The extensions' state ----------------------------------------------------- */
-
-  private get shown(): TableColumnData[] {
-    return this.#fields.shown(this.columnOrder, this.hiddenKeys)
-  }
-
-  private get filterColumns(): TableColumnData[] {
-    return this.columns.filter((column) => column.filter)
-  }
 
   private openPanel(panel: Panel, anchor: HTMLElement | null): void {
     this.#anchor = anchor
@@ -1011,12 +960,11 @@ export class LintjeDataTable extends LintjeContentTileElement {
   /* Rendering -------------------------------------------------------------- */
 
   protected override render(): TemplateResult | typeof nothing {
+    this.#snapshot = undefined
     const data = this.data
     if (!data) return nothing
-    this.#selection = new TableSelection(this.checkedIds, data.uncheckableIds)
-    // Tile and modal share a page, but each has its own scroll edges and focus targets.
-    const pages = this.bare || this.shownState === 'ready' ? this.pages(data) : null
-    const table = pages ? this.table(this.#edges, pages) : nothing
+    const ready = this.shownState === 'ready'
+    const table = this.bare || ready ? this.table(this.#edges) : nothing
     if (this.bare) return table
     // The region stands outside the switch of states, as the tile's does: one that comes in with
     // its words is not read out.
@@ -1024,7 +972,6 @@ export class LintjeDataTable extends LintjeContentTileElement {
       return html`${this.content(table)}<span class="visually-hidden" role="status"
           >${this.#live.text}</span
         >`
-    const ready = this.shownState === 'ready'
     const subtitle =
       this.#mobile.matches && data.mobileSubtitle ? data.mobileSubtitle : data.subtitle
 
@@ -1066,7 +1013,7 @@ export class LintjeDataTable extends LintjeContentTileElement {
 
     ${this.renderExpandModal(
       // Sort, page and checked rows live on the element, so the modal shows the same state.
-      this.expanded && pages ? this.table(this.#modalEdges, pages) : nothing,
+      this.expanded && ready ? this.table(this.#modalEdges) : nothing,
       {
         heading: data.title,
         subtitle,
@@ -1130,37 +1077,25 @@ export class LintjeDataTable extends LintjeContentTileElement {
     }
   }
 
-  private pages(data: DataTableData) {
-    const rows = this.sortedRows
-    const group = this.groupColumn
-    const groups = group ? groupRows(this.rows, rows, group) : null
-    return tablePages(rows, groups, {
+  private get model() {
+    return (this.#snapshot ??= buildTableModel(this.data as DataTableData, this.#fields, {
+      columnOrder: this.columnOrder,
+      hiddenKeys: this.hiddenKeys,
+      sort: this.activeSort,
       page: this.page,
       mobilePage: this.mobilePage,
-      pageSize: group ? this.groupsPerPage : (data.pageSize ?? 25),
-      host: this.host,
-      rowTotal: this.rowTotal,
+      pageSize: this.grouped ? this.groupsPerPage : (this.data?.pageSize ?? 25),
       collapsed: this.shutGroups,
-    })
+      openRows: this.openRows,
+      checkedIds: this.checkedIds,
+    }))
   }
 
-  private table(edges: ScrollEdges, pages: ReturnType<typeof tablePages>): TemplateResult {
+  private table(edges: ScrollEdges): TemplateResult {
     const mobile = this.#mobile.matches
     const host = this.host
-    const {
-      groups,
-      pageSize,
-      units,
-      mobileSize,
-      mobilePage,
-      pageCount,
-      mobilePageCount,
-      pageGroups,
-      mobileGroups,
-      visible,
-      mobileRows,
-      before,
-    } = pages
+    const { groups, pageSize, units, mobileSize, mobilePage, pageCount, mobilePageCount } =
+      this.model.pages
     const grouped = Boolean(groups)
     // The count stands once: in a pager of rows when there is one, else in the toolbar.
     const paged = !grouped && (mobile ? mobilePageCount : pageCount) > 1
@@ -1192,8 +1127,8 @@ export class LintjeDataTable extends LintjeContentTileElement {
           aria-label=${scrolls ? (this.data?.caption ?? nothing) : nothing}
         >
           <!-- Mobile representation: two columns (C8). -->
-          ${this.mobileTable(mobileRows, mobilePageCount, mobileSize, copy, mobileGroups)}
-          ${this.fullTable(visible, pageCount, pageSize, edges, pageGroups, before)}
+          ${this.mobileTable(copy)}
+          ${this.fullTable(edges)}
         </div>
       </div>
       ${
@@ -1213,7 +1148,7 @@ export class LintjeDataTable extends LintjeContentTileElement {
           : nothing
       }
       ${mobile ? this.selectionBar(true) : nothing} ${this.panels(edges)}
-      ${active && this.columns.some((column) => column.editor) ? this.#editing.renderStatus() : nothing}
+      ${active && this.model.hasEditors ? this.#editing.renderStatus() : nothing}
       ${
         this.plain
           ? nothing
@@ -1227,7 +1162,7 @@ export class LintjeDataTable extends LintjeContentTileElement {
   /** "6 van 131 rijen" while a filter narrows the rows and the host gave the total. */
   private get filteredCount(): string {
     const total = this.data?.totalRows
-    const active = this.filterColumns.some((column) =>
+    const active = this.model.filters.some((column) =>
       isFilterActive(this.filterValues[column.key]),
     )
     return active && total != null ? `${this.rowTotal} van ${rowCount(total)}` : ''
@@ -1242,9 +1177,9 @@ export class LintjeDataTable extends LintjeContentTileElement {
     const groups = this.groupToggle(allGroups)
     const tools =
       groups === nothing ? undefined : html`<div class="lintje-data-table__tools">${groups}</div>`
-    if (this.filterColumns.length === 0 && sortMenu === nothing && !tools) return nothing
+    if (this.model.filters.length === 0 && sortMenu === nothing && !tools) return nothing
     return renderToolbar({
-      columns: this.filterColumns,
+      columns: this.model.filters,
       values: this.filterValues,
       count: paged ? '' : this.filteredCount,
       sortMenu,
@@ -1259,14 +1194,12 @@ export class LintjeDataTable extends LintjeContentTileElement {
   /** "Alles inklappen" while any group is open, else "Alles uitklappen". */
   private groupToggle(groups: Group[] | null): TemplateResult | typeof nothing {
     if (!groups) return nothing
-    const keys = groups.map((group) => group.key)
-    const collapsed = new Set(this.collapsedGroups)
-    const anyOpen = keys.some((key) => !collapsed.has(key))
+    const anyOpen = groups.some((group) => !this.model.pages.collapsed.has(group.key))
     return html`<button
       type="button"
       class="lintje-button lintje-button--tertiary lintje-button--compact lintje-data-table__group-all"
       @click=${() => {
-        this.collapsedGroups = anyOpen ? keys : []
+        this.collapsedGroups = anyOpen ? groups.map((group) => group.key) : []
         this.#live.say(anyOpen ? 'Alle groepen ingeklapt' : 'Alle groepen uitgeklapt')
       }}
     >
@@ -1279,11 +1212,10 @@ export class LintjeDataTable extends LintjeContentTileElement {
    * from 768 px, where every column's header sorts.
    */
   private sortMenu(): TemplateResult | typeof nothing {
-    const sortable = this.shown.filter((column) => column.sortable !== false)
-    const [name] = this.shown
-    const measure = this.mobileMeasure
+    const { sortable, measure } = this.model.mobile
+    const [name] = this.model.columns
     if (!sortable.some((column) => column !== name && column !== measure)) return nothing
-    const sort = this.activeSort
+    const sort = this.model.sort
     const items: MenuEntry[] = [
       { heading: 'Sorteren op' },
       ...sortable.map((column) => ({
@@ -1317,11 +1249,6 @@ export class LintjeDataTable extends LintjeContentTileElement {
         if (column && column.key !== current.key) this.toggleSort(column)
       }}
     ></lintje-menu-button>`
-  }
-
-  private get mobileMeasure(): TableColumnData | undefined {
-    const columns = this.shown
-    return columns.find((column) => column.mobileMeasure) ?? columns[1] ?? columns[0]
   }
 
   private selectionBar(mobile: boolean): TemplateResult | typeof nothing {
@@ -1364,7 +1291,7 @@ export class LintjeDataTable extends LintjeContentTileElement {
       })
     }
     if (panel.kind === 'sheet') {
-      const columns = this.filterColumns
+      const columns = this.model.filters
       return renderFiltersSheet({
         columns,
         draft: this.filterDraft,
@@ -1400,29 +1327,13 @@ export class LintjeDataTable extends LintjeContentTileElement {
     })
   }
 
-  private fullTable(
-    visible: Row[],
-    pageCount: number,
-    pageSize: number,
-    edges: ScrollEdges,
-    groups: Group[] | null,
-    before: number,
-  ): TemplateResult {
+  private fullTable(edges: ScrollEdges): TemplateResult {
     const data = this.data as DataTableData
-    const columns = this.shown
-    const selectable = Boolean(data.selectable)
-    const sort = this.activeSort
-    const rowActions = data.rowActions?.length ? data.rowActions : null
-    const details = this.detailColumns.length > 0
+    const { columns, selectable, sort, rowActions, span, pages } = this.model
+    const { visible, pageCount, pageSize, pageGroups: groups } = pages
+    const details = this.model.details.length > 0
     const copy = edges === this.#modalEdges ? 'modal' : 'tile'
-    const grid: EditGrid = {
-      ids: visible.map((row) => this.rowKey(row)),
-      columns,
-      offset: before,
-      copy,
-    }
-    const span =
-      columns.length + (selectable ? 1 : 0) + (details ? 1 : 0) + (this.actionColumn ? 1 : 0)
+    const grid: EditGrid = { ...this.model.grid, copy }
     // By key: a row that shifts takes its open field along, instead of lending it to another row.
     const rowsOf = (list: Row[], first: number, inGroup: boolean): unknown => {
       const keys = uniqueKeys(list.map((row) => this.rowKey(row)))
@@ -1459,7 +1370,7 @@ export class LintjeDataTable extends LintjeContentTileElement {
           }
           ${columns.map((column) => this.headerCell(column, sort, edges))}
           ${
-            this.actionColumn
+            this.model.actionColumn
               ? html`<th scope="col" class="lintje-data-table__header-cell lintje-data-table__action-cell">
                   ${rowActions ? html`<span class="visually-hidden">Acties</span>` : nothing}
                   ${
@@ -1484,7 +1395,7 @@ export class LintjeDataTable extends LintjeContentTileElement {
                 groups,
                 ({ key }) => key,
                 (group) => {
-                  const open = !this.shutGroups.includes(group.key)
+                  const open = !this.model.pages.collapsed.has(group.key)
                   const start = first
                   first += open ? group.rows.length : 0
                   return html`<tbody class="lintje-data-table__group">
@@ -1514,7 +1425,7 @@ export class LintjeDataTable extends LintjeContentTileElement {
             </tbody>`
       }
       ${this.sizerRow(columns)}
-      ${this.totalsRow(columns, data.totals, data.totalsLabel ?? 'Totaal')}
+      ${this.totalsRow(columns, this.model.totals, this.model.totalsLabel)}
     </table>`
   }
 
@@ -1533,7 +1444,7 @@ export class LintjeDataTable extends LintjeContentTileElement {
             : nothing
         }
         ${
-          this.detailColumns.length > 0
+          this.model.details.length > 0
             ? html`<td class="lintje-data-table__cell lintje-data-table__detail-cell"></td>`
             : nothing
         }
@@ -1553,7 +1464,7 @@ export class LintjeDataTable extends LintjeContentTileElement {
           </td>`
         })}
         ${
-          this.actionColumn
+          this.model.actionColumn
             ? html`<td class="lintje-data-table__cell lintje-data-table__action-cell"></td>`
             : nothing
         }
@@ -1669,10 +1580,6 @@ export class LintjeDataTable extends LintjeContentTileElement {
   }
 
   /** The desktop's last column: the rows' menus, and in its head the column chooser. */
-  private get actionColumn(): boolean {
-    return Boolean(this.data?.rowActions?.length) || Boolean(this.data?.columnChooser)
-  }
-
   /**
    * Whether this copy draws the slots: only the one the reader sees (the modal while it is open,
    * the phone's table below 768 px), since the first slot of a name in the shadow root takes the
@@ -1690,7 +1597,8 @@ export class LintjeDataTable extends LintjeContentTileElement {
     copy: string,
     phone: boolean,
   ): unknown {
-    if (!column.slot || column === this.shown[0] || !this.drawsSlots(copy, phone)) return content
+    if (!column.slot || column === this.model.columns[0] || !this.drawsSlots(copy, phone))
+      return content
     return html`<slot class="lintje-data-table__slot" name=${`${column.key}-${this.rowKey(row)}`}
       >${content}</slot
     >`
@@ -1705,19 +1613,15 @@ export class LintjeDataTable extends LintjeContentTileElement {
     inGroup: boolean,
   ): TemplateResult {
     const data = this.data as DataTableData
-    const columns = this.shown
-    const selectable = Boolean(data.selectable)
-    const clickable = Boolean(data.clickable) && !selectable
-    const rowActions = data.rowActions?.length ? data.rowActions : null
-    const detailColumns = this.detailColumns
+    const { columns, selectable, clickable, rowActions, details: detailColumns, span } = this.model
     const id = this.rowKey(row)
     const hasControls =
       clickable ||
-      (selectable && !this.#selection.disabled.has(id)) ||
+      (selectable && !this.model.selection.disabled.has(id)) ||
       data.openable ||
       rowActions ||
       detailColumns.length > 0 ||
-      columns.some((column) => column.editor || column.slot)
+      this.model.hasCellControls
     // A static row needs a keyboard stop to reveal the compact change's words or a cut value.
     const reveals =
       !hasControls &&
@@ -1729,15 +1633,10 @@ export class LintjeDataTable extends LintjeContentTileElement {
           (Boolean(column.truncate) && cellText(column, row[column.key]) != null),
       )
     const selected = id === data.selectedId
-    const isChecked = this.#selection.checked.has(id)
-    const isOpen = detailColumns.length > 0 && this.openRows.includes(id)
+    const isChecked = this.model.selection.checked.has(id)
+    const isOpen = detailColumns.length > 0 && this.model.openRows.has(id)
     // Encoded: aria-controls is a list of ids, so a key with a space would name several.
     const detailId = `lintje-data-table-${copy}-row-${encodeURIComponent(id)}`
-    const span =
-      columns.length +
-      (selectable ? 1 : 0) +
-      (detailColumns.length > 0 ? 1 : 0) +
-      (this.actionColumn ? 1 : 0)
     return html`<tr
         class=${classMap({
           'lintje-data-table__row': true,
@@ -1816,7 +1715,7 @@ export class LintjeDataTable extends LintjeContentTileElement {
                   this.rowAction(row, action),
                 )}
               </td>`
-            : this.actionColumn
+            : this.model.actionColumn
               ? html`<td class="lintje-data-table__cell lintje-data-table__action-cell"></td>`
               : nothing
         }
@@ -1900,10 +1799,9 @@ export class LintjeDataTable extends LintjeContentTileElement {
    * the group's subtotals, so a collapsed table still reads.
    */
   private groupRow(group: Group, open: boolean): TemplateResult {
-    const data = this.data as DataTableData
     const column = this.groupColumn as TableColumnData
-    const columns = this.shown
-    const subtotals = data.groupTotals?.[group.key]
+    const columns = this.model.columns
+    const subtotals = group.totals
     const count = group.rows.length
     const heading = html`<button
       type="button"
@@ -1926,7 +1824,7 @@ export class LintjeDataTable extends LintjeContentTileElement {
   }
 
   private subtotalRow(group: Group, columns: TableColumnData[]): TemplateResult | typeof nothing {
-    const subtotals = this.data?.groupTotals?.[group.key]
+    const subtotals = group.totals
     if (!subtotals) return nothing
     const column = this.groupColumn as TableColumnData
     const word = formatText(column, group.value) ?? 'Zonder waarde'
@@ -1967,14 +1865,14 @@ export class LintjeDataTable extends LintjeContentTileElement {
         ? html`<td class="lintje-data-table__cell lintje-data-table__check-cell">${check}</td>`
         : nothing
     }${
-      this.detailColumns.length > 0
+      this.model.details.length > 0
         ? html`<td class="lintje-data-table__cell lintje-data-table__detail-cell"></td>`
         : nothing
     }`
   }
 
   private actionCell(): TemplateResult | typeof nothing {
-    return this.actionColumn
+    return this.model.actionColumn
       ? html`<td class="lintje-data-table__cell lintje-data-table__action-cell"></td>`
       : nothing
   }
@@ -2057,30 +1955,19 @@ export class LintjeDataTable extends LintjeContentTileElement {
         </td>`
   }
 
-  private mobileTable(
-    rows: Row[],
-    pageCount: number,
-    pageSize: number,
-    copy: 'tile' | 'modal',
-    groups: Group[] | null,
-  ): TemplateResult {
+  private mobileTable(copy: 'tile' | 'modal'): TemplateResult {
     const data = this.data as DataTableData
-    const columns = this.shown
-    const selectable = Boolean(data.selectable)
+    const { columns, selectable, sort, rowActions, mobile, pages } = this.model
+    const {
+      mobileRows: rows,
+      mobilePageCount: pageCount,
+      mobileSize: pageSize,
+      mobileGroups: groups,
+    } = pages
     const nameColumn = columns[0]
-    const measureColumn = this.mobileMeasure
-    const sort = this.activeSort
+    const { measure: measureColumn, actionColumn, span } = mobile
     if (!nameColumn || !measureColumn)
       return html`<table class="lintje-data-table__mobile"></table>`
-    const rowActions = data.rowActions?.length ? data.rowActions : null
-    // The columns the two cells leave out stand in a list under the row (WCAG 1.4.10), with what
-    // the desktop's detail lists.
-    const others = [
-      ...columns.filter((column) => column !== nameColumn && column !== measureColumn),
-      ...this.detailColumns,
-    ]
-    const actionColumn = Boolean(rowActions) || others.length > 0
-    const span = actionColumn ? 3 : 2
     const active = sort.key === measureColumn.key
     const slotLine = Boolean(measureColumn.slot) && this.drawsSlots(copy, true)
     // In a row's detail the labels carry no "i": the heads above already do.
@@ -2165,22 +2052,18 @@ export class LintjeDataTable extends LintjeContentTileElement {
       ${
         groups
           ? groups.map((group) => {
-              const open = !this.shutGroups.includes(group.key)
+              const open = !this.model.pages.collapsed.has(group.key)
               return html`<tbody class="lintje-data-table__group">
                 ${this.mobileGroupRow(group, open, measureColumn, span)}
                 ${
-                  open
-                    ? group.rows.map((row) =>
-                        this.mobileRow(row, copy, others, actionColumn, span, measureColumn),
-                      )
-                    : nothing
+                  open ? group.rows.map((row) => this.mobileRow(row, copy, measureColumn)) : nothing
                 }
                 ${
-                  open && data.groupTotals?.[group.key]
+                  open && group.totals
                     ? this.mobileSumRow(
                         'lintje-data-table__subtotal',
                         `Subtotaal ${formatText(this.groupColumn as TableColumnData, group.value) ?? 'Zonder waarde'}`,
-                        data.groupTotals[group.key]?.[measureColumn.key],
+                        group.totals[measureColumn.key],
                         measureColumn,
                         span,
                       )
@@ -2189,7 +2072,7 @@ export class LintjeDataTable extends LintjeContentTileElement {
               </tbody>`
             })
           : html`<tbody>
-              ${rows.map((row) => this.mobileRow(row, copy, others, actionColumn, span, measureColumn))}
+              ${rows.map((row) => this.mobileRow(row, copy, measureColumn))}
               <!-- Empty rows with the same two lines per cell keep a short last page as tall as a full one. -->
               ${
                 pageCount > 1
@@ -2202,7 +2085,7 @@ export class LintjeDataTable extends LintjeContentTileElement {
                         <td class="lintje-data-table__mobile-cell lintje-data-table__mobile-cell--name">
                           <span class="lintje-data-table__mobile-name">&nbsp;</span>
                           ${
-                            this.hasSubline
+                            this.model.mobile.hasSubline
                               ? html`<span class="lintje-data-table__mobile-sub">&nbsp;</span>`
                               : nothing
                           }
@@ -2234,12 +2117,12 @@ export class LintjeDataTable extends LintjeContentTileElement {
             </tbody>`
       }
       ${
-        data.totals
+        this.model.totals
           ? html`<tfoot>
               ${this.mobileSumRow(
                 'lintje-data-table__total',
-                data.totalsLabel ?? 'Totaal',
-                data.totals[measureColumn.key],
+                this.model.totalsLabel,
+                this.model.totals[measureColumn.key],
                 measureColumn,
                 span,
               )}
@@ -2253,17 +2136,12 @@ export class LintjeDataTable extends LintjeContentTileElement {
   private mobileRow(
     row: Row,
     copy: 'tile' | 'modal',
-    others: TableColumnData[],
-    actionColumn: boolean,
-    span: number,
     measureColumn: TableColumnData,
   ): TemplateResult {
     const data = this.data as DataTableData
-    const columns = this.shown
+    const { columns, selectable, clickable, rowActions, mobile } = this.model
     const nameColumn = columns[0] as TableColumnData
-    const selectable = Boolean(data.selectable)
-    const clickable = Boolean(data.clickable) && !selectable
-    const rowActions = data.rowActions?.length ? data.rowActions : null
+    const { details: others, actionColumn, span } = mobile
     // The phone's one measure has the room a compact change saves: it shows the change whole.
     const measureDrawn: TableColumnData =
       measureColumn.format === 'change-compact'
@@ -2272,7 +2150,7 @@ export class LintjeDataTable extends LintjeContentTileElement {
     const id = this.rowKey(row)
     const detail = this.rowDetail(row)
     const status = this.mobileStatus(measureColumn, row)
-    const isOpen = others.length > 0 && this.openRows.includes(id)
+    const isOpen = others.length > 0 && this.model.openRows.has(id)
     const detailId = `lintje-data-table-${copy}-detail-${encodeURIComponent(id)}`
     // The cells on a line of their own name their row, as a <th scope="row"> only reaches its own line.
     const nameId = `lintje-data-table-${copy}-name-${encodeURIComponent(id)}`
@@ -2280,7 +2158,7 @@ export class LintjeDataTable extends LintjeContentTileElement {
     const identity = html`<span class="lintje-data-table__mobile-name"
         >${this.opener(row, this.cell(nameColumn, row[nameColumn.key]), selected)}</span
       >${this.subline(row)}`
-    const isChecked = this.#selection.checked.has(id)
+    const isChecked = this.model.selection.checked.has(id)
     // A host's element in the measure gets a line of its own: beside the name a field has no room.
     const slotLine = Boolean(measureColumn.slot) && this.drawsSlots(copy, true)
     const measure = this.slotted(
@@ -2395,7 +2273,7 @@ export class LintjeDataTable extends LintjeContentTileElement {
     span: number,
   ): TemplateResult {
     const column = this.groupColumn as TableColumnData
-    const subtotal = this.data?.groupTotals?.[group.key]?.[measureColumn.key]
+    const subtotal = group.totals?.[measureColumn.key]
     const count = group.rows.length
     const toggle = html`<button
       type="button"
@@ -2660,21 +2538,13 @@ export class LintjeDataTable extends LintjeContentTileElement {
       ><span class="visually-hidden">${words}</span>`
   }
 
-  private get sublineColumns(): TableColumnData[] {
-    return this.columns.filter((column) => column.mobileSubline)
-  }
-
-  private get hasSubline(): boolean {
-    return Boolean(this.data?.mobileSublineTemplate) || this.sublineColumns.length > 0
-  }
-
   private subline(row: Row): TemplateResult | typeof nothing {
     const template = this.data?.mobileSublineTemplate
     let text: string | null = null
     if (template) {
       text = fillTemplate(template, row, this.columns)
-    } else if (this.sublineColumns.length > 0) {
-      text = this.sublineColumns
+    } else if (this.model.mobile.sublineColumns.length > 0) {
+      text = this.model.mobile.sublineColumns
         .map((column) => formatText(column, row[column.key]) ?? '—')
         .join(' · ')
     }
@@ -2695,14 +2565,14 @@ export class LintjeDataTable extends LintjeContentTileElement {
 
   /** The header box covers all rows, not only this page; the host's rows are only this page. */
   private headerCheck(): TemplateResult {
-    const { ids, all, any } = this.#selection.scope(this.rows.map((row) => this.rowKey(row)))
+    const { ids, all, any } = this.model.scope()
     return this.checkbox(
       html`<span class="visually-hidden">Alles selecteren</span>`,
       all,
       any,
       (on) => {
         // A row the reader cannot change keeps its check.
-        const fixed = this.checkedIds.filter((id) => this.#selection.disabled.has(id))
+        const fixed = this.checkedIds.filter((id) => this.model.selection.disabled.has(id))
         this.setChecked(
           this.host ? toggleScope(this.checkedIds, ids, on) : on ? [...fixed, ...ids] : fixed,
         )
@@ -2716,7 +2586,7 @@ export class LintjeDataTable extends LintjeContentTileElement {
    */
   private groupCheck(group: Group): TemplateResult | typeof nothing {
     if (!this.data?.selectable) return nothing
-    const { ids, all, any } = this.#selection.scope(group.rows.map((row) => this.rowKey(row)))
+    const { ids, all, any } = this.model.scope(group.rows)
     if (!ids.length) return nothing
     const name = formatText(this.groupColumn as TableColumnData, group.value) ?? 'Zonder waarde'
     return this.checkbox(
@@ -2737,15 +2607,12 @@ export class LintjeDataTable extends LintjeContentTileElement {
       (on) => {
         const others = this.checkedIds.filter((key) => key !== id)
         if (on && this.#shift && this.data?.bulkActions) {
-          const uncheckable = this.#selection.disabled
-          const order = this.drawnRows
-            .map((candidate) => this.rowKey(candidate))
-            .filter((key) => !uncheckable.has(key))
+          const order = this.model.rangeOrder()
           this.setChecked(withRange(this.checkedIds, rangeIds(order, this.#rangeAnchor, id)))
         } else this.setChecked(on ? [...others, id] : others)
         this.#rangeAnchor = id
       },
-      this.#selection.disabled.has(id),
+      this.model.selection.disabled.has(id),
     )
   }
 
