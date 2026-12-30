@@ -5,6 +5,7 @@ import {
   countHits,
   csvRows,
   fold,
+  indexHits,
   isRaw,
   lineText,
   plain,
@@ -77,4 +78,21 @@ describe('log lines', () => {
       [undefined, undefined, undefined, 'los'],
     ])
   })
+})
+
+it('numbers hits across lines, skipping colour codes and lines without matches', () => {
+  const entries = [
+    { id: 'a', message: 'Fout fout' },
+    { id: 'b', message: 'klaar' },
+    { id: 'c', message: 'Fo\u001b[31mut' },
+  ]
+  expect(indexHits(entries, 'fout')).toEqual({
+    total: 3,
+    lines: [
+      { first: 1, hits: 2 },
+      { first: 3, hits: 0 },
+      { first: 3, hits: 1 },
+    ],
+  })
+  expect(indexHits(entries, '').total).toBe(0)
 })

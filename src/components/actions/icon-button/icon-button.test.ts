@@ -1,5 +1,5 @@
 /** The icon button's name: Lintje's tooltip instead of a `title`, and no tip where one is already. */
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { loadIcon, putIcons, resetIcons, setIconSource } from '../../../icons/loader'
 import './icon-button'
 import '../../overlays/tooltip/tooltip'
@@ -59,5 +59,37 @@ describe('lintje-icon-button, its name', () => {
     expect(control(element).textContent?.trim()).toBe('Bewerken')
     expect(tip(element)!.text).toBe('')
     expect(control(element).hasAttribute('title')).toBe(false)
+  })
+})
+
+describe('lintje-icon-button as a link', () => {
+  beforeEach(() => {
+    putIcons([['functioneel-bewerken', GLYPH]])
+  })
+
+  it('stays a focusable link without href when it is disabled, like lintje-button', async () => {
+    document.body.innerHTML = `<lintje-icon-button icon="functioneel-bewerken" label="Bewerk" href="/bewerk" disabled></lintje-icon-button>`
+    const element = document.body.firstElementChild as LintjeIconButton
+    await element.updateComplete
+    const anchor = element.shadowRoot!.querySelector('a')!
+    expect(anchor.hasAttribute('href')).toBe(false)
+    expect(anchor.getAttribute('role')).toBe('link')
+    expect(anchor.getAttribute('tabindex')).toBe('0')
+    expect(anchor.getAttribute('aria-disabled')).toBe('true')
+  })
+
+  it('ignores live, which needs the bars of a button', async () => {
+    document.body.innerHTML = `<lintje-icon-button icon="functioneel-bewerken" label="Bewerk" href="/bewerk" live></lintje-icon-button>`
+    const element = document.body.firstElementChild as LintjeIconButton
+    await element.updateComplete
+    const anchor = element.shadowRoot!.querySelector('a')!
+    expect(anchor.classList.contains('is-live')).toBe(false)
+  })
+
+  it('protects a new tab from the page it opened', async () => {
+    document.body.innerHTML = `<lintje-icon-button icon="functioneel-bewerken" label="Bewerk" href="/bewerk" target="_blank"></lintje-icon-button>`
+    const element = document.body.firstElementChild as LintjeIconButton
+    await element.updateComplete
+    expect(element.shadowRoot!.querySelector('a')!.getAttribute('rel')).toBe('noopener noreferrer')
   })
 })

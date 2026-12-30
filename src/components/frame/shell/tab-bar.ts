@@ -71,8 +71,8 @@ function pageTab(shell: LintjeShell, item: ShellLink): TemplateResult {
       type="button"
       class=${classMap({ 'lintje-tab-bar__tab': true, 'focus-inset': true, 'is-current': active })}
       aria-current=${active ? 'page' : nothing}
-      @click=${() => {
-        shell.closeTabSheets()
+      @click=${(event: Event) => {
+        shell.closeTabSheets(event.currentTarget)
         shell.act(item)
       }}
     >
@@ -106,7 +106,7 @@ function pageTab(shell: LintjeShell, item: ShellLink): TemplateResult {
     aria-current=${active ? 'page' : nothing}
     @click=${(event: MouseEvent) => {
       if (item.external || !isPlainClick(event)) return
-      shell.closeTabSheets()
+      shell.closeTabSheets(event.currentTarget)
       shell.follow(item.href as string, event)
     }}
   >
@@ -122,8 +122,8 @@ function partTab(shell: LintjeShell, part: TabPart): TemplateResult | typeof not
       type="button"
       class="lintje-tab-bar__tab lintje-tab-bar__tab--search focus-inset"
       aria-keyshortcuts="/"
-      @click=${() => {
-        shell.closeTabSheets()
+      @click=${(event: Event) => {
+        shell.closeTabSheets(event.currentTarget)
         shell.askSearch()
       }}
     >
@@ -138,9 +138,9 @@ function partTab(shell: LintjeShell, part: TabPart): TemplateResult | typeof not
     type="button"
     class="lintje-tab-bar__tab lintje-tab-bar__tab--menu focus-inset"
     aria-controls=${open ? 'lintje-mobile-menu-panel' : nothing}
-    @click=${() => {
+    @click=${(event: Event) => {
       const open = !shell.menuOpen
-      shell.closeTabSheets()
+      if (open) shell.closeTabSheets(event.currentTarget)
       shell.menuOpen = open
     }}
   >
@@ -152,7 +152,7 @@ export function renderTabBar(shell: LintjeShell, plan: TabPlan): TemplateResult 
   return html`<nav
     class="lintje-tab-bar"
     aria-label="Hoofdnavigatie"
-    @click=${(event: Event) => shell.tabPartTapped(event)}
+    @click=${{ handleEvent: (event: Event) => shell.tabPartTapped(event), capture: true }}
   >
     ${plan.pages.map((item) => pageTab(shell, item))}
     ${plan.parts.map((part) => partTab(shell, part))}

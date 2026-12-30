@@ -1,12 +1,13 @@
 /**
  * Progress against a target, in one colour: the dashed goal line and the figure say whether it is
- * reached; the fill does not judge. The axis runs to 110 so a bar visibly crosses the line. The
+ * reached; the fill does not judge. The axis runs to 110 so a bar visibly crosses the
+ * line, and further where a bar or the target would otherwise leave the drawing. The
  * goal is the legend's one switch; the bars have no key.
  */
 import { html, svg, nothing, type TemplateResult } from 'lit'
 import { ref } from 'lit/directives/ref.js'
 import { styleProps } from '../../../../core/style-props'
-import { formatPercent } from '../../../../core/format'
+import { formatPercent, textWidth } from '../../../../core/format'
 import { rowLabelColumn } from '../shared/scale'
 import { staggerStyle } from '../shared/stagger'
 import { renderTooltip } from '../shared/tooltip'
@@ -40,10 +41,16 @@ export function renderTargetProgressChart(
     { font: controller.font },
   )
   const { labelEnd, barStart } = column
-  const axisMax = 110
   const plotWidth = Math.max(40, width - barStart - 70)
+  // The room right of 110 takes a bar somewhat past it; one that would leave the drawing, or a
+  // target there, scales the axis.
+  const reach = Math.max(target, ...rows.map((row) => row.value ?? 0))
+  const axisMax = Math.max(110, (reach * plotWidth) / Math.max(plotWidth, width - barStart - 1))
   const scale = (value: number) => (plotWidth * value) / axisMax
   const targetX = barStart + scale(target)
+  const targetText = `${targetLabel ?? 'doel'} ${formatPercent(target)}`
+  // Right of the line, or left of it where the drawing ends first.
+  const targetRight = targetX + 6 + textWidth(targetText, controller.font) <= width
   // No room right of the bar: the label goes inside it.
   const labelInside = (value: number) => barStart + scale(value) + 46 > width
   const color = chartColor(spec.color) ?? DEFAULT_SERIES_COLOR
@@ -133,7 +140,8 @@ export function renderTargetProgressChart(
         <line class="lintje-chart__row-base" x1=${barStart} x2=${barStart} y1=${0} y2=${rows.length * rowHeight + 2} />
         <g class="lintje-chart__series ${goalOff ? 'is-off' : ''}">
           <line class="lintje-chart__threshold" x1=${targetX} x2=${targetX} y1=${0} y2=${rows.length * rowHeight + 2} />
-          <text x=${targetX + 6} y=${rows.length * rowHeight + 16} class="lintje-chart__axis-label">${targetLabel ?? 'doel'} ${formatPercent(target)}</text>
+          <text x=${targetX + (targetRight ? 6 : -6)} y=${rows.length * rowHeight + 16} text-anchor=${targetRight ? 'start' : 'end'}
+                class="lintje-chart__axis-label">${targetText}</text>
         </g>
         <!-- Over the line, so the halo cuts it where a label right of its bar crosses it. -->
         ${rows.map((row, i) =>

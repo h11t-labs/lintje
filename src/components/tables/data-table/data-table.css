@@ -276,7 +276,8 @@
 /* The chooser's tooltip is a sentence, not a column label: it does not take the head's capitals. */
 .lintje-data-table__action-cell lintje-tooltip { text-transform: none; letter-spacing: normal; font-weight: 400; }
 .lintje-data-table__selection {
-  position: sticky; top: var(--h-sticky); z-index: 1;
+  /* Under the shell's bar and the filter bar that sticks there. */
+  position: sticky; top: var(--lintje-stuck-top, calc(var(--lintje-shell-top, 0px) + var(--lintje-filter-bar-room, 0px))); z-index: 1;
   display: flex; flex-wrap: wrap; align-items: center;
   gap: var(--space-2) var(--space-4);
   padding: var(--space-2) var(--space-3);

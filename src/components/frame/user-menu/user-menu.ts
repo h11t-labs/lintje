@@ -45,8 +45,7 @@ import userMenuCss from './user-menu.css?inline'
 import sheetCss from '../../shared/sheet.css?inline'
 import { SheetLeave, renderSheetHead } from '../../shared/sheet'
 import { isPlainClick } from '../../../core/links'
-import { standsIn } from '../../../core/focus'
-import { answerMenuKey } from '../../shared/menu-keys'
+import { MenuInteraction, answerMenuKey } from '../../shared/menu-keys'
 import { titleWhenCut } from '../../shared/cut-text'
 import type { Person } from '../../../types'
 import { uniqueId } from '../../../core/id'
@@ -135,10 +134,14 @@ export class LintjeUserMenu extends LintjeElement {
     this.setOpen(true)
   }
 
-  private hide(returnFocus: boolean): void {
-    this.setOpen(false)
-    if (returnFocus) this.trigger?.focus()
-  }
+  readonly #menu = new MenuInteraction(
+    this,
+    () => this.trigger,
+    (focus) => this.show(focus),
+    () => {
+      this.setOpen(false)
+    },
+  )
 
   private setOpen(open: boolean): void {
     if (this.open === open) return
@@ -156,45 +159,20 @@ export class LintjeUserMenu extends LintjeElement {
     }
   }
 
-  // The focus leaving the element closes the menu. A press that takes no focus blurs to nothing,
-  // or to a focusable box around the element: neither is leaving.
-  private readonly onFocusOut = (event: FocusEvent): void => {
-    const next = event.relatedTarget as Node | null
-    if (!this.open || !next || standsIn(next, this) || standsIn(this, next)) return
-    this.hide(false)
-  }
-
-  constructor() {
-    super()
-    this.addEventListener('focusout', this.onFocusOut)
-  }
-
-  private readonly onTriggerKeydown = (event: KeyboardEvent): void => {
-    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-      event.preventDefault()
-      this.show(event.key === 'ArrowDown' ? 'first' : 'last')
-    }
-  }
-
   private readonly onMenuKeydown = (event: KeyboardEvent): void => {
     if (this.inline) return
     // The sheet has no popover to answer Escape.
     if (isFreshEscape(event) && this.sheet) {
       answerEscape(event)
-      this.hide(true)
+      this.#menu.hide(true)
       return
     }
     answerMenuKey(event, {
       rows: this.rowElements(),
       trigger: this.trigger,
       around: this,
-      close: () => this.hide(false),
+      close: () => this.#menu.hide(false),
     })
-  }
-
-  private onPopoverClose(event: CustomEvent<{ reason: string }>): void {
-    event.stopPropagation()
-    this.hide(event.detail?.reason === 'escape')
   }
 
   private choose(item: MenuItem, event: MouseEvent): void {
@@ -203,13 +181,13 @@ export class LintjeUserMenu extends LintjeElement {
       return
     }
     if (item.href && !isPlainClick(event)) return
-    this.hide(!this.inline)
+    this.#menu.hide(!this.inline)
     this.emit('lintje-action', { value: item.value })
     if (item.href) this.followLink(item.href, event)
   }
 
   private logout(): void {
-    this.hide(!this.inline)
+    this.#menu.hide(!this.inline)
     this.emit('lintje-logout')
   }
 
@@ -233,7 +211,7 @@ export class LintjeUserMenu extends LintjeElement {
     // A viewport of 768 px or wider closes the open sheet, as it closes the shell's menu and the
     // notifications, and gives the focus to the trigger.
     const sheetGone = this.#wasMobile === true && !this.#mobile.matches
-    if (sheetGone && this.open && this.variant !== 'side' && !this.inline) this.hide(true)
+    if (sheetGone && this.open && this.variant !== 'side' && !this.inline) this.#menu.hide(true)
     this.#wasMobile = this.#mobile.matches
   }
 
@@ -430,8 +408,8 @@ export class LintjeUserMenu extends LintjeElement {
         aria-haspopup="menu"
         aria-expanded=${String(this.open)}
         aria-controls=${this.#menuId}
-        @click=${() => (this.open ? this.hide(false) : this.show('first'))}
-        @keydown=${this.onTriggerKeydown}
+        @click=${this.#menu.toggle}
+        @keydown=${this.#menu.onTriggerKeydown}
         @pointerenter=${side ? this.onTriggerPointerEnter : nothing}
       >
         ${renderAvatar(user ?? null, { onNav: true, size: side ? 'large' : 'medium' })}
@@ -460,8 +438,8 @@ export class LintjeUserMenu extends LintjeElement {
         aria-haspopup="menu"
         aria-expanded=${String(this.open)}
         aria-controls=${this.#menuId}
-        @click=${() => (this.open ? this.hide(false) : this.show('first'))}
-        @keydown=${this.onTriggerKeydown}
+        @click=${this.#menu.toggle}
+        @keydown=${this.#menu.onTriggerKeydown}
       >
         <span class="lintje-tab-bar__glyph" aria-hidden="true"
           >${renderAvatar(this.user ?? null, { onNav: true, size: 'small' })}</span
@@ -486,7 +464,7 @@ export class LintjeUserMenu extends LintjeElement {
           'lintje-user-menu__scrim': true,
           'is-leaving': leaving,
         })}
-        @click=${() => this.hide(false)}
+        @click=${() => this.#menu.hide(false)}
       ></div>
       <div
         class=${classMap({
@@ -503,7 +481,7 @@ export class LintjeUserMenu extends LintjeElement {
           title: 'Jij',
           closeLabel: 'Jouw menu sluiten',
           closeClass: 'lintje-user-menu__close',
-          onClose: () => this.hide(true),
+          onClose: () => this.#menu.hide(true),
         })}
         ${this.renderContent()}
       </div>`
@@ -518,7 +496,7 @@ export class LintjeUserMenu extends LintjeElement {
         .anchor=${side ? this.renderRoot?.querySelector('.lintje-user-menu__anchor') : undefined}
         .opener=${side ? this.trigger : undefined}
         ?open=${this.open}
-        @lintje-close=${this.onPopoverClose}
+        @lintje-close=${this.#menu.onPopoverClose}
         >${this.renderContent()}</lintje-popover
       >`
   }

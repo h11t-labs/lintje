@@ -92,6 +92,19 @@ const ROWS: Row[] = [
     foot: '.lintje-field__hint',
     choice: described,
   },
+  {
+    name: 'checkbox-group option with an icon',
+    tag: 'lintje-checkbox-group',
+    props: { options: ICON_OPTIONS },
+    foot: '.lintje-field__hint',
+    choice: described,
+  },
+  {
+    name: 'radio-group option with an icon',
+    tag: 'lintje-radio-group',
+    props: { options: ICON_OPTIONS },
+    foot: '.lintje-field__hint',
+  },
 ]
 
 /** Waits until the element and the parts it draws with other elements have drawn. */

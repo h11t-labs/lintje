@@ -346,6 +346,37 @@ function filterRow(layout: 'top' | 'side', width: number): Row {
   }
 }
 
+/** The table's selection bar, right under the shell's bar or the filter bar that sticks there. */
+function selectionRow(filters: boolean): Row {
+  return {
+    tag: 'lintje-data-table',
+    marker: `the selection bar under the ${filters ? 'filter' : 'shell'} bar at 1440 px`,
+    width: 1440,
+    side: 'top',
+    reserves: false,
+    flush: true,
+    mount: async () => {
+      const table = create('lintje-data-table', { data: TABLE })
+      const bar = filters ? create('lintje-filter-bar', { data: FILTERS }) : null
+      const element = await shell('top', [...(bar ? [bar] : []), table, spacer(1200)])
+      await table.updateComplete
+      const target = all(
+        table.shadowRoot!,
+        '.lintje-data-table__full tbody .lintje-choice__input',
+      )[20] as HTMLElement
+      return {
+        scroller: document.documentElement,
+        cover: () => find(table, '.lintje-data-table__selection'),
+        above: bar ? () => find(bar, '.lintje-filter-bar.is-sticky') : shellBar(element, 'top'),
+        target,
+        // The checkbox's own box is the size of nothing: the reader sees its cell.
+        box: target.closest('td, th') as HTMLElement,
+        remove: () => table.remove(),
+      }
+    },
+  }
+}
+
 /** A list's filters, twelve groups of six: taller than any window. */
 const TALL_COLUMN: FilterColumnData = {
   count: '60 aanvragen',
@@ -762,31 +793,8 @@ const ROWS: Row[] = [
   ZONE_ROW,
   composerRow(1440),
   composerRow(390),
-  {
-    tag: 'lintje-data-table',
-    marker: 'the selection bar at the top at 1440 px',
-    width: 1440,
-    side: 'top',
-    reserves: false,
-    mount: async () => {
-      const table = create('lintje-data-table', { data: TABLE })
-      const element = await shell('top', [table, spacer(1200)])
-      await table.updateComplete
-      const target = all(
-        table.shadowRoot!,
-        '.lintje-data-table__full tbody .lintje-choice__input',
-      )[20] as HTMLElement
-      return {
-        scroller: document.documentElement,
-        cover: () => find(table, '.lintje-data-table__selection'),
-        above: shellBar(element, 'top'),
-        target,
-        // The checkbox's own box is the size of nothing: the reader sees its cell.
-        box: target.closest('td, th') as HTMLElement,
-        remove: () => table.remove(),
-      }
-    },
-  },
+  selectionRow(false),
+  selectionRow(true),
   {
     tag: 'lintje-data-table',
     marker: 'the selection bar at the bottom at 390 px',

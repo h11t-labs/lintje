@@ -1,0 +1,12 @@
+/* Each conversation keeps its sticky composer inside its own scrolling area. */
+.guide__chat {
+  display: grid;
+  height: 760px;
+  overflow-y: auto;
+  border: 1px solid var(--color-border-default);
+}
+.guide__chat--start { height: 620px; }
+
+@media screen and (max-width: 767.98px) {
+  .guide__chat { height: 640px; }
+}

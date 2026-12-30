@@ -6,7 +6,14 @@
  */
 import { html, svg, nothing, type TemplateResult } from 'lit'
 import { ref } from 'lit/directives/ref.js'
-import { axisColumn, plotWidth, valueScale, xPosition, yPosition } from '../shared/scale'
+import {
+  axisColumn,
+  figureDecimals,
+  plotWidth,
+  valueScale,
+  xPosition,
+  yPosition,
+} from '../shared/scale'
 import { formatNumber, textWidth } from '../../../../core/format'
 import {
   NO_DATA_KEY,
@@ -127,6 +134,7 @@ export function renderStackedAreaChart(
   })
   const { min, max, ticks } = valueScale(reach)
   // The first x label is centered on the plot's left edge; the column keeps room for half of it.
+  const decimals = figureDecimals(spec.series.flatMap((row) => row.values))
   const axis = axisColumn(ticks, controller.width, {
     font: controller.font,
     minimum: Math.ceil(textWidth(labels[0] ?? '', controller.font) / 2),
@@ -185,13 +193,13 @@ export function renderStackedAreaChart(
         ...[...visible].reverse().flatMap((row) => [
           {
             label: row.label,
-            value: row.values[i] == null ? NO_DATA : formatNumber(row.values[i]!),
+            value: row.values[i] == null ? NO_DATA : formatNumber(row.values[i]!, decimals),
             color: row.color,
           },
           // The parts "Overig" holds, each named, indented under it.
           ...row.folded.map((part) => ({
             label: part.label,
-            value: part.values[i] == null ? NO_DATA : formatNumber(part.values[i]!),
+            value: part.values[i] == null ? NO_DATA : formatNumber(part.values[i]!, decimals),
             part: true,
           })),
         ]),
@@ -199,7 +207,7 @@ export function renderStackedAreaChart(
           ? [
               {
                 label: totalLabel,
-                value: finalTops[i].complete ? formatNumber(finalTops[i].total) : NO_DATA,
+                value: finalTops[i].complete ? formatNumber(finalTops[i].total, decimals) : NO_DATA,
                 divider: true,
               },
             ]

@@ -193,6 +193,11 @@ Verder lezen:
   [`examples/styleguide/`](examples/styleguide/)): per element zijn voorbeelden, hun code en wat
   je kunt instellen — attributen, eigenschappen, events en de plekken voor eigen inhoud.
 
+### Je pagina controleren
+
+Met `npx lintje check index.html app.js app.css` [controleer je de bestanden van een pagina](docs/guides/skills.md)
+op onder meer ongeldige tags, datavelden, events en tokens.
+
 ### Met een AI-assistent
 
 Bouw je met Claude Code, Codex, Cursor of een andere assistent, geef hem dan de skills van Lintje.
@@ -257,7 +262,7 @@ Bijdragen is welkom. Welke weg je neemt, hangt af van wat je verandert:
   volledig beschreven dat ook een AI-assistent het kan oppakken.
 - **Een kwetsbaarheid** meld je niet in een issue, maar zoals [`SECURITY.md`](SECURITY.md) zegt.
 
-Aan de slag, met Node 20.19+ of 22.12+:
+Aan de slag, met Node 22.12+, 24 of 26:
 
 ```bash
 npm ci                                   # installeert alles en zet de iconen klaar

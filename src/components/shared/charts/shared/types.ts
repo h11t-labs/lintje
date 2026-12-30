@@ -64,6 +64,11 @@ export interface BarSeriesData {
   links?: (ChartLink | null)[]
 }
 
+export interface GroupedBarSeriesData extends BarSeriesData {
+  /** The comparison, such as last week: always grey, whatever its `color`. */
+  comparison?: boolean
+}
+
 /** One point of a scatter plot: a named record, clickable with a `href` like a table row. */
 export interface ScatterPoint {
   label: string
@@ -168,7 +173,7 @@ export type ChartSpec =
   | {
       kind: 'grouped-bar'
       labels: string[]
-      series: BarSeriesData[]
+      series: GroupedBarSeriesData[]
       axisTitle?: string
       small?: boolean
     }

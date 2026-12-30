@@ -147,6 +147,11 @@ export abstract class LintjeInputElement extends LintjeGridItemElement {
     this.syncValidity()
   }
 
+  /** Posts the value the field holds now, ahead of its update. */
+  protected postValue(): void {
+    this.syncForm()
+  }
+
   /** What the control posts beside its value, under keys of its own. */
   protected get formExtras(): [string, string][] {
     return []
@@ -337,6 +342,8 @@ export abstract class LintjeInputElement extends LintjeGridItemElement {
   protected announce(value: unknown, url: unknown = value): void {
     // A disabled control commits nothing, even when something else moves it.
     if (this.isDisabled) return
+    // Before the event: a host may submit the form from its handler.
+    this.postValue()
     this.emitLocal('lintje-change', { value })
     if (this.name) this.emit('lintje-values-change', this.valuesChange(url))
   }
@@ -525,10 +532,14 @@ export abstract class LintjeFormInputElement extends LintjeInputElement {
   // The base posts via `syncForm`; these post a string and set validity in `updated`.
   protected override syncForm(): void {}
 
-  protected override updated(changed: PropertyValues<this>): void {
-    super.updated(changed)
+  protected override postValue(): void {
     this.internals?.setFormValue(this.isDisabled ? null : this.formValue)
     this.syncValidity()
+  }
+
+  protected override updated(changed: PropertyValues<this>): void {
+    super.updated(changed)
+    this.postValue()
   }
 
   protected override submitOnEnter(event: KeyboardEvent, commit: () => boolean | void): void {

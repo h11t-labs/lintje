@@ -46,6 +46,9 @@
  * not the module's to say: `src/categories.json` lists them.
  */
 
+/** Both fallback specimens deliberately name an icon without a file. */
+export const NO_FILE_ON_PURPOSE = 'bestaat-niet'
+
 /** The id of an element's section, as the older addresses name it. */
 export const sectionId = ({ tag, id }) => id ?? `el-${tag.replace('lintje-', '')}`
 

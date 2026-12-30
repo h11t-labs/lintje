@@ -54,7 +54,7 @@ describe('the scale', () => {
 
   it('starts at zero without one, as it did', () => {
     expect(valueScale([41, 52])).toEqual(axisScale(52))
-    expect(valueScale([])).toEqual(axisScale(1))
+    expect(valueScale([])).toEqual(axisScale(1, 4, 0, true))
     expect(axisScale(0)).toEqual({ min: 0, max: 1, ticks: [0, 1] })
   })
 

@@ -145,6 +145,17 @@ const MAPS = [
     },
   },
   {
+    id: 'map-provinces-change', label: 'Verandering', title: 'Kaart · choropleet met waarden onder nul',
+    note: 'De klassen beginnen bij de laagste waarde als die onder nul ligt; de legenda noemt haar.',
+    data: {
+      variant: 'choropleth', geo: 'provinces', unit: 'aanvragen', height: 320,
+      values: PROVINCES.map((province, i) => ({
+        ...province, value: province.value == null ? null : [-120, -45, 0, 60, 180][i % 5],
+      })),
+      description: 'Verandering van het aantal aanvragen per provincie, van min 120 tot plus 180, in vijf klassen; Zeeland heeft geen cijfer.',
+    },
+  },
+  {
     id: 'map-polygons', label: 'Vlakken', title: 'Kaart · vlakken',
     note: 'De variant `polygons` kleurt eigen vlakken in klassen.',
     data: {

@@ -149,6 +149,29 @@ describe('lintje-combobox', () => {
     expect(element.value).toBeNull()
   })
 
+  it.each(['Tab', 'Enter'])('chooses nothing on %s in an emptied field', async (key) => {
+    const element = await mount({ value: 'v2', name: 'p.locatie' })
+    const seen = listen(element)
+    await type(element, '')
+    expect(field(element).hasAttribute('aria-activedescendant')).toBe(false)
+    await press(element, key)
+    if (key === 'Tab') field(element).dispatchEvent(new Event('blur'))
+    await element.updateComplete
+    expect(seen).toEqual([{ 'p.locatie': null }])
+    expect(element.value).toBeNull()
+    expect(element.open).toBe(false)
+    expect(field(element).value).toBe('')
+  })
+
+  it('still walks the whole list with the arrows in an emptied field', async () => {
+    const element = await mount({ value: 'v2', name: 'p.locatie' })
+    const seen = listen(element)
+    await type(element, '')
+    await press(element, 'ArrowDown')
+    await press(element, 'Enter')
+    expect(seen).toEqual([{ 'p.locatie': 'v1' }])
+  })
+
   it('with remote asks the host 300 ms after the last keystroke, and waits for its answer', async () => {
     vi.useFakeTimers()
     const element = await mount({ remote: true, options: [], loadingLabel: 'Locaties ophalen' })

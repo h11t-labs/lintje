@@ -51,6 +51,8 @@
   display: flex; flex-direction: column;
   /* The field gap of a form. */
   gap: var(--space-5);
+  /* A table's selection bar sticks at this body's edge, past its padding, not under the page's bars. */
+  --lintje-stuck-top: calc(var(--space-5) * -1);
 }
 
 .lintje-drawer__footer {

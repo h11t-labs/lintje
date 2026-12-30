@@ -166,14 +166,18 @@ export class LintjeRange extends LintjeInputElement {
   }
 
   private commitRange(from: number, to: number): void {
+    if (this.isDisabled) return
+    this.from = from
+    this.to = to
     this.announce([from, to])
   }
 
   private commitStep(index: number): void {
     const step = (this.steps ?? [])[index]
-    if (step === undefined) return
+    if (step === undefined || this.isDisabled) return
     this.draft = index
-    this.commit(typeof step === 'string' ? step : Number(step))
+    this.value = typeof step === 'string' ? step : Number(step)
+    this.commit(this.value)
   }
 
   private clamp(index: number): number {
@@ -242,7 +246,7 @@ export class LintjeRange extends LintjeInputElement {
   private onTrackClick(): void {
     const index = this.#pressed
     this.#pressed = null
-    if (index === null) return
+    if (index === null || this.isDisabled) return
     const [from, to] = this.pair
     const next: [number, number] = this.lowerNearer(index) ? [index, to] : [from, index]
     if (next[0] === from && next[1] === to) return

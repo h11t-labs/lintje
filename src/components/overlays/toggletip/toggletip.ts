@@ -6,6 +6,7 @@
  *
  * Events: `lintje-toggle` `{ open }`.
  */
+import { OverlayPosition } from '../../shared/overlay-position'
 import {
   html,
   nothing,
@@ -54,7 +55,6 @@ export class LintjeToggletip extends LintjeElement {
   #spot: Place | null = null
 
   private readonly popoverId = uniqueId('lintje-toggletip')
-  private reflowFrame: number = 0
 
   private get trigger(): HTMLButtonElement | null {
     return this.renderRoot.querySelector<HTMLButtonElement>('.lintje-toggletip__trigger')
@@ -90,17 +90,10 @@ export class LintjeToggletip extends LintjeElement {
     this.setOpen(false)
   }
 
-  private readonly onReflow = (): void => {
-    if (!this.open || this.reflowFrame) return
-    this.reflowFrame = requestAnimationFrame(() => {
-      this.reflowFrame = 0
-      this.measure()
-    })
-  }
-
   constructor() {
     super()
     this.addEventListener('focusout', this.onFocusout)
+    new OverlayPosition(this, () => this.measure())
   }
 
   override connectedCallback(): void {
@@ -108,17 +101,11 @@ export class LintjeToggletip extends LintjeElement {
     if (this.open) setLayerOpen(this, true)
     document.addEventListener('mousedown', this.onOutsideClick)
     document.addEventListener('keydown', this.onEscape, true)
-    window.addEventListener('scroll', this.onReflow, { capture: true, passive: true })
-    window.addEventListener('resize', this.onReflow)
   }
 
   override disconnectedCallback(): void {
     document.removeEventListener('mousedown', this.onOutsideClick)
     document.removeEventListener('keydown', this.onEscape, true)
-    window.removeEventListener('scroll', this.onReflow, { capture: true })
-    window.removeEventListener('resize', this.onReflow)
-    if (this.reflowFrame) cancelAnimationFrame(this.reflowFrame)
-    this.reflowFrame = 0
     super.disconnectedCallback()
   }
 

@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from 'vitest'
 import './data-table'
-import { rangeIds, withRange } from './actions'
+import { rangeIds, withRange } from './table-selection'
 import type { DataTableData } from '../../../types'
 
 type TableElement = HTMLElement & { data: DataTableData; updateComplete: Promise<unknown> }

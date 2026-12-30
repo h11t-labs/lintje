@@ -7,7 +7,8 @@ import { mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { buildManifest } from '../../scripts/manifest.mjs'
+import { buildDataTypes, buildManifest } from '../../scripts/manifest.mjs'
+import { checkRendered } from '../../scripts/rendered.mjs'
 import { tokensOf } from '../../scripts/tokens.mjs'
 
 const dir = mkdtempSync(join(tmpdir(), 'lintje-skill-'))
@@ -18,11 +19,20 @@ writeFileSync(
 )
 writeFileSync(join(dir, 'custom-elements.json'), JSON.stringify(buildManifest('src')))
 
+writeFileSync(join(dir, 'data-types.json'), JSON.stringify(buildDataTypes('src')))
+
 const run = (script: string, ...args: string[]) => {
-  const result = spawnSync(process.execPath, [`skills/lintje/${script}`, ...args], {
+  // The skill only starts the check; the check itself is what the build bundles.
+  const folder = script === 'check.mjs' ? 'scripts/check' : 'skills/lintje'
+  const result = spawnSync(process.execPath, [`${folder}/${script}`, ...args], {
     encoding: 'utf8',
   })
-  return { status: result.status, out: result.stdout, lines: result.stdout.trim().split('\n') }
+  return {
+    status: result.status,
+    out: result.stdout,
+    err: result.stderr,
+    lines: result.stdout.trim().split('\n'),
+  }
 }
 
 describe('a skill', () => {
@@ -64,7 +74,8 @@ describe('reference.mjs on tokens.json', () => {
   })
 })
 
-describe('check.mjs', () => {
+// Each run starts Node and loads the parser, which takes a second or more on a busy machine.
+describe('check.mjs', { timeout: 20_000 }, () => {
   const page = join(dir, 'page.html')
   writeFileSync(
     page,
@@ -120,6 +131,23 @@ describe('check.mjs', () => {
       .lines.slice(0, -1)
       .map((line) => line.replace(`${file}:`, ''))
   }
+
+  /** What the check says of each script, in one run: every run loads the parser again. */
+  const checkAll = (scripts: string[]) => {
+    const files = scripts.map((code, i) => {
+      const file = join(dir, `script-${i}.js`)
+      writeFileSync(file, code)
+      return file
+    })
+    const { lines } = run('check.mjs', reference, ...files)
+    return files.map((file) => lines.filter((line) => line.startsWith(`${file}:`)).join('\n'))
+  }
+
+  it('reads JSON in an HTML example inside a template literal', () => {
+    const example =
+      '<lintje-page-header><script type="application/json">{"title":"Titel"}<\\/script></lintje-page-header>'
+    expect(check('example.html', '<script>const html = `' + example + '`</script>')).toEqual([])
+  })
 
   it('names a tag, an attribute, a value, a slot and an event that do not exist', () => {
     expect(
@@ -210,6 +238,353 @@ describe('check.mjs', () => {
     ])
   })
 
+  it('recognises documented child events in markup and scripts, but still flags unrelated listeners', () => {
+    const lines = check(
+      'children.html',
+      `<lintje-shell @lintje-logout="logout"></lintje-shell>
+<script>
+const upload = document.querySelector('lintje-file-upload')
+upload.addEventListener('lintje-file-remove', remove)
+upload.addEventListener('lintje-logout', logout)
+</script>`,
+    )
+    expect(lines).toHaveLength(1)
+    expect(lines[0]).toContain('5  hint  lintje-logout')
+  })
+
+  it('checks a BEM class by its block or element, not its modifier', () => {
+    const lines = check(
+      'cards.css',
+      `.demo__sketch--card { padding: 0; border: 0; }
+.demo-card--selected { padding: 0; border: 0; }`,
+    )
+    expect(lines).toHaveLength(1)
+    expect(lines[0]).toContain('2  hint  .demo-card--selected')
+  })
+
+  it('resolves an id across files and distinguishes bubbling from unknown events', () => {
+    const html = join(dir, 'chart.html')
+    const script = join(dir, 'chart.js')
+    writeFileSync(html, '<lintje-chart id="plot" @lintje-change="onChange"></lintje-chart>')
+    writeFileSync(
+      script,
+      `const plot = document.getElementById('plot')
+plot.addEventListener('lintje-change', handler)
+plot.addEventListener('lintje-mark-select', handler)
+plot.data = {chart: {kind:'line',labels:[],series:[],typo:2}, bad: true}`,
+    )
+    const { status, out } = run('check.mjs', reference, html, script)
+    expect(status).toBe(1)
+    expect(out).toContain('3 fout(en), 2 hint(s)')
+    expect(out).toContain('chart.js:4  fout  lintje-chart.data.chart.typo')
+    expect(out).toContain('lintje-chart.data.description')
+    expect(out).toContain('lintje-chart.data.bad')
+  })
+
+  it('counts static, partial and skipped assignments through DOM helpers', () => {
+    const markup = join(dir, 'helpers.html')
+    const script = join(dir, 'helpers.js')
+    writeFileSync(
+      markup,
+      '<lintje-chart id="plot"></lintje-chart><lintje-page-header id="head"></lintje-page-header>',
+    )
+    writeFileSync(
+      script,
+      `const $ = (id) => document.getElementById(id)
+function find(selector) { return document.querySelector(selector) }
+const view = $('plot')
+const data = {chart,description,typo:1}
+view.data = data
+$('plot').addEventListener('lintje-change', onChange)
+find('#head').data = {title}
+$('plot').data = { ...base, title }
+$(variable).data = { bad: true }
+view.data = getData()
+view.data = { ...base }
+const sample = "view.data = { bad: true }"
+// view.data = {}
+if (view.data === previous) clear()
+`,
+    )
+    const result = run('check.mjs', reference, '--coverage', markup, script)
+    expect(result.status).toBe(1)
+    expect(result.out).toContain('helpers.js:4  fout  lintje-chart.data.typo')
+    expect(result.out).toContain('helpers.js:6  hint  lintje-change')
+    expect(result.out).toContain('helpers.js:9  overgeslagen (tag onbekend)')
+    expect(result.out).toContain('helpers.js:10  overgeslagen (dynamische waarde)')
+    expect(result.out).toContain('1 fout(en), 1 hint(s)')
+    expect(result.lines.at(-1)).toBe(
+      '2 unieke tags herkend · 6 datatoewijzingen gevonden · 2 gecontroleerd · 1 deels gecontroleerd · 3 overgeslagen',
+    )
+  })
+
+  it('distinguishes local lookups, shadowed names, ambiguous ids and embedded JSON', () => {
+    const file = join(dir, 'inline.html')
+    writeFileSync(
+      file,
+      `<lintje-chart id="shared"></lintje-chart>
+<lintje-page-header id="shared"><script type="application/json">{"title":"Titel"}</script></lintje-page-header>
+<script>
+const byId=id=>document.getElementById(id)
+byId('shared').data={bad}
+const find = selector => stage.querySelector(selector)
+const item = find('lintje-chart')
+{ const item = find('lintje-page-header'); item.data = {title} }
+item.data = { chart, description }
+</script>`,
+    )
+    const result = run('check.mjs', reference, '--coverage', file)
+    expect(result.status).toBe(0)
+    expect(result.out).toContain('inline.html:5  overgeslagen (tag onbekend)')
+    expect(result.out).toContain(
+      '4 datatoewijzingen gevonden · 3 gecontroleerd · 0 deels gecontroleerd · 1 overgeslagen',
+    )
+  })
+
+  it('uses the JS syntax tree without interpreting functions or imports', () => {
+    const file = join(dir, 'host.ts')
+    writeFileSync(
+      file,
+      `import { make } from './never-loaded'
+const header = document.querySelector('lintje-page-header')!
+const example = /header.data = {}/
+header.data = make()
+header.data = {title: 'Title', wrong: true}
+`,
+    )
+    const result = run('check.mjs', reference, '--coverage', file)
+    expect(result.out).toContain('host.ts:5  fout  lintje-page-header.data.wrong')
+    expect(result.out).toContain(
+      '2 datatoewijzingen gevonden · 1 gecontroleerd · 0 deels gecontroleerd · 1 overgeslagen',
+    )
+  })
+
+  it('keeps ambiguous targets, computed indices and unresolved calls out of coverage', () => {
+    const file = join(dir, 'dynamic.js')
+    writeFileSync(
+      file,
+      `function edit(view){ view.data={wrong: true} }
+edit(stage.querySelector('lintje-chart'))
+edit(stage.querySelector('lintje-page-header'))
+const items=[{wrong:true}]
+const chart=stage.querySelector('lintje-chart')
+chart.data=items[index]
+chart.data=unknown()`,
+    )
+    const result = run('check.mjs', reference, '--coverage', file)
+    expect(result.status).toBe(0)
+    expect(result.out).toContain('3 overgeslagen')
+  })
+
+  it('checks each assignment independently of later uses of the same object', () => {
+    const file = join(dir, 'order.js')
+    writeFileSync(
+      file,
+      `const chart = document.querySelector('lintje-chart')
+const options = { chart: {kind: 'line', labels: [], series: []} }
+chart.data = options
+console.log(options)
+options.description = 'Aanvragen'
+chart.data = options
+delete options.description`,
+    )
+    const result = run('check.mjs', reference, '--coverage', file)
+    expect(result.status).toBe(1)
+    expect(result.out).toContain('lintje-chart.data.description  verplicht in ChartData')
+    expect(result.out).toContain('1 fout(en), 0 hint(s)')
+    expect(result.out).toContain('1 gecontroleerd · 1 deels gecontroleerd · 0 overgeslagen')
+    const [logged] = checkAll([
+      `const data = {chart}
+document.querySelector('lintje-chart').data = data
+console.log(data)`,
+    ])
+    expect(logged).toContain('lintje-chart.data.description')
+  })
+
+  it('checks listener calls and markup bindings without treating text as code', () => {
+    const lines = check(
+      'listeners.html',
+      `<script type="application/ld+json">
+{"description":"addEventListener('lintje-tekst', handler) <div @lintje-tekst=fn></div>"}
+</script>
+<template><script>window.addEventListener('lintje-inert', fn)</script></template>
+<script>
+const example = "el.addEventListener('lintje-string', fn)"
+document.addEventListener('lintje-onbekend', fn)
+</script>
+<div @lintje-onbekend="fn"></div>`,
+    )
+    expect(lines).toEqual([
+      '7  fout  lintje-onbekend  is geen event van een tag',
+      '9  fout  lintje-onbekend  is geen event van een tag',
+    ])
+  })
+
+  it('asks for no field of an object that is filled in after its declaration', () => {
+    const table = "document.querySelector('lintje-data-table').data = data"
+    const start = "const data = { rows, columns, rowKey: 'id', caption: '' }\n"
+    const changes = [
+      "data.caption = 'Loketten'",
+      "Object.assign(data, { caption: 'Loketten' })",
+      'fill(data)',
+      'const same = data',
+      "data['caption'] = title",
+    ]
+    const found = checkAll([
+      ...changes.map((change) => `${start}${change}\n${table}`),
+      "const data = { chart: { kind: 'line' } }\ndata.chart.kind = kind\ndocument.querySelector('lintje-chart').data = data",
+      // A field that does not exist stays wrong, and reading an object changes nothing.
+      `const data = { typo: 1 }\ndata.caption = title\n${table}`,
+      `${start}if (data.rows) show()\n${table}`,
+      // The same object under another name, and a copy that shares what is nested.
+      `${start}const holder = {}\nholder.data = data\nholder.data.caption = 'Loketten'\n${table}`,
+      "const data = { chart: { kind: 'line' }, description }\nconst copy = { ...data }\nObject.assign(copy.chart, rest)\ndocument.querySelector('lintje-chart').data = data",
+      "const data = { chart: { kind: 'line' }, description }\nconst chart = data.chart || {}\nObject.assign(chart, rest)\ndocument.querySelector('lintje-chart').data = data",
+      `const data = { rows, columns, rowKey: 'id', caption, temp: 1 }\ndelete data.temp\n${table}`,
+    ])
+    expect(found.slice(0, 6)).toEqual(['', '', '', '', '', ''])
+    expect(found[6]).toContain('data.typo')
+    expect(found[7]).toContain('caption')
+    expect(found.slice(8)).toEqual(['', '', '', ''])
+  })
+
+  it('reads through a type, as `as`, `satisfies` and `!` leave the value alone', () => {
+    const file = join(dir, 'typed.ts')
+    writeFileSync(
+      file,
+      `const head = document.querySelector('lintje-page-header') as LintjePageHeader
+head.data = { title: 'Titel', wrong: 1 } satisfies PageHeaderData
+head!.data = { title: 'Titel', other: 1 } as PageHeaderData
+const data = { title: 'Titel', third: 1 } as const
+;(head as any).data = data
+const { data: part } = { data: {} }
+head.data = part
+const find = ((s: string) => document.querySelector(s)) satisfies (s: string) => Element | null
+find('lintje-page-header')!.data = { title: 'Titel', fourth: 1 }`,
+    )
+    const { out } = run('check.mjs', reference, '--coverage', file)
+    for (const field of ['wrong', 'other', 'third', 'fourth'])
+      expect(out).toContain(`data.${field}`)
+    expect(out).toContain('4 fout(en), 0 hint(s)')
+    expect(out).toContain('5 datatoewijzingen gevonden · 4 gecontroleerd')
+  })
+
+  it('reads only the scripts that run, with what a server template fills in', () => {
+    const chart = "document.querySelector('lintje-chart').data = "
+    expect(
+      check(
+        'template.html',
+        `<!-- <script>${chart}{ typo: 1 }</script> -->
+<script type="importmap">{"imports":{"a":"./a.js"}}</script>
+<script type=" application/ld+json ">{"@context":"x"}</script>
+<template><script>${chart}{}</script></template>
+<script src="host.js">${chart}{}</script>
+<script type="text/template"><p>{{ text }}</p></script>
+<script>
+const rows = {{ rows|safe }};
+document.addEventListener('lintje-{{ action }}', handler)
+{% if wide %}
+${chart}{ chart: { kind: '{{ kind }}' }, description: "{% trans 'Omzet' %}" }
+{% endif %}
+</script>
+<script>const total = <%= total %>; const name = <?= $name ?>;
+const list = <?php echo json_encode($rows); ?>;
+${chart}{ <?php echo $fields; ?> };
+${chart}{ {% include 'fields.js' %} };</script>`,
+      ),
+    ).toEqual([])
+    const lines = check(
+      'typed.html',
+      `<script type="module" data-note="skip src=x">
+{% if wide %}
+${chart}{ chart, description, typo: 1 }
+{% endif %}
+</script>`,
+    )
+    expect(lines).toHaveLength(1)
+    expect(lines[0]).toContain('3  fout  lintje-chart.data.typo')
+  })
+
+  it('names a file it cannot read and an option it does not know', () => {
+    const missing = run('check.mjs', reference, join(dir, 'missing.html'))
+    expect(missing.status).toBe(2)
+    expect(missing.err).toMatch(/^Kan .*missing\.html niet lezen: bestaat niet\.\n$/)
+    expect(run('check.mjs', reference, dir).err).toContain('is een map')
+    const option = run('check.mjs', reference, '--covrage', 'page.html')
+    expect(option.status).toBe(2)
+    expect(option.err).toContain('Onbekende optie: --covrage')
+    expect(run('check.mjs', reference, '--summary', '--help')).toMatchObject({
+      status: 0,
+      out: 'npx lintje check [--coverage] [--context=bestand] <bestand…>\n',
+    })
+  })
+
+  it('starts from the skill, also with a version that knows no coverage', () => {
+    const start = (base: string, ...args: string[]) =>
+      spawnSync(process.execPath, ['skills/lintje/check.mjs', join(base, 'tokens.json'), ...args], {
+        encoding: 'utf8',
+      })
+    const install = (name: string, code: string) => {
+      const base = join(dir, name)
+      mkdirSync(join(base, 'skills/lintje'), { recursive: true })
+      writeFileSync(join(base, 'skills/lintje/check.mjs'), code)
+      return base
+    }
+    const show = 'console.log(JSON.stringify(process.argv.slice(3)))'
+    const args = ['--coverage', '--context=base.html', 'page.html']
+    expect(JSON.parse(start(install('new', `// --coverage\n${show}`), ...args).stdout)).toEqual(
+      args,
+    )
+    const old = start(install('old', show), ...args)
+    expect(JSON.parse(old.stdout)).toEqual(['page.html'])
+    expect(old.stderr).toContain('weggelaten')
+    const none = start(join(dir, 'nowhere'), 'page.html')
+    expect(none.status).toBe(2)
+    expect(none.stderr).toContain('Geen controle gevonden')
+  })
+
+  it('checks captions, variants, inherited fields and values supplied at runtime', () => {
+    const table = "document.querySelector('lintje-data-table').data = "
+    const chart = "const c = document.createElement('lintje-chart'); c.data = "
+    const [caption, spread, missing, dynamic, empty, short] = checkAll([
+      table + "{ rows,columns,rowKey:'id',caption:'  ' }",
+      table + "{ ...base, title:'Naam, }',mode:'light',rows: make(a,b) }",
+      chart + "{ chart:{kind:'missing'}, description:'Omzet' }",
+      chart + '{ chart: {kind: dynamic}, description: getText() }',
+      chart + "{ chart, description: '' }",
+      chart + '{chart, description, title, mode, state}',
+    ])
+    expect(caption).toContain('caption')
+    expect(spread).toBe('')
+    expect(missing).toContain('chart.kind')
+    expect(dynamic).toBe('')
+    expect(empty).toContain('beschrijving')
+    expect(short).toBe('')
+  })
+
+  it('checks nested data in a server-rendered markup and skips other properties', () => {
+    const markup =
+      '<lintje-chart><script type="application/json">{"chart":{"kind":"line","labels":[],"series":[{"label":"A","values":[],"typo":1}]},"description":"Verloop"}</script></lintje-chart>'
+    expect(check('server.html', markup).join(' ')).toContain('chart.series[0].typo')
+    expect(check('server.html', markup.replace('<script', '<script data-prop="other"'))).toEqual([])
+  })
+
+  it('recognises visually hidden text and flags custom button styling', () => {
+    expect(
+      check(
+        'host.css',
+        '.sr { position:absolute; margin:-1px; overflow:hidden; clip:rect(0 0 0 0) }',
+      ),
+    ).toEqual([])
+    expect(
+      check(
+        'host.css',
+        '.action-button { padding: var(--space-2); background: var(--color-bg-page); }',
+      )[0],
+    ).toContain('lintje-button')
+    expect(check('host.css', '.x { margin:-1px; }')[0]).toContain('fout')
+  })
+
   it('finds nothing wrong with the HTML of the guides', () => {
     const files = readdirSync('docs/guides').flatMap((guide) => {
       const text = readFileSync(`docs/guides/${guide}`, 'utf8')
@@ -223,4 +598,13 @@ describe('check.mjs', () => {
     const { lines } = run('check.mjs', reference, ...files)
     expect(lines.filter((line) => line.includes('  fout  '))).toEqual([])
   })
+})
+
+it('checks rendered fields and dispatched events against the source contracts', () => {
+  const issues = checkRendered(
+    [['lintje-chart', { descripton: 'test' }]],
+    [['lintje-chart', 'lintje-invented']],
+  )
+  expect(issues).toContain('lintje-chart.data.descripton bestaat niet in ChartData')
+  expect(issues).toContain('lintje-chart stuurt een onbekend event lintje-invented')
 })

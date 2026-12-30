@@ -21,8 +21,21 @@ Een bijdrage is welkom. Welke weg ze neemt, hangt af van wat ze verandert:
   dat bestand bestaat niet meer.
 - **Een kwetsbaarheid** meld je niet in een issue, maar zoals [`SECURITY.md`](SECURITY.md) zegt.
 
-Een pull request slaagt voor `npm run typecheck`, `npm run lint`, `npm run format:check`,
-`npm test` en `npm run build:elements` — de CI draait ze ook, in Chromium, WebKit en Firefox.
+Een pull request slaagt voor `npm run typecheck`, `npm run lint`, `npm run check:unused`,
+`npm run format:check`, `npm test` en `npm run build:elements` — de CI draait ze ook, in Chromium, WebKit en Firefox.
+Met `npm run check:contract` vergelijk je de werkmap met `origin/main`. Geef een andere basis mee
+met bijvoorbeeld `npm run check:contract -- HEAD`. De opdracht gebruikt Git en tar.
+Bij een pull request vergelijkt de CI de proefmerge met de basiscommit en toont in het
+taakoverzicht wat verdwijnt, verandert en erbij komt. Het gaat om tags, properties, attributen,
+methoden, slots, events, datatypes en de declaraties van publieke tokens in `tokens.css`.
+De vergelijking leest de bron van beide versies met dezelfde manifestgenerator.
+Ze berekent geen afgeleide kleurwaarden en beoordeelt geen gedrag. Een verschil vraagt om
+beoordeling door de reviewer en blokkeert de merge op zichzelf niet.
+`npm run test:contract` test de vergelijking.
+
+Knip controleert met `npm run check:unused` op ongebruikte bestanden, exports en afhankelijkheden.
+De ingangen van het pakket, de voorbeelden en de skill staan in `knip.json`. Het script dat de
+tagreferentie maakt gebruikt de parser van Rolldown die Vite meelevert.
 Op macOS 27 start de Firefox van Playwright niet, dus `npm run test:browser:all` draait lokaal
 Chromium en WebKit. WebKit krijgt in elke run één herkansing, omdat de Linux-runner van de CI nu
 en dan een poll mist; een test die twee keer faalt, faalt echt.
@@ -37,7 +50,7 @@ raakt. Twee pull requests die los van elkaar slagen, kunnen samen toch falen; da
 elke merge ook op `main`. Faalt hij daar, dan gaat het herstel voor: los het op of draai de laatste
 merge terug voordat er iets anders bij komt.
 
-Je hebt Node 20.19+ of 22.12+ nodig.
+Je hebt Node 22.12+, 24 of 26 nodig; de CI draait op Node 26.
 
 De projectregels staan in [`AGENTS.md`](AGENTS.md). De naam komt van de AI-assistenten die ze
 ook lezen; ze gelden voor iedereen. Code en commentaar zijn Engels; de interface, de documentatie,
@@ -68,7 +81,8 @@ src/
                    in `composite`
   types.ts     het datacontract
 skills/            de skills voor een AI-assistent die met Lintje bouwt, elk een map met SKILL.md;
-                   skills/lintje/ draagt ook de controle (check.mjs) en het opzoekscript
+                   skills/lintje/ draagt ook het opzoekscript en de starter van de controle
+                   (check.mjs); de controle zelf staat in scripts/check/
 bin/lintje.mjs     `npx lintje`: de stijlgids, de voorbeelden en het installeren van de skills
 ```
 
@@ -412,6 +426,33 @@ lagen:
 | Unit | `*.test.ts`, in happy-dom | rekenwerk, toestand, events, markup | elk component |
 | Styleguide | `bundle/styleguide/suite.ts`, in vier delen naast elkaar | elk specimen getekend, in licht en donker, op 1440 en 390 px, met axe | elk specimen, vanzelf |
 | Browser | `*.browser.test.ts` | wat layout, echte focus of een aanwijzer nodig heeft | per mechanisme, zie hieronder |
+
+De stijlgids test elke grafieksoort op een eigen pagina, met alle voorbeelden van die soort.
+De stijlgids verdeelt de elementen over vier bestanden op basis van het aantal voorbeelden.
+Chromium en WebKit starten deze lange tests als eerste. Bij Firefox begint de helft van de
+processen met de stijlgids en de andere helft met de interactietests. Zo draaien de zware
+axe-controles gespreid. Bij een verdeling over meerdere processen krijgt elk proces om de
+beurt een bestand, eerst de stijlgidsdelen en daarna de overige bestanden van groot naar klein.
+De verdeling gebruikt geen lokale testtijden, zodat alle processen dezelfde indeling maken.
+In CI draait Firefox de vier processen op één runner. De taak `check` draait de unittests.
+
+De [indeling per testbestand](docs/test-pyramid.md) geeft aan welke controles een browser
+nodig hebben. Splits een gemengd bestand per test. De lijst met voorbeelden en hun titels
+wordt één keer in happy-dom gecontroleerd. De browser tekent diezelfde voorbeelden.
+
+De stijlgids gebruikt het eerste voorbeeld ook als kopieerbaar startpunt in de referentie.
+Begin met de kleinste bruikbare set gegevens. Laat uitgebreidere interacties apart zien.
+In `examples/styleguide/basics.js` controleert `npm run typecheck` de voorbeelden via
+JSDoc tegen de properties van de elementen.
+
+Na `npm run build:elements` controleert `npm run test:bundle` in Chromium de productieversie.
+Elke ingang krijgt een lege pagina. De test laadt de volledige bundel, de categorie formulieren
+en de losse knop via de pakketexports, inclusief de bijbehorende bestanden uit `dist-elements/`.
+De test opent ook de voorbeeldpagina’s en controleert de veldnamen van de getoonde data
+en de namen van verstuurde events. Hij filtert het dashboard, sorteert meldingen, verstuurt
+een chatvraag en kiest een tabelrij en een persoon in de stijlgids. Na elke handeling
+controleert hij het resultaat. De stijlgidstests gebruiken per specimen hetzelfde
+contract als `lintje check`. De Chromium-taak in CI bouwt de bundel en voert deze controle uit.
 
 De unittestbestanden die een worker draait, delen één venster (`isolate: false`): het opzetten
 ervan kostte de helft van de run. `src/bundle/unit-setup.ts` zet vóór elk bestand de pagina terug

@@ -1,4 +1,5 @@
 /** Grouped bars: several variables side by side per category; the second is the comparison. */
+import { barLayout, measureBars } from '../shared/bar-layout'
 import { html, svg, nothing, type TemplateResult } from 'lit'
 import { ref } from 'lit/directives/ref.js'
 import { styleProps } from '../../../../core/style-props'
@@ -8,8 +9,8 @@ import {
   axisColumn,
   band,
   barSpan,
+  figureDecimals,
   valueScale,
-  yPosition,
 } from '../shared/scale'
 import { formatNumber, formatDataLabel, dataLabelFits } from '../../../../core/format'
 import { staggerStyle, zeroStyle } from '../shared/stagger'
@@ -18,7 +19,6 @@ import {
   NO_DATA_KEY,
   renderChartFrame,
   renderLegend,
-  thinNames,
   type LegendItem,
   type SvgSlot,
 } from '../shared/axes'
@@ -41,17 +41,14 @@ export function renderGroupedBarChart(spec: GroupedBarSpec, options: ChartOption
   const { labels, axisTitle, small = false } = spec
   const id = controller.id
 
-  controller.measure({
-    width: true,
-    height: options.height ?? (small ? '--chart-h-small' : '--chart-h-main'),
-    // In the modal the token is the body's inner height; the legend and axis title come off it.
-    fit: Boolean(options.expanded) && !options.mobile,
-  })
+  measureBars(options, small)
 
+  const first = spec.series.findIndex((row) => !row.comparison)
   const series = spec.series.map((row, j) => ({
     ...row,
     color:
-      chartColor(row.color) ?? (j === 0 ? DEFAULT_SERIES_COLOR : 'var(--color-chart-secondary)'),
+      (row.comparison ? undefined : chartColor(row.color)) ??
+      (j === first ? DEFAULT_SERIES_COLOR : 'var(--color-chart-secondary)'),
     hidden: controller.hiddenSeries.includes(row.label),
   }))
   const visible = series.filter((row) => !row.hidden)
@@ -61,6 +58,7 @@ export function renderGroupedBarChart(spec: GroupedBarSpec, options: ChartOption
   )
   // Every series sets the scale, so switching one off moves nothing up or down.
   const { min, max, ticks } = valueScale(series.flatMap((row) => known(row.values)))
+  const decimals = figureDecimals(series.flatMap((row) => row.values))
   const axis = axisColumn(ticks, controller.width, { font: controller.font })
   const slotWidth =
     band(0, labels.length, chartArea(options, { left: axis.width })).width /
@@ -72,7 +70,7 @@ export function renderGroupedBarChart(spec: GroupedBarSpec, options: ChartOption
     bottom: DEFAULT_PLOT_AREA.bottom + labelRoom,
   })
   const baseline = area.height - area.bottom
-  const yAt = (value: number) => yPosition(value, max, area, min)
+  const { slots, yAt, xLabels } = barLayout(labels, area, min, max, controller)
   const zero = yAt(0)
   // A bar switched off narrows out and its neighbours close up; its nodes stay, so switched back
   // on it widens in place rather than drawing in again.
@@ -92,7 +90,7 @@ export function renderGroupedBarChart(spec: GroupedBarSpec, options: ChartOption
   // Labels only if each fits its slot; adjacent slots are 2 px apart.
   const showLabels = visible.every((row) =>
     known(row.values).every((value) =>
-      dataLabelFits(formatDataLabel(value, slotWidth), slotWidth - 2),
+      dataLabelFits(formatDataLabel(value, slotWidth, decimals), slotWidth - 2),
     ),
   )
 
@@ -109,19 +107,19 @@ export function renderGroupedBarChart(spec: GroupedBarSpec, options: ChartOption
     title: labels[i],
     rows: visible.map((row) => ({
       label: row.label,
-      value: row.values[i] == null ? NO_DATA : formatNumber(row.values[i]!),
+      value: row.values[i] == null ? NO_DATA : formatNumber(row.values[i]!, decimals),
       color: row.color,
     })),
   })
   const keys = plotKeys(controller, labels.length, (i) => ({
-    x: band(i, labels.length, area).center,
+    x: slots[i].center,
     y: yAt(Math.max(0, ...known(visible.map((row) => row.values[i])))),
     content: contentAt(i),
   }))
 
   const boxes: MarkBox[] = []
   const marks: SvgSlot = labels.map((label, i) => {
-    const group = band(i, labels.length, area)
+    const group = slots[i]
     return svg`
       <g class="lintje-chart__bar-group ${min < 0 ? 'lintje-chart__bar-group--across' : ''} ${controller.hoverIndex === i ? 'is-hovered' : ''}"
          ${styleProps({ ...staggerStyle(i, labels.length), ...(min < 0 ? zeroStyle(zero) : {}) })}
@@ -143,7 +141,7 @@ export function renderGroupedBarChart(spec: GroupedBarSpec, options: ChartOption
             : selection.of(
                 row.links?.[i],
                 `${label} · ${row.label}`,
-                `${label}, ${row.label}: ${formatNumber(value)}`,
+                `${label}, ${row.label}: ${formatNumber(value, decimals)}`,
               )
           boxes.push({ x, y, width, height, mark })
           return svg`
@@ -159,7 +157,7 @@ export function renderGroupedBarChart(spec: GroupedBarSpec, options: ChartOption
                    draw in again. -->
               <g class="lintje-chart__series ${!row.hidden && showLabels ? '' : 'is-off'}">
                 <text x=${x + width / 2} y=${value < 0 ? y + height + 15 : y - 4} text-anchor="middle"
-                      class="lintje-chart__data-label">${formatDataLabel(value, slotWidth)}</text>
+                      class="lintje-chart__data-label">${formatDataLabel(value, slotWidth, decimals)}</text>
               </g>
             </g>
           `
@@ -185,10 +183,7 @@ export function renderGroupedBarChart(spec: GroupedBarSpec, options: ChartOption
           axisTitle,
           description,
           formatTick: axis.format,
-          xLabels: thinNames(
-            labels.map((label, i) => ({ label, x: band(i, labels.length, area).center })),
-            controller,
-          ),
+          xLabels,
           interactive: selection.interactive,
           keys,
         },

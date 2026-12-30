@@ -112,9 +112,10 @@
       .split__main { display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; }
       .split__side { display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; }
       /* The text with its tools, and the speakers beside it in the same surface, behind a line. */
-      /* The tools take the tile's top: their own padding is the same above and below them. */
+      /* The tile without a head puts this on its frame: the line keeps the frame's in view over the
+         tools' plane. */
       .reading {
-        margin-top: calc(-1 * var(--tile-pad-y));
+        border-top: 1px solid var(--color-border-default);
         display: grid;
         grid-template-columns: minmax(0, 1fr) minmax(0, calc(9 * var(--space-10)));
         align-items: stretch;

@@ -7,7 +7,13 @@
  * Events: `lintje-change` `{ value: string }`, `lintje-values-change` `{ [name]: value }` (with a
  * `name`), `lintje-reset` (the reset link was pressed).
  */
-import { html, nothing, type PropertyDeclarations, type TemplateResult } from 'lit'
+import {
+  html,
+  nothing,
+  type PropertyDeclarations,
+  type PropertyValues,
+  type TemplateResult,
+} from 'lit'
 import { classMap } from 'lit/directives/class-map.js'
 import { define } from '../../../core/element'
 import { shadowCss } from '../../../core/styles'
@@ -46,6 +52,15 @@ export class LintjeSelect extends LintjeInputElement {
   private choose(event: Event): void {
     this.value = (event.target as HTMLSelectElement).value
     this.commit(this.value)
+  }
+
+  // The native select takes a value only once its option stands in it, and drops its choice when
+  // that option is renamed: the choice is set after the options are drawn.
+  protected override updated(changed: PropertyValues<this>): void {
+    super.updated(changed)
+    const control = this.renderRoot.querySelector('select')
+    const option = [...(control?.options ?? [])].find(({ value }) => value === this.value)
+    if (option && !option.selected) option.selected = true
   }
 
   protected override render(): TemplateResult {

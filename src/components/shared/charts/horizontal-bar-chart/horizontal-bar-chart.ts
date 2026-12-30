@@ -8,7 +8,7 @@ import { html, svg, nothing, type TemplateResult } from 'lit'
 import { ref } from 'lit/directives/ref.js'
 import { styleProps } from '../../../../core/style-props'
 import { formatNumber, textWidth } from '../../../../core/format'
-import { rowLabelColumn } from '../shared/scale'
+import { figureDecimals, rowLabelColumn } from '../shared/scale'
 import { staggerStyle } from '../shared/stagger'
 import { chartColor } from '../shared/colors'
 import { renderTooltip } from '../shared/tooltip'
@@ -79,8 +79,9 @@ export function renderHorizontalBarChart(
   const values = rows.map((row) => row.value ?? 0)
   const min = Math.min(...values, threshold ?? 0, 0)
   const max = Math.max(...values, threshold ?? 0) * 1.15 || (min < 0 ? 0 : 1)
+  const decimals = figureDecimals([...rows.map((row) => row.value), threshold])
   const withUnit = (value: number | null) =>
-    value == null ? NO_DATA : `${formatNumber(value)}${unit ? ` ${unit}` : ''}`
+    value == null ? NO_DATA : `${formatNumber(value, decimals)}${unit ? ` ${unit}` : ''}`
   // The figure of a bar below zero stands left of it, between the names and the longest one.
   const figureRoom = Math.ceil(
     Math.max(

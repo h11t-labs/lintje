@@ -42,6 +42,7 @@ import '../../feedback/toast/toast'
 import type { ToastKind } from '../../feedback/toast/toast'
 import '../../actions/qr-code/qr-code'
 import '../notifications/notifications'
+import type { LintjeNotifications } from '../notifications/notifications'
 import '../user-menu/user-menu'
 import { MOBILE, WIDE, MediaController } from '../../../core/media'
 import { lockScroll, onScrollLocks, scrollRoot } from '../../../core/host-config'
@@ -399,13 +400,36 @@ export class LintjeShell extends LintjeElement {
     ).filter((part) => part.open)
   }
 
-  /** A tap on a tab closes what another tab opened: one sheet from the tabs at a time. */
-  closeTabSheets(): void {
-    this.menuOpen = false
-    for (const part of this.#tabSheets()) part.open = false
+  /**
+   * A tap on a tab closes what another tab opened: one sheet from the tabs at a time. The focus
+   * goes to the tapped tab at once (WebKit does not move it on a click), not back to the tab whose
+   * sheet closes: that would close what the tapped tab opens.
+   */
+  closeTabSheets(tapped: EventTarget | null = null): void {
+    this.#switchTab(tapped, this.#tabSheets())
   }
 
-  /** The bell or the user as a tab toggled itself: whatever another tab opened closes. */
+  #switchTab(tapped: EventTarget | null, sheets: (HTMLElement & { open: boolean })[]): void {
+    if (!this.menuOpen && !sheets.length) return
+    if (this.menuOpen) {
+      this.menuOpen = false
+      this.#menuTrap.deactivate(false)
+      this.#menuSwitched = true
+    }
+    for (const part of sheets) {
+      if (part.localName === 'lintje-notifications') (part as LintjeNotifications).leave()
+      else part.open = false
+    }
+    if (tapped instanceof HTMLElement) tapped.focus()
+  }
+
+  /** The menu closed because another tab was tapped: its button does not take the focus back. */
+  #menuSwitched = false
+
+  /**
+   * The bell or the user as a tab toggles itself. Heard on the way down: what another tab opened is
+   * closed, and its hold on the focus gone, before the tapped part opens and moves the focus.
+   */
   tabPartTapped(event: Event): void {
     const part = event
       .composedPath()
@@ -415,8 +439,10 @@ export class LintjeShell extends LintjeElement {
           (node.localName === 'lintje-notifications' || node.localName === 'lintje-user-menu'),
       )
     if (!part) return
-    this.menuOpen = false
-    for (const other of this.#tabSheets()) if (other !== part) other.open = false
+    this.#switchTab(
+      part.shadowRoot!.querySelector('.lintje-tab-bar__tab'),
+      this.#tabSheets().filter((other) => other !== part),
+    )
   }
 
   /** An entry with `action`: the host opens what it names. */
@@ -625,12 +651,14 @@ export class LintjeShell extends LintjeElement {
         this.#releaseMenu()
         this.#menuTrap.deactivate(false)
         // The button that opened it: the tab Menu, or Menu in the header.
-        this.renderRoot
-          .querySelector<HTMLButtonElement>(
-            '.lintje-tab-bar__tab--menu, .lintje-mobile-header__button--menu',
-          )
-          ?.focus()
+        if (!this.#menuSwitched)
+          this.renderRoot
+            .querySelector<HTMLButtonElement>(
+              '.lintje-tab-bar__tab--menu, .lintje-mobile-header__button--menu',
+            )
+            ?.focus()
       }
+      this.#menuSwitched = false
     }
     if (this.#searchHeld) {
       this.#searchHeld = false

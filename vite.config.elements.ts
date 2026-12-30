@@ -3,7 +3,7 @@
  *
  *   npm run build:elements        # → dist-elements/
  *
- * The script runs this configuration twice, and each run writes one way of loading
+ * The script uses two modes for the components and one for the standalone Node checker
  * (`docs/guides/loading.md`):
  *
  * 1. **Everything, in one file** (the default mode): `lintje.js` — the elements, Lit, and every
@@ -39,6 +39,7 @@
  */
 import { defineConfig, type Plugin } from 'vite'
 import { copyFileSync, cpSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { isBuiltin } from 'node:module'
 import { join } from 'node:path'
 import { fileURLToPath, URL } from 'node:url'
 import { CATEGORY_NAMES, tagEntryName, tagModules } from './scripts/entries.mjs'
@@ -136,7 +137,11 @@ function emitAssets(): Plugin {
       for (const file of readdirSync(GUIDES).filter((name) => name.endsWith('.md'))) {
         writeFileSync(join(dir, 'guides', file), guide(file))
       }
-      cpSync(SKILLS, join(dir, 'skills'), { recursive: true })
+      // The checker run writes the check itself where a skill has the script that starts it.
+      cpSync(SKILLS, join(dir, 'skills'), {
+        recursive: true,
+        filter: (file) => file !== join(SKILLS, 'lintje', 'check.mjs'),
+      })
     },
   }
 }
@@ -156,6 +161,23 @@ const BASE = new RegExp(
 )
 
 export default defineConfig(({ mode }) => {
+  if (mode === 'checker')
+    return {
+      publicDir: false,
+      resolve: { conditions: ['node'], mainFields: ['module', 'main'] },
+      build: {
+        outDir: join(outDir, 'skills/lintje'),
+        emptyOutDir: false,
+        license: { fileName: 'licenses.md' },
+        target: 'node20',
+        lib: {
+          entry: resolvePath('./scripts/check/check.mjs'),
+          formats: ['es'],
+          fileName: () => 'check.mjs',
+        },
+        rolldownOptions: { platform: 'node', external: isBuiltin, output: { minify: true } },
+      },
+    }
   const split = mode === 'split'
   return {
     plugins: split ? [] : [emitAssets()],

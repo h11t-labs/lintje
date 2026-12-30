@@ -341,7 +341,7 @@ $('newsletter').addEventListener('submit', (event) => {
 
 /* A page to read ----------------------------------------------------------------------------------- */
 
-/** Running text in the page itself; a link to a page of this site gets its address. */
+/** A `lintje-prose` in the page itself; a link to a page of this site gets its address. */
 function setBody(html) {
   $('body').innerHTML = html
   for (const link of document.querySelectorAll('a[data-page]')) link.href = here(link.dataset.page)
@@ -401,8 +401,8 @@ async function renderVideo({ title, src, poster, duration, segments }) {
 
 function renderNews(item) {
   renderHead({ title: item.title, meta: `${KINDS[item.kind]} · ${dateText(item.date)}, ${timeText(item.date)}`, trail: [crumb('nieuws')] })
-  setBody(`<p><strong>${item.text}</strong></p>
-    <figure><img src="media/${item.image}.svg" alt="${item.alt}"><figcaption>Beeld: Groene Straten</figcaption></figure>${item.body}`)
+  setBody(`<lintje-prose><p><strong>${item.text}</strong></p>
+    <figure><img src="media/${item.image}.svg" alt="${item.alt}"><figcaption>Beeld: Groene Straten</figcaption></figure>${item.body}</lintje-prose>`)
   renderBelongs(item.topics)
   renderRelated(item.topics, item)
 }
@@ -418,7 +418,7 @@ function action(label, icon, text) {
 
 function renderPublication(item) {
   renderHead({ title: item.title, meta: `${PUBLICATION_KINDS[item.kind]} · ${dateText(item.date)}`, trail: [crumb('publicaties')] })
-  setBody(`<p>${item.text}</p><p>Kunt u dit bestand niet goed lezen? <a data-page="pagina=contact">Vraag een andere vorm aan</a>.</p>`)
+  setBody(`<lintje-prose><p>${item.text}</p><p>Kunt u dit bestand niet goed lezen? <a data-page="pagina=contact">Vraag een andere vorm aan</a>.</p></lintje-prose>`)
   $('download').hidden = false
   $('download').items = [downloadItem(item)]
   renderBelongs(item.topics)
@@ -434,7 +434,7 @@ function renderEvent(item) {
     { label: 'Plaats', value: item.place },
     { label: 'Kosten', value: item.cost ?? 'Niet van toepassing' },
   ]
-  setBody(`<p>${item.text}</p>`)
+  setBody(`<lintje-prose><p>${item.text}</p></lintje-prose>`)
   if (item.cost) action('Aanmelden', undefined, 'Aanmelden kan niet in dit voorbeeld.')
   renderBelongs(item.topics)
   renderRelated(item.topics, item)
@@ -444,13 +444,13 @@ function renderEnglish() {
   renderHead({ title: PAGES.english })
   for (const element of [$('body'), $('page-header')]) element.lang = 'en'
   $('feedback').hidden = true
-  setBody(ENGLISH)
+  setBody(`<lintje-prose>${ENGLISH}</lintje-prose>`)
 }
 
 /** The pages about the site itself, from the footer. */
 function renderAbout() {
   renderHead({ title: PAGES[current.name] })
-  setBody(ABOUT[current.name].body)
+  setBody(`<lintje-prose>${ABOUT[current.name].body}</lintje-prose>`)
 }
 
 function renderBelongs(topics) {

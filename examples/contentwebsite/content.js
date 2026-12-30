@@ -14,7 +14,8 @@ const photo = (name, alt, caption) =>
 
 /* The topics ------------------------------------------------------------------------------ */
 
-// `body` is the running text; `steps`, `faq` and `video` are the blocks under it.
+// `body` is the running text, in a `lintje-prose` of its own; `steps`, `faq` and `video` are the
+// blocks under it.
 export const TOPICS = [
   {
     id: 'regenwater',
@@ -23,7 +24,7 @@ export const TOPICS = [
     text: 'Regenton, wadi, regenpijp afkoppelen.',
     intro: 'Regen die in uw tuin de grond in zakt, hoeft niet door het riool. Dat scheelt overlast bij een hoosbui, en in een droge zomer heeft u water achter de hand.',
     image: ['regenton', 'Een regenton aan de regenpijp van een huis, terwijl het regent'],
-    body: `
+    body: `<lintje-prose>
       <h3 id="waarom">Waarom regenwater opvangen</h3>
       <p>Op een tegel kan regen maar één kant op: naar de put. Valt er veel in korte tijd, dan past het niet meer in het riool en blijft het op straat staan. Zakt het water in de grond of staat het in een ton, dan krijgt het riool minder te verwerken.</p>
       ${photo('regenton', 'Een regenton aan de regenpijp van een huis, terwijl het regent', 'Met een vulautomaat loopt de ton vanzelf over naar de regenpijp.')}
@@ -46,7 +47,8 @@ export const TOPICS = [
           <tr><td>Leem</td><td>een halve dag</td><td>6 m²</td></tr>
           <tr><td>Klei</td><td>een dag</td><td>9 m²</td></tr>
         </tbody>
-      </table>`,
+      </table>
+    </lintje-prose>`,
     stepsTitle: 'Uw regenpijp afkoppelen in vier stappen',
     steps: [
       ['Bekijk waar het water heen kan', '<p>Kies een lage plek in de tuin, minstens twee meter van de gevel. Giet er een emmer water leeg. Staat het er na een uur nog, kies dan een andere plek of maak de grond losser met zand en compost.</p>'],
@@ -79,14 +81,15 @@ export const TOPICS = [
     text: 'Sedum, klimplanten, draagkracht.',
     intro: 'Een dak met planten houdt regen vast, blijft in de zomer koeler en trekt bijen aan. Op een plat dak kan het vaak, ook naast zonnepanelen.',
     image: ['groen-dak', 'Een plat dak met sedum, bloemen en drie zonnepanelen'],
-    body: `
+    body: `<lintje-prose>
       <h3 id="geschikt">Is mijn dak geschikt?</h3>
       <p>Een groen dak weegt met water erin zo'n 60 tot 120 kilo per vierkante meter. Laat een constructeur nagaan of uw dak dat draagt. Een helling tot 35 graden kan, met een mat die de planten op hun plaats houdt.</p>
       ${photo('groen-dak', 'Een plat dak met sedum, bloemen en drie zonnepanelen', 'Zonnepanelen leveren meer op als het dak eronder koel blijft.')}
       <h3 id="soorten">Welke planten kiest u?</h3>
       <p>Sedum heeft bijna geen onderhoud nodig. Met kruiden en gras houdt het dak meer water vast, maar u maait het een keer per jaar. Voor een gevel kiest u een klimplant die zichzelf vasthoudt, zoals wilde wingerd, of een die langs draden groeit.</p>
       <h3 id="onderhoud">Onderhoud</h3>
-      <p>Loop twee keer per jaar het dak na. Haal jonge boompjes weg en houd de afvoer vrij.</p>`,
+      <p>Loop twee keer per jaar het dak na. Haal jonge boompjes weg en houd de afvoer vrij.</p>
+    </lintje-prose>`,
     faq: [
       ['Kan een groen dak samen met zonnepanelen?', 'Ja. Zet de panelen op een verhoging, zodat er licht bij de planten komt.'],
       ['Hoe lang gaat een groen dak mee?', 'Gemiddeld dertig tot vijftig jaar. De planten beschermen de dakbedekking tegen zon en vorst.'],
@@ -99,14 +102,15 @@ export const TOPICS = [
     text: 'Een boom aanvragen, adopteren of melden.',
     intro: 'Een volwassen boom geeft schaduw aan een halve straat. U kunt een boom aanvragen voor uw straat, er zelf voor zorgen of melden dat er iets mis is.',
     image: ['bomen', 'Een laan met aan beide kanten grote bomen en twee wandelaars'],
-    body: `
+    body: `<lintje-prose>
       <h3 id="aanvragen">Een boom aanvragen</h3>
       <p>Uw gemeente plant bomen van november tot en met maart. Vraag er een aan vóór 1 september, dan bekijkt de gemeente of er plek is tussen de kabels en leidingen.</p>
       ${photo('bomen', 'Een laan met aan beide kanten grote bomen en twee wandelaars', 'Onder oude bomen is het op een hete dag merkbaar koeler.')}
       <h3 id="adopteren">Een boomspiegel adopteren</h3>
       <p>De boomspiegel is het stukje grond rond de stam. U mag er planten in zetten die niet diep wortelen. De gemeente maait er dan niet meer.</p>
       <h3 id="melden">Iets melden</h3>
-      <p>Hangt er een tak los of is een boom ziek? Meld het bij uw gemeente. Is er direct gevaar, bel dan het nummer van de gemeente.</p>`,
+      <p>Hangt er een tak los of is een boom ziek? Meld het bij uw gemeente. Is er direct gevaar, bel dan het nummer van de gemeente.</p>
+    </lintje-prose>`,
     faq: [['Mag ik zelf een boom op de stoep planten?', 'Nee. De stoep is van de gemeente, en er liggen kabels onder. Vraag de boom aan, dan zoekt de gemeente een goede plek.']],
   },
   {
@@ -116,14 +120,15 @@ export const TOPICS = [
     text: 'Tegels eruit, planten erin, geveltuin.',
     intro: 'Eén tegel eruit is al winst. Met een geveltuin of een border zakt regen weg, en er komt leven in uw tuin.',
     image: ['tuin', 'Iemand met een schop in een tuin, links tegels en rechts planten'],
-    body: `
+    body: `<lintje-prose>
       <h3 id="beginnen">Waar begint u?</h3>
       <p>Begin op de plek waar het water blijft staan. Haal daar een rij tegels weg, maak de grond los en meng er compost door. In het voor- en najaar slaan planten het beste aan.</p>
       ${photo('tuin', 'Iemand met een schop in een tuin, links tegels en rechts planten', 'Breng de tegels naar de milieustraat, of maak er een stapelmuur van.')}
       <h3 id="geveltuin">Een geveltuin</h3>
       <p>Langs uw gevel mag u in de meeste gemeenten één tegel diep een tuin maken, dus 30 centimeter. Houd 1,80 meter van de stoep vrij, zodat iemand met een rolstoel of kinderwagen erlangs kan.</p>
       <h3 id="planten">Planten die tegen een stootje kunnen</h3>
-      <p>In de zon doen lavendel, ijzerhard en duizendblad het goed. In de schaduw kiest u varens, vrouwenmantel of lievevrouwebedstro.</p>`,
+      <p>In de zon doen lavendel, ijzerhard en duizendblad het goed. In de schaduw kiest u varens, vrouwenmantel of lievevrouwebedstro.</p>
+    </lintje-prose>`,
     faq: [['Waar blijf ik met de oude tegels?', 'De milieustraat neemt ze aan. In de plantweken haalt uw gemeente ze op; de data staan in de agenda.']],
   },
   {
@@ -133,14 +138,15 @@ export const TOPICS = [
     text: 'Schaduw, koele plekken, hitteplan.',
     intro: 'Steen houdt warmte vast, ook ’s nachts. Schaduw en groen maken een straat op een hete dag merkbaar koeler.',
     image: ['hitte', 'Een stad in de hitte, met een park waar iemand in de schaduw zit'],
-    body: `
+    body: `<lintje-prose>
       <h3 id="koel">Een koele plek dichtbij</h3>
       <p>Iedereen zou binnen vijf minuten lopen een koele plek moeten vinden: een park, een plein met bomen of een gebouw dat open is. Op de kaart van uw gemeente staan ze aangegeven.</p>
       ${photo('hitte', 'Een stad in de hitte, met een park waar iemand in de schaduw zit', 'Een park van een halve hectare koelt ook de straten eromheen.')}
       <h3 id="thuis">Uw huis koel houden</h3>
       <p>Houd de zon buiten met een zonwering aan de buitenkant of een klimplant langs de gevel. Zet ramen ’s nachts tegen elkaar open en houd ze overdag dicht.</p>
       <h3 id="buren">Let op elkaar</h3>
-      <p>Ga bij hitte langs bij buren die alleen wonen of ziek zijn. Vraag of ze genoeg drinken.</p>`,
+      <p>Ga bij hitte langs bij buren die alleen wonen of ziek zijn. Vraag of ze genoeg drinken.</p>
+    </lintje-prose>`,
     faq: [['Wanneer geldt het hitteplan?', 'Als het naar verwachting vier dagen of langer 27 graden of warmer wordt. Uw gemeente opent dan extra koele plekken.']],
   },
   {
@@ -150,14 +156,15 @@ export const TOPICS = [
     text: 'Plantdag, buurttuin, hulp van een adviseur.',
     intro: 'Met een paar buren verandert u de hele straat. Wij helpen met een ontwerp, gereedschap en iemand die het vaker heeft gedaan.',
     image: ['buurt', 'Buren van verschillende leeftijden planten een boom in hun straat'],
-    body: `
+    body: `<lintje-prose>
       <h3 id="begin">Zo begint u</h3>
       <p>Vraag wie er mee wil doen en kies één plek om te beginnen. Vijf huishoudens zijn genoeg voor een plan. Een adviseur komt langs, kijkt mee en maakt een schets.</p>
       ${photo('buurt', 'Buren van verschillende leeftijden planten een boom in hun straat', 'Op een plantdag helpt een hovenier mee.')}
       <h3 id="hulp">Wat u van ons krijgt</h3>
       <ul><li>een gesprek met een adviseur en een schets van de straat;</li><li>gereedschap te leen voor een weekend;</li><li>een hovenier op de dag zelf.</li></ul>
       <h3 id="daarna">Wie houdt het bij?</h3>
-      <p>Maak vooraf afspraken over water geven en wieden. De eerste zomer hebben jonge planten elke week water nodig.</p>`,
+      <p>Maak vooraf afspraken over water geven en wieden. De eerste zomer hebben jonge planten elke week water nodig.</p>
+    </lintje-prose>`,
     faq: [['Moet de hele straat meedoen?', 'Nee. Vijf huishoudens zijn genoeg. Vertel wel alle buren wat u van plan bent.']],
   },
   {
@@ -167,7 +174,7 @@ export const TOPICS = [
     text: 'Voorwaarden, bedragen, aanvraagronde 2027.',
     intro: 'Voor een regenton, een groen dak of een tuin zonder tegels krijgt u een deel van de kosten terug. De nieuwe ronde opent op 1 maart 2027.',
     image: ['wadi', 'Een wadi met water en riet, met huizen erachter'],
-    body: `
+    body: `<lintje-prose>
       <h3 id="bedragen">Hoeveel krijgt u terug?</h3>
       <table>
         <thead><tr><th>Maatregel</th><th>Bedrag</th><th>Hoogstens</th></tr></thead>
@@ -180,7 +187,8 @@ export const TOPICS = [
       <h3 id="voorwaarden">Voorwaarden</h3>
       <ul><li>U woont in het huis, of u heeft toestemming van de eigenaar.</li><li>Het werk is klaar en niet ouder dan drie maanden.</li><li>U heeft foto's van voor en na, en de rekeningen.</li></ul>
       <h3 id="ronde">De ronde van 2027</h3>
-      <p>U vraagt aan van 1 maart tot en met 31 oktober 2027. Is het geld eerder op, dan staat dat op deze pagina. U hoort binnen acht weken of u de subsidie krijgt.</p>`,
+      <p>U vraagt aan van 1 maart tot en met 31 oktober 2027. Is het geld eerder op, dan staat dat op deze pagina. U hoort binnen acht weken of u de subsidie krijgt.</p>
+    </lintje-prose>`,
     stepsTitle: 'Zo vraagt u aan',
     steps: [
       ['Maak foto’s en bewaar de rekeningen', '<p>Maak een foto vóór u begint en een als het klaar is, vanaf dezelfde plek.</p>'],
@@ -199,13 +207,14 @@ export const TOPICS = [
     text: 'Metingen, rapporten, open data.',
     intro: 'We meten in twaalf straten wat groen doet met water en warmte. De uitkomsten en de gegevens zijn voor iedereen.',
     image: ['straat', 'Een rij huizen met groene daken, bomen en bloemen langs de straat'],
-    body: `
+    body: `<lintje-prose>
       <h3 id="meten">Wat meten we?</h3>
       <p>In elke straat hangen sensoren voor temperatuur en waterstand. Ze meten elk kwartier, ook in een straat ernaast waar niets is veranderd. Zo zien we wat het groen doet en wat het weer.</p>
       <h3 id="uitkomsten">Wat weten we al?</h3>
       <p>Na een zomer was het in de straten met bomen op hete middagen gemiddeld 2,1 graden koeler. Voor de waterstand is één jaar meten te kort; daarover publiceren we in 2027.</p>
       <h3 id="data">Zelf met de gegevens werken</h3>
-      <p>De metingen zijn open data, zonder persoonsgegevens. Vermeld de bron als u ze gebruikt.</p>`,
+      <p>De metingen zijn open data, zonder persoonsgegevens. Vermeld de bron als u ze gebruikt.</p>
+    </lintje-prose>`,
   },
 ]
 

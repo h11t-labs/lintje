@@ -39,10 +39,15 @@ export const CLASSES = [
   'var(--color-chart-seq-5)',
 ]
 
-export function classFor(value: number, max: number): number {
-  if (max <= 0) return 0
-  return Math.min(4, Math.floor((value / max) * 5))
+/** The class of a figure: five equal steps from the layer's `low` to its `max`. */
+export function classFor(value: number, { low, max }: Pick<MapDrawing, 'low' | 'max'>): number {
+  if (max <= low) return 0
+  // A figure on a bound falls in the class that starts there, whatever the division leaves off.
+  return Math.max(0, Math.min(4, Math.floor(((value - low) / (max - low)) * 5 + 1e-9)))
 }
+
+/** A figure's share of the largest, for a size or a width: below zero there is nothing smaller. */
+const shareOf = (value: number, max: number): number => (max > 0 ? Math.max(0, value / max) : 0)
 
 /** What every mark draws with. */
 export interface MarksContext {
@@ -73,13 +78,13 @@ export const FIXED_RADIUS = 6
 /**
  * The radius of a point with a figure: between `size.min` and `size.max` (3 and 18 px) by the
  * square root of its share of the layer's largest — or `size.min` for every point when the
- * figure is no size (`by: 'none'`).
+ * figure is no size (`by: 'none'`). A figure below zero draws the smallest, as 0 does.
  */
 export function pointRadius(value: number, max: number, size?: MapPointSize): number {
   const low = size?.min ?? 3
   const high = size?.max ?? 18
   if (size?.by === 'none') return low
-  return low + Math.sqrt(value / max) * (high - low)
+  return low + Math.sqrt(shareOf(value, max)) * (high - low)
 }
 
 /** A series of one layer, as the legend switches it: a colour may serve several layers. */
@@ -132,7 +137,8 @@ export function markTip(drawing: MapDrawing, value: MapValue): TooltipContent {
       rows: [
         {
           label: drawing.unit,
-          value: value.value == null ? 'geen gegevens' : formatNumber(value.value),
+          value:
+            value.value == null ? 'geen gegevens' : formatNumber(value.value, drawing.decimals),
           color: DEFAULT_SERIES_COLOR,
         },
       ],
@@ -145,10 +151,8 @@ export function markTip(drawing: MapDrawing, value: MapValue): TooltipContent {
       rows: [
         {
           label: drawing.unit,
-          value: missing ? 'geen gegevens' : formatNumber(value.value!),
-          color: missing
-            ? 'var(--color-chart-hatch)'
-            : CLASSES[classFor(value.value!, drawing.max)],
+          value: missing ? 'geen gegevens' : formatNumber(value.value!, drawing.decimals),
+          color: missing ? 'var(--color-chart-hatch)' : CLASSES[classFor(value.value!, drawing)],
         },
       ],
     }
@@ -171,7 +175,7 @@ export function markTip(drawing: MapDrawing, value: MapValue): TooltipContent {
     rows: [
       {
         label: drawing.unit,
-        value: value.value == null ? 'geen gegevens' : formatNumber(value.value),
+        value: value.value == null ? 'geen gegevens' : formatNumber(value.value, drawing.decimals),
         color: color ?? DEFAULT_SERIES_COLOR,
       },
     ],
@@ -245,10 +249,10 @@ function renderAreas(drawing: MapDrawing, context: MarksContext, land: LandShape
     (value) => {
       const d = outline(value)!
       const missing = value.value == null
-      const fill = missing
-        ? 'var(--color-chart-hatch)'
-        : CLASSES[classFor(value.value!, drawing.max)]
-      const figure = missing ? 'geen gegevens' : withUnit(formatNumber(value.value!), drawing.unit)
+      const fill = missing ? 'var(--color-chart-hatch)' : CLASSES[classFor(value.value!, drawing)]
+      const figure = missing
+        ? 'geen gegevens'
+        : withUnit(formatNumber(value.value!, drawing.decimals), drawing.unit)
       return svg`
       <g class="lintje-map-chart__polygon is-clickable ${markState(context, value.id, off)}"
          data-mark-id=${value.id}
@@ -293,7 +297,7 @@ function renderFlows(
           const [ax, ay] = project(value.lon!, value.lat!)
           const mx = (ax + bx) / 2
           const my = (ay + by) / 2 - Math.hypot(bx - ax, by - ay) * 0.18
-          const thickness = 1 + (value.value! / drawing.max) * 7
+          const thickness = 1 + shareOf(value.value!, drawing.max) * 7
           const route = `${value.label} → ${destination.label}`
           const d = `M${at(ax, ay)}Q${at(mx, my)} ${at(bx, by)}`
           // Built like a point: a ring and a gap in the surface under the line, for the focus,
@@ -304,7 +308,7 @@ function renderFlows(
           data-mark-id=${value.id}
           role="button" tabindex=${off ? -1 : 0} aria-hidden=${off ? 'true' : nothing}
           aria-pressed=${String(isChosen(context, value.id))}
-          aria-label=${`${route}: ${withUnit(formatNumber(value.value!), drawing.unit)}${value.detail ? `, ${value.detail}` : ''}`}
+          aria-label=${`${route}: ${withUnit(formatNumber(value.value!, drawing.decimals), drawing.unit)}${value.detail ? `, ${value.detail}` : ''}`}
           @keydown=${onChoose(select, value)}
           @click=${onPick(select, value)}
           @auxclick=${onPick(select, value)}
@@ -415,7 +419,7 @@ function renderPoints(drawing: MapDrawing, context: MarksContext, off: boolean) 
         ? routeWords(drawing, value)
         : value.value == null
           ? 'geen gegevens'
-          : withUnit(formatNumber(value.value), drawing.unit)
+          : withUnit(formatNumber(value.value, drawing.decimals), drawing.unit)
       const d = seriesShapePath(shape, radius)
       return svg`
       <g ${styleProps(stagger(value))}

@@ -145,7 +145,20 @@ export class LintjeCombobox extends LintjeInputElement {
       this.loading = true
       this.typing.schedule(() => this.emit('lintje-search', { query }))
     }
-    this.active = this.visible.length ? 0 : -1
+    // An emptied field stands for no choice: Tab or Enter then takes none from the list.
+    this.active = !this.emptied && this.visible.length ? 0 : -1
+  }
+
+  /** The reader wiped the text, which on leaving or Enter wipes the choice. */
+  private get emptied(): boolean {
+    return this.text !== null && this.text.trim() === ''
+  }
+
+  private commitEmptied(): void {
+    if (!this.emptied || this.value === null) return
+    this.typing.cancel()
+    this.value = null
+    this.commit(null)
   }
 
   private onKeydown(event: KeyboardEvent): void {
@@ -174,6 +187,12 @@ export class LintjeCombobox extends LintjeInputElement {
         return
       case 'Enter':
       case 'Tab':
+        if (event.key === 'Enter' && this.open && this.emptied && this.active < 0) {
+          event.preventDefault()
+          this.commitEmptied()
+          this.restore()
+          return
+        }
         if (!this.open || this.loading || this.active < 0) return
         if (event.key === 'Enter') event.preventDefault()
         this.choose(this.visible[this.active])
@@ -187,11 +206,7 @@ export class LintjeCombobox extends LintjeInputElement {
   }
 
   private onBlur(): void {
-    if (this.text !== null && this.text.trim() === '' && this.value !== null) {
-      this.typing.cancel()
-      this.value = null
-      this.commit(null)
-    }
+    this.commitEmptied()
     this.restore()
   }
 

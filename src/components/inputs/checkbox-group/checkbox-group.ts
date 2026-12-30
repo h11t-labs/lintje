@@ -64,10 +64,11 @@ export class LintjeCheckboxGroup extends LintjeChoiceGroupElement {
 
   /**
    * A `description` stands under its option, a `count` at the end of its row (`null` draws
-   * nothing; 0 mutes the label, and the row keeps working). A `disabled` option is drawn off. An
-   * option with `children` (one level) is a parent, its children indented under it, all in
-   * sight unless `fold` or `max-items` shows a part: never a value itself, its box checks or clears its enabled children and shows the dash
-   * while only some are checked.
+   * nothing; 0 mutes the label, and the row keeps working). An `icon` stands before the label,
+   * hidden from a reader; tags draw none. A `disabled` option is drawn off. An option with
+   * `children` (one level) is a parent, its children indented under it, all in sight unless `fold`
+   * or `max-items` shows a part: never a value itself, its box checks or clears its enabled
+   * children and shows the dash while only some are checked.
    */
   declare options?: FilterOption[]
   /**
@@ -387,6 +388,7 @@ export class LintjeCheckboxGroup extends LintjeChoiceGroupElement {
       data-value=${option.value}
       label=${option.label}
       hint=${option.description ?? nothing}
+      icon=${option.icon ?? nothing}
       .count=${option.count}
       .checked=${selected.includes(option.value)}
       ?truncate=${this.truncate}
@@ -424,6 +426,7 @@ export class LintjeCheckboxGroup extends LintjeChoiceGroupElement {
         data-value=${option.value}
         label=${option.label}
         hint=${option.description ?? nothing}
+        icon=${option.icon ?? nothing}
         .count=${option.count}
         .checked=${live(all)}
         .indeterminate=${live(on.length > 0 && !all)}

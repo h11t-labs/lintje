@@ -3,6 +3,7 @@
  * forecast. When one label doesn't fit, all data labels drop rather than leaving single bars
  * unlabeled. A forecast bar is open, never the full colour of a measured one.
  */
+import { barLayout, measureBars } from '../shared/bar-layout'
 import { html, svg, nothing, type TemplateResult } from 'lit'
 import { ref } from 'lit/directives/ref.js'
 import { styleProps } from '../../../../core/style-props'
@@ -12,8 +13,8 @@ import {
   axisColumn,
   band,
   barSpan,
-  yPosition,
   type PlotArea,
+  figureDecimals,
 } from '../shared/scale'
 import { formatNumber, formatDataLabel, dataLabelFits, textWidth } from '../../../../core/format'
 import { staggerStyle, zeroStyle } from '../shared/stagger'
@@ -23,7 +24,6 @@ import {
   renderAsOfMarker,
   renderChartFrame,
   renderLegend,
-  thinNames,
   type LegendItem,
   type SvgSlot,
 } from '../shared/axes'
@@ -78,17 +78,17 @@ export function renderBarChart(spec: BarSpec, options: ChartOptions): TemplateRe
   const selection = markSelection(options, links ?? [])
   const missing = values.some((value) => value == null)
 
-  controller.measure({
-    width: true,
-    height: options.height ?? (small ? '--chart-h-small' : '--chart-h-main'),
-    // In the modal the token is the body's inner height; the legend and axis title come off it.
-    fit: Boolean(options.expanded) && !options.mobile,
-  })
+  measureBars(options, small)
 
   const { min, max, ticks } = forecastScale(
     values.filter((value): value is number => value != null),
     from != null ? intervalValues(spec.forecast) : [],
   )
+  const decimals = figureDecimals([
+    ...values,
+    ...(trend ?? []),
+    ...(from != null ? intervalValues(spec.forecast) : []),
+  ])
   const axis = axisColumn(ticks, controller.width, { font: controller.font })
   // Between the band of the last measured bar and that of the first forecast one; it does not
   // depend on the top, which leaves the forecast's word a row of its own when it needs one.
@@ -104,7 +104,8 @@ export function renderBarChart(spec: BarSpec, options: ChartOptions): TemplateRe
   const showLabels =
     dataLabels &&
     values.every(
-      (value) => value == null || dataLabelFits(formatDataLabel(value, barWidth), bandWidth - 4),
+      (value) =>
+        value == null || dataLabelFits(formatDataLabel(value, barWidth, decimals), bandWidth - 4),
     )
   const labelRoom = min < 0 && showLabels ? LABEL_ROOM_BELOW : 0
   const area = chartArea(options, {
@@ -121,7 +122,7 @@ export function renderBarChart(spec: BarSpec, options: ChartOptions): TemplateRe
     return { top: clamp(high), bottom: clamp(low) }
   }
   const baseline = area.height - area.bottom
-  const yAt = (value: number) => yPosition(value, max, area, min)
+  const { slots, yAt, xLabels } = barLayout(labels, area, min, max, controller)
   const zero = yAt(0)
 
   const contentAt = (i: number): TooltipContent => ({
@@ -130,17 +131,17 @@ export function renderBarChart(spec: BarSpec, options: ChartOptions): TemplateRe
     rows: [
       {
         label: name,
-        value: values[i] == null ? NO_DATA : formatNumber(values[i]!),
+        value: values[i] == null ? NO_DATA : formatNumber(values[i]!, decimals),
         color,
         ...(isForecast(i) ? { marker: 'open' as const } : {}),
       },
-      ...(isForecast(i) && spec.forecast ? [intervalRow(spec.forecast, i)] : []),
+      ...(isForecast(i) && spec.forecast ? [intervalRow(spec.forecast, i, decimals)] : []),
       // The trend's figure, as the CSV gives it; the swatch is its line.
       ...(trend
         ? [
             {
               label: 'Trend',
-              value: trend[i] == null ? NO_DATA : formatNumber(trend[i]!),
+              value: trend[i] == null ? NO_DATA : formatNumber(trend[i]!, decimals),
               color: 'var(--color-chart-emphasis)',
               marker: 'line' as const,
             },
@@ -149,7 +150,7 @@ export function renderBarChart(spec: BarSpec, options: ChartOptions): TemplateRe
     ],
   })
   const keys = plotKeys(controller, labels.length, (i) => ({
-    x: band(i, labels.length, area).center,
+    x: slots[i].center,
     y:
       values[i] == null
         ? area.top
@@ -160,7 +161,7 @@ export function renderBarChart(spec: BarSpec, options: ChartOptions): TemplateRe
 
   // A missing value breaks the trend, as it breaks a line (rule 15).
   const trendRuns = knownRuns(trend ?? [], (value, i) => ({
-    x: band(i, labels.length, area).center,
+    x: slots[i].center,
     y: yAt(value),
   }))
 
@@ -197,7 +198,7 @@ export function renderBarChart(spec: BarSpec, options: ChartOptions): TemplateRe
   const boxes: MarkBox[] = []
   const marks: SvgSlot = [
     values.map((value, i) => {
-      const slot = band(i, labels.length, area)
+      const slot = slots[i]
       // A missing value is no bar of height 0: its slot is hatched over the plot's height (rule 15).
       if (value == null) {
         return svg`<rect class="lintje-chart__missing" x=${slot.x} y=${area.top} width=${slot.width}
@@ -218,7 +219,7 @@ export function renderBarChart(spec: BarSpec, options: ChartOptions): TemplateRe
       const mark = selection.of(
         links?.[i],
         labels[i],
-        `${labels[i]}${ahead ? ` ${forecastLabel.toLowerCase()}` : ''}: ${formatNumber(value)}`,
+        `${labels[i]}${ahead ? ` ${forecastLabel.toLowerCase()}` : ''}: ${formatNumber(value, decimals)}`,
       )
       // An open bar keeps its edge inside its band, and stands on the zero line.
       const inset = ahead ? 0.75 : 0
@@ -245,7 +246,7 @@ export function renderBarChart(spec: BarSpec, options: ChartOptions): TemplateRe
             showLabels
               ? svg`<text x=${slot.center} y=${below ? Math.max(y + height, interval?.bottom ?? 0) + 15 : Math.min(y, interval?.top ?? y) - 5} text-anchor="middle"
                           class="lintje-chart__data-label">
-                    ${formatDataLabel(value, slot.width)}
+                    ${formatDataLabel(value, slot.width, decimals)}
                   </text>`
               : nothing
           }
@@ -299,10 +300,7 @@ export function renderBarChart(spec: BarSpec, options: ChartOptions): TemplateRe
               ? `${description} ${forecastDescription(labels, from, forecastLabel)}`
               : description,
           formatTick: axis.format,
-          xLabels: thinNames(
-            labels.map((label, i) => ({ label, x: band(i, labels.length, area).center })),
-            controller,
-          ),
+          xLabels,
           underlay:
             from != null
               ? svg`<rect class="lintje-chart__forecast-ground" x=${boundaryX} y=${area.top}

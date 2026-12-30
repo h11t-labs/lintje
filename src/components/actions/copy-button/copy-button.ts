@@ -21,7 +21,7 @@ import { iconStyles, renderIcon } from '../../../icons/render'
 import '../button/button'
 import '../icon-button/icon-button'
 import '../../feedback/toast/toast'
-import { ANNOUNCE_GAP, COPIED_FOR, COPY_FAILED, copyText } from '../../shared/copied'
+import { CopyFeedback, COPY_FAILED, copyText } from '../../shared/copied'
 import { BUTTON_ICON_SIZE } from '../shared/button-icon'
 import buttonCss from '../button/button.css?inline'
 import copyButtonCss from './copy-button.css?inline'
@@ -51,7 +51,6 @@ export class LintjeCopyButton extends LintjeElement {
     reason: { type: String },
     copied: { state: true },
     failed: { state: true },
-    status: { state: true },
   }
 
   /** The string to copy. */
@@ -82,16 +81,12 @@ export class LintjeCopyButton extends LintjeElement {
   declare reason?: string
   copied: boolean = false
   failed: boolean = false
-  protected status: string = ''
+  readonly #feedback = new CopyFeedback(this)
 
-  private timer: ReturnType<typeof setTimeout> | undefined
-  private gap: ReturnType<typeof setTimeout> | undefined
   /** Watches the root for the `for` target while it is missing. */
   private watch: MutationObserver | undefined
 
   override disconnectedCallback(): void {
-    clearTimeout(this.timer)
-    clearTimeout(this.gap)
     this.watch?.disconnect()
     this.watch = undefined
     super.disconnectedCallback()
@@ -151,19 +146,7 @@ export class LintjeCopyButton extends LintjeElement {
       this.emit('lintje-copy-error', { text })
       return
     }
-    this.failed = false
-    this.copied = true
-    clearTimeout(this.timer)
-    clearTimeout(this.gap)
-    this.timer = setTimeout(() => {
-      this.copied = false
-      this.status = ''
-    }, COPIED_FOR)
-    if (this.status === COPIED) {
-      // The same words again are no change to a live region: empty it, then say them.
-      this.status = ''
-      this.gap = setTimeout(() => (this.status = COPIED), ANNOUNCE_GAP)
-    } else this.status = COPIED
+    this.#feedback.confirm(COPIED)
     this.emit('lintje-copy', { text })
   }
 
@@ -247,7 +230,7 @@ export class LintjeCopyButton extends LintjeElement {
 
   protected override render(): TemplateResult {
     return html`${this.renderButton()}<span class="visually-hidden" role="status"
-        >${this.status || nothing}</span
+        >${this.#feedback.text || nothing}</span
       >${
         this.failed
           ? html`<lintje-toast kind="error" @lintje-close=${this.onToastClose}>${COPY_FAILED}</lintje-toast>`

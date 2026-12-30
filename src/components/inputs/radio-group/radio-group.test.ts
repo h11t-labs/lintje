@@ -2,7 +2,8 @@
  * The radio group with an option off: its radio is off, it is never the group's value, and a
  * value that names it shows as no value, without an event.
  */
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { loadIcon, putIcons } from '../../../icons/loader'
 import './radio-group'
 import '../../forms/form/form'
 import type { LintjeRadioGroup } from './radio-group'
@@ -137,4 +138,37 @@ describe('lintje-radio-group, counts', () => {
     radios(element)[1].click()
     expect(changes).toEqual(['toezicht'])
   })
+})
+
+describe('lintje-radio-group, icons', () => {
+  const WITH_ICONS = [
+    { value: 'post', label: 'Per post', icon: 'test-brief', description: 'Binnen vijf dagen' },
+    { value: 'online', label: 'Online', icon: 'test-bestaat-niet' },
+    { value: 'beide', label: 'Allebei' },
+  ]
+
+  beforeEach(async () => {
+    putIcons([
+      ['test-brief', { viewBox: '0 0 24 24', attributes: {}, body: '<path d="M0 0h24v24H0z"/>' }],
+    ])
+    vi.stubGlobal('fetch', async () => ({ ok: false, status: 404, text: async () => '' }))
+    await loadIcon('test-bestaat-niet')
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it.each(['lines', 'cards'] as const)(
+    'draws the icon before the label, hidden from a reader, as %s',
+    async (variant) => {
+      const element = await mount({ variant, options: WITH_ICONS })
+      const [known, unknown, plain] = [...element.renderRoot.querySelectorAll('.lintje-choice')]
+      const icon = known!.querySelector('.lintje-choice__icon')!
+      expect(icon.querySelector('svg')!.getAttribute('aria-hidden')).toBe('true')
+      expect(icon.nextElementSibling!.classList.contains('lintje-choice__label')).toBe(true)
+      expect(unknown!.querySelector('.lintje-choice__icon')!.children).toHaveLength(0)
+      expect(plain!.querySelector('.lintje-choice__icon')).toBeNull()
+    },
+  )
 })

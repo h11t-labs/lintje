@@ -11,6 +11,7 @@ import type {
   MapValue,
   MapVariant,
 } from '../shared/types'
+import { figureDecimals } from '../shared/scale'
 
 export type DrawingVariant = Exclude<MapVariant, 'plots'>
 
@@ -22,10 +23,14 @@ export interface MapDrawing {
   /** The layer's name in the legend and the CSV: its `label`, or the word for its variant. */
   name: string
   unit: string
-  /** The largest figure, at least 1: what the classes, widths and sizes scale to. */
+  /** The largest figure, never below 0: what the classes, widths and sizes scale to. */
   max: number
+  /** Where the classes start: 0, or the smallest figure when one lies below it. */
+  low: number
   /** The smallest figure a mark carries, for the legend's range; `max` without any. */
   min: number
+  /** The decimals the layer's figures share. */
+  decimals: number
   destination?: { lon: number; lat: number; label: string }
   seriesLabels?: Partial<Record<MapSeriesKey, string>>
   seriesStyles?: Partial<Record<MapSeriesKey, MapSeriesStyle>>
@@ -53,12 +58,16 @@ const NAMES: Record<DrawingVariant, string> = {
 export const figureless = (drawing: Pick<MapDrawing, 'variant'>): boolean =>
   drawing.variant === 'route'
 
-const maxOf = (values: MapValue[]): number =>
-  Math.max(1, ...values.map((value) => value.value ?? 0))
-
-const minOf = (values: MapValue[]): number => {
-  const figures = values.filter((value) => value.value != null).map((value) => value.value!)
-  return figures.length ? Math.min(...figures) : maxOf(values)
+function rangeOf(values: MapValue[]): Pick<MapDrawing, 'max' | 'low' | 'min' | 'decimals'> {
+  const figures = values.flatMap((value) => (value.value == null ? [] : [value.value]))
+  const low = Math.min(0, ...figures)
+  const max = Math.max(0, ...figures) || (low < 0 ? 0 : 1)
+  return {
+    max,
+    low,
+    min: figures.length ? Math.min(...figures) : max,
+    decimals: figureDecimals(figures),
+  }
 }
 
 /** The drawings in the order they draw, bottom first; `unit` is the map's own. */
@@ -72,8 +81,7 @@ export function mapDrawings(data: MapSpec, unit: string): MapDrawing[] {
         index: 0,
         name: NAMES[data.variant],
         unit,
-        max: maxOf(values),
-        min: minOf(values),
+        ...rangeOf(values),
         destination: data.destination,
         seriesLabels: data.seriesLabels,
         seriesStyles: data.seriesStyles,
@@ -91,8 +99,7 @@ export function mapDrawings(data: MapSpec, unit: string): MapDrawing[] {
       index,
       name: plot.label ?? NAMES[plot.variant],
       unit: plot.unit ?? unit,
-      max: maxOf(values),
-      min: minOf(values),
+      ...rangeOf(values),
       destination: plot.destination ?? data.destination,
       seriesLabels: plot.seriesLabels
         ? { ...data.seriesLabels, ...plot.seriesLabels }

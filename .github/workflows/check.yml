@@ -23,20 +23,28 @@ concurrency:
 
 jobs:
   check:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
+        with:
+          # A pull request checks out the merge commit; the contract is compared with its first
+          # parent, the base it was merged on.
+          fetch-depth: 2
       - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: 26
           cache: npm
       - run: npm ci
+      - run: npm run test:contract
+      - name: Publiek contract
+        if: github.event_name == 'pull_request'
+        run: npm run check:contract -- HEAD^1
       - run: npm run typecheck
       - run: npm run lint
+      - run: npm run check:unused
       - run: npm run format:check
       - run: npm run test:unit
-      - run: npm run build:elements
 
   # Playwright's image carries the browsers and their system packages, so the job never waits on the
   # Ubuntu mirror, which sometimes serves the WebKit packages at a crawl. The tag moves together with
@@ -50,10 +58,10 @@ jobs:
   # replace each other's dependency folder while it is being read.
   browser:
     name: browser (${{ matrix.browser }})
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 15
     container:
-      image: mcr.microsoft.com/playwright:v1.66.0-noble
+      image: mcr.microsoft.com/playwright:v1.66.1-resolute
       options: --user 1001 --ipc=host
     strategy:
       fail-fast: false
@@ -69,9 +77,12 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: 26
           cache: npm
       - run: npm ci
+      - name: Build and test the production entries
+        if: matrix.browser == 'chromium'
+        run: npm run build:elements && npm run test:bundle
       # The shards write their log at the same time: read them for the file a failure names, not
       # for their order. One failed shard fails the job.
       - name: The style guide and the browser tests

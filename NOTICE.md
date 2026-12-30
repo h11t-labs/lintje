@@ -19,6 +19,7 @@ niet:
 
 | Wat | Licentie |
 |---|---|
+| [Babel](https://babeljs.io) — in de opdracht `lintje check` | MIT, zie `dist-elements/skills/lintje/licenses.md` |
 | [Lit](https://lit.dev) — in de bundel | BSD-3-Clause, Copyright (c) 2017 Google LLC |
 | [RVO assets](https://www.npmjs.com/package/@nl-rvo/assets) — RijksSans in de build, de iconen in `dist-icons/` | CC0-1.0 |
 | [Leaflet](https://leafletjs.com) — in de bundel | BSD-2-Clause, Copyright (c) 2010-2023 Volodymyr Agafonkin, Copyright (c) 2010-2011 CloudMade |

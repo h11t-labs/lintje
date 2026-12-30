@@ -5,7 +5,6 @@
  * says it must be filled with `aria-required` alone.
  */
 import { html, nothing, type TemplateResult } from 'lit'
-import { otherField } from './controls'
 import '../inputs/text-input/text-input'
 
 /** The words for a chosen "Anders" with an empty field, so every form says the same. */
@@ -40,12 +39,4 @@ export function renderOtherField(options: OtherFieldOptions): TemplateResult {
       options.onCommit(event.detail.value)
     }}
   ></lintje-text-input>`
-}
-
-/** Puts the focus in the field once it has drawn itself. */
-export async function focusOtherField(root: ParentNode): Promise<void> {
-  const field = otherField(root)
-  if (!field) return
-  await field.updateComplete
-  field.focus()
 }
