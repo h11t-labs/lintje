@@ -18,17 +18,22 @@ export interface FilterChip {
 function listChips(filter: FilterDefinition): FilterChip[] {
   const chosen = chosenValues(filter.value)
   const options = filter.options ?? []
+  const selected = new Set(chosen)
   const known = new Set<string>()
   const chip = (id: string, label: string, drop: string[]): FilterChip => ({
     key: filter.key,
     id: `${filter.key}:${id}`,
     text: `${filter.label}: ${label}`,
-    without: chosen.filter((item) => !drop.includes(item)),
+    // Only the chip being removed needs a copy of the remaining selection.
+    get without() {
+      const removed = new Set(drop)
+      return chosen.filter((item) => !removed.has(item))
+    },
   })
   const chips: FilterChip[] = []
   const plain = (option: FilterOption) => {
     known.add(option.value)
-    if (chosen.includes(option.value)) chips.push(chip(option.value, option.label, [option.value]))
+    if (selected.has(option.value)) chips.push(chip(option.value, option.label, [option.value]))
   }
   for (const option of options) {
     const children = option.children
@@ -38,7 +43,7 @@ function listChips(filter: FilterDefinition): FilterChip[] {
     }
     for (const child of children) known.add(child.value)
     const values = children.map((child) => child.value)
-    if (values.every((value) => chosen.includes(value))) {
+    if (values.every((value) => selected.has(value))) {
       chips.push(chip(option.value, option.label, values))
     } else {
       for (const child of children) plain(child)

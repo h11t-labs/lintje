@@ -98,17 +98,12 @@ export function valueText(filter: FilterDefinition, value: FilterValue | undefin
     case 'multiselect':
     case 'tree':
     case 'tags': {
-      const options = leaves(filter)
       const chosen = chosenValues(value)
-      // A set test, not a count: a value the options no longer hold narrows the figures too.
-      const all =
-        options.every((option) => chosen.includes(option.value)) &&
-        chosen.every((item) => options.some((option) => option.value === item))
-      return chosen.length === 0 || all
-        ? 'alle'
-        : chosen
-            .map((item) => options.find((option) => option.value === item)?.label ?? item)
-            .join(', ')
+      if (!chosen.length) return 'alle'
+      const labels = new Map(leaves(filter).map((item) => [item.value, item.label]))
+      const selected = new Set(chosen)
+      if (selected.size === labels.size && chosen.every((item) => labels.has(item))) return 'alle'
+      return chosen.map((item) => labels.get(item) ?? item).join(', ')
     }
     case 'date-range':
       return choiceText(filter, value) ?? 'alle datums'

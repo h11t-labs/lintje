@@ -827,8 +827,12 @@ export class LintjeFilterColumn extends LintjeElement {
     </div>`
   }
 
-  private fields(source: Values, scope: Scope, onChange: (next: Values) => void): TemplateResult {
-    const chips = scope === 'column' ? this.chips : []
+  private fields(
+    source: Values,
+    scope: Scope,
+    onChange: (next: Values) => void,
+    chips: FilterChip[] = [],
+  ): TemplateResult {
     return html`${this.visible.map((filter, index) => {
       // Read when the change comes, not when drawn: two changes before a redraw both stand.
       const control = this.control(filter, source[filter.key], scope, (value) =>
@@ -996,7 +1000,7 @@ export class LintjeFilterColumn extends LintjeElement {
                   ${heading ? 'Filters' : nothing}
                 </div>
                 <div class="lintje-filter-column__groups">
-                  ${this.fields(this.values, 'column', (next) => this.commit(next))}
+                  ${this.fields(this.values, 'column', (next) => this.commit(next), chips)}
                 </div>
               </div>`
         }
