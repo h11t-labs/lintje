@@ -11,6 +11,83 @@ hernoemen of verwijderen is een brekende wijziging en begint hier met **Brekend:
 
 ## [Unreleased]
 
+## [0.30.2] - 2026-12-30
+
+### Gewijzigd
+
+- De ontwikkelpakketten zijn bij, met Babel 8 in `npx lintje check`; voor wie Lintje gebruikt
+  verandert er niets. (#627)
+- `lintje-language-nav`: een taal openen in een nieuw tabblad stuurt geen `lintje-language-change`.
+  (#625)
+- `lintje-chat-composer`: `text` wordt leeg na verzenden, zodat de host dezelfde tekst opnieuw kan
+  zetten. (#625)
+- `lintje-announcement`: een gesloten mededeling zonder `announcementId` komt terug als de host `data`
+  leegmaakt en daarna opnieuw zet. (#624)
+- `lintje-log-viewer`: tekst selecteren in een regel telt niet als klik op die regel. (#624)
+
+### Opgelost
+
+- Grafieken met liggende balken (`horizontal-bar` en `target-progress`): namen, getallen en "geen
+  gegevens" staan op het midden van de balk; ze stonden 1 px te laag. (#626)
+- Grafieken: een radar zonder ruimte naast zijn namen toont rijen, de gekozen heatmapcel blijft
+  gekozen als het rooster draait of groeit, en totalen, koppen en legenda kloppen. (#625)
+- `lintje-data-table`: "Alles selecteren" laat een vastgezette keuze staan, en een hernoemde kolom
+  heet ook in de kolomkiezer zo. (#625)
+- Invoer: een getalveld weigert tekst die geen getal is, twee grepen op één stap zijn weer uit elkaar
+  te slepen, en plakken in `lintje-tag-input` vervangt de geselecteerde tekst. (#625)
+- `lintje-form-section` en `lintje-repeater`: een veld dat later in een uitgeschakelde groep komt,
+  gaat ook uit en krijgt bij vertrek zijn toestand terug. (#625)
+- `lintje-stepper` meet opnieuw als de stappen veranderen. (#625)
+- Een icoon dat door een netwerk- of serverfout niet laadt, wordt later opnieuw gevraagd. (#625)
+- Een speler meldt `lintje-pause` als `src` tijdens het spelen wisselt. (#625)
+- `lintje-document-viewer`: een nieuwe pagina begint bovenaan, en `page` blijft staan tot de pagina's
+  er zijn. (#625)
+- `lintje-log-viewer`: "1 regel", ruimte voor lange regelnummers, en een niveaukeuze die op een smal
+  scherm past. (#625)
+- Een open venster of blad dat in de pagina wordt verplaatst, houdt focus, Escape en scrollslot; één
+  Escape sluit één venster. (#625)
+- Een blad dat halverwege omkeert, gaat verder van waar het staat. (#625)
+- `lintje-tabs` laat pijltjes met Alt, Ctrl of Cmd aan de browser, en `lintje-app-search` kiest niets
+  op de Enter die een samengesteld woord afsluit. (#625)
+- Lange woorden en bestandsnamen breken af in plaats van uit hun vak te lopen, zodat in een dialoog
+  op een telefoon de sluitknop in beeld blijft. (#624)
+- `lintje-timeline`: de as springt niet opzij bij "Vandaag", en liggend vallen momenten, labels en
+  groeiende inhoud niet over elkaar. (#624)
+- Grafieken: een trendlijn, het getal naast een horizontale staaf en het laatste label van de as
+  blijven binnen de grafiek. (#624)
+- KPI, dumbbell, filterzin en chip tonen getallen in Nederlandse notatie, zonder "undefined". (#624)
+- `lintje-data-table`: tekst selecteren opent de rij niet, een filter zonder wijziging houdt de pagina
+  van de host vast, en een tabel die breder wordt is met het toetsenbord te scrollen. (#624)
+- Sorteerlijst, diagram en kaart houden de goede rij, knoop en laag vast als de data verandert. (#624)
+- Een keuze die de host weigert springt terug, en dezelfde invoer werkt opnieuw nadat de host het
+  veld leegmaakte. (#624)
+- De teksteditor plakt alinea's uit Google Docs als alinea's en meldt zonder bewerking geen
+  wijziging. (#624)
+- `lintje-form`: een concept weggooien wist ook velden buiten `values`, en een weggehaald veld
+  verdwijnt uit de foutsamenvatting. (#624)
+- Chat: aanvullen verdubbelt geen woorden en laat Shift+Tab, Shift+Enter en Ctrl+Enter met rust.
+  (#624)
+- Een speler houdt de positie die samen met `src` is gezet, en het logvenster telt oude regels niet
+  als nieuw. (#624)
+- Verdwijnt het element met de focus, dan gaat de focus naar wat er nu op die plaats staat, en focus
+  wordt niet uit een ander veld getrokken. (#624)
+- Een popover en een submenu gaan mee als hun inhoud breder wordt, en een element dat in de DOM
+  wordt verplaatst houdt zijn toestand. (#624)
+- Grafieken: assen en labels tonen de decimalen die de waarden nodig hebben, een deel van 100%
+  tekent een volle taart of ring, een deel van 0 wordt niet getekend, en voortgang ver boven het
+  doel blijft in de tegel. (#623)
+- Kaart: waarden onder nul staan op de goede plaats in de schaal en in de legenda. (#623)
+- `lintje-data-table`: Shift+klik selecteert een reeks, ook over groepen en in Firefox, een open cel houdt haar
+  tekst en focus als de data ververst, en de selectiebalk plakt direct onder de balk erboven. (#623)
+- `lintje-multiselect`, `lintje-date-range` en `lintje-range` versturen in een gewoon formulier de
+  keuze die net is gemaakt, een leeggemaakte `lintje-combobox` blijft leeg, en `lintje-select`
+  toont zijn waarde ook als de opties tegelijk veranderen. (#623)
+- Een andere tab in de tabbalk opent in één tik als er al een paneel open staat. (#623)
+- Enter in het zoekveld van de applicatie zoekt eerst de term die er staat, en een speler stopt als
+  zijn `src` leeg wordt. (#623)
+- Een formulier dat de host vanuit `lintje-change` verstuurt, bevat de nieuwe waarde van het veld.
+  (#623)
+
 ## [0.30.1] - 2026-12-27
 
 ### Opgelost
@@ -1376,7 +1453,8 @@ hernoemen of verwijderen is een brekende wijziging en begint hier met **Brekend:
   (`src/categories.json`), met zes thema's in licht en donker, de styleguide, de handleidingen in
   `docs/guides/` en de voorbeeldapplicaties met fictieve data.
 
-[unreleased]: https://github.com/h11t-labs/lintje/compare/v0.30.1...HEAD
+[unreleased]: https://github.com/h11t-labs/lintje/compare/v0.30.2...HEAD
+[0.30.2]: https://github.com/h11t-labs/lintje/compare/v0.30.1...v0.30.2
 [0.30.1]: https://github.com/h11t-labs/lintje/compare/v0.30.0...v0.30.1
 [0.30.0]: https://github.com/h11t-labs/lintje/compare/v0.29.0...v0.30.0
 [0.29.0]: https://github.com/h11t-labs/lintje/compare/v0.28.0...v0.29.0
