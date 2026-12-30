@@ -244,3 +244,18 @@ describe('a person column below 768 px', () => {
     expect(slotted).not.toBeNull()
   })
 })
+
+describe('a person who names the row', () => {
+  it('names its menu, and in an event, by the name and not by the id', async () => {
+    const element = await mount({
+      columns: [handler, data.columns[0]!],
+      rowActions: [{ label: 'Openen', value: 'open' }] as never,
+    })
+    expect(shadow(element).innerHTML).toContain('J. de Vries')
+    const names = [...shadow(element).querySelectorAll('lintje-menu-button')].map(
+      (menu) => menu.getAttribute('label') ?? (menu as unknown as { label: string }).label,
+    )
+    expect(names).toContain('Acties voor J. de Vries')
+    expect(names).not.toContain('Acties voor jv')
+  })
+})

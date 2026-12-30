@@ -146,6 +146,12 @@ export class LintjeNotifications extends LintjeElement {
   /** The sheet on a phone has no popover to answer Escape: the hold does, while it is on top. */
   readonly #hold = new DialogHold(() => this.hide(true))
 
+  override connectedCallback(): void {
+    super.connectedCallback()
+    // Moved on the page while open: the disconnect let go of the focus and the scroll.
+    if (this.open && this.hasUpdated) this.requestUpdate()
+  }
+
   override disconnectedCallback(): void {
     this.#hold.release()
     super.disconnectedCallback()

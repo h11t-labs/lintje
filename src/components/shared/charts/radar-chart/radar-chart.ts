@@ -44,6 +44,8 @@ const HOVER_VERTEX = 4
 /** The scale's numbers stand this far beside the top spoke. */
 const SCALE_GAP = 8
 const MIN_RADIUS = 40
+/** Beside names so long that less radius is left, the scale's numbers run into each other. */
+const LEGIBLE_RADIUS = 64
 /** A tile's radar is as tall as this share of its width, within the chart token and this cap. */
 const ASPECT = 0.7
 const MAX_HEIGHT = 420
@@ -260,7 +262,9 @@ export function renderRadarChart(spec: RadarSpec, options: ChartOptions): Templa
     return { title: axes[i], rows }
   }
 
-  const draw = mobile ? drawRows : drawRadar
+  // Beside long names in a narrow tile no radar is left to read: the phone's rows hold them.
+  const cramped = controller.width > 0 && radiusBeside(axes, controller) < LEGIBLE_RADIUS
+  const draw = mobile || cramped ? drawRows : drawRadar
   const { width, height, body, at } = draw({
     spec,
     controller,
@@ -341,6 +345,23 @@ interface Drawing {
   at: (i: number) => Point
 }
 
+function axisAngle(i: number, count: number): number {
+  return -Math.PI / 2 + (2 * Math.PI * i) / count
+}
+
+/** The radius the names beside the radar leave in the width. */
+function radiusBeside(axes: string[], controller: ChartController): number {
+  const side = Math.max(
+    0,
+    ...axes.map((name, i) =>
+      Math.abs(Math.cos(axisAngle(i, axes.length))) < 0.1
+        ? 0
+        : (textWidth(name, controller.font) * 14) / 12 + LABEL_GAP + 2,
+    ),
+  )
+  return controller.width / 2 - side - EXTEND
+}
+
 /** The radar itself: rings, spokes, the scale on the top spoke, the layers and the norm. */
 function drawRadar({
   spec,
@@ -374,19 +395,11 @@ function drawRadar({
       ? controller.height
       : Math.max(controller.height, Math.min(MAX_HEIGHT, Math.round(width * ASPECT))))
 
-  const angle = (i: number) => -Math.PI / 2 + (2 * Math.PI * i) / count
-  const font = controller.font
-  const nameWidth = (name: string) => (textWidth(name, font) * 14) / 12
-  const side = Math.max(
-    0,
-    ...axes.map((name, i) =>
-      Math.abs(Math.cos(angle(i))) < 0.1 ? 0 : nameWidth(name) + LABEL_GAP + 2,
-    ),
-  )
+  const angle = (i: number) => axisAngle(i, count)
   const vertical = LABEL_GAP + NAME_LINE + (reserve ? VALUE_LINE : 0)
   const radius = Math.max(
     MIN_RADIUS,
-    Math.min(width / 2 - side - EXTEND, height / 2 - vertical - EXTEND),
+    Math.min(radiusBeside(axes, controller), height / 2 - vertical - EXTEND),
   )
   const cx = width / 2
   const cy = height / 2

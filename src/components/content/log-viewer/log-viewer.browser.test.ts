@@ -351,6 +351,17 @@ describe('lintje-log-viewer in a narrow box', () => {
     expect(box(error, 'details').left).toBeCloseTo(box(error, 'time').left, 0)
   })
 
+  it('writes the chosen level without its count, which would be cut', async () => {
+    const element = await narrow()
+    element.data = { ...element.data!, counts: { all: 128_400, error: 3 } }
+    const labels = (): string[] | undefined =>
+      element
+        .shadowRoot!.querySelector('lintje-select')
+        ?.options?.map((option) => (typeof option === 'string' ? option : option.label))
+    await expect.poll(() => labels()?.[0]).toBe('Alles')
+    expect(labels()).toContain('Fouten (3)')
+  })
+
   it('sets the chosen line and its cross on one line, the two actions on the next', async () => {
     const element = await narrow()
     element.data = { ...element.data!, selected: 'error' }

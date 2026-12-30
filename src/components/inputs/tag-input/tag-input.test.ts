@@ -359,3 +359,27 @@ describe('two options of one name', () => {
     expect(element.value).toEqual(['1', '2'])
   })
 })
+
+describe('text that is not a chip yet', () => {
+  it('pastes keywords over the selected text, not after it', async () => {
+    const element = await mount()
+    await type(element, 'oud')
+    field(element).setSelectionRange(0, 3)
+    const paste = new Event('paste', { bubbles: true, cancelable: true })
+    Object.assign(paste, { clipboardData: { getData: () => 'nieuw,ander' } })
+    field(element).dispatchEvent(paste)
+    expect(element.value).toEqual(['nieuw', 'ander'])
+  })
+
+  it('becomes a chip too when the reader leaves by a chip', async () => {
+    const element = await mount({ value: ['een'] })
+    field(element).focus()
+    await type(element, 'twee')
+    const chip = element.renderRoot.querySelector<HTMLElement>('[data-index="0"]')!
+    chip.focus()
+    await element.updateComplete
+    expect(element.value).toEqual(['een'])
+    chip.dispatchEvent(new FocusEvent('blur', { relatedTarget: null }))
+    expect(element.value).toEqual(['een', 'twee'])
+  })
+})

@@ -164,7 +164,10 @@ export class LintjeForm extends LintjeElement {
   declare errors?: FormErrors
   /** Disables the form's fields and actions while a submission is pending. */
   busy: boolean = false
-  /** When it was last saved ("10:42" or an ISO moment); `saved()` sets it. */
+  /**
+   * When it was last saved ("10:42" or an ISO moment); `saved()` sets it. A second save in the
+   * same minute is the same "10:42" and says nothing new: give the moment, or call `saved()`.
+   */
   declare savedAt?: string
   /** Keeps the draft in `localStorage` under `lintje-draft:<key>`. Without it: memory only. */
   declare draftKey?: string

@@ -392,3 +392,20 @@ describe('lintje-file-upload drag state', () => {
     expect((await drag(element, 'drop', data, document.body)).defaultPrevented).toBe(false)
   })
 })
+
+describe('a form reset', () => {
+  it('takes the refused files away', async () => {
+    const element = document.createElement('lintje-file-upload')
+    Object.assign(element, { label: 'Bijlagen', accept: '.pdf' })
+    document.body.append(element)
+    await element.updateComplete
+    const refused = () => element.shadowRoot!.querySelectorAll('.lintje-file-upload__file').length
+    element.add([new File(['x'], 'foto.png', { type: 'image/png' })])
+    await element.updateComplete
+    expect(refused()).toBe(1)
+    element.formResetCallback()
+    await element.updateComplete
+    expect(refused()).toBe(0)
+    element.remove()
+  })
+})

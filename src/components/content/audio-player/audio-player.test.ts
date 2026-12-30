@@ -525,3 +525,26 @@ describe('another recording at a moment', () => {
     expect(player.currentTime).toBe(0)
   })
 })
+
+describe('another recording while one plays', () => {
+  it.each(['/opnames/ander.mp3', ''])('says once that it paused, for src "%s"', async (src) => {
+    const element = await mount()
+    await loaded(element)
+    play(element).click()
+    await element.updateComplete
+    const pauses = collect(element, 'lintje-pause')
+    element.src = src
+    await element.updateComplete
+    await element.updateComplete
+    expect(pauses).toHaveLength(1)
+  })
+
+  it('says nothing when it stood still', async () => {
+    const element = await mount()
+    await loaded(element)
+    const pauses = collect(element, 'lintje-pause')
+    element.src = '/opnames/ander.mp3'
+    await element.updateComplete
+    expect(pauses).toHaveLength(0)
+  })
+})

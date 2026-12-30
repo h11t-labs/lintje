@@ -78,6 +78,12 @@ export class LintjeFilterSheet extends LintjeElement {
     )
   }
 
+  override connectedCallback(): void {
+    super.connectedCallback()
+    // Moved on the page while open: the disconnect let go of the focus and the scroll.
+    if (this.open && this.hasUpdated) this.requestUpdate()
+  }
+
   override disconnectedCallback(): void {
     this.#hold.release()
     super.disconnectedCallback()

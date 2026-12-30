@@ -103,6 +103,8 @@ export class FocusTrap {
   #container: HTMLElement | null = null
   /** Its own opener, then those of the windows it opened over: they may close before it does. */
   #openers: (HTMLElement | null)[] = []
+  /** What stood on it when it left the page: moved, it comes back under that. */
+  #above: FocusTrap | null = null
   /** A Tab the browser takes, left to it: a step out of the window wraps around instead. */
   #stepping: 'forward' | 'back' | null = null
 
@@ -174,9 +176,14 @@ export class FocusTrap {
     if (this.#container) this.deactivate(false)
     this.#openers = openers
     this.#container = container
-    stack.push(this)
+    const over = this.#above ? stack.indexOf(this.#above) : -1
+    this.#above = null
+    if (over < 0) stack.push(this)
+    else stack.splice(over, 0, this)
     document.addEventListener('keydown', this.#onKeyDown)
     document.addEventListener('focusin', this.#onFocusIn)
+    // Back under another window: the focus is that one's.
+    if (over >= 0) return
     if (focus instanceof HTMLElement) focusTarget(focus).focus()
     else if (focus) container.focus()
   }
@@ -193,6 +200,9 @@ export class FocusTrap {
     document.removeEventListener('focusin', this.#onFocusIn)
     const at = stack.indexOf(this)
     if (at !== -1) stack.splice(at, 1)
+    // A move on the page connects it again in this same task; opened later it is on top.
+    this.#above = stack[at] ?? null
+    if (this.#above) setTimeout(() => (this.#above = null))
     this.#container = null
     const openers = this.#openers
     this.#openers = []

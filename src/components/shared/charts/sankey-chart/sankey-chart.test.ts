@@ -785,3 +785,27 @@ describe('the sankey below 768 px', () => {
     ])
   })
 })
+
+describe('the heading of a step on a phone', () => {
+  it('starts the target small, and leaves an abbreviation alone', () => {
+    const heading = (label: string) => {
+      const host = document.createElement('div')
+      document.body.append(host)
+      const spec: SankeySpec = {
+        kind: 'sankey',
+        label: 'Aanvragen',
+        steps: [
+          { label: 'In', nodes: [{ id: 'a', label: 'A' }] },
+          { label, nodes: [{ id: 'b', label: 'B' }] },
+        ],
+        flows: [{ from: 'a', to: 'b', value: 3 }],
+      }
+      const controller = new ChartController(() => {})
+      render(renderSankeyChart(spec, { controller, description: 'Stroom', mobile: true }), host)
+      return host.querySelector('.lintje-sankey__heading')?.textContent
+    }
+    expect(heading('Uitkomst')).toBe('In → uitkomst')
+    expect(heading('IND')).toBe('In → IND')
+    expect(heading('B&W')).toBe('In → B&W')
+  })
+})

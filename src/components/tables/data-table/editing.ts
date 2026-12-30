@@ -320,11 +320,8 @@ export class CellEditing {
   ): unknown {
     const mode = this.mode(ref, original)
     if (mode.kind === 'busy') {
-      // A chosen person stands as the reader chose them: by name, not by id.
-      const said =
-        column.format === 'person'
-          ? editorOptions(column).find((option) => option.value === mode.value)?.label
-          : undefined
+      // A choice stands as the reader made it: by its word, not by the host's code.
+      const said = editorOptions(column).find((option) => option.value === mode.value)?.label
       return html`<span class="lintje-data-table__busy"
         ><lintje-spinner size="16"></lintje-spinner><span>${said ?? mode.value}</span></span
       >`

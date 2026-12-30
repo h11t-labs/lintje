@@ -114,6 +114,8 @@ export function heatmapClasses(
   // "75–100 min", not "75 min–100 min", which reads as two measurements.
   const write = (value: number): string => formatWithUnit(value, options.unit, decimals)
   const plain = (value: number): string => formatNumber(value, decimals)
+  // Beside a minus the dash of a range reads as another one.
+  const dash = bounds.some((bound) => bound < 0) ? ' tot ' : '–'
   if (bounds.length === 0) {
     const last = COLORS.length - 1
     return [{ limit: Infinity, color: COLORS[last], label: 'alle waarden', ramp: last }]
@@ -123,7 +125,7 @@ export function heatmapClasses(
     ...bounds.slice(1).map((bound, i) => ({
       limit: bound,
       color: COLORS[i + 1],
-      label: `${plain(bounds[i])}–${write(bound)}`,
+      label: `${plain(bounds[i])}${dash}${write(bound)}`,
       ramp: i + 1,
     })),
     {

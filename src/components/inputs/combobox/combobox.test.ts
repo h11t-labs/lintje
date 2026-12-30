@@ -429,3 +429,20 @@ describe('the arrow box', () => {
     expect(turned()).toBeNull()
   })
 })
+
+describe('the answer of a remote search', () => {
+  it('starts at its first row, so Enter takes it', async () => {
+    const element = await mount({ remote: true, options: [] })
+    const input = element.shadowRoot!.querySelector('input')!
+    input.focus()
+    input.value = 'an'
+    input.dispatchEvent(new Event('input', { bubbles: true }))
+    await element.updateComplete
+    element.options = LOCATIES
+    await element.updateComplete
+    input.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }),
+    )
+    expect(element.value).toBe(LOCATIES[0].value)
+  })
+})

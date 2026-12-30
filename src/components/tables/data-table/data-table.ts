@@ -734,7 +734,7 @@ export class LintjeDataTable extends LintjeContentTileElement {
     const href = row.href
     return {
       id,
-      label: name == null ? id : String(name),
+      label: (name != null && nameColumn && formatText(nameColumn, name)) || id,
       href: typeof href === 'string' && href !== '' ? href : undefined,
     }
   }
@@ -944,7 +944,10 @@ export class LintjeDataTable extends LintjeContentTileElement {
 
   private chooserItems(): SortableItem[] {
     const [, ...rest] = shownColumns(this.#fields.ungrouped, this.columnOrder, [])
-    const seen = JSON.stringify([rest.map((column) => [column.key, column.hint]), this.hiddenKeys])
+    const seen = JSON.stringify([
+      rest.map((column) => [column.key, column.header, column.hint]),
+      this.hiddenKeys,
+    ])
     if (seen !== this.#chooserItems.seen) {
       const hidden = new Set(this.hiddenKeys)
       this.#chooserItems = {
@@ -2687,7 +2690,13 @@ export class LintjeDataTable extends LintjeContentTileElement {
       html`<span class="visually-hidden">Alles selecteren</span>`,
       all,
       any,
-      (on) => this.setChecked(this.host ? toggleScope(this.checkedIds, ids, on) : on ? ids : []),
+      (on) => {
+        // A row the reader cannot change keeps its check.
+        const fixed = this.checkedIds.filter((id) => this.#selection.disabled.has(id))
+        this.setChecked(
+          this.host ? toggleScope(this.checkedIds, ids, on) : on ? [...fixed, ...ids] : fixed,
+        )
+      },
     )
   }
 

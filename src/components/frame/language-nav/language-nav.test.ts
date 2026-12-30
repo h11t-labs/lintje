@@ -116,3 +116,21 @@ describe('lintje-language-nav', () => {
     expect(details).toEqual([{ value: 'en', code: 'en' }])
   })
 })
+
+it('reports no change for a language opened in a new tab', async () => {
+  const element = await mount()
+  element.open = true
+  await element.updateComplete
+  const heard: string[] = []
+  element.addEventListener('lintje-language-change', () => heard.push('change'))
+  const row = element.shadowRoot!.querySelectorAll('.lintje-language-nav__row')[1]!
+  const click = new MouseEvent('click', {
+    bubbles: true,
+    cancelable: true,
+    metaKey: true,
+    ctrlKey: true,
+  })
+  row.dispatchEvent(click)
+  expect(heard).toEqual([])
+  expect(click.defaultPrevented).toBe(false)
+})

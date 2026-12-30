@@ -352,3 +352,17 @@ describe('the chosen row', () => {
     expect(rule).toContain('outline-offset: var(--focus-inset)')
   })
 })
+
+it('chooses nothing on the Enter that ends a composed word', async () => {
+  const element = await mount({ open: true, query: 'team', groups: GROUPS })
+  key(element, 'ArrowDown')
+  await element.updateComplete
+  const event = new KeyboardEvent('keydown', {
+    key: 'Enter',
+    isComposing: true,
+    bubbles: true,
+    cancelable: true,
+  })
+  input(element).dispatchEvent(event)
+  expect(event.defaultPrevented).toBe(false)
+})

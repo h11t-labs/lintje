@@ -108,3 +108,11 @@ describe('heatmapClasses', () => {
     ])
   })
 })
+
+describe('a class below zero', () => {
+  it('writes its range with a word: a dash beside a minus reads as another one', () => {
+    const labels = heatmapClasses([[-5, 5]], { bounds: [-4, -2, 0], unit: '%' }).map((k) => k.label)
+    expect(labels[1]).toBe('-4 tot -2%')
+    expect(heatmapClasses([[1, 9]], { bounds: [2, 4] })[1].label).toBe('2–4')
+  })
+})

@@ -237,7 +237,7 @@ describe('lintje-document-viewer', () => {
     expect(press('PageDown').defaultPrevented).toBe(false)
     expect(press('Home').defaultPrevented).toBe(false)
     expect(pages).toEqual([])
-    Object.defineProperty(view, 'scrollTop', { value: 800, configurable: true })
+    Object.defineProperty(view, 'scrollTop', { value: 800, configurable: true, writable: true })
     expect(press('PageDown').defaultPrevented).toBe(true)
     expect(pages).toEqual([{ page: 3 }])
   })
@@ -314,5 +314,35 @@ describe('lintje-document-viewer', () => {
     expect(off(element, 'Inzoomen')).toBe(true)
     expect(off(element, 'Uitzoomen')).toBe(true)
     expect(off(element, 'Downloaden')).toBe(false)
+  })
+})
+
+describe('small pages and new pages', () => {
+  it('leaves fit below 50% alone on "-": 50% would enlarge it', async () => {
+    const element = await mount()
+    const view = root(element).querySelector('.lintje-document-viewer__view')!
+    Object.defineProperty(element, 'fitPercent', { configurable: true, get: () => 30 })
+    const zooms = collect(element, 'lintje-zoom-change')
+    view.dispatchEvent(new KeyboardEvent('keydown', { key: '-', bubbles: true }))
+    expect(zooms).toEqual([])
+    view.dispatchEvent(new KeyboardEvent('keydown', { key: '+', bubbles: true }))
+    expect(zooms).toEqual([{ zoom: 50 }])
+  })
+
+  it('starts a new page at its top', async () => {
+    const element = await mount()
+    const view = root(element).querySelector('.lintje-document-viewer__view')!
+    view.scrollTop = 300
+    element.page = 2
+    await element.updateComplete
+    expect(view.scrollTop).toBe(0)
+  })
+
+  it('keeps the page the host chose until the pages are there', async () => {
+    const element = await mount({ pages: [], page: 3 })
+    expect(element.page).toBe(3)
+    element.pages = PAGES
+    await element.updateComplete
+    expect(element.page).toBe(3)
   })
 })

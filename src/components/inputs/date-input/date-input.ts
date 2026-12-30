@@ -137,7 +137,11 @@ export class LintjeDateInput extends LintjeInputElement {
   private choose(day: string | null): void {
     this.refuse('')
     this.text = formatDate(day)
-    if (day === this.value) return
+    if (day === this.value) {
+      // Nothing changed, but the typed text, another spelling of it, still stands there.
+      this.requestUpdate()
+      return
+    }
     this.value = day
     this.commit(day)
   }

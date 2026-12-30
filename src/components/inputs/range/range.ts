@@ -87,6 +87,8 @@ export class LintjeRange extends LintjeInputElement {
   declare distributionLabel?: string
   draft: number | null = null
   draftPair: [number, number] | null = null
+  /** The step both handles stood on at a press: the way it goes says which of the two moves. */
+  #shared: number | null = null
   trackWidth: number = 0
 
   private observer?: ResizeObserver
@@ -131,7 +133,10 @@ export class LintjeRange extends LintjeInputElement {
   protected override willUpdate(changed: PropertyValues<this>): void {
     super.willUpdate(changed)
     if (changed.has('value')) this.draft = null
-    if (changed.has('from') || changed.has('to')) this.draftPair = null
+    if (changed.has('from') || changed.has('to')) {
+      this.draftPair = null
+      this.#shared = null
+    }
     // Fallback for when the observer never fires: an element hidden when connected (the filter
     // sheet's controls) does not always get an entry when it appears. The width is the
     // container's, so it is read before the render, not after it.
@@ -158,11 +163,42 @@ export class LintjeRange extends LintjeInputElement {
     const input = event.target as HTMLInputElement
     const [from, to] = this.pair
     const index = Number(input.value)
-    const next: [number, number] =
-      handle === 'from' ? [Math.min(index, to), to] : [from, Math.max(index, from)]
+    const shared = this.#shared
+    let next: [number, number]
+    // The upper handle lies on top: to the left it takes the lower one along from under it.
+    if (shared !== null) next = index < shared ? [index, shared] : [shared, index]
+    else if (handle === 'from') next = [Math.min(index, to), to]
+    else next = [from, Math.max(index, from)]
     input.value = String(handle === 'from' ? next[0] : next[1])
     this.draftPair = next
     return next
+  }
+
+  private endDrag(handle: 'from' | 'to', event: Event): void {
+    const next = this.moveHandle(handle, event)
+    this.#shared = null
+    this.commitRange(...next)
+  }
+
+  /**
+   * The upper handle was written back while the lower one moved, so its input may say that nothing
+   * changed: the release commits then, and the focus goes to the handle that did move.
+   */
+  private endShared(): void {
+    const next = this.draftPair
+    if (this.#shared === null || !next || next[0] === this.#shared) return
+    this.#shared = null
+    this.commitRange(...next)
+    this.renderRoot.querySelector<HTMLInputElement>('.lintje-range__input')?.focus()
+  }
+
+  /**
+   * Back on the shared step the written-back input tells no change. So every move with the lower
+   * handle out assumes it is back; anywhere else the input event that follows says where it is.
+   */
+  private stepBack(): void {
+    const shared = this.#shared
+    if (shared !== null && this.pair[0] < shared) this.draftPair = [shared, shared]
   }
 
   private commitRange(from: number, to: number): void {
@@ -370,7 +406,7 @@ export class LintjeRange extends LintjeInputElement {
         aria-describedby=${this.describedBy}
         aria-invalid=${this.error ? 'true' : nothing}
         @input=${(event: Event) => this.moveHandle('from', event)}
-        @change=${(event: Event) => this.commitRange(...this.moveHandle('from', event))}
+        @change=${(event: Event) => this.endDrag('from', event)}
       />
       <input
         type="range"
@@ -383,8 +419,20 @@ export class LintjeRange extends LintjeInputElement {
         aria-valuetext=${this.stepText(to)}
         aria-describedby=${this.describedBy}
         aria-invalid=${this.error ? 'true' : nothing}
+        @pointerdown=${() => {
+          this.#shared = from === to && !raised ? from : null
+        }}
+        @pointermove=${this.stepBack}
+        @pointerup=${this.endShared}
+        @keydown=${() => {
+          this.#shared = null
+        }}
         @input=${(event: Event) => this.moveHandle('to', event)}
-        @change=${(event: Event) => this.commitRange(...this.moveHandle('to', event))}
+        @change=${(event: Event) => {
+          // After a release that took the lower handle the upper one stands where it stood.
+          if (Number((event.target as HTMLInputElement).value) !== this.to)
+            this.endDrag('to', event)
+        }}
       />`
   }
 

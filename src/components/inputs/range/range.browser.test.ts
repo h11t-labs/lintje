@@ -3,6 +3,7 @@
  * track lands on the element, since the inputs let it through.
  */
 import { afterEach, describe, expect, it } from 'vitest'
+import { userEvent } from 'vitest/browser'
 import './range'
 import type { LintjeRange } from './range'
 
@@ -46,6 +47,85 @@ describe('lintje-range with two handles', () => {
     expect(hit?.closest('.lintje-range')).not.toBeNull()
     expect(hit).not.toBeInstanceOf(HTMLInputElement)
   })
+})
+
+describe('lintje-range with both handles on one step', () => {
+  const drag = async (dx: number): Promise<{ element: LintjeRange; told: unknown[] }> => {
+    const element = await mountPair()
+    Object.assign(element, { from: 2, to: 2 })
+    await element.updateComplete
+    const told: unknown[] = []
+    element.addEventListener('lintje-change', (event) => told.push((event as CustomEvent).detail))
+    const box = handles(element)[1].getBoundingClientRect()
+    const x = Math.round(0.4 * (box.width - 24) + 12)
+    // The track around the handles is where the pointer lands beside the thumbs.
+    const track = element.renderRoot.querySelector<HTMLElement>('.lintje-range')!
+    const edge = track.getBoundingClientRect()
+    const at = (left: number) => ({
+      x: Math.round(box.left - edge.left + left),
+      y: Math.round(box.top - edge.top + 12),
+    })
+    await userEvent.dragAndDrop(track, track, {
+      sourcePosition: at(x),
+      targetPosition: at(x + dx),
+      // WebKit names the host as what lies under the pointer.
+      force: true,
+    })
+    await element.updateComplete
+    return { element, told }
+  }
+
+  it.each([
+    ['left, the lower one', -190, [0, 2]],
+    ['right, the upper one', 190, [2, 4]],
+  ])('moves to the %s', async (_, dx, pair) => {
+    const { element, told } = await drag(dx)
+    expect([element.from, element.to]).toEqual(pair)
+    expect(told).toHaveLength(1)
+    expect(handles(element).map((input) => Number(input.value))).toEqual(pair)
+  })
+})
+
+it('changes nothing when the lower handle comes back to the shared step', async () => {
+  const element = await mountPair()
+  Object.assign(element, { from: 2, to: 2 })
+  await element.updateComplete
+  const told: unknown[] = []
+  element.addEventListener('lintje-change', (event) => told.push((event as CustomEvent).detail))
+  const upper = handles(element)[1]
+  const pointer = (type: string) => upper.dispatchEvent(new PointerEvent(type, { bubbles: true }))
+  // As the browser does it: an input event only where the value differs from what stands there.
+  const native = (value: number) => {
+    pointer('pointermove')
+    if (Number(upper.value) === value) return
+    upper.value = String(value)
+    upper.dispatchEvent(new Event('input', { bubbles: true }))
+  }
+  pointer('pointerdown')
+  native(1)
+  await element.updateComplete
+  native(1)
+  await element.updateComplete
+  expect(handles(element).map((input) => Number(input.value))).toEqual([1, 2])
+  native(2)
+  pointer('pointerup')
+  await element.updateComplete
+  expect(told).toEqual([])
+  expect(handles(element).map((input) => Number(input.value))).toEqual([2, 2])
+})
+
+it('keeps the lower value the host sets while the upper handle is dragged', async () => {
+  const element = await mountPair()
+  Object.assign(element, { from: 2, to: 2 })
+  await element.updateComplete
+  const upper = handles(element)[1]
+  upper.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))
+  Object.assign(element, { from: 1, to: 4 })
+  await element.updateComplete
+  upper.value = '3'
+  upper.dispatchEvent(new Event('input', { bubbles: true }))
+  upper.dispatchEvent(new Event('change', { bubbles: true }))
+  expect([element.from, element.to]).toEqual([1, 3])
 })
 
 describe('lintje-range with a distribution', () => {

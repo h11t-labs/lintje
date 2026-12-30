@@ -126,3 +126,47 @@ describe('the icon loader', () => {
     expect(emblem?.body).toContain('fill="currentColor"')
   })
 })
+
+describe('a request that failed', () => {
+  beforeEach(() => vi.useFakeTimers())
+  afterEach(() => vi.useRealTimers())
+
+  it.each([
+    ['the network', () => Promise.reject(new TypeError('Failed to fetch'))],
+    ['the server', async () => ({ ok: false, status: 503, text: async () => '' })],
+    [
+      'a broken connection',
+      async () => ({ ok: true, status: 200, text: () => Promise.reject(new TypeError('aborted')) }),
+    ],
+  ])('is asked again after %s failed it', async (_, failing) => {
+    let up = false
+    const fetcher = vi.fn(async (): Promise<unknown> =>
+      up ? { ok: true, status: 200, text: async () => ICON } : failing(),
+    )
+    vi.stubGlobal('fetch', fetcher)
+    // As the icons do: a redraw asks for what is not known to be missing.
+    const off = onIconChange(() => {
+      if (!iconIsMissing('functioneel-klok')) requestIcon('functioneel-klok')
+    })
+    await loadIcon('functioneel-klok')
+    expect(iconIsMissing('functioneel-klok')).toBe(true)
+    expect(fetcher).toHaveBeenCalledTimes(1)
+    up = true
+    await vi.advanceTimersByTimeAsync(2000)
+    expect(loadedIcon('functioneel-klok')).toBeDefined()
+    off()
+  })
+
+  it('stops after three more tries', async () => {
+    const fetcher = vi.fn(() => Promise.reject(new TypeError('Failed to fetch')))
+    vi.stubGlobal('fetch', fetcher)
+    const off = onIconChange(() => {
+      if (!iconIsMissing('functioneel-klok')) requestIcon('functioneel-klok')
+    })
+    await loadIcon('functioneel-klok')
+    await vi.advanceTimersByTimeAsync(600_000)
+    expect(fetcher).toHaveBeenCalledTimes(4)
+    expect(iconIsMissing('functioneel-klok')).toBe(true)
+    off()
+  })
+})

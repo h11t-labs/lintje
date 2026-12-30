@@ -137,6 +137,8 @@
   border-top: 1px solid var(--color-border-default);
   font: var(--text-ui);
 }
+/* Its word stays whole beside a long source. */
+.lintje-chat__sources-head > lintje-button { flex: none; }
 .lintje-chat__source-meta { font: var(--text-small); color: var(--color-text-muted); }
 
 @media screen and (max-width: 767px) {

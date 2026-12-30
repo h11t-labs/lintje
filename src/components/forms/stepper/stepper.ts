@@ -130,7 +130,11 @@ export class LintjeStepper extends LintjeElement {
 
   protected override willUpdate(changed: PropertyValues<this>): void {
     super.willUpdate(changed)
-    if (changed.has('orientation')) this.layout = this.vertical ? 'column' : 'row'
+    // Other steps have another width, which only a row can tell: measured again from there.
+    const width = (steps: Step[] | undefined): string =>
+      JSON.stringify((steps ?? []).map((step) => [step.label, step.meta, step.errors, step.state]))
+    const reworded = changed.has('steps') && width(changed.get('steps')) !== width(this.steps)
+    if (changed.has('orientation') || reworded) this.layout = this.vertical ? 'column' : 'row'
   }
 
   protected override updated(changed: PropertyValues<this>): void {

@@ -230,6 +230,13 @@ export class LintjeDateRange extends LintjeInputElement {
   // A field turned off closes its popover; its button is off too, so the focus goes past it.
   protected override willUpdate(changed: PropertyValues<this>): void {
     super.willUpdate(changed)
+    // Opened by the reader or by the host's `open`: it starts at the chosen period.
+    if (changed.has('open') && this.open) {
+      const shown = this.shownRange
+      this.draft = { ...shown }
+      this.month = dayOf(shown.from) ?? this.day
+      this.focusDay = ''
+    }
     if (this.open && this.isDisabled) {
       this.leavePanel(this.renderRoot.querySelector('lintje-popover'))
       this.open = false
@@ -254,12 +261,6 @@ export class LintjeDateRange extends LintjeInputElement {
 
   private toggle(): void {
     this.open = !this.open
-    if (this.open) {
-      const shown = this.shownRange
-      this.draft = { ...shown }
-      this.month = dayOf(shown.from) ?? this.day
-      this.focusDay = ''
-    }
   }
 
   // The arrows open the calendar too, with or without Alt, as Enter and Space do.
