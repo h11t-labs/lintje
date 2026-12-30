@@ -11,6 +11,25 @@ hernoemen of verwijderen is een brekende wijziging en begint hier met **Brekend:
 
 ## [Unreleased]
 
+## [0.30.3] - 2026-12-30
+
+### Toegevoegd
+
+- Voor wie aan Lintje zelf werkt: `npm run build:categories` genereert de categorie-ingangen uit de
+  indeling en de tagdefinities. (#630)
+
+### Gewijzigd
+
+- De gegevenstabel berekent de kolommen, rijen en selectie één keer per render voor de tegel en het vergrote venster samen. (#635)
+- De filterbalk en filterkolom delen de bediening van vijf filtersoorten. (#634)
+- De filterkolom berekent de resterende selectie pas bij het verwijderen van een chip. (#632)
+- Een uitvergrote tabel sorteert en groepeert de rijen één keer voor de tegel en het venster samen. (#631)
+- De centrale bundel registreert de componenten via hun bestaande exports, zonder dubbele imports. (#629)
+
+### Opgelost
+
+- De filterbalk en filterkolom tonen de gekozen tekstuele stap van een schuifregelaar. De balk behoudt ook twee kort na elkaar gemaakte keuzes. (#633)
+
 ## [0.30.2] - 2026-12-30
 
 ### Gewijzigd
@@ -1453,7 +1472,8 @@ hernoemen of verwijderen is een brekende wijziging en begint hier met **Brekend:
   (`src/categories.json`), met zes thema's in licht en donker, de styleguide, de handleidingen in
   `docs/guides/` en de voorbeeldapplicaties met fictieve data.
 
-[unreleased]: https://github.com/h11t-labs/lintje/compare/v0.30.2...HEAD
+[unreleased]: https://github.com/h11t-labs/lintje/compare/v0.30.3...HEAD
+[0.30.3]: https://github.com/h11t-labs/lintje/compare/v0.30.2...v0.30.3
 [0.30.2]: https://github.com/h11t-labs/lintje/compare/v0.30.1...v0.30.2
 [0.30.1]: https://github.com/h11t-labs/lintje/compare/v0.30.0...v0.30.1
 [0.30.0]: https://github.com/h11t-labs/lintje/compare/v0.29.0...v0.30.0
