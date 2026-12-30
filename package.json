@@ -110,6 +110,7 @@
     "dev": "node bin/lintje.mjs examples --port 5180",
     "prepare": "node scripts/build-icons.mjs",
     "typecheck": "tsc --noEmit",
+    "build:categories": "node scripts/build-categories.mjs",
     "build:icons": "node scripts/build-icons.mjs",
     "build:geo": "node scripts/build-geo.mjs",
     "build:elements": "vite build --config vite.config.elements.ts && vite build --config vite.config.elements.ts --mode split && node scripts/build-manifest.mjs && tsc -p tsconfig.types.json && node scripts/build-types.mjs && vite build --config vite.config.elements.ts --mode checker",
