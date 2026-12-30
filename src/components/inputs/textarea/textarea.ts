@@ -143,9 +143,13 @@ export class LintjeTextarea extends LintjeFormInputElement {
     this.commit(next)
   }
 
+  // Only a real change counts as typing: one that changes nothing brings no update, and the
+  // host's next value would be taken for it.
   private take(event: Event): void {
+    const { value } = event.target as HTMLTextAreaElement
+    if (value === this.value) return
     this.#typed = true
-    this.value = (event.target as HTMLTextAreaElement).value
+    this.value = value
   }
 
   private onInput(event: Event): void {

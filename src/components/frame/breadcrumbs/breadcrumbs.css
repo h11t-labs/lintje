@@ -5,7 +5,7 @@
 
 /* On a fill (the primary band of a hero) the surface sets `--lintje-breadcrumbs-ink`, which
    inherits in: one ink for the whole trail. */
-.lintje-breadcrumbs { font: var(--breadcrumbs-font); color: var(--lintje-breadcrumbs-ink, var(--color-text-muted)); }
+.lintje-breadcrumbs { font: var(--breadcrumbs-font); color: var(--lintje-breadcrumbs-ink, var(--color-text-muted)); overflow-wrap: anywhere; }
 .lintje-breadcrumbs__list {
   display: flex; flex-wrap: wrap; align-items: center;
   gap: var(--space-2);

@@ -140,6 +140,8 @@ export class LintjeFormActions extends LintjeElement {
 
   override connectedCallback(): void {
     super.connectedCallback()
+    // Moved on the page: the disconnect let the buttons go.
+    if (this.hasUpdated) this.requestUpdate()
     this.#reserveOwn()
     const root = scrollRoot()
     if (root && typeof requestAnimationFrame !== 'undefined') {

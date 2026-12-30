@@ -305,6 +305,20 @@ export function thinLabels<T extends { label: string; x: number; anchor?: XAncho
   return stride === 1 ? labels : labels.filter((_, index) => index % stride === 0)
 }
 
+/** The labels with their text inside a drawing `width` wide: a long last one moves in. */
+export function keepInside<T extends { label: string; x: number; anchor?: XAnchor }>(
+  labels: T[],
+  width: number,
+  font: TextFont | string = '',
+): T[] {
+  return labels.map((label) => {
+    if ((label.anchor ?? 'middle') !== 'middle') return label
+    const half = textWidth(label.label, font) / 2
+    const x = Math.max(half, Math.min(width - half, label.x))
+    return x === label.x ? label : { ...label, x }
+  })
+}
+
 /**
  * `thinLabels` for the names of bars: what it leaves out is kept on the controller, since a bar
  * without its name can only be told by its tooltip. A line's or a value axis' label is no name.
@@ -387,7 +401,7 @@ export function renderChartFrame(
         ${children}
 
         <!-- x-axis labels -->
-        ${thinLabels(xLabels ?? [], font).map(
+        ${thinLabels(keepInside(xLabels ?? [], area.width, font), font).map(
           (label) => svg`
           <text x=${label.x} y=${area.height - area.bottom + labelRoom + X_LABEL_DROP} text-anchor=${label.anchor ?? 'middle'} class="lintje-chart__axis-label">
             ${label.label}

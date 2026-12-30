@@ -40,7 +40,14 @@ import '../../content/attachment/attachment'
 import '../../inputs/multiselect/multiselect'
 import '../../inputs/radio-group/radio-group'
 import type { LintjeMultiselect } from '../../inputs/multiselect/multiselect'
-import { completions, recogniseTerms, termWords, wordBefore } from '../shared/chat-terms'
+import {
+  completions,
+  completionEnd,
+  completionStart,
+  recogniseTerms,
+  termWords,
+  wordBefore,
+} from '../shared/chat-terms'
 import {
   carriesFiles,
   dropText,
@@ -187,6 +194,11 @@ const renderCaption = (caption: Caption): TemplateResult =>
     })}
     >${caption.kind}</span
   >`
+
+/** Enter or Tab by itself takes a completion; with another key it does its own work. */
+const completes = (event: KeyboardEvent): boolean =>
+  (event.key === 'Enter' || event.key === 'Tab') &&
+  !(event.isComposing || event.shiftKey || event.ctrlKey || event.metaKey || event.altKey)
 
 export class LintjeChatComposer extends LintjeElement {
   static override styles = [
@@ -555,6 +567,10 @@ export class LintjeChatComposer extends LintjeElement {
     this.read()
     this.completionOff = false
     this.completionIndex = 0
+    this.announceDraft()
+  }
+
+  private announceDraft(): void {
     clearTimeout(this.#announce)
     this.#announce = setTimeout(() => this.emit('lintje-draft-change', { text: this.draft }), 200)
   }
@@ -588,11 +604,7 @@ export class LintjeChatComposer extends LintjeElement {
     } else if (list.length && (event.key === 'Home' || event.key === 'End')) {
       event.preventDefault()
       this.completionIndex = event.key === 'Home' ? 0 : list.length - 1
-    } else if (
-      list.length &&
-      (event.key === 'Enter' || event.key === 'Tab') &&
-      !event.isComposing
-    ) {
+    } else if (list.length && completes(event)) {
       event.preventDefault()
       this.complete(list[Math.min(this.completionIndex, list.length - 1)])
     } else if (list.length && isFreshEscape(event)) {
@@ -615,11 +627,15 @@ export class LintjeChatComposer extends LintjeElement {
   }
 
   private complete(term: ChatTermData): void {
-    const word = wordBefore(this.draft, this.caret)
-    const start = this.caret - word.length
-    const text = `${this.draft.slice(0, start)}${term.label} ${this.draft.slice(this.caret)}`
-    this.write(text, start + term.label.length + 1)
+    const start = completionStart(this.draft, this.caret, term.label)
+    const end = completionEnd(this.draft, start, this.caret, term.label)
+    const after = this.draft.slice(end).replace(/^ /, '')
+    // A comma or a full stop follows the word at once.
+    const space = /^[.,;:!?)]/.test(after) ? '' : ' '
+    const text = `${this.draft.slice(0, start)}${term.label}${space}${after}`
+    this.write(text, start + term.label.length + space.length)
     this.completionOff = true
+    this.announceDraft()
   }
 
   private send(): void {

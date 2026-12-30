@@ -908,3 +908,146 @@ describe('lintje-form', () => {
     })
   })
 })
+
+describe('a field that `values` does not name', () => {
+  beforeEach(() => localStorage.clear())
+  afterEach(() => document.body.replaceChildren())
+
+  const blank = async (): Promise<LintjeForm> => {
+    const form = await mount()
+    form.values = {}
+    const extra = document.createElement('lintje-text-input')
+    Object.assign(extra, { name: 'extra', label: 'Extra', value: 'begin' })
+    form.querySelector('lintje-form-section')!.append(extra)
+    await new Promise((resolve) => setTimeout(resolve))
+    await form.updateComplete
+    return form
+  }
+
+  it('goes back to what it held when the draft is thrown away', async () => {
+    const form = await blank()
+    await type(form, 'extra', 'getypt')
+    expect(form.dirty).toBe(true)
+    form.discardDraft()
+    await form.updateComplete
+    expect(field(form, 'extra').value).toBe('begin')
+    expect(form.collect().extra).toBe('begin')
+    expect(form.dirty).toBe(false)
+  })
+
+  it('is no change once the reader typed it back', async () => {
+    const form = await blank()
+    await type(form, 'extra', 'x')
+    await type(form, 'extra', 'begin')
+    expect(form.dirty).toBe(false)
+  })
+})
+
+const lines = (form: LintjeForm) =>
+  form.shadowRoot!.querySelector('lintje-error-summary')?.items ?? []
+
+describe('a field that leaves a form with errors', () => {
+  afterEach(() => document.body.replaceChildren())
+  it('takes its link along', async () => {
+    const form = await mount()
+    form.errors = { fields: { titel: 'Te kort.', plaats: 'Onbekend.' } }
+    await form.updateComplete
+    expect(lines(form).map((item) => item.field)).toEqual(['titel', 'plaats'])
+    field(form, 'plaats').remove()
+    await new Promise((resolve) => setTimeout(resolve))
+    await form.updateComplete
+    // The host's line stands, without a link to a field that is gone.
+    expect(lines(form)).toEqual([
+      { field: 'titel', label: 'Titel', message: 'Te kort.' },
+      { message: 'Onbekend.' },
+    ])
+  })
+
+  it('leaves the list of empty required fields', async () => {
+    const form = await mount()
+    const section = form.querySelector('lintje-form-section')!
+    for (const name of ['a', 'b', 'c'])
+      section.append(
+        Object.assign(document.createElement('lintje-text-input'), {
+          name,
+          label: name,
+          required: true,
+        }),
+      )
+    await new Promise((resolve) => setTimeout(resolve))
+    form.submit()
+    await form.updateComplete
+    expect(lines(form).map((item) => item.field)).toEqual(['a', 'b', 'c'])
+    field(form, 'b').remove()
+    await new Promise((resolve) => setTimeout(resolve))
+    await form.updateComplete
+    expect(lines(form).map((item) => item.field)).toEqual(['a', 'c'])
+  })
+})
+
+describe('a form that is moved on the page', () => {
+  afterEach(() => document.body.replaceChildren())
+
+  it('stays busy and guards its draft', async () => {
+    const form = await mount()
+    await type(form, 'titel', 'Anders')
+    form.busy = true
+    await form.updateComplete
+    const elsewhere = document.createElement('div')
+    document.body.append(elsewhere)
+    elsewhere.append(form)
+    await form.updateComplete
+    const actions = form.querySelector<LintjeFormActions>('lintje-form-actions')!
+    await actions.updateComplete
+    expect(field(form, 'titel').disabled).toBe(true)
+    expect(form.querySelector('lintje-button[variant="primary"]')).toHaveProperty('busy', true)
+    const leaving = new Event('beforeunload', { cancelable: true })
+    window.dispatchEvent(leaving)
+    expect(leaving.defaultPrevented).toBe(true)
+    form.busy = false
+    await form.updateComplete
+    expect(field(form, 'titel').disabled).toBe(false)
+  })
+
+  it('drops the link to a field that left while the form stood nowhere', async () => {
+    const form = await mount()
+    form.errors = { fields: { titel: 'Te kort.', plaats: 'Onbekend.' } }
+    await form.updateComplete
+    form.remove()
+    field(form, 'plaats').remove()
+    document.body.append(form)
+    await form.updateComplete
+    expect(lines(form).map((item) => item.field)).toEqual(['titel', undefined])
+  })
+
+  it('leaves what stands in the other fields when only a field left meanwhile', async () => {
+    const form = await mount()
+    const native = Object.assign(document.createElement('input'), { name: 'naam' })
+    form.append(native)
+    form.values = { ...form.values, naam: 'Van de host', plaats: 'Delft' }
+    await form.updateComplete
+    native.value = 'Getypt'
+    form.remove()
+    field(form, 'plaats').remove()
+    document.body.append(form)
+    await form.updateComplete
+    expect(native.value).toBe('Getypt')
+  })
+
+  it('forgets the value of a field that left meanwhile, and fills one that came', async () => {
+    const form = await mount()
+    form.values = { ...form.values, plaats: 'Delft', nieuw: 'Hallo' }
+    await form.updateComplete
+    form.remove()
+    field(form, 'plaats').remove()
+    form.values = { ...form.values, titel: 'Van de host' }
+    form.append(
+      Object.assign(document.createElement('lintje-text-input'), { name: 'nieuw', label: 'Nieuw' }),
+    )
+    document.body.append(form)
+    await form.updateComplete
+    expect(form.collect()).not.toHaveProperty('plaats')
+    expect(field(form, 'nieuw')).toHaveProperty('value', 'Hallo')
+    expect(field(form, 'titel')).toHaveProperty('value', 'Van de host')
+  })
+})

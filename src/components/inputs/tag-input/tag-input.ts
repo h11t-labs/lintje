@@ -136,11 +136,14 @@ export class LintjeTagInput extends LintjeInputElement {
     return option?.value ?? word
   }
 
-  private add(words: string[]): void {
-    const { next, added, duplicate } = addWords(
-      this.value,
-      words.map((word) => this.resolve(word)),
-    )
+  /** Adds what was typed; a word that is an option's label stands for that option. */
+  private addTyped(words: string[]): void {
+    this.add(words.map((word) => this.resolve(word)))
+  }
+
+  /** Adds values; a chosen suggestion comes in by its own, as two may share a label. */
+  private add(values: string[]): void {
+    const { next, added, duplicate } = addWords(this.value, values)
     this.text = ''
     this.active = -1
     const news: string[] = []
@@ -193,7 +196,7 @@ export class LintjeTagInput extends LintjeInputElement {
     if (!/[,\n]/.test(pasted)) return
     event.preventDefault()
     const input = event.target as HTMLInputElement
-    this.add(splitWords(input.value + pasted))
+    this.addTyped(splitWords(input.value + pasted))
   }
 
   private onKeydown(event: KeyboardEvent): void {
@@ -206,11 +209,11 @@ export class LintjeTagInput extends LintjeInputElement {
         const chosen = open && this.active >= 0 ? this.suggestions[this.active] : null
         if (chosen && event.key === 'Enter') {
           event.preventDefault()
-          this.add([chosen.label])
+          this.add([chosen.value])
           return
         }
         if (event.key === ',' || input.value.trim()) event.preventDefault()
-        this.add(splitWords(input.value))
+        this.addTyped(splitWords(input.value))
         return
       }
       case 'Backspace':
@@ -246,7 +249,7 @@ export class LintjeTagInput extends LintjeInputElement {
         // follows then finds the field empty, so the typed text does not become a second chip.
         const chosen = open && this.active >= 0 ? this.suggestions[this.active] : null
         if (!chosen) return
-        this.add([chosen.label])
+        this.add([chosen.value])
         input.value = ''
         return
       }
@@ -281,7 +284,7 @@ export class LintjeTagInput extends LintjeInputElement {
     const next = event.relatedTarget as Node | null
     if (next && this.renderRoot.contains(next)) return
     const words = splitWords((event.target as HTMLInputElement).value)
-    if (words.length) this.add(words)
+    if (words.length) this.addTyped(words)
   }
 
   private onPopoverClose(event: Event): void {
@@ -299,7 +302,7 @@ export class LintjeTagInput extends LintjeInputElement {
           'lintje-tag-input__chip': true,
           'is-flash': this.flash === word,
         })}
-        >${label}${
+        ><span class="lintje-tag-input__word">${label}</span>${
           this.isDisabled
             ? nothing
             : html`<button
@@ -334,7 +337,7 @@ export class LintjeTagInput extends LintjeInputElement {
           class=${classMap({ 'lintje-tag-input__option': true, 'is-active': index === this.active })}
           role="option"
           aria-selected="false"
-          @click=${() => this.add([option.label])}
+          @click=${() => this.add([option.value])}
         >
           ${parts ? html`${parts[0]}<strong>${parts[1]}</strong>${parts[2]}` : option.label}
         </li>`

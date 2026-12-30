@@ -18,8 +18,10 @@ export type DrawingVariant = Exclude<MapVariant, 'plots'>
 export interface MapDrawing {
   variant: DrawingVariant
   values: MapValue[]
-  /** The layer's place in the stack, from the bottom; what keys a series switched off. */
+  /** The layer's place in the stack, from the bottom. */
   index: number
+  /** What the legend's switches know the layer by, so they follow it when another layer goes. */
+  key: string
   /** The layer's name in the legend and the CSV: its `label`, or the word for its variant. */
   name: string
   unit: string
@@ -79,6 +81,7 @@ export function mapDrawings(data: MapSpec, unit: string): MapDrawing[] {
         variant: data.variant,
         values,
         index: 0,
+        key: NAMES[data.variant],
         name: NAMES[data.variant],
         unit,
         ...rangeOf(values),
@@ -91,13 +94,18 @@ export function mapDrawings(data: MapSpec, unit: string): MapDrawing[] {
       },
     ]
   }
+  const seen = new Map<string, number>()
   return (data.plots ?? []).map((plot, index) => {
     const values = plot.values ?? []
+    const name = plot.label ?? NAMES[plot.variant]
+    const nth = (seen.get(name) ?? 0) + 1
+    seen.set(name, nth)
     return {
       variant: plot.variant,
       values,
       index,
-      name: plot.label ?? NAMES[plot.variant],
+      key: nth > 1 ? `${name}\u0000${nth}` : name,
+      name,
       unit: plot.unit ?? unit,
       ...rangeOf(values),
       destination: plot.destination ?? data.destination,

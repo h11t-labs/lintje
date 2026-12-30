@@ -5,7 +5,7 @@
 
 /* As the Rijkshuisstijl's side-nav: links in the link colour, the reader's page in the text colour
    and bold, groups apart by space alone; typographic, or with the new style's fills. */
-.lintje-sub-nav { font: var(--text-ui); }
+.lintje-sub-nav { font: var(--text-ui); overflow-wrap: anywhere; }
 
 .lintje-sub-nav__group + .lintje-sub-nav__group { margin-top: var(--space-6); }
 

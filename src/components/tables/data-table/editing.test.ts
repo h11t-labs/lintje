@@ -204,3 +204,24 @@ describe('an editable cell', () => {
     expect(clicks).toBe(0)
   })
 })
+
+describe('a word being composed', () => {
+  it('keeps the field open: Enter ends the word, not the edit', async () => {
+    const element = await mount()
+    const edits: unknown[] = []
+    element.addEventListener('lintje-cell-edit', (event) =>
+      edits.push((event as CustomEvent).detail),
+    )
+    key(cell(element, 'm1', 'title'), 'Enter')
+    await element.updateComplete
+    const field = cell(element, 'm1', 'title').querySelector('input')!
+    field.value = 'にほ'
+    field.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Enter', isComposing: true, bubbles: true }),
+    )
+    expect(edits).toEqual([])
+    key(field, 'Enter')
+    expect(edits).toEqual([{ id: 'm1', column: 'title', value: 'にほ' }])
+    element.remove()
+  })
+})

@@ -104,6 +104,8 @@ export class LintjeTextEditor extends LintjeInputElement {
   protected linkError: string = ''
 
   private shown: string | null = null
+  /** What the surface reads as while nobody typed in it: `value` as this editor writes it. */
+  private untouched: string = ''
   private range: Range | null = null
 
   private get surface(): HTMLElement | null {
@@ -169,6 +171,7 @@ export class LintjeTextEditor extends LintjeInputElement {
     if (surface && this.value !== this.shown) {
       surface.innerHTML = markdownToHtml(this.value)
       this.shown = this.value
+      this.untouched = domToMarkdown(surface)
     }
   }
 
@@ -179,6 +182,8 @@ export class LintjeTextEditor extends LintjeInputElement {
     const markdown = domToMarkdown(surface)
     const tidy = markdownToHtml(markdown)
     if (redraw && surface.innerHTML !== tidy) surface.innerHTML = tidy
+    if (markdown === this.untouched) return
+    this.untouched = markdown
     this.shown = markdown
     if (markdown === this.value) return
     this.value = markdown

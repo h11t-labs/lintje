@@ -84,25 +84,28 @@ export function formatText(column: TableColumnData, value: CellValue): string | 
 
 export class TableColumns {
   readonly all: TableColumnData[]
+  /** Without the column the rows are grouped on, which has its own row: the first names a row. */
+  readonly ungrouped: TableColumnData[]
   readonly group?: TableColumnData
   readonly #numeric = new Map<TableColumnData, boolean>()
 
   constructor(private readonly data?: DataTableData | null) {
     const columns = data?.columns ?? []
-    const name = columns[0]
+    const groupKey = data?.paging === 'host' ? undefined : data?.groupBy
+    const name = columns.find((column) => column.key !== groupKey)
     // A name that opens its row is not also edited in its cell.
     this.all =
       data?.openable && name?.editor
-        ? [{ ...name, editor: undefined }, ...columns.slice(1)]
+        ? columns.map((column) => (column === name ? { ...name, editor: undefined } : column))
         : columns
-    if (data?.paging !== 'host' && data?.groupBy)
-      this.group = this.all.find((column) => column.key === data.groupBy)
+    if (groupKey) this.group = this.all.find((column) => column.key === groupKey)
+    this.ungrouped = this.all.filter((column) => column !== this.group)
   }
 
   shown(order: string[] | null, hidden: string[]) {
-    const columns =
-      !this.data?.columnChooser && !hidden.length ? this.all : shownColumns(this.all, order, hidden)
-    return this.group ? columns.filter((column) => column !== this.group) : columns
+    return !this.data?.columnChooser && !hidden.length
+      ? this.ungrouped
+      : shownColumns(this.ungrouped, order, hidden)
   }
 
   // A sparse column may have no value until the last row. Scan it once per dataset.

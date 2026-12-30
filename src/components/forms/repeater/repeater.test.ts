@@ -222,3 +222,18 @@ describe('a disabled repeater', () => {
     expect(fields(element).some((field) => field.disabled)).toBe(false)
   })
 })
+
+describe('a disabled repeater that is moved', () => {
+  it('keeps the fields in its rows off, and gives them back', async () => {
+    const element = await mount(['Anna', 'Bram'], { disabled: true })
+    const elsewhere = document.createElement('div')
+    document.body.append(elsewhere)
+    elsewhere.append(element)
+    await settle(element)
+    const off = () => [...element.querySelectorAll('input')].map((input) => input.disabled)
+    expect(off()).toEqual([true, true])
+    element.disabled = false
+    await settle(element)
+    expect(off()).toEqual([false, false])
+  })
+})

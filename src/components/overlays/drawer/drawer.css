@@ -41,6 +41,7 @@
 .lintje-drawer__heading {
   min-width: 0; min-height: var(--h-icon-button);
   display: flex; flex-direction: column; justify-content: center;
+  overflow-wrap: anywhere;
 }
 .lintje-drawer__title { font: var(--text-h2); }
 .lintje-drawer__subtitle { font: var(--text-small); color: var(--color-text-muted); margin-top: var(--space-1); }

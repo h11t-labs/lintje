@@ -64,7 +64,7 @@ export interface MarksContext {
   /** The series the legend switched off, as `seriesKey(drawing, series)`: not drawn. */
   hidden: Set<string>
   /** The layers the legend switched off, by their place in the stack: drawn `is-off`, so they can go with a motion. */
-  hiddenLayers: Set<number>
+  hiddenLayers: Set<string>
 }
 
 const hasRing = (value: MapValue): boolean => (value.polygon?.length ?? 0) > 2
@@ -89,7 +89,22 @@ export function pointRadius(value: number, max: number, size?: MapPointSize): nu
 
 /** A series of one layer, as the legend switches it: a colour may serve several layers. */
 export const seriesKey = (drawing: MapDrawing, series: MapSeriesKey): string =>
-  `${drawing.index}:${series}`
+  `${drawing.key}:${series}`
+
+/** The layers and marks the legend has on: what a drawn area may choose from. */
+export const shownDrawings = (
+  drawings: MapDrawing[],
+  hiddenLayers: string[],
+  hiddenSeries: string[],
+): MapDrawing[] =>
+  drawings
+    .filter((drawing) => !hiddenLayers.includes(drawing.key))
+    .map((drawing) => ({
+      ...drawing,
+      values: drawing.values.filter(
+        (value) => !value.series || !hiddenSeries.includes(seriesKey(drawing, value.series)),
+      ),
+    }))
 
 /** Chosen by a click or inside a drawn area. */
 const isChosen = (context: MarksContext, id: string): boolean =>
@@ -540,9 +555,9 @@ export function renderData(
     ${renderLand(land, context)}
     ${repeat(
       drawings,
-      (drawing) => drawing.index,
+      (drawing) => drawing.key,
       (drawing) => {
-        const off = context.hiddenLayers.has(drawing.index)
+        const off = context.hiddenLayers.has(drawing.key)
         return drawing.variant === 'polygons' || drawing.variant === 'choropleth'
           ? renderAreas(drawing, context, land, off)
           : drawing.variant === 'flows'

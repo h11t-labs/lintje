@@ -35,7 +35,7 @@
   align-items: flex-start;
   gap: var(--space-4);
 }
-.lintje-tile__heading { min-width: 0; }
+.lintje-tile__heading { min-width: 0; overflow-wrap: anywhere; }
 /* With an icon the heading becomes two columns, which centres the icon on the title's line and
    keeps the subtitle under the title text. */
 .lintje-tile__heading.has-icon {

@@ -54,6 +54,12 @@ export const holdsList = (filter: FilterDefinition): boolean =>
 export const chosenValues = (value: FilterValue | undefined): string[] =>
   Array.isArray(value) ? (value as string[]) : []
 
+/** A figure as the field shows it: in Dutch, with the decimals it has, and its unit. */
+function figureText(value: number, unit?: string): string {
+  const figure = value.toLocaleString('nl-NL', { maximumFractionDigits: 20 })
+  return unit ? `${figure} ${unit}` : figure
+}
+
 /**
  * What one choice reads as, for a filter that holds a single value: the option's label, the typed
  * text, the figure with its unit, the two steps, the two dates. Null when nothing is chosen.
@@ -70,11 +76,11 @@ export function choiceText(
       return typeof value === 'string' && value !== '' ? value : null
     case 'number':
     case 'slider':
-      return typeof value === 'number' ? `${value}${filter.unit ? ` ${filter.unit}` : ''}` : null
+      return typeof value === 'number' ? figureText(value, filter.unit) : null
     case 'range': {
       if (!Array.isArray(value)) return null
-      const [from, to] = value as [number, number]
-      return `${filter.steps?.[from]} – ${filter.steps?.[to]}`
+      const [from, to] = (value as [number, number]).map((at) => filter.steps?.[at])
+      return from == null || to == null ? null : `${from} – ${to}`
     }
     case 'date-range': {
       const range = value as Period
@@ -108,7 +114,7 @@ export function valueText(filter: FilterDefinition, value: FilterValue | undefin
       return choiceText(filter, value) ?? 'alle datums'
     case 'range':
       // No value is the whole scale.
-      return choiceText(filter, value ?? [0, (filter.steps?.length ?? 1) - 1])!
+      return choiceText(filter, value ?? [0, (filter.steps?.length ?? 1) - 1]) ?? 'alle'
     case 'toggle':
       return value === true ? 'aan' : 'uit'
     default:

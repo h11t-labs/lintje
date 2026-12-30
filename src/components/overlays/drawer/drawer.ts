@@ -24,7 +24,7 @@ import { LintjeElement, define } from '../../../core/element'
 import { MediaController, MOBILE } from '../../../core/media'
 import { shadowCss } from '../../../core/styles'
 import { iconStyles, renderIcon } from '../../../icons/render'
-import { AttributeHold, PropertyHold } from '../../shared/controls'
+import { AttributeHold, PropertyHold, isFree } from '../../shared/controls'
 import { DialogHold } from '../../shared/dialog'
 import { focusTarget, tabbables } from '../../../core/focus'
 import drawerCss from './drawer.css?inline'
@@ -202,7 +202,7 @@ export class LintjeDrawer extends LintjeElement {
     this.#block.release()
   }
 
-  /** The dialog's hold. A button the host already set busy or disabled stays the host's. */
+  /** The dialog's hold. */
   #holdButtons(): void {
     if (!this.open) return
     const buttons = this.buttons
@@ -211,11 +211,12 @@ export class LintjeDrawer extends LintjeElement {
         ['primary', 'danger'].includes(button.getAttribute('variant') ?? ''),
       )
       const answer = answers.at(-1) ?? buttons.at(-1)
-      const own = (button: HTMLElement, property: string): boolean =>
-        (button as unknown as Record<string, unknown>)[property] !== true
-      this.#busy.apply(answer && own(answer, 'busy') ? [answer] : [], true)
+      this.#busy.apply(
+        [answer].filter((button) => button !== undefined).filter(isFree('busy')),
+        true,
+      )
       this.#disabled.apply(
-        buttons.filter((button) => button !== answer && own(button, 'disabled')),
+        buttons.filter((button) => button !== answer).filter(isFree('disabled')),
         true,
       )
     } else {

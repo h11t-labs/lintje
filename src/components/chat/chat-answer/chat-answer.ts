@@ -118,6 +118,18 @@ export class LintjeChatAnswer extends LintjeElement {
   // The log would read every word as it lands; whole sentences go to the status region instead.
   protected override willUpdate(changed: PropertyValues<this>): void {
     super.willUpdate(changed)
+    // Another answer comes in the place of the one the reader rated.
+    const said = [changed.has('lead') ? changed.get('lead') : this.lead]
+      .concat(changed.has('text') ? changed.get('text') : this.text)
+      .filter(Boolean)
+      .join(' ')
+    const another =
+      (changed.has('state') && this.state === 'streaming') || !this.spokenText.startsWith(said)
+    if (another && (this.rating || this.reasonGiven)) {
+      this.rating = null
+      this.reasonGiven = false
+      this.say('')
+    }
     if (!changed.has('state') && !changed.has('lead') && !changed.has('text')) return
     const words = this.spokenText
     // Text replaced in place, not continued, is spoken from its start again.

@@ -34,7 +34,11 @@ export class LintjeAnnouncement extends LintjeGridItemElement {
     filled: { state: true },
   }
 
-  /** The status message, its tone and display options (`AnnouncementViewData`). */
+  /**
+   * The status message, its tone and display options (`AnnouncementViewData`). Without an
+   * `announcementId`, a closed message shows again once the host has cleared `data` and, after that
+   * update, sets it anew.
+   */
   declare data?: AnnouncementViewData | null
   dismissed: string | null = null
 
@@ -102,6 +106,15 @@ export class LintjeAnnouncement extends LintjeGridItemElement {
     if (this.fillFrame) cancelAnimationFrame(this.fillFrame)
     this.fillFrame = 0
     super.disconnectedCallback()
+  }
+
+  protected override willUpdate(changed: PropertyValues<this>): void {
+    super.willUpdate(changed)
+    // The host took the message away: the same one, set again later, is a new event.
+    if (changed.has('data') && !this.data) {
+      this.dismissed = null
+      this.filled = null
+    }
   }
 
   protected override updated(changed: PropertyValues<this>): void {

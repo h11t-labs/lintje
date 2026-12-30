@@ -341,6 +341,8 @@ export class CellEditing {
     const onKeydown = (event: KeyboardEvent): void => {
       const field = event.currentTarget as HTMLInputElement | HTMLSelectElement
       event.stopPropagation()
+      // The key ends the word being composed, not the edit.
+      if (event.isComposing) return
       if (isFreshEscape(event)) {
         answerEscape(event)
         this.cancel(ref)

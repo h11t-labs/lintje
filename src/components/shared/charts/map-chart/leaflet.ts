@@ -21,6 +21,7 @@ import {
   type LandShape,
   type Project,
   ZOOM_RADIUS,
+  shownDrawings,
 } from './marks'
 import { DoubleTap } from './double-tap'
 import { distanceKm, flatRing, idsInArea, rectRing } from './area'
@@ -142,7 +143,7 @@ export interface LeafletSyncOptions {
   /** The series the legend switched off, as `seriesKey()` names them. */
   hidden: string[]
   /** The layers of a stack switched off, by their place in it. */
-  hiddenLayers: number[]
+  hiddenLayers: string[]
   /** The area that chose marks, and the marks it chose. */
   area: MapArea | null
   chosen: string[]
@@ -864,9 +865,8 @@ export class LeafletSurface {
 
   /** The drawings the legend has not switched off. */
   #visibleDrawings(data: MapSpec): MapDrawing[] {
-    return mapDrawings(data, this.#options.unit).filter(
-      (drawing) => !this.#options.hiddenLayers.includes(drawing.index),
-    )
+    const { unit, hiddenLayers, hidden: hiddenSeries } = this.#options
+    return shownDrawings(mapDrawings(data, unit), hiddenLayers, hiddenSeries)
   }
 
   /** The drawing, over again on every sync; Lit touches only what changed. */

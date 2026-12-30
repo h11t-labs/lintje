@@ -42,7 +42,7 @@
   justify-content: space-between;
   gap: var(--space-4);
 }
-.lintje-dialog__heading { flex: 1 1 auto; font: var(--text-h2); color: var(--color-modal-title); }
+.lintje-dialog__heading { flex: 1 1 auto; min-width: 0; font: var(--text-h2); color: var(--color-modal-title); overflow-wrap: anywhere; }
 /* Reaches into the padding as the close button does, so a button keeps the line as high; half
    the row at most, so the heading keeps room. */
 .lintje-dialog__extra {

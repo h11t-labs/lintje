@@ -4,7 +4,14 @@
  */
 import { describe, expect, it } from 'vitest'
 import './data-table'
-import { chipText, columnsChange, filterOut, funnelLabel, shownColumns } from './filters'
+import {
+  chipText,
+  columnsChange,
+  filterOut,
+  funnelLabel,
+  sameFilter,
+  shownColumns,
+} from './filters'
 import type { DataTableData, TableColumnData } from '../../../types'
 
 type TableElement = HTMLElement & { data: DataTableData; updateComplete: Promise<unknown> }
@@ -380,5 +387,15 @@ describe('a button with a popup', () => {
     const id = button().getAttribute('aria-controls')
     expect(id).toBeTruthy()
     expect(root(element).getElementById(id as string)?.localName).toBe('lintje-popover')
+  })
+})
+
+describe('sameFilter', () => {
+  it('reads the same options in another order as no change', () => {
+    expect(sameFilter(['open', 'dicht'], ['dicht', 'open'])).toBe(true)
+    expect(sameFilter(['open'], ['dicht'])).toBe(false)
+    expect(sameFilter(['open'], null)).toBe(false)
+    expect(sameFilter(null, null)).toBe(true)
+    expect(sameFilter('a', 'a')).toBe(true)
   })
 })

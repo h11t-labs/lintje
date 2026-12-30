@@ -22,7 +22,7 @@ import { MediaController, MOBILE } from '../../../core/media'
 import { registerShortcut } from '../../../core/shortcuts'
 import { shadowCss } from '../../../core/styles'
 import { iconStyles, renderIcon } from '../../../icons/render'
-import { DialogHold } from '../../shared/dialog'
+import { DialogHold, ScrimClick } from '../../shared/dialog'
 import { Debounce } from '../../shared/debounce'
 import '../../feedback/spinner/spinner'
 import appSearchCss from './app-search.css?inline'
@@ -117,6 +117,7 @@ export class LintjeAppSearch extends LintjeElement {
   // The field is a native `<input>` in this root: `aria-controls` and `aria-activedescendant`
   // cannot cross a root.
   readonly #id = uniqueId('lintje-app-search')
+  readonly #scrim = new ScrimClick()
   readonly #hold = new DialogHold(() => this.close('escape'))
   #wasMobile: boolean | null = null
 
@@ -397,7 +398,14 @@ export class LintjeAppSearch extends LintjeElement {
         ></div>
         ${dialog}`
     }
-    return html`<div class="lintje-app-search__scrim" @click=${() => this.close('scrim')}>
+    return html`<div
+      class="lintje-app-search__scrim"
+      @pointerdown=${this.#scrim.onPointerDown}
+      @pointerup=${this.#scrim.onPointerUp}
+      @click=${(event: Event) => {
+        if (this.#scrim.hits(event)) this.close('scrim')
+      }}
+    >
       ${dialog}
     </div>`
   }

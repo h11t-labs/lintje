@@ -29,3 +29,34 @@ describe('lintje-form while busy', () => {
     form.remove()
   })
 })
+
+it('discards a draft beside a native file field that already holds a file', async () => {
+  document.body.innerHTML = `<lintje-form><input type="file" name="bijlage" />
+    <lintje-text-input name="titel" label="Titel"></lintje-text-input></lintje-form>`
+  const file = document.querySelector<HTMLInputElement>('input')!
+  const files = new DataTransfer()
+  files.items.add(new File(['x'], 'brief.txt'))
+  file.files = files.files
+  const form = document.querySelector('lintje-form')!
+  await form.updateComplete
+  const title = document.querySelector('lintje-text-input')!
+  title.value = 'Anders'
+  title.dispatchEvent(
+    new CustomEvent('lintje-change', {
+      detail: { value: 'Anders' },
+      bubbles: true,
+      composed: true,
+    }),
+  )
+  await form.updateComplete
+  form.discardDraft()
+  await form.updateComplete
+  expect(title.value).toBe('')
+  expect(file.files).toHaveLength(1)
+  // Another file, chosen since, does not go along unseen.
+  const other = new DataTransfer()
+  other.items.add(new File(['y'], 'foto.png'))
+  file.files = other.files
+  form.discardDraft()
+  expect(file.files).toHaveLength(0)
+})

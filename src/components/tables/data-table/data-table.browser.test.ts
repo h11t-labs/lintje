@@ -1017,3 +1017,55 @@ describe('the line the selection bar sticks at', () => {
     await expect.poll(() => Math.round(bar(element).top - body.getBoundingClientRect().top)).toBe(0)
   })
 })
+
+describe('a row that opens on a click', () => {
+  it('opens on a click, not at the end of selecting its text', async () => {
+    await page.viewport(1280, 700)
+    const element = await mount({ ...filtered, clickable: true })
+    const opened: unknown[] = []
+    element.addEventListener('lintje-row-click', (event) => opened.push(event))
+    const cell = inShadow<HTMLElement>(element, '.lintje-data-table__full tbody tr td')
+    const text = cell.querySelector<HTMLElement>('*') ?? cell
+    const range = document.createRange()
+    range.selectNodeContents(cell)
+    const box = range.getBoundingClientRect()
+    const own = cell.getBoundingClientRect()
+    const y = box.top - own.top + box.height / 2
+    await userEvent.dragAndDrop(cell, cell, {
+      sourcePosition: { x: box.left - own.left + 1, y },
+      targetPosition: { x: box.right - own.left - 1, y },
+    })
+    expect(getSelection()!.toString(), text.textContent!).not.toBe('')
+    expect(opened).toHaveLength(0)
+    // Elsewhere in the row: a second press on the same spot would be a double click.
+    await userEvent.click(inShadow(element, '.lintje-data-table__full tbody tr th'), {
+      position: { x: 4, y: 4 },
+    })
+    expect(opened).toHaveLength(1)
+  })
+})
+
+describe('a table that grows wider without growing higher', () => {
+  it('becomes a Tab stop that scrolls', async () => {
+    await page.viewport(1280, 700)
+    const element = await mount({
+      ...filtered,
+      columns: [
+        { key: 'name', header: 'Loket' },
+        { key: 'a', header: 'Eerste' },
+        { key: 'b', header: 'Tweede' },
+      ],
+      rows: [{ name: 'Utrecht', a: 'kort', b: 'kort' }],
+    })
+    element.style.width = '620px'
+    element.style.display = 'block'
+    const scroller = inShadow<HTMLElement>(element, '.lintje-data-table__scroller')
+    await new Promise((resolve) => setTimeout(resolve, 100))
+    expect(scroller.hasAttribute('tabindex')).toBe(false)
+    const long = 'x'.repeat(60)
+    element.data = { ...element.data, rows: [{ name: 'Utrecht', a: long, b: long }] }
+    await element.updateComplete
+    expect(scroller.scrollWidth).toBeGreaterThan(scroller.clientWidth)
+    await expect.poll(() => scroller.getAttribute('tabindex')).toBe('0')
+  })
+})

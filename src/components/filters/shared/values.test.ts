@@ -61,4 +61,24 @@ describe('valueText', () => {
     expect(valueText(DESK, ['a', 'b', 'x'])).toBe('Amsterdam, Breda, x')
     expect(valueText(TREE, ['gr', 'x'])).toBe('Groningen, x')
   })
+  it('writes a figure in Dutch, with its own decimals', () => {
+    const distance: FilterDefinition = { ...DESK, kind: 'number', unit: 'km', value: null }
+    expect(valueText(distance, 2.5)).toBe('2,5 km')
+    expect(valueText({ ...distance, unit: 'kg' }, 1234567.5)).toBe('1.234.567,5 kg')
+    expect(valueText({ ...distance, kind: 'slider', unit: undefined }, 40)).toBe('40')
+    expect(valueText(distance, null)).toBe('alle')
+  })
+
+  it('reads "alle" for a range while its steps are not there', () => {
+    const years: FilterDefinition = { ...DESK, kind: 'range', value: null }
+    for (const filter of [years, { ...years, steps: [] }]) {
+      expect(valueText(filter, null)).toBe('alle')
+      expect(valueText(filter, [0, 1])).toBe('alle')
+    }
+    const known = { ...years, steps: ['2020', '2021', '2022'] }
+    expect(valueText(known, null)).toBe('2020 – 2022')
+    expect(valueText(known, [0, 1])).toBe('2020 – 2021')
+    // A step that is gone.
+    expect(valueText(known, [0, 5])).toBe('alle')
+  })
 })

@@ -339,3 +339,23 @@ describe('the option the keys stand on', () => {
     )
   })
 })
+
+describe('two options of one name', () => {
+  it('adds the one that was chosen', async () => {
+    const options = [
+      { value: '1', label: 'J. de Vries' },
+      { value: '2', label: 'J. de Vries' },
+    ]
+    for (const key of ['Enter', 'Tab']) {
+      const element = await mount({ options })
+      await type(element, 'vries')
+      await press(field(element), 'ArrowDown')
+      await press(field(element), key)
+      expect(element.value).toEqual(['2'])
+    }
+    const element = await mount({ options, value: ['1'] })
+    await type(element, 'vries')
+    element.renderRoot.querySelector<HTMLElement>('[role="option"]')!.click()
+    expect(element.value).toEqual(['1', '2'])
+  })
+})

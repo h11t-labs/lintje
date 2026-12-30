@@ -30,7 +30,7 @@
   display: flex; align-items: center; justify-content: center;
   color: var(--color-error-line);
 }
-.lintje-error-summary__body { min-width: 0; }
+.lintje-error-summary__body { min-width: 0; overflow-wrap: anywhere; }
 .lintje-error-summary__heading {
   margin: 0 0 var(--space-1);
   font: var(--text-tile-title);

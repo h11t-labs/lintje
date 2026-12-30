@@ -17,6 +17,7 @@ import {
   type TemplateResult,
 } from 'lit'
 import { classMap } from 'lit/directives/class-map.js'
+import { live } from 'lit/directives/live.js'
 import { define } from '../../../core/element'
 import { shadowCss } from '../../../core/styles'
 import { iconStyles } from '../../../icons/render'
@@ -88,7 +89,7 @@ export class LintjeToggle extends LintjeInputElement {
           type="checkbox"
           role="switch"
           class="lintje-choice__input"
-          .checked=${this.checked}
+          .checked=${live(this.checked)}
           aria-describedby=${this.describedBy}
           aria-invalid=${this.error ? 'true' : nothing}
           ?disabled=${this.isDisabled}

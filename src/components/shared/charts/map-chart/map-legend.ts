@@ -20,7 +20,7 @@ export const LEGEND_ROWS = 3
 export interface MapLegendOptions {
   drawings: MapDrawing[]
   /** The layers switched off, by their place in the stack. */
-  hiddenLayers: number[]
+  hiddenLayers: string[]
   /** The series switched off, as `seriesKey()` names them. */
   hiddenSeries: string[]
   /** The modal: every layer, the classes with their bounds, the sizes nested at true size. */
@@ -29,7 +29,7 @@ export interface MapLegendOptions {
   mobile: boolean
   /** A tile's legend of more than `LEGEND_ROWS` layers is unfolded. */
   open: boolean
-  onLayer: (index: number) => void
+  onLayer: (key: string) => void
   onSeries: (key: string) => void
   onOpen: (open: boolean) => void
 }
@@ -193,7 +193,7 @@ export function renderMapLegend(options: MapLegendOptions): TemplateResult {
   return html`
     <div class=${classes} role="group" aria-label="Legenda">
       ${shown.map((drawing) => {
-        const off = hiddenLayers.includes(drawing.index)
+        const off = hiddenLayers.includes(drawing.key)
         // A layer off takes its series with it: they read as off, and are no switch until the
         // layer is back.
         const items = seriesItems(drawing, hiddenSeries).map((item) =>
@@ -202,7 +202,7 @@ export function renderMapLegend(options: MapLegendOptions): TemplateResult {
         // Every layer has its name, which switches it: a box as a checkbox has says so.
         return html`
           <button type="button" class="lintje-map-legend__layer ${off ? 'is-off' : ''}"
-                  aria-pressed=${!off} @click=${() => options.onLayer(drawing.index)}>
+                  aria-pressed=${!off} @click=${() => options.onLayer(drawing.key)}>
             <span class="lintje-map-legend__box" aria-hidden="true">${renderIcon('functioneel-vinkje', { size: 10 })}</span>
             <span class="lintje-map-legend__name">${drawing.name}</span>
           </button>

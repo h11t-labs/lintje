@@ -148,6 +148,7 @@ export class LintjePopover extends LintjeElement {
   override connectedCallback(): void {
     super.connectedCallback()
     if (this.open) setLayerOpen(this, true)
+    if (this.hasUpdated) this.#watchSizes()
     document.addEventListener('mousedown', this.onOutsidePress)
     document.addEventListener('focusin', this.onFocusIn)
     document.addEventListener('keydown', this.onKeydown, true)
@@ -157,13 +158,35 @@ export class LintjePopover extends LintjeElement {
     document.removeEventListener('mousedown', this.onOutsidePress)
     document.removeEventListener('focusin', this.onFocusIn)
     document.removeEventListener('keydown', this.onKeydown, true)
-    this.#anchorSize.disconnect()
+    this.#sizes.disconnect()
+    this.#watched = []
     super.disconnectedCallback()
   }
 
   private anchorWidth: number | null = null
-  /** An anchor that changes size, such as a rail that unfolds, carries its panel along. */
-  readonly #anchorSize = new FrameResizeObserver(() => this.#position.schedule())
+  /**
+   * An anchor that changes size, such as a rail that unfolds, carries its panel along; a panel
+   * whose content grows is placed again, or it would run off the page.
+   */
+  readonly #sizes = new FrameResizeObserver(() => this.#position.schedule())
+
+  #watched: Element[] = []
+
+  #watchSizes(): void {
+    const parts = this.open
+      ? [this.anchorElement, this.renderRoot.querySelector('.lintje-popover')].filter(
+          (part) => part !== null,
+        )
+      : []
+    if (
+      parts.length === this.#watched.length &&
+      parts.every((part, index) => part === this.#watched[index])
+    )
+      return
+    this.#sizes.disconnect()
+    this.#watched = parts
+    for (const part of parts) this.#sizes.observe(part)
+  }
 
   private measure(): void {
     const anchor = this.anchorElement
@@ -215,9 +238,6 @@ export class LintjePopover extends LintjeElement {
     super.updated(changed)
     if (changed.has('open')) {
       setLayerOpen(this, this.open)
-      this.#anchorSize.disconnect()
-      const anchor = this.open ? this.anchorElement : null
-      if (anchor) this.#anchorSize.observe(anchor)
       // An anchor in a popover that still slides in moves with it: placed again once it stands.
       const sliding = this.open
         ? (this.#outer()?.renderRoot.querySelector('.lintje-popover')?.getAnimations() ?? [])
@@ -225,6 +245,7 @@ export class LintjePopover extends LintjeElement {
       for (const animation of sliding)
         void animation.finished.then(this.#position.schedule, () => {})
     }
+    this.#watchSizes()
     if (this.open) this.measure()
     else this.#spot = null
   }

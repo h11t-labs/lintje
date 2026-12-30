@@ -514,3 +514,69 @@ describe('lintje-log-viewer copying', () => {
     expect(copyLine(element).textContent).toBe('Regel kopiëren')
   })
 })
+
+describe('lintje-log-viewer and the place of the reader', () => {
+  const failing = (n: number): LogEntry => line(n, { level: 'error', message: `Fout ${n}` })
+  const ALL = [failing(1), line(2), failing(3), line(4), line(5)]
+  const ERRORS = ALL.filter((entry) => entry.level === 'error')
+  const hold = async (element: LintjeLogViewer): Promise<void> => {
+    const box = scrollable(element)
+    scrollTo(box, 600)
+    scrollTo(box, 200)
+    await element.updateComplete
+  }
+  const set = async (element: LintjeLogViewer, data: Partial<LogViewerData>): Promise<void> => {
+    element.data = { ...element.data!, ...data }
+    await element.updateComplete
+  }
+
+  it.each([
+    ['at once', false],
+    ['after the filter', true],
+  ])('counts no old lines as new when the filter goes, sent %s', async (_, later) => {
+    const element = await mount({ entries: ERRORS, filter: { level: 'error' } })
+    await hold(element)
+    if (later) await set(element, { filter: { level: 'all' } })
+    await set(element, { filter: { level: 'all' }, entries: ALL })
+    expect(foot(element)).not.toContain('nieuwe regel')
+    expect(root(element).querySelector('.lintje-log-viewer__divider')).toBeNull()
+    await set(element, { entries: [...ALL, line(6)] })
+    expect(foot(element)).toContain('1 nieuwe regel onder')
+  })
+
+  it('keeps the current hit on its line when the oldest lines leave', async () => {
+    const entries = Array.from({ length: 6 }, (_, index) => failing(index + 1))
+    const element = await mount({ entries, filter: { search: 'fout' } })
+    const current = (): string | undefined =>
+      root(element)
+        .querySelector('lintje-highlight[current]')
+        ?.closest<HTMLElement>('.lintje-log-viewer__row')?.dataset.id
+    const step = async (): Promise<void> => {
+      find(element).dispatchEvent(
+        new CustomEvent('lintje-find-step', {
+          detail: { direction: 1 },
+          bubbles: true,
+          composed: true,
+        }),
+      )
+      await element.updateComplete
+    }
+    for (let n = 0; n < 3; n++) await step()
+    expect(current()).toBe('r4')
+    await set(element, { entries: [...entries.slice(2), failing(7)] })
+    expect(current()).toBe('r4')
+    expect(find(element).current).toBe(2)
+    // Its own line leaves too: the next one that is left.
+    await set(element, { entries: [...entries.slice(4), failing(7)] })
+    expect(current()).toBe('r5')
+  })
+
+  it('keeps counting once the first unread line has left', async () => {
+    const element = await mount()
+    await hold(element)
+    await add(element, line(5), line(6), line(7))
+    await set(element, { entries: [line(6), line(7), line(8)] })
+    expect(foot(element)).toContain('3 nieuwe regels onder')
+    expect(root(element).querySelector('.lintje-log-viewer__latest')).not.toBeNull()
+  })
+})
