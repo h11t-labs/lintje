@@ -340,6 +340,26 @@ export default {
           },
         },
         {
+          label: 'Schuifregelaar met tekstuele stappen',
+          note: 'De gekozen stap staat ook in de zin boven de filters.',
+          html: '<lintje-filter-bar></lintje-filter-bar>',
+          setup(stage) {
+            const bar = stage.querySelector('lintje-filter-bar')
+            const level = {
+              key: 'level',
+              label: 'Niveau',
+              kind: 'slider',
+              steps: ['Laag', 'Midden', 'Hoog'],
+              value: 'Hoog',
+              default: 'Laag',
+            }
+            bar.data = { standalone: true, open: true, filters: [level] }
+            bar.addEventListener('lintje-values-change', (event) => {
+              bar.data = { ...bar.data, filters: [{ ...level, value: event.detail.level }] }
+            })
+          },
+        },
+        {
           label: 'Een afwijkend segmentenfilter',
           note: 'Een filter dat afwijkt van zijn standaard krijgt de stip bij zijn label, als lijst en als segmenten.',
           html: '<lintje-filter-bar></lintje-filter-bar>',

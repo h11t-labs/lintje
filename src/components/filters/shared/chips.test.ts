@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { FilterDefinition } from '../../../types'
-import { clearedValues, filterChips } from './chips'
+import { filterChips } from './chips'
 
 const base = (over: Partial<FilterDefinition>): FilterDefinition => ({
   key: 'k',
@@ -153,16 +153,5 @@ describe('filterChips', () => {
         base({ key: 'two', label: 'B', options, value: ['a'] }),
       ]),
     ).toEqual(['A: x', 'B: Dataproducten'])
-  })
-})
-
-describe('clearedValues', () => {
-  it('puts every filter back at its default, hidden ones too', () => {
-    expect(
-      clearedValues([
-        base({ key: 'a', value: ['x'], default: [] }),
-        base({ key: 'b', kind: 'text', value: 'q', default: '', hidden: true }),
-      ]),
-    ).toEqual({ a: [], b: '' })
   })
 })

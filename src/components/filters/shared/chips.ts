@@ -71,8 +71,3 @@ export function filterChips(filters: FilterDefinition[]): FilterChip[] {
     return text === null ? [] : [{ key: filter.key, id: filter.key, text, without: filter.default }]
   })
 }
-
-/** Every filter back at its default: what "Filters wissen" commits. */
-export function clearedValues(filters: FilterDefinition[]): Record<string, FilterValue> {
-  return Object.fromEntries(filters.map((filter) => [filter.key, filter.default]))
-}

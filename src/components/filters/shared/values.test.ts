@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { FilterDefinition } from '../../../types'
-import { followDraft, valueText } from './values'
+import { FilterModel, followDraft, valueText } from './values'
 
 const DESK: FilterDefinition = {
   key: 'loket',
@@ -80,5 +80,26 @@ describe('valueText', () => {
     expect(valueText(known, [0, 1])).toBe('2020 – 2021')
     // A step that is gone.
     expect(valueText(known, [0, 5])).toBe('alle')
+  })
+})
+
+describe('FilterModel', () => {
+  it('updates defaults on a repeated answer without resetting a pending choice', () => {
+    const model = new FilterModel()
+    const hidden = { ...TREE, hidden: true }
+    expect(model.receive([DESK, hidden], {})?.values).toEqual({ loket: [] })
+    expect(model.receive([{ ...DESK, default: ['b'] }, hidden], { loket: ['a'] })).toBeUndefined()
+    expect(model.defaults).toEqual({ loket: ['b'] })
+    expect(model.visible.map((filter) => filter.key)).toEqual(['loket'])
+  })
+
+  it('keeps edited choices when a link changes the other filters', () => {
+    const model = new FilterModel()
+    const update = model.receive(
+      [DESK, TREE],
+      { loket: ['b'], regio: ['gr'] },
+      { loket: ['c'], regio: ['gr'] },
+    )
+    expect(update?.draft).toEqual({ loket: ['c'], regio: [] })
   })
 })
