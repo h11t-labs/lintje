@@ -1348,6 +1348,10 @@ Deze gelden waar een pagina getallen toont die filters vernauwen: een dashboard,
    tekst; een pagina met cijfers vergelijkt tegels, tabellen en grafieken naast elkaar en zet de
    inhoud tot 1600 px (`--lintje-content-width` op de pagina), in beide huisstijlen.
 
+Bij een schuifregelaar met één handvat is de filterwaarde de gekozen stap zelf, ook als die
+uit tekst bestaat. De balk, de kolom, de chips en de zin tonen dezelfde stap. Bij twee
+handvatten geeft de host de posities van beide stappen door.
+
 **De filterbalk is in rust dicht**: wat tijdens het lezen op de pagina staat, is de zin; de
 bedieningselementen zijn er zolang de lezer kiest, en verder scrollen sluit ze. Op een telefoon
 zijn de filters een sheet, en wijzigingen gelden pas bij "Toepassen". Verandert de pagina haar

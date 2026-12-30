@@ -50,17 +50,23 @@ import { FrameResizeObserver } from '../../shared/frame-resize-observer'
 import { overflowCount, type OverflowItem } from '../../shared/overflow'
 import { noResultsText } from '../../shared/search-text'
 import { DisclosureSettle, disclosureBody } from '../../shared/disclosure'
-import { clearedValues, filterChips, type FilterChip } from '../shared/chips'
+import { filterChips, type FilterChip } from '../shared/chips'
 import { longListOptions } from '../shared/long-list'
 import { FOLD_FROM, MAX_ITEMS, givenMaxItems } from '../../inputs/shared/fold'
 import { periodChoice, type Period } from '../shared/period'
-import { chosenValues, followDraft, leaves, sameValue, sameValues } from '../shared/values'
+import {
+  chosenValues,
+  FilterModel,
+  type Values,
+  leaves,
+  sameValue,
+  sameValues,
+} from '../shared/values'
 import type { FilterColumnData, FilterDefinition, FilterOption, FilterValue } from '../../../types'
 import chipCss from '../../shared/chip.css?inline'
 import disclosureCss from '../../shared/disclosure.css?inline'
 import columnCss from './filter-column.css?inline'
 
-type Values = Record<string, FilterValue>
 /** The column and the sheet each draw the forms: their half-typed state stays apart. */
 type Scope = 'column' | 'sheet'
 
@@ -157,7 +163,7 @@ export class LintjeFilterColumn extends LintjeElement {
 
   private readonly mobile = new MediaController(this, MOBILE)
   readonly #live = new LiveMessage(this)
-  #committed = ''
+  readonly #model = new FilterModel()
   #count: string | null = null
   #wasMobile: boolean | null = null
   #sheetWasOpen = false
@@ -171,23 +177,10 @@ export class LintjeFilterColumn extends LintjeElement {
   #observedColumn: Element | null = null
   #unwatchRoom: (() => void) | null = null
 
-  private get filters(): FilterDefinition[] {
-    return this.data?.filters ?? []
-  }
-
-  /** A `hidden` filter has its control elsewhere: the column does not draw, chip or clear it. */
-  private get visible(): FilterDefinition[] {
-    return this.filters.filter((filter) => !filter.hidden)
-  }
-
-  private get defaults(): Values {
-    return clearedValues(this.visible)
-  }
-
   /** The chips of what is committed, including a change the host has not answered yet. */
   private get chips(): FilterChip[] {
     return filterChips(
-      this.visible.map((filter) => ({
+      this.#model.visible.map((filter) => ({
         ...filter,
         value: filter.key in this.values ? this.values[filter.key] : filter.value,
       })),
@@ -196,33 +189,31 @@ export class LintjeFilterColumn extends LintjeElement {
 
   protected override willUpdate(changed: PropertyValues<this>): void {
     super.willUpdate(changed)
-    if (changed.has('data')) this.#placeGroups()
-    if (changed.has('data') && this.data) {
-      const committed: Values = Object.fromEntries(
-        this.visible.map((filter) => [filter.key, filter.value]),
+    if (changed.has('data')) {
+      const update = this.#model.receive(
+        this.data?.filters,
+        this.values,
+        this.#sheetWasOpen ? this.draft : undefined,
       )
-      // Compared by value, so a rerun with the same filters does not undo a change the column
-      // has just made and is still waiting to hear back about.
-      const signature = JSON.stringify(committed)
-      if (signature !== this.#committed) {
-        this.#committed = signature
+      this.#placeGroups()
+      if (update) {
+        const { values: committed, draft } = update
         // A period half typed belongs to the value it was typed over: a value from elsewhere
         // (Back, a link) drops it; the column's own commit, heard back, keeps it.
         const moved = Object.keys(committed).filter(
           (key) => !sameValue(committed[key], this.values[key]),
         )
         this.#forgetPeriods(moved)
-        if (this.#sheetWasOpen) {
-          const draft = followDraft(this.draft, this.values, committed)
-          // The two dates shown go with the draft, or the sheet shows a period it does not apply.
+        if (draft)
           this.#forgetPeriods(
             moved.filter((key) => sameValue(draft[key], committed[key])),
             'sheet',
           )
-          this.draft = draft
-        }
+        if (draft) this.draft = draft
         this.values = committed
       }
+    }
+    if (changed.has('data') && this.data) {
       // The results change out of the focus's sight: their count says by how much. The first
       // count is no news.
       const count = this.data.count ?? ''
@@ -263,7 +254,7 @@ export class LintjeFilterColumn extends LintjeElement {
       this.renderRoot.querySelector<HTMLElement>('.lintje-filter-column__open')?.focus(options)
       return
     }
-    const first = this.visible[0]
+    const first = this.#model.visible[0]
     if (first) this.#focusGroup(first.key, options)
   }
 
@@ -315,7 +306,7 @@ export class LintjeFilterColumn extends LintjeElement {
   async #focusColumn(): Promise<void> {
     await nextFrame()
     await this.updateComplete
-    const first = this.visible[0]
+    const first = this.#model.visible[0]
     if (first && !this.mobile.matches) this.#focusGroup(first.key)
   }
 
@@ -420,7 +411,7 @@ export class LintjeFilterColumn extends LintjeElement {
 
   /** A filter seen for the first time starts as its `collapsed` says. */
   #placeGroups(): void {
-    const fresh = this.visible.filter((filter) => !this.#settles.has(filter.key))
+    const fresh = this.#model.visible.filter((filter) => !this.#settles.has(filter.key))
     if (!fresh.length) return
     for (const filter of fresh) this.#settles.set(filter.key, new DisclosureSettle(this))
     const closing = fresh.filter((filter) => filter.collapsed)
@@ -487,11 +478,11 @@ export class LintjeFilterColumn extends LintjeElement {
   /** "Filters wissen": the chips and the button are gone; the first filter takes the focus. */
   async #clearAll(): Promise<void> {
     const had = holdsFocus(this)
-    this.#forgetPeriods(this.visible.map((filter) => filter.key))
-    this.commit({ ...this.values, ...this.defaults })
+    this.#forgetPeriods(this.#model.visible.map((filter) => filter.key))
+    this.commit({ ...this.values, ...this.#model.defaults })
     if (!had) return
     await this.updateComplete
-    const first = this.visible[0]
+    const first = this.#model.visible[0]
     if (first) this.#focusGroup(first.key)
   }
 
@@ -598,8 +589,8 @@ export class LintjeFilterColumn extends LintjeElement {
           ?hide-label=${hide}
           unit=${filter.unit ?? nothing}
           .steps=${steps}
-          .value=${typeof value === 'number' ? value : (steps[0] ?? null)}
-          @lintje-change=${(event: CustomEvent<{ value: number }>) => onChange(event.detail.value)}
+          .value=${typeof value === 'number' || typeof value === 'string' ? value : (steps[0] ?? null)}
+          @lintje-change=${(event: CustomEvent<{ value: number | string }>) => onChange(event.detail.value)}
         ></lintje-range>`
       case 'range': {
         if (steps.length < 2) return nothing
@@ -833,7 +824,7 @@ export class LintjeFilterColumn extends LintjeElement {
     onChange: (next: Values) => void,
     chips: FilterChip[] = [],
   ): TemplateResult {
-    return html`${this.visible.map((filter, index) => {
+    return html`${this.#model.visible.map((filter, index) => {
       // Read when the change comes, not when drawn: two changes before a redraw both stand.
       const control = this.control(filter, source[filter.key], scope, (value) =>
         onChange({ ...(scope === 'sheet' ? this.draft : this.values), [filter.key]: value }),
@@ -1014,10 +1005,10 @@ export class LintjeFilterColumn extends LintjeElement {
         hint=""
         reset-label="Wissen"
         .restoreFocus=${!this.#toColumn}
-        ?reset-disabled=${this.visible.every((filter) => sameValue(this.draft[filter.key], filter.default))}
+        ?reset-disabled=${this.#model.visible.every((filter) => sameValue(this.draft[filter.key], filter.default))}
         @lintje-close=${this.#onSheetClose}
         @lintje-filters-reset=${() => {
-          this.draft = this.defaults
+          this.draft = this.#model.defaults
           this.#sheetRound += 1
           this.queries = this.#withoutScope(this.queries, 'sheet')
           this.periods = this.#withoutScope(this.periods, 'sheet')

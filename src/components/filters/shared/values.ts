@@ -3,6 +3,27 @@ import type { FilterDefinition, FilterOption, FilterValue } from '../../../types
 import { leafOptions } from '../../shared/leaf-options'
 import type { Period } from './period'
 
+export type Values = Record<string, FilterValue>
+
+/** The host owns the filters. An unchanged echo must not undo a pending local choice. */
+export class FilterModel {
+  visible: FilterDefinition[] = []
+  #signature = ''
+
+  get defaults(): Values {
+    return Object.fromEntries(this.visible.map(({ key, default: value }) => [key, value]))
+  }
+
+  receive(filters: FilterDefinition[] = [], current: Values, draft?: Values) {
+    this.visible = filters.filter((filter) => !filter.hidden)
+    const values: Values = Object.fromEntries(this.visible.map(({ key, value }) => [key, value]))
+    const signature = JSON.stringify(values)
+    if (signature === this.#signature) return
+    this.#signature = signature
+    return { values, draft: draft && followDraft(draft, current, values) }
+  }
+}
+
 export const sameValue = (a: FilterValue | undefined, b: FilterValue | undefined): boolean =>
   JSON.stringify(a ?? null) === JSON.stringify(b ?? null)
 
@@ -74,8 +95,10 @@ export function choiceText(
       return typeof value === 'string' && value !== '' ? optionLabel(filter, value) : null
     case 'text':
       return typeof value === 'string' && value !== '' ? value : null
-    case 'number':
     case 'slider':
+      if (typeof value === 'string') return filter.unit ? `${value} ${filter.unit}` : value
+      return typeof value === 'number' ? figureText(value, filter.unit) : null
+    case 'number':
       return typeof value === 'number' ? figureText(value, filter.unit) : null
     case 'range': {
       if (!Array.isArray(value)) return null

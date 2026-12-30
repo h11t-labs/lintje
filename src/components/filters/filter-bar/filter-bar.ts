@@ -42,7 +42,8 @@ import type { DateRange } from '../../inputs/date-range/date-range'
 import type { Period } from '../shared/period'
 import {
   chosenValues,
-  followDraft,
+  FilterModel,
+  type Values,
   leaves,
   pickerToIso,
   sameValue,
@@ -51,8 +52,6 @@ import {
 } from '../shared/values'
 import type { FilterBarData, FilterDefinition, FilterValue } from '../../../types'
 import layoutCss from '../shared/filter-layout.css?inline'
-
-type Values = Record<string, FilterValue>
 
 function sentence(filters: FilterDefinition[], values: Values): SentencePart[] {
   const parts: SentencePart[] = [{ text: 'Je ziet: ', emphasis: false }]
@@ -108,23 +107,11 @@ export class LintjeFilterBar extends LintjeElement {
   #wasMobile: boolean | null = null
   /** The sheet closes because the screen grew past 768 px: its focus goes to the zone's sentence. */
   #toZone = false
-  private committed = ''
+  readonly #model = new FilterModel()
   private declaredOpen: boolean | undefined = undefined
   readonly #live = new LiveMessage(this)
   /** The bar committed a change: the host's answer is read out as the new sentence. */
   #asked = false
-
-  private get filters(): FilterDefinition[] {
-    return this.data?.filters ?? []
-  }
-
-  /**
-   * A `hidden` filter has its control in a tile, which writes the same URL key: the bar does
-   * not draw it, count it in "n van m afwijkend" or reset it with "Standaard herstellen".
-   */
-  private get visible(): FilterDefinition[] {
-    return this.filters.filter((filter) => !filter.hidden)
-  }
 
   private get sheetOpen(): boolean {
     return this.data?.standalone ? this.ownSheetOpen : this.frame.state.sheetOpen
@@ -135,28 +122,25 @@ export class LintjeFilterBar extends LintjeElement {
     else setFrameState({ sheetOpen: open })
   }
 
-  private get defaults(): Values {
-    return Object.fromEntries(this.visible.map((filter) => [filter.key, filter.default]))
-  }
-
   protected override willUpdate(changed: PropertyValues<this>): void {
     super.willUpdate(changed)
-    if (changed.has('data') && this.data) {
-      const committed: Values = Object.fromEntries(
-        this.visible.map((filter) => [filter.key, filter.value]),
+    if (changed.has('data')) {
+      const update = this.#model.receive(
+        this.data?.filters,
+        this.values,
+        this.sheetWasOpen ? this.draft : undefined,
       )
-      // Compared by value, so a rerun with the same filters does not undo a change the bar has
-      // just made and is still waiting to hear back about.
-      const signature = JSON.stringify(committed)
-      if (signature !== this.committed) {
-        this.committed = signature
-        if (this.sheetWasOpen) this.draft = followDraft(this.draft, this.values, committed)
+      if (update) {
+        const { values: committed, draft } = update
+        if (draft) this.draft = draft
         this.values = committed
       }
+    }
+    if (changed.has('data') && this.data) {
       // The figures under the bar change out of the focus's sight: the sentence says to what.
       if (this.#asked) {
         this.#asked = false
-        this.#live.say(sentenceText(sentence(this.visible, this.values)))
+        this.#live.say(sentenceText(sentence(this.#model.visible, this.values)))
       }
       // Watched on the value, so a rerun that repeats it does not re-expand a collapsed bar.
       const declaredOpen = this.data.open ?? false
@@ -184,7 +168,7 @@ export class LintjeFilterBar extends LintjeElement {
     this.#inShell = true
     // Written while updating, not after: the store tells this element too, and a later write
     // would schedule a second update (lit.dev/msg/change-in-update).
-    const parts = sentence(this.visible, this.values)
+    const parts = sentence(this.#model.visible, this.values)
     setFrameState({
       hasFilters: true,
       modifiedCount: this.modifiedCount,
@@ -274,7 +258,7 @@ export class LintjeFilterBar extends LintjeElement {
   }
 
   private get modifiedCount(): number {
-    return this.visible.filter((filter) => this.isModified(this.values, filter)).length
+    return this.#model.visible.filter((filter) => this.isModified(this.values, filter)).length
   }
 
   private commit(next: Values): void {
@@ -361,8 +345,8 @@ export class LintjeFilterBar extends LintjeElement {
           label=${filter.label}
           unit=${filter.unit ?? nothing}
           .steps=${steps}
-          .value=${typeof value === 'number' ? value : (steps[0] ?? null)}
-          @lintje-change=${(event: CustomEvent<{ value: number }>) => onChange(event.detail.value)}
+          .value=${typeof value === 'number' || typeof value === 'string' ? value : (steps[0] ?? null)}
+          @lintje-change=${(event: CustomEvent<{ value: number | string }>) => onChange(event.detail.value)}
         ></lintje-range>`
       }
       case 'toggle':
@@ -403,31 +387,31 @@ export class LintjeFilterBar extends LintjeElement {
     stacked: boolean,
     onChange: (next: Values) => void,
   ): TemplateResult {
-    return html`${this.visible.map((filter) => {
+    return html`${this.#model.visible.map((filter) => {
       const modified = this.isModified(source, filter)
       return html`<lintje-field label=${filter.label} ?modified=${modified} ?stacked=${stacked}>
         ${this.control(filter, source[filter.key], modified, stacked, (value) =>
-          onChange({ ...source, [filter.key]: value }),
+          onChange({ ...(stacked ? this.draft : this.values), [filter.key]: value }),
         )}
       </lintje-field>`
     })}`
   }
 
   protected override render(): TemplateResult {
-    const parts = sentence(this.visible, this.values)
+    const parts = sentence(this.#model.visible, this.values)
     const sheetOpen = this.sheetOpen && this.mobile.matches
 
     // `.open` is a property: `?open` would only add the attribute, never clear the zone's default.
     return html`
       <lintje-filter-zone
         stick="fixed"
-        .total=${this.visible.length}
+        .total=${this.#model.visible.length}
         .modified=${this.modifiedCount}
         .open=${this.open}
         ?scrolled=${this.frame.state.scrolled}
         .sheetOpen=${sheetOpen}
         .sentence=${parts}
-        @lintje-filters-reset=${() => this.commit(this.defaults)}
+        @lintje-filters-reset=${() => this.commit(this.#model.defaults)}
         @lintje-zone-open-change=${(event: CustomEvent<{ open: boolean }>) => {
           this.open = event.detail.open
           this.emit('lintje-filters-open-change', { open: event.detail.open })
@@ -446,14 +430,14 @@ export class LintjeFilterBar extends LintjeElement {
       <lintje-filter-sheet
         ?open=${sheetOpen}
         .restoreFocus=${!this.#toZone}
-        .sentence=${sentence(this.visible, this.draft)}
-        ?reset-disabled=${this.visible.every((filter) => !this.isModified(this.draft, filter))}
+        .sentence=${sentence(this.#model.visible, this.draft)}
+        ?reset-disabled=${this.#model.visible.every((filter) => !this.isModified(this.draft, filter))}
         @lintje-close=${(event: Event) => {
           // A slotted control's own close bubbles through the sheet too.
           if (event.target === event.currentTarget) this.setSheetOpen(false)
         }}
         @lintje-filters-reset=${() => {
-          this.draft = this.defaults
+          this.draft = this.#model.defaults
         }}
         @lintje-filters-apply=${() => {
           this.commit(this.draft)
