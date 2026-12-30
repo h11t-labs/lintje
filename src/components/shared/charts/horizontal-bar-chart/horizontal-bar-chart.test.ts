@@ -3,6 +3,7 @@ import { render } from 'lit'
 import { describe, expect, it } from 'vitest'
 import { textWidth } from '../../../../core/format'
 import { ChartController, type ChartOptions } from '../shared/controller'
+import { renderTargetProgressChart } from '../target-progress-chart/target-progress-chart'
 import { renderHorizontalBarChart } from './horizontal-bar-chart'
 import type { ChartSpec } from '../shared/types'
 
@@ -84,5 +85,35 @@ describe('the figures of horizontal bars', () => {
     expect(
       Number(positive!.getAttribute('x')) + Number(positive!.getAttribute('width')),
     ).toBeLessThanOrEqual(300)
+  })
+})
+
+describe('the words of a row', () => {
+  const rows = [
+    { label: 'Noord', value: 45 },
+    { label: 'Zuid', value: null },
+    { label: 'West', value: 130 },
+  ]
+  /** From the middle of each bar or hatch to the baseline of every word in its row. */
+  const drops = (host: Element) =>
+    [...host.querySelectorAll('.lintje-chart__bar, .lintje-chart__missing')].flatMap((bar) => {
+      const middle = Number(bar.getAttribute('y')) + Number(bar.getAttribute('height')) / 2
+      return [...host.querySelectorAll('text')]
+        .map((text) => Number(text.getAttribute('y')) - middle)
+        .filter((drop) => Math.abs(drop) < 12)
+    })
+
+  // Capitals and figures of 12 px stand 8 px tall: 4 px under the middle centres them.
+  it('stand on the middle of the bar, in both charts with bars that lie down', () => {
+    expect(drops(draw({ kind: 'horizontal-bar', rows }, 440))).toEqual(Array(6).fill(4))
+
+    const host = document.createElement('div')
+    const options: ChartOptions = {
+      controller: new ChartController(() => {}),
+      description: 'Voortgang.',
+    }
+    options.controller.width = 440
+    render(renderTargetProgressChart({ kind: 'target-progress', target: 100, rows }, options), host)
+    expect(drops(host)).toEqual(Array(6).fill(4))
   })
 })
