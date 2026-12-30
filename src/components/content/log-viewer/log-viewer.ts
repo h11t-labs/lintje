@@ -27,6 +27,7 @@ import { formatNumber } from '../../../core/format'
 import { lengthPx } from '../../../core/length'
 import { selectsText } from '../../../core/links'
 import { MediaController } from '../../../core/media'
+import { styleProps } from '../../../core/style-props'
 import { shadowCss } from '../../../core/styles'
 import { iconStyles, renderIcon } from '../../../icons/render'
 import { badgeStyles, renderBadge, type BadgeTone } from '../../feedback/badge/badge'
@@ -65,6 +66,7 @@ import {
   plain,
   since,
   splitHits,
+  lowerCase,
 } from './lines'
 import logViewerCss from './log-viewer.css?inline'
 
@@ -101,6 +103,12 @@ const LEVEL_TONE: Record<LogLevel, { tone: BadgeTone; icon?: string }> = {
 
 const lineCount = (count: number): string =>
   count === 1 ? '1 regel' : `${formatNumber(count)} regels`
+
+/** The column of line numbers past the five figures it has room for. */
+const numberWidth = (last: LogEntry['line']): string | null => {
+  const figures = String(last ?? '').length
+  return figures > 5 ? `${figures}ch` : null
+}
 
 /** New lines are read out at most this often. */
 const SPEAK_EVERY = 5000
@@ -189,9 +197,17 @@ export class LintjeLogViewer extends LintjeContentTileElement {
     return this.data ?? undefined
   }
 
+  override connectedCallback(): void {
+    super.connectedCallback()
+    // Moved on the page: the lines that waited to be read out still are.
+    if (this.#pending.lines) this.#speakLater()
+  }
+
   override disconnectedCallback(): void {
     if (this.#speakTimer) clearTimeout(this.#speakTimer)
+    this.#speakTimer = null
     if (this.#copiedTimer) clearTimeout(this.#copiedTimer)
+    this.copied = null
     this.#fitObserver.disconnect()
     this.#observed = null
     this.#growth?.disconnect()
@@ -230,7 +246,7 @@ export class LintjeLogViewer extends LintjeContentTileElement {
   }
 
   private get term(): string {
-    return this.filter.search.trim().toLowerCase()
+    return lowerCase(this.filter.search.trim())
   }
 
   /* Updates ------------------------------------------------------------------ */
@@ -301,6 +317,10 @@ export class LintjeLogViewer extends LintjeContentTileElement {
     if (!this.data?.live) return
     this.#pending.lines += lines.length
     this.#pending.errors += lines.filter((line) => line.level === 'error').length
+    this.#speakLater()
+  }
+
+  #speakLater(): void {
     this.#speakTimer ??= setTimeout(() => {
       this.#speakTimer = null
       const { lines: count, errors } = this.#pending
@@ -333,7 +353,7 @@ export class LintjeLogViewer extends LintjeContentTileElement {
     if (changed.has('data') && this.#asked) {
       this.#asked = false
       const count = this.shown.length
-      this.#live.say(count === 1 ? '1 regel' : `${formatNumber(count)} regels`)
+      this.#live.say(lineCount(count))
     }
     if (changed.has('data')) this.speakChoice()
     const row = this.#toActive ? this.activeRow : null
@@ -888,8 +908,10 @@ export class LintjeLogViewer extends LintjeContentTileElement {
     const options = LEVELS.map((value) => {
       const count = counts?.[value]
       const label = LEVEL_LABEL[value]
+      // The narrow select shows its choice without the count, which would be cut; the foot has it.
+      const written = count !== undefined && !(this.fit === 'narrow' && value === level)
       return folded
-        ? { value, label: count === undefined ? label : `${label} (${formatNumber(count)})` }
+        ? { value, label: written ? `${label} (${formatNumber(count)})` : label }
         : { value, label, count }
     })
     const total = this.#hits.total
@@ -983,11 +1005,14 @@ export class LintjeLogViewer extends LintjeContentTileElement {
         @scroll=${inTile ? this.onScroll : nothing}
         @keydown=${this.onRowsKeydown}
       >
-      <div class="lintje-log-viewer__rows">
+      <div
+        class="lintje-log-viewer__rows"
+        ${styleProps({ '--lintje-log-number': numberWidth(this.entries.at(-1)?.line) })}
+      >
         ${
           data?.truncated
             ? html`<p class="lintje-log-viewer__note">
-              ${formatNumber(data.truncated)} oudere regels niet getoond
+              ${formatNumber(data.truncated)} oudere ${data.truncated === 1 ? 'regel' : 'regels'} niet getoond
             </p>`
             : nothing
         }
@@ -996,7 +1021,7 @@ export class LintjeLogViewer extends LintjeContentTileElement {
             ? html`<p class="lintje-log-viewer__note">
               Venster leeggemaakt${
                 this.clearedTime ? ` om ${this.clearedTime}` : ''
-              }. ${formatNumber(hidden)} regels verborgen.
+              }. ${lineCount(hidden)} verborgen.
               <lintje-button
                 variant="link"
                 size="compact"
@@ -1124,7 +1149,7 @@ export class LintjeLogViewer extends LintjeContentTileElement {
               aria-expanded=${String(open)}
               @click=${() => this.toggle('unfolded', entry.id)}
             >
-              ${open ? 'Minder tonen' : `${folded.hidden} regels meer`}
+              ${open ? 'Minder tonen' : `${lineCount(folded.hidden)} meer`}
             </button>`
           : nothing
       }`
@@ -1257,8 +1282,8 @@ export class LintjeLogViewer extends LintjeContentTileElement {
     const all = data?.counts?.all
     const count =
       filtered && all !== undefined
-        ? `${formatNumber(shown.length)} van ${formatNumber(all)} regels`
-        : `${formatNumber(all ?? shown.length)} regels`
+        ? `${formatNumber(shown.length)} van ${lineCount(all)}`
+        : lineCount(all ?? shown.length)
 
     if (chosen) {
       return html`<div class="lintje-log-viewer__foot is-selected">

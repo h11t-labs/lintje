@@ -96,3 +96,14 @@ it('numbers hits across lines, skipping colour codes and lines without matches',
   })
   expect(indexHits(entries, '').total).toBe(0)
 })
+
+describe('a letter that grows in lower case', () => {
+  it('marks the term, not the letters beside it', () => {
+    expect(splitHits('İİ fout gelezen', 'fout', 1)).toEqual([
+      { text: 'İİ ' },
+      { text: 'fout', hit: 1 },
+      { text: ' gelezen' },
+    ])
+    expect(countHits('İ fout İ FOUT', 'fout')).toBe(2)
+  })
+})

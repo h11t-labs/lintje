@@ -6,6 +6,7 @@
 /* Fixed, not absolute: an `overflow` ancestor would cut it off. z-index 85: above every window
    (80–83), under a toast (87) and the tooltip (90). */
 .lintje-popover {
+  text-align: start; /* not that of the cell it stands in */
   position: fixed;
   z-index: 85;
   max-width: calc(100vw - var(--space-4));

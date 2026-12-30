@@ -172,7 +172,10 @@ export class LintjeDocumentViewer extends LintjeElement {
   }
 
   private zoomBy(direction: 1 | -1): void {
-    this.setZoom(stepZoom(this.zoom, direction, this.fitPercent))
+    const current = this.zoom === 'fit' ? this.fitPercent : this.zoom
+    const next = stepZoom(this.zoom, direction, this.fitPercent)
+    // A page that fits below the smallest zoom has no step down: 50% would enlarge it.
+    if ((next - current) * direction > 0) this.setZoom(next)
   }
 
   private download(): void {
@@ -288,7 +291,8 @@ export class LintjeDocumentViewer extends LintjeElement {
       if (zoom !== this.zoom) this.zoom = zoom
     }
     // A page that is not there is clamped, without an event: nobody chose it.
-    const page = clampPage(this.page, this.count)
+    // Before the pages are there the host's choice waits for them.
+    const page = this.count ? clampPage(this.page, this.count) : this.page
     if (page !== this.page) this.page = page
     const url = this.url
     if (url !== this.shown) {
@@ -296,6 +300,13 @@ export class LintjeDocumentViewer extends LintjeElement {
       this.loaded = false
       this.failed = false
     }
+  }
+
+  protected override updated(changed: PropertyValues<this>): void {
+    super.updated(changed)
+    if (!changed.has('page')) return
+    const view = this.renderRoot.querySelector('.lintje-document-viewer__view')
+    if (view) view.scrollTop = 0
   }
 
   private renderButton(

@@ -122,15 +122,18 @@ export class LintjeNumberInput extends LintjeFormInputElement {
     this.#live.say(String(next))
   }
 
-  private problemOf(raw: string): string {
+  private problemOf({ value: raw, validity }: HTMLInputElement): string {
+    // Text the browser cannot read, "5e", also reads as '': refused, not taken for empty.
+    if (validity.badInput) return 'Vul een getal in'
     return raw === '' ? '' : this.outOfBounds(Number(raw))
   }
 
   /** `false` when it refused the typed number. */
   private change(event: Event): boolean {
     if (this.readonly) return false
-    const raw = (event.target as HTMLInputElement).value
-    const problem = this.problemOf(raw)
+    const input = event.target as HTMLInputElement
+    const raw = input.value
+    const problem = this.problemOf(input)
     this.refuse(problem)
     if (problem) return false
     const next = raw === '' ? null : Number(raw)
@@ -199,8 +202,7 @@ export class LintjeNumberInput extends LintjeFormInputElement {
           ?readonly=${this.readonly}
           ?disabled=${this.isDisabled}
           @input=${(event: Event) => {
-            if (!this.readonly)
-              this.holdRefusal(this.problemOf((event.target as HTMLInputElement).value))
+            if (!this.readonly) this.holdRefusal(this.problemOf(event.target as HTMLInputElement))
           }}
           @change=${this.change}
           @keydown=${(event: KeyboardEvent) => this.submitOnEnter(event, () => this.change(event))}

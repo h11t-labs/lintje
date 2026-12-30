@@ -546,3 +546,19 @@ describe('a preset after the last day', () => {
       expect(presetRange(name, today, max)).toEqual({ from: '30-11-2026', to: '30-11-2026' })
   })
 })
+
+describe('a period field the host opens', () => {
+  it('starts at the chosen period', async () => {
+    const element = document.createElement('lintje-date-range')
+    Object.assign(element, {
+      label: 'Periode',
+      value: { from: '05-03-2026', to: '09-03-2026' },
+    })
+    document.body.append(element)
+    await element.updateComplete
+    element.open = true
+    await element.updateComplete
+    expect(element.draft).toEqual({ from: '05-03-2026', to: '09-03-2026' })
+    element.remove()
+  })
+})

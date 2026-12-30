@@ -94,3 +94,14 @@ describe('lintje-progress-bar', () => {
     expect(busy.querySelector('.lintje-progress__mark')).toBeNull()
   })
 })
+
+it('says a computed share with one decimal at most', async () => {
+  const root = await mount({ label: 'Uploaden', value: 100 / 3, state: 'paused' })
+  expect(track(root).getAttribute('aria-valuenow')).toBe('33.3')
+  expect(track(root).getAttribute('aria-valuetext')).toBe('33,3%, onderbroken')
+})
+
+it('says 100 only when it is', async () => {
+  const root = await mount({ label: 'Uploaden', value: 99.96 })
+  expect(track(root).getAttribute('aria-valuenow')).toBe('99.9')
+})

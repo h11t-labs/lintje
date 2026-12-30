@@ -249,3 +249,19 @@ describe('lintje-tabs counts', () => {
     element.remove()
   })
 })
+
+it('leaves an arrow with a modifier to the browser', async () => {
+  const element = await mount('transcript')
+  tabs(element)[0]!.focus()
+  for (const modifier of ['altKey', 'ctrlKey', 'metaKey']) {
+    const event = new KeyboardEvent('keydown', {
+      key: 'ArrowRight',
+      bubbles: true,
+      cancelable: true,
+      [modifier]: true,
+    })
+    tabs(element)[0]!.dispatchEvent(event)
+    expect(event.defaultPrevented, modifier).toBe(false)
+  }
+  expect(element.shadowRoot!.activeElement).toBe(tabs(element)[0])
+})

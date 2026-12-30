@@ -132,7 +132,7 @@
   font-family: var(--font-ui);
 }
 .lintje-log-viewer__number {
-  flex: 0 0 5ch;
+  flex: 0 0 var(--lintje-log-number, 5ch);
   color: var(--color-text-muted);
   text-align: right;
   font-variant-numeric: tabular-nums;

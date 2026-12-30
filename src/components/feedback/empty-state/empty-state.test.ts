@@ -74,3 +74,20 @@ describe('lintje-empty-state', () => {
     expect(region.querySelector('h3')!.textContent).toBe('Geen resultaten')
   })
 })
+
+it('fills a status that moved before its first frame', async () => {
+  const element = Object.assign(document.createElement('lintje-empty-state'), {
+    compact: true,
+    status: true,
+    text: 'Geen resultaten.',
+  })
+  document.body.append(element)
+  await element.updateComplete
+  const place = document.createElement('div')
+  document.body.append(place)
+  place.append(element)
+  await element.updateComplete
+  await new Promise((resolve) => requestAnimationFrame(resolve))
+  await element.updateComplete
+  expect(element.shadowRoot!.textContent).toContain('Geen resultaten.')
+})

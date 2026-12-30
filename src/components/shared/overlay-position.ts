@@ -22,6 +22,8 @@ export class OverlayPosition {
   hostConnected(): void {
     window.addEventListener('scroll', this.schedule, { capture: true, passive: true })
     window.addEventListener('resize', this.schedule)
+    // Moved on the page while open: the anchor stands elsewhere.
+    this.schedule()
   }
 
   hostDisconnected(): void {

@@ -496,3 +496,38 @@ describe('the row charts’ base line', () => {
     for (const bar of bars) expect(bar.getAttribute('x')).toBe(x)
   })
 })
+
+describe('the totals and the hover of the bars', () => {
+  it('writes no total of 0 over a stack whose parts are all switched off', () => {
+    const controller = new ChartController(() => {})
+    controller.hiddenSeries = ['A', 'B']
+    const host = draw(
+      {
+        kind: 'stacked-bar',
+        labels: ['ma'],
+        series: [
+          { label: 'A', values: [3] },
+          { label: 'B', values: [4] },
+        ],
+      },
+      { controller },
+    )
+    const totals = [...host.querySelectorAll('.lintje-chart__series:not(.is-off) text')]
+    expect(totals.map((text) => text.textContent?.trim())).not.toContain('0')
+  })
+
+  it('centres the pointed-at area of a dual-axis bar on that bar', () => {
+    const host = draw({
+      kind: 'dual-axis',
+      labels: ['w1', 'w2', 'w3'],
+      left: { label: 'Zaken', values: [1, 2, 3] },
+      right: { label: 'Dagen', values: [3, 2, 1] },
+    })
+    const centre = (rect: Element) =>
+      Number(rect.getAttribute('x')) + Number(rect.getAttribute('width')) / 2
+    const bars = [...host.querySelectorAll('.lintje-chart__bar')].map(centre)
+    const areas = [...host.querySelectorAll('rect[fill="transparent"]')].map(centre)
+    expect(areas).toHaveLength(3)
+    areas.forEach((x, i) => expect(x).toBeCloseTo(bars[i], 3))
+  })
+})

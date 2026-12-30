@@ -49,6 +49,12 @@ export class LintjeEmptyState extends LintjeElement {
 
   #fillFrame = 0
 
+  override connectedCallback(): void {
+    super.connectedCallback()
+    // Moved before the frame that fills the region: ask for that frame again.
+    if (this.hasUpdated && this.status && !this.filled) this.requestUpdate()
+  }
+
   override disconnectedCallback(): void {
     if (this.#fillFrame) cancelAnimationFrame(this.#fillFrame)
     this.#fillFrame = 0

@@ -81,13 +81,14 @@ input, select, textarea { font: inherit; color: inherit; }
   from { opacity: 0; transform: translateY(6px); }
   to   { opacity: 1; transform: none; }
 }
+/* A sheet turned round halfway starts where it stands (`carrySheet`). */
 @keyframes lintje-sheet-in {
-  from { transform: translateY(100%); }
+  from { transform: translateY(var(--lintje-sheet-from, 100%)); }
   to   { transform: none; }
 }
 /* A sheet from a tab goes down again, behind the tabs. */
 @keyframes lintje-sheet-out {
-  from { transform: none; }
+  from { transform: translateY(var(--lintje-sheet-from, 0)); }
   to   { transform: translateY(100%); }
 }
 @keyframes lintje-menu-in {

@@ -258,3 +258,15 @@ describe('a message the host takes away and sets again', () => {
     expect(shown()!.textContent).toContain('Opslaan is niet gelukt.')
   })
 })
+
+it('fills a live message that moved before its first frame', async () => {
+  const block = await announce({ kind: 'error', text: 'Mislukt.', live: true })
+  const element = (block.getRootNode() as ShadowRoot).host as LintjeAnnouncement
+  const place = document.createElement('div')
+  document.body.append(place)
+  place.append(element)
+  await element.updateComplete
+  await nextFrame()
+  await element.updateComplete
+  expect(element.shadowRoot!.textContent).toContain('Mislukt.')
+})

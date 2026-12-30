@@ -139,3 +139,13 @@ describe('a step name over more lines in the column', () => {
     expect(Math.abs(middle(marker) - middle(lines[0]))).toBeLessThanOrEqual(2)
   })
 })
+
+it('lies down again for shorter steps in the same width', async () => {
+  const element = await mount('480px')
+  await expect.poll(() => layout(element)).toBe('column')
+  element.steps = [
+    { label: 'Een', state: 'current' },
+    { label: 'Twee', state: 'next' },
+  ]
+  await expect.poll(() => layout(element)).toBe('row')
+})

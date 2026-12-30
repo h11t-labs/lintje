@@ -33,6 +33,8 @@ interface Row {
   first: Find
   /** Escape answers nothing, by design: the session runs out either way. */
   escapeIgnored?: boolean
+  /** Leaving the page closes it: the shell's filter bar takes its zone and sheet along. */
+  closesOnMove?: boolean
   /** The other ways out, each a control to click. */
   closers: [string, Find][]
   /** The texts `aria-labelledby` and `aria-describedby` point at. */
@@ -227,6 +229,7 @@ const ROWS: Row[] = [
   },
   ...[false, true].map((standalone): Row => ({
     name: `lintje-filter-bar${standalone ? ' standalone' : ''} op 390 px`,
+    closesOnMove: !standalone,
     phone: true,
     mount: () => {
       const element = Object.assign(document.createElement('lintje-filter-bar'), {
@@ -338,6 +341,7 @@ const labelsOf = (row: Row): string[] => [
   ...(row.escapeIgnored ? [] : ['de focus keert terug na Escape']),
   ...row.closers.flatMap(([name]) => [`${name} sluit`, `de focus keert terug na ${name}`]),
   'de pagina scrolt niet',
+  'verplaatst blijft hij modaal',
   'de naam en beschrijving vinden hun doel',
   ...(row.tree ? ['de toegankelijkheidsboom'] : []),
 ]
@@ -553,6 +557,24 @@ describe.each(ROWS)('$name', (row) => {
       await expect.poll(() => dialogs().length).toBe(view.under)
       // A dialog under it keeps the page still.
       expect(locked()).toBe(view.under > 0)
+    })
+  })
+
+  it('stays modal when it is moved on the page', async () => {
+    const view = await open(row)
+    await expect.poll(() => holdsFocus(view.dialog)).toBe(true)
+    // A framework that reorders its nodes moves an open window; it stays the modal one.
+    await check(row, 'verplaatst blijft hij modaal', async () => {
+      const place = document.createElement('div')
+      document.body.append(place)
+      place.append(view.element)
+      if (row.closesOnMove) {
+        await expect.poll(() => dialogs().length).toBe(view.under)
+        return expect(locked()).toBe(false)
+      }
+      await expect.poll(() => dialogs().length).toBe(view.under + 1)
+      await expect.poll(locked).toBe(true)
+      await expect.poll(() => holdsFocus(dialogs()[view.under]!)).toBe(true)
     })
   })
 
@@ -1132,5 +1154,38 @@ describe('a dialog over a drawer', () => {
     await drawer.updateComplete
     dialog.open = false
     await expect.poll(() => document.activeElement?.id).toBe('opener')
+  })
+})
+
+describe('een blad dat halverwege omkeert', () => {
+  const motion = (value: 'reduce' | 'no-preference'): Promise<unknown> =>
+    cdp().send('Emulation.setEmulatedMedia', {
+      features: [{ name: 'prefers-reduced-motion', value }],
+    })
+
+  it.skipIf(server.browser !== 'chromium')('gaat verder van waar het staat', async () => {
+    await motion('no-preference')
+    const element = document.createElement('lintje-filter-sheet')
+    document.body.append(element)
+    element.open = true
+    await element.updateComplete
+    const sheet = shadow(element, '.lintje-sheet')!
+    const down = (): number => new DOMMatrixReadOnly(getComputedStyle(sheet).transform).m42
+    const running = (): Animation => sheet.getAnimations()[0]!
+    // Held halfway, so the test does not race the clock.
+    running().currentTime = 60
+    const entering = down()
+    expect(entering).toBeGreaterThan(20)
+    element.open = false
+    await element.updateComplete
+    running().currentTime = 0
+    expect(Math.abs(down() - entering)).toBeLessThan(40)
+    running().currentTime = 60
+    const leaving = down()
+    element.open = true
+    await element.updateComplete
+    running().currentTime = 0
+    expect(Math.abs(down() - leaving)).toBeLessThan(40)
+    await motion('reduce')
   })
 })

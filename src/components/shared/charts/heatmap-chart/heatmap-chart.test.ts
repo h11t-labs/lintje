@@ -233,3 +233,76 @@ describe('the heatmap', () => {
     expect(title(host)).toBe('1 · ma')
   })
 })
+
+describe('the chosen cell of a heatmap', () => {
+  const cells = (host: Element) => [
+    ...host.querySelectorAll<HTMLElement>('.lintje-heatmap__cell.is-selected'),
+  ]
+  const named = (host: Element) => cells(host).map((cell) => cell.getAttribute('aria-label'))
+
+  it('stays the same cell when the grid turns and when rows come before it', () => {
+    let spec = SPEC
+    let mobile = false
+    const host = document.createElement('div')
+    document.body.append(host)
+    const controller = new ChartController(() => redraw())
+    const redraw = () =>
+      render(renderHeatmap(spec, { controller, description: 'Een rooster.', mobile }), host)
+    redraw()
+    const target = [...host.querySelectorAll<HTMLElement>('.lintje-heatmap__cell')].find(
+      (cell) => cell.textContent?.trim() === '6',
+    )!
+    target.click()
+    redraw()
+    expect(cells(host).map((cell) => cell.textContent?.trim())).toEqual(['6'])
+    mobile = true
+    redraw()
+    expect(
+      cells(host).map((cell) => cell.textContent?.trim()),
+      named(host).join(),
+    ).toEqual(['6'])
+    mobile = false
+    spec = { ...SPEC, rowLabels: ['zo', ...SPEC.rowLabels], values: [[0, 0, 0, 0], ...SPEC.values] }
+    redraw()
+    expect(cells(host).map((cell) => cell.textContent?.trim())).toEqual(['6'])
+    // A row that left takes the choice with it.
+    spec = { ...SPEC, rowLabels: ['ma'], values: [SPEC.values[0]] }
+    redraw()
+    expect(cells(host)).toEqual([])
+  })
+
+  it("finds the cell in the host's own phone grid, whichever way that stands", () => {
+    const values = [
+      [1, 2],
+      [3, 4],
+    ]
+    const own = { rowLabels: ['ma', 'di'], columnLabels: ['9', '10'], values }
+    const crossed = {
+      rowLabels: ['9', '10'],
+      columnLabels: ['ma', 'di'],
+      values: [
+        [1, 3],
+        [2, 4],
+      ],
+    }
+    for (const phone of [own, crossed]) {
+      const host = document.createElement('div')
+      document.body.append(host)
+      let mobile = false
+      const controller = new ChartController(() => {})
+      const redraw = () =>
+        render(
+          renderHeatmap(
+            { ...SPEC, ...own, mobile: phone },
+            { controller, description: 'Een rooster.', mobile },
+          ),
+          host,
+        )
+      redraw()
+      host.querySelectorAll<HTMLElement>('.lintje-heatmap__cell')[1]!.click()
+      mobile = true
+      redraw()
+      expect(cells(host).map((cell) => cell.textContent?.trim())).toEqual(['2'])
+    }
+  })
+})

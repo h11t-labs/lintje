@@ -52,11 +52,21 @@ export function isRaw(entries: readonly LogEntry[]): boolean {
   return entries.length > 0 && !entries.some((entry) => entry.time || entry.level || entry.source)
 }
 
+/** Lower case at the same length, so a place in it is that place in the text: "İ" grows by one. */
+export function lowerCase(text: string): string {
+  const lower = text.toLowerCase()
+  if (lower.length === text.length) return lower
+  return Array.from(text, (char) => {
+    const small = char.toLowerCase()
+    return small.length === char.length ? small : char
+  }).join('')
+}
+
 /** How often `term` stands in `text`, ignoring case; `term` is lower case. */
 export function countHits(text: string, term: string): number {
   if (!term) return 0
   let count = 0
-  const lower = text.toLowerCase()
+  const lower = lowerCase(text)
   for (let at = lower.indexOf(term); at !== -1; at = lower.indexOf(term, at + term.length)) {
     count += 1
   }
@@ -85,7 +95,7 @@ export interface Part {
 export function splitHits(text: string, term: string, first: number): Part[] {
   if (!term) return [{ text }]
   const parts: Part[] = []
-  const lower = text.toLowerCase()
+  const lower = lowerCase(text)
   let from = 0
   let hit = first
   for (let at = lower.indexOf(term); at !== -1; at = lower.indexOf(term, from)) {

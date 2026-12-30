@@ -219,6 +219,7 @@ export abstract class LintjePlayerElement extends LintjeElement {
   protected override willUpdate(changed: PropertyValues<this>): void {
     super.willUpdate(changed)
     if (changed.has('src') && changed.get('src') !== undefined) {
+      this.#cut = this.playing
       this.ready = false
       this.failed = false
       this.playing = false
@@ -230,10 +231,16 @@ export abstract class LintjePlayerElement extends LintjeElement {
   }
 
   #sourced = false
+  /** Another `src` cut off what was playing: the host hears that it paused. */
+  #cut = false
 
   protected override updated(changed: PropertyValues<this>): void {
     super.updated(changed)
     this.#asked = null
+    if (this.#cut) {
+      this.#cut = false
+      this.emit('lintje-pause')
+    }
     const media = this.media
     // Without its `src` a media element plays on until it loads again.
     const sourced = media?.hasAttribute('src') ?? false

@@ -76,3 +76,29 @@ describe('a disabled section that is moved', () => {
     expect(off()).toEqual([false, true])
   })
 })
+
+it('disables a field that joins inside a wrapper later, and hands it back', async () => {
+  const element = await mount({ heading: 'Wat en waar', disabled: true })
+  const wrapper = document.createElement('div')
+  element.append(wrapper)
+  await new Promise((resolve) => setTimeout(resolve))
+  const late = document.createElement('lintje-text-input')
+  wrapper.append(late)
+  await expect.poll(() => late.disabled).toBe(true)
+  element.disabled = false
+  await element.updateComplete
+  expect(late.disabled).toBe(false)
+})
+
+it('hands a field back when it leaves, unless it lands in another disabled section', async () => {
+  const from = await mount({ heading: 'Van', disabled: true })
+  const to = await mount({ heading: 'Naar', disabled: true })
+  const [first, second] = from.querySelectorAll<LintjeTextInput>('[name="titel"], [name="plaats"]')
+  second!.disabled = true
+  to.append(first!)
+  await new Promise((resolve) => setTimeout(resolve))
+  expect(first!.disabled).toBe(true)
+  document.body.append(first!)
+  await new Promise((resolve) => setTimeout(resolve))
+  expect(first!.disabled).toBe(false)
+})

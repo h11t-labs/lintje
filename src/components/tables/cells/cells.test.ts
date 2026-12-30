@@ -1,7 +1,7 @@
 /** The cells: the facts of one thing, each a label above its value, with the meter in its words. */
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import './cells'
-import { fillSpans, type LintjeCells } from './cells'
+import { aloneOfTwo, fillSpans, type LintjeCells } from './cells'
 import type { LintjeLevelMeter } from '../../feedback/level-meter/level-meter'
 
 async function mount(props: Partial<LintjeCells>): Promise<LintjeCells> {
@@ -138,6 +138,15 @@ describe('lintje-cells', () => {
     expect(
       element.shadowRoot!.querySelector('.lintje-cells__extra slot[name="mic"]'),
     ).not.toBeNull()
+  })
+
+  it('gives a cell alone on its row of two the whole row, wherever it stands', () => {
+    const cells = (...spans: (1 | 2 | 'fill' | undefined)[]) =>
+      aloneOfTwo(spans.map((span, i) => ({ label: `Feit ${i}`, value: 'x', span })))
+    expect(cells(2, 1, 1)).toEqual([false, false, false])
+    expect(cells(2, undefined)).toEqual([false, true])
+    expect(cells(undefined, 2, undefined, 'fill')).toEqual([true, false, false, false])
+    expect(cells(undefined, undefined, undefined)).toEqual([false, false, true])
   })
 
   it('lets a cell fill the rest of its row, counted at the columns and at two', async () => {

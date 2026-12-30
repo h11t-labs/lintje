@@ -241,4 +241,21 @@ describe('the selection bar', () => {
       ?.click()
     expect(checked).toEqual([['m1', 'm3']])
   })
+
+  it('keeps the check of a row that cannot be changed through "Alles selecteren"', async () => {
+    const element = await mount({ uncheckableIds: ['m2'] })
+    ;(element as unknown as { checkedIds: string[] }).checkedIds = ['m2']
+    await element.updateComplete
+    const checked: string[][] = []
+    element.addEventListener('lintje-checked-change', (event) =>
+      checked.push((event as CustomEvent<{ ids: string[] }>).detail.ids),
+    )
+    const all = root(element).querySelector<HTMLInputElement>(
+      '.lintje-data-table__full thead .lintje-choice__input',
+    )!
+    all.click()
+    await element.updateComplete
+    all.click()
+    expect(checked).toEqual([['m2', 'm1', 'm3'], ['m2']])
+  })
 })

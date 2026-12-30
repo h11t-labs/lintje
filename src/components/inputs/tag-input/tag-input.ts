@@ -196,7 +196,9 @@ export class LintjeTagInput extends LintjeInputElement {
     if (!/[,\n]/.test(pasted)) return
     event.preventDefault()
     const input = event.target as HTMLInputElement
-    this.addTyped(splitWords(input.value + pasted))
+    const from = input.selectionStart ?? input.value.length
+    const to = input.selectionEnd ?? from
+    this.addTyped(splitWords(input.value.slice(0, from) + pasted + input.value.slice(to)))
   }
 
   private onKeydown(event: KeyboardEvent): void {
@@ -278,12 +280,12 @@ export class LintjeTagInput extends LintjeInputElement {
     }
   }
 
-  /** Leaving the field makes the typed text a chip; moving to one of its own chips is not leaving. */
+  /** Leaving the field, by the input or by a chip, makes the typed text a chip. */
   private onBlur(event: FocusEvent): void {
     this.suggesting = false
     const next = event.relatedTarget as Node | null
     if (next && this.renderRoot.contains(next)) return
-    const words = splitWords((event.target as HTMLInputElement).value)
+    const words = splitWords(this.input?.value ?? '')
     if (words.length) this.addTyped(words)
   }
 
@@ -312,6 +314,7 @@ export class LintjeTagInput extends LintjeInputElement {
               data-index=${index}
               aria-label=${`${label} verwijderen`}
               @keydown=${(event: KeyboardEvent) => this.onChipKeydown(event, index)}
+              @blur=${this.onBlur}
               @click=${() => this.removeChip(index, 'input')}
             >
               ${renderIcon('functioneel-kruis', { size: 12 })}

@@ -166,3 +166,20 @@ describe('a hint in the column chooser', () => {
     expect(boxes[3]!.hasAttribute('hint')).toBe(false)
   })
 })
+
+describe('the column chooser', () => {
+  it('follows a header the host renames under the same key', async () => {
+    const element = await mount()
+    const items = () =>
+      (element as unknown as { chooserItems(): { label: string }[] })
+        .chooserItems()
+        .map((i) => i.label)
+    expect(items()).toContain('Aanvragen')
+    element.data = {
+      ...data,
+      columns: data.columns.map((c) => (c.key === 'requests' ? { ...c, header: 'Verzoeken' } : c)),
+    }
+    await element.updateComplete
+    expect(items()).toContain('Verzoeken')
+  })
+})

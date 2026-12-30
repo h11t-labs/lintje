@@ -106,8 +106,10 @@ export class LintjeLanguageNav extends LintjeElement {
 
   private choose(language: Language, event: MouseEvent): void {
     this.hide(true)
+    // A link opened in a new tab leaves this page in its own language.
+    if (language.href && !isPlainClick(event)) return
     this.emit('lintje-language-change', { value: language.code, code: language.code })
-    if (language.href && isPlainClick(event)) this.followLink(language.href, event)
+    if (language.href) this.followLink(language.href, event)
   }
 
   private renderRow(language: Language): TemplateResult {

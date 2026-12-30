@@ -279,6 +279,15 @@ export class PropertyHold {
     }
   }
 
+  /** Hands back what the elements that left `root` had. */
+  releaseOutside(root: Node): void {
+    for (const [element, value] of this.#prior) {
+      if (root.contains(element)) continue
+      ;(element as unknown as Record<string, unknown>)[this.#property] = value
+      this.#prior.delete(element)
+    }
+  }
+
   release(): void {
     for (const [element, value] of this.#prior) {
       ;(element as unknown as Record<string, unknown>)[this.#property] = value

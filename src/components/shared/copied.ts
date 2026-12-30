@@ -67,5 +67,7 @@ export class CopyFeedback {
 
   hostDisconnected(): void {
     this.#cancel()
+    this.host.copied = false
+    this.text = ''
   }
 }

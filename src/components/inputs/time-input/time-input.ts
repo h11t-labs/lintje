@@ -121,7 +121,11 @@ export class LintjeTimeInput extends LintjeInputElement {
   private choose(time: string | null): void {
     this.refuse('')
     this.text = time ?? ''
-    if (time === this.value) return
+    if (time === this.value) {
+      // Nothing changed, but the typed text, another spelling of it, still stands there.
+      this.requestUpdate()
+      return
+    }
     this.value = time
     this.commit(time)
   }

@@ -41,6 +41,14 @@ export class LintjeFormSection extends LintjeElement {
 
   readonly #disabled = new PropertyHold('disabled')
 
+  // A control that joins, at any depth, is taken after every other section has handed back
+  // what left it, so a control moved from one disabled section to another stays off.
+  readonly #joined = new MutationObserver((records) => {
+    this.#disabled.releaseOutside(this)
+    if (!this.disabled || !records.some((record) => record.addedNodes.length)) return
+    queueMicrotask(() => this.isConnected && this.#hold())
+  })
+
   protected override updated(changed: PropertyValues<this>): void {
     super.updated(changed)
     if (changed.has('disabled')) this.#hold()
@@ -48,11 +56,13 @@ export class LintjeFormSection extends LintjeElement {
 
   override connectedCallback(): void {
     super.connectedCallback()
+    this.#joined.observe(this, { childList: true, subtree: true })
     // Moved on the page: the disconnect let the controls go.
     if (this.hasUpdated && this.disabled) this.#hold()
   }
 
   override disconnectedCallback(): void {
+    this.#joined.disconnect()
     this.#disabled.release()
     super.disconnectedCallback()
   }
@@ -82,7 +92,7 @@ export class LintjeFormSection extends LintjeElement {
         ${this.description ?? ''}
       </p>
       <div class="lintje-form-section__fields">
-        <slot @slotchange=${() => this.disabled && this.#hold()}></slot>
+        <slot></slot>
       </div>
     </fieldset>`
   }

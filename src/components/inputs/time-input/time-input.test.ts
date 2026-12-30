@@ -372,3 +372,19 @@ describe('the list button’s name', () => {
     expect(tip()).toBe('')
   })
 })
+
+describe('another spelling of the value already there', () => {
+  it('is written out as the field writes it', async () => {
+    const element = document.createElement('lintje-time-input')
+    Object.assign(element, { label: 'Veld', value: '09:00' })
+    document.body.append(element)
+    await element.updateComplete
+    const input = element.shadowRoot!.querySelector('input')!
+    input.value = '900'
+    input.dispatchEvent(new Event('change', { bubbles: true }))
+    await element.updateComplete
+    expect(input.value).toBe('09:00')
+    expect(element.value).toBe('09:00')
+    element.remove()
+  })
+})

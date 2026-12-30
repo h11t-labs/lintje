@@ -206,7 +206,8 @@ export class ChartController {
   hiddenLayers: string[] = []
   /** The parts a treemap on a phone shows opened, by their id. */
   openParts: string[] = []
-  selectedCell: { row: number; column: number } | null = null
+  /** The chosen heatmap cell by its names: another width turns the grid, other data moves it. */
+  selectedCell: { row: string; column: string } | null = null
   /** What a wheel without its modifier shows, until its timer clears it. */
   mapHint: string | null = null
   mapHintTimer: ReturnType<typeof setTimeout> | null = null
