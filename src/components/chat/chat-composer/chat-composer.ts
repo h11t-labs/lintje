@@ -333,6 +333,10 @@ export class LintjeChatComposer extends LintjeElement {
     document.addEventListener('dragleave', this.onDragLeave)
     document.addEventListener('drop', this.onDragEnd)
     document.addEventListener('dragend', this.onDragEnd)
+    if (!this.hasUpdated) return
+    // Moved on the page: the disconnect took the marks and the observer.
+    this.#watchSize()
+    this.requestUpdate()
   }
 
   /** Attachments belong to a new question; an edited one keeps those of its message. */
@@ -400,10 +404,13 @@ export class LintjeChatComposer extends LintjeElement {
       input.contentEditable = 'true'
       this.#plain = false
     }
-    if (typeof ResizeObserver !== 'undefined') {
-      this.#resize = new ResizeObserver(() => this.paint())
-      this.#resize.observe(input)
-    }
+    this.#watchSize()
+  }
+
+  #watchSize(): void {
+    if (this.#resize || !this.input || typeof ResizeObserver === 'undefined') return
+    this.#resize = new ResizeObserver(() => this.paint())
+    this.#resize.observe(this.input)
   }
 
   protected override willUpdate(changed: PropertyValues<this>): void {
@@ -645,6 +652,9 @@ export class LintjeChatComposer extends LintjeElement {
       return
     }
     if (!this.canSend || this.busy) return
+    // Emptied with the field, so the host can set the same text again; first, so a text the host
+    // sets while it hears the message stands.
+    this.text = ''
     this.emit('lintje-message-send', {
       text,
       terms: text ? this.termsFor(text) : [],

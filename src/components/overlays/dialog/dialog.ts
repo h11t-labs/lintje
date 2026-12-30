@@ -122,6 +122,12 @@ export class LintjeDialog extends LintjeElement {
     }
   }
 
+  override connectedCallback(): void {
+    super.connectedCallback()
+    // Moved on the page while open: the disconnect let go of the focus, Escape and the scroll.
+    if (this.open && this.hasUpdated) this.requestUpdate()
+  }
+
   override disconnectedCallback(): void {
     this.#release()
     super.disconnectedCallback()

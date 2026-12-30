@@ -157,18 +157,36 @@ function literal(typed, code, mutable) {
   }
 }
 
+/** JSX that other compilers build and Babel reads past: a bare `>` or `}` in text, `{a, b}`. */
+const isReadableJsx = ({ reasonCode, message }) =>
+  reasonCode === 'UnexpectedSequenceExpression' || /^Unexpected token `[>}]`/.test(message)
+
+function syntaxTree(code, file) {
+  const options = {
+    sourceType: 'unambiguous',
+    plugins: file.endsWith('.ts') ? ['typescript'] : ['typescript', 'jsx'],
+  }
+  try {
+    return parse(code, options)
+  } catch (error) {
+    if (!isReadableJsx(error)) throw error
+    // Only now: recovery keeps a classic script from being read again outside strict mode.
+    const ast = parse(code, { ...options, errorRecovery: true })
+    const other = ast.errors.find((found) => !isReadableJsx(found))
+    if (other) throw other
+    return ast
+  }
+}
+
 function script(code, offset, file, { ids, elements, listener, types, report, record }) {
   let ast
   try {
-    ast = parse(code, {
-      sourceType: 'unambiguous',
-      plugins: file.endsWith('.ts') ? ['typescript'] : ['typescript', 'jsx'],
-    })
+    ast = syntaxTree(code, file)
   } catch (error) {
     report(offset + (error.pos ?? 0), 'hint', 'script overgeslagen', error.message)
     return
   }
-  traverse.default(ast, {
+  traverse(ast, {
     AssignmentExpression(path) {
       const { left, operator } = path.node
       if (

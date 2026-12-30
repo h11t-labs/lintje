@@ -112,12 +112,12 @@
 .lintje-cells__cell--attention .lintje-cells__value .lintje-icon,
 .lintje-cells__cell--warning .lintje-cells__value .lintje-icon { color: var(--color-attention-line); }
 
-/* Below 30 rem the grid is two columns; a wide cell, and a last one alone on its row, take the
+/* Below 30 rem the grid is two columns; a wide cell, and one alone on its row, take the
    whole row, so no empty cell stands beside it. */
 @container (max-width: 30rem) {
   .lintje-cells--grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .lintje-cells--grid .lintje-cells__cell.is-wide,
-  .lintje-cells--grid .lintje-cells__cell:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .lintje-cells--grid .lintje-cells__cell.is-alone { grid-column: 1 / -1; }
   .lintje-cells--grid .lintje-cells__cell.is-fill { grid-column: span var(--lintje-fill-narrow, 1); }
 }
 

@@ -78,6 +78,16 @@ export function heatmapHeight(spec: HeatmapSpec, mobile = false): string {
   return `calc(${rows} * (${CELL_HEIGHT}px + var(--space-1)) + 4 * var(--space-1) + 0.9rem + var(--space-3) + var(--h-target-text))`
 }
 
+/** A name that comes back, a week's second "ma", is told apart by its turn. */
+function labelKeys(labels: readonly string[]): string[] {
+  const turns = new Map<string, number>()
+  return labels.map((label) => {
+    const turn = turns.get(label) ?? 0
+    turns.set(label, turn + 1)
+    return `${label}\u001f${turn}`
+  })
+}
+
 export function renderHeatmap(spec: HeatmapSpec, options: ChartOptions): TemplateResult {
   const { controller, description, mobile = false } = options
   // Below 768 px the heatmap switches representation: the host's, or the grid on its side (rule 9).
@@ -99,7 +109,25 @@ export function renderHeatmap(spec: HeatmapSpec, options: ChartOptions): Templat
   // Nothing to measure: the grid is a table. The draw-in waits for the heatmap to come into view.
   controller.measure({})
 
-  const selected = controller.selectedCell
+  // In the host's own orientation, so the choice stays on its cell when the grid turns. A phone
+  // grid of the host's own may stand either way: its cell is looked for both ways.
+  const turned = swap !== undefined && !spec.mobile
+  const rowKeys = labelKeys(rowLabels)
+  const columnKeys = labelKeys(columnLabels)
+  const cellKey = (row: number, column: number) =>
+    turned
+      ? { row: columnKeys[column], column: rowKeys[row] }
+      : { row: rowKeys[row], column: columnKeys[column] }
+  const selected = (() => {
+    const chosen = controller.selectedCell
+    if (!chosen) return null
+    const find = (cross: boolean) => {
+      const row = rowKeys.indexOf(cross ? chosen.column : chosen.row)
+      const column = columnKeys.indexOf(cross ? chosen.row : chosen.column)
+      return row < 0 || column < 0 ? null : { row, column }
+    }
+    return find(turned) ?? (spec.mobile ? find(true) : null)
+  })()
   // A class switched off dims its cells rather than hiding them: an empty cell reads as no
   // measurement (rule 15).
   const classKey = (ramp: number) => `class-${ramp}`
@@ -130,7 +158,7 @@ export function renderHeatmap(spec: HeatmapSpec, options: ChartOptions): Templat
   )
   const chooseCell = (row: number, column: number) => {
     const isSelected = selected?.row === row && selected?.column === column
-    controller.selectedCell = isSelected ? null : { row, column }
+    controller.selectedCell = isSelected ? null : cellKey(row, column)
     controller.requestUpdate()
     return !isSelected
   }

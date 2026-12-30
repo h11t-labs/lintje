@@ -88,6 +88,23 @@ export function fillSpans(items: CellItem[], columns: number): (Fill | undefined
   )
 }
 
+/** Which one-column cells stand alone on their row of two: they take it whole, so no gap does. */
+export function aloneOfTwo(items: CellItem[]): boolean[] {
+  let half = false
+  return items.map((item, i) => {
+    if (item.span === 2 || item.span === 'fill') {
+      half = false
+      return false
+    }
+    half = !half
+    if (!half) return false
+    const next = items[i + 1]
+    const alone = !next || next.span === 2
+    if (alone) half = false
+    return alone
+  })
+}
+
 export interface CellItem {
   label: string
   /** An icon by the label, by file name. */
@@ -243,7 +260,7 @@ export class LintjeCells extends LintjeGridItemElement {
     >`
   }
 
-  private renderCell(item: CellItem, fill: Fill | undefined): TemplateResult {
+  private renderCell(item: CellItem, fill: Fill | undefined, alone = false): TemplateResult {
     const tone = item.tone
     // The glyph is hidden; its word is read before the value, once, also while the icon loads.
     const shared = tone && tone !== 'changed' ? tone : undefined
@@ -252,6 +269,7 @@ export class LintjeCells extends LintjeGridItemElement {
         'lintje-cells__cell': true,
         'is-wide': item.span === 2,
         'is-fill': Boolean(fill),
+        'is-alone': alone,
         'is-large': Boolean(item.large),
         [`lintje-cells__cell--${tone}`]: Boolean(tone),
       })}
@@ -294,11 +312,12 @@ export class LintjeCells extends LintjeGridItemElement {
   protected override render(): TemplateResult {
     const columns = this.columns && this.columns > 0 ? this.columns : 0
     const fills = columns ? fillSpans(this.items, columns) : []
+    const alone = columns ? aloneOfTwo(this.items) : []
     return html`<dl
         class=${classMap({ 'lintje-cells': true, 'lintje-cells--grid': columns > 0 })}
         ${styleProps({ '--lintje-columns': columns ? String(columns) : null })}
       >
-        ${this.items.map((item, i) => this.renderCell(item, fills[i]))}
+        ${this.items.map((item, i) => this.renderCell(item, fills[i], alone[i]))}
       </dl>
       <span class="visually-hidden" role="status">${this.#live.text}</span>`
   }

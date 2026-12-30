@@ -14,6 +14,21 @@ import { renderIcon } from '../../icons/render'
 const LEAVE_MS = 600
 
 /**
+ * Before a sheet opens or closes: one still on its way starts the way back from where it stands,
+ * not from the end it had not reached.
+ */
+export function carrySheet(root: ParentNode | undefined): void {
+  for (const sheet of root?.querySelectorAll<HTMLElement>('.lintje-sheet') ?? []) {
+    const moving = sheet
+      .getAnimations?.()
+      .some((motion) => motion.playState === 'running' && 'animationName' in motion)
+    const down = moving ? new DOMMatrixReadOnly(getComputedStyle(sheet).transform).m42 : 0
+    if (moving) sheet.style.setProperty('--lintje-sheet-from', `${down}px`)
+    else sheet.style.removeProperty('--lintje-sheet-from')
+  }
+}
+
+/**
  * Keeps a closed sheet drawn while it goes down: `leaving` from the render after `open()` turns
  * false until the sheet's animation ends (`end`). Only while `sheet()`: a popover leaves at once.
  */
@@ -23,7 +38,7 @@ export class SheetLeave implements ReactiveController {
   #timer: ReturnType<typeof setTimeout> | null = null
 
   constructor(
-    private readonly host: ReactiveControllerHost,
+    private readonly host: ReactiveControllerHost & { renderRoot?: ParentNode },
     private readonly open: () => boolean,
     private readonly sheet: () => boolean = () => true,
   ) {
@@ -32,6 +47,7 @@ export class SheetLeave implements ReactiveController {
 
   hostUpdate(): void {
     const open = this.open()
+    if (open !== this.#was && this.sheet()) carrySheet(this.host.renderRoot)
     if (this.#was && !open && this.sheet()) {
       this.#clear()
       this.leaving = true

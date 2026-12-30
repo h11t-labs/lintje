@@ -728,3 +728,22 @@ describe('a completion', () => {
     }
   })
 })
+
+describe('text set by the host after a send', () => {
+  it('takes the same text again', async () => {
+    const element = await composer({ text: 'wat is de wachttijd' })
+    await press(element, { key: 'Enter' })
+    expect(field(element).textContent).toBe('')
+    element.text = 'wat is de wachttijd'
+    await element.updateComplete
+    expect(field(element).textContent).toBe('wat is de wachttijd')
+  })
+
+  it('keeps a text set while the host hears the message', async () => {
+    const element = await composer({ text: 'eerste vraag' })
+    element.addEventListener('lintje-message-send', () => (element.text = 'tweede vraag'))
+    await press(element, { key: 'Enter' })
+    await element.updateComplete
+    expect(field(element).textContent).toBe('tweede vraag')
+  })
+})

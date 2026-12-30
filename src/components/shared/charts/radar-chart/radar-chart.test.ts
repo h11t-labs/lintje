@@ -5,7 +5,7 @@
  * 768 px every axis is a row of bars (rule 9).
  */
 import { render } from 'lit'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ChartController, type ChartOptions } from '../shared/controller'
 import { radarFills, radarRuns, radarTicks, renderRadarChart } from './radar-chart'
 import type { ChartSpec } from '../shared/types'
@@ -65,7 +65,17 @@ const tooltip = (host: Element) =>
     row.textContent!.replace(/\s+/g, ' ').trim(),
   )
 
+/** happy-dom lays nothing out: the tile's width is given. */
+const tile = (width: number) =>
+  vi
+    .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+    .mockReturnValue(new DOMRect(0, 0, width, 400))
+
+beforeEach(() => {
+  tile(640)
+})
 afterEach(() => {
+  vi.restoreAllMocks()
   document.body.innerHTML = ''
 })
 
@@ -120,6 +130,22 @@ describe('the radar', () => {
       Number(spoke.getAttribute('x1')),
       Number(spoke.getAttribute('y1')),
     ])
+  })
+
+  it('draws the rows of the phone where the names leave no radar to read', () => {
+    const axes = [
+      'Betrouwbaarheid',
+      'Informatiebeveiliging',
+      'Gebruikerstevredenheid',
+      'Doorlooptijd',
+    ]
+    const spec: RadarSpec = { ...ONE, axes, series: [{ label: 'A', values: [7, 8, 6, 5] }] }
+    expect(draw(spec).host.querySelector('.lintje-radar__ring')).not.toBeNull()
+    tile(360)
+    const { host } = draw(spec)
+    expect(host.querySelector('.lintje-radar__ring')).toBeNull()
+    for (const name of axes)
+      expect(host.querySelector('.lintje-radar')!.textContent).toContain(name)
   })
 
   it('carries the scale on one axis only', () => {

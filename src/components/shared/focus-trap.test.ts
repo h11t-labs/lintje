@@ -368,3 +368,41 @@ describe('the counted scroll lock', () => {
     expect(element.style.overflow).toBe('auto')
   })
 })
+
+describe('a window moved on the page while another stands over it', () => {
+  it('stays under it, and one Escape closes only the top one', async () => {
+    const lower = Object.assign(document.createElement('lintje-dialog'), { heading: 'Onder' })
+    const upper = Object.assign(document.createElement('lintje-modal'), { heading: 'Boven' })
+    document.body.append(lower, upper)
+    for (const window of [lower, upper]) {
+      window.addEventListener('lintje-close', () => (window.open = false))
+      window.open = true
+      await window.updateComplete
+    }
+    await new Promise((resolve) => setTimeout(resolve))
+    const place = document.createElement('div')
+    document.body.append(place)
+    place.append(lower)
+    await lower.updateComplete
+    await new Promise((resolve) => setTimeout(resolve))
+    escape()
+    await upper.updateComplete
+    expect([lower.open, upper.open]).toEqual([true, false])
+    escape()
+    expect(lower.open).toBe(false)
+  })
+
+  it('leaves the focus with the window on top', () => {
+    const lower = new FocusTrap()
+    const upper = new FocusTrap()
+    lower.activate(box('a'))
+    upper.activate(box('b'))
+    lower.deactivate()
+    lower.activate(box('c'))
+    expect(upper.isTopmost()).toBe(true)
+    expect(deepActiveElement()?.id).not.toBe('c')
+    upper.deactivate()
+    expect(lower.isTopmost()).toBe(true)
+    lower.deactivate()
+  })
+})

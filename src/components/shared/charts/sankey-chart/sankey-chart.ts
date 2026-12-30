@@ -840,7 +840,9 @@ function renderRows(
   const named = isDataColor(spec.color) ? spec.color : undefined
   const id = controller.id
 
-  const lower = (label: string) => label.charAt(0).toLowerCase() + label.slice(1)
+  // Mid-sentence a name starts small, unless its capital is part of an abbreviation: "IND", "B&W".
+  const lower = (label: string) =>
+    /^\S+\p{Lu}/u.test(label) ? label : label.charAt(0).toLowerCase() + label.slice(1)
   const sections = model.steps.slice(0, -1).map((step, t) => {
     const next = model.steps[t + 1]
     // The same target takes the same tint at every source. Past five the smallest fold into one

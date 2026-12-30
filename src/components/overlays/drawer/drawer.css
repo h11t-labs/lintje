@@ -12,6 +12,7 @@
 
 /* From the right, with the host's one corner at its top towards the page; `side="left"` mirrors it. */
 .lintje-drawer {
+  text-align: start; /* not that of the cell it stands in */
   position: fixed; top: 0; right: 0; bottom: 0; z-index: 81;
   width: min(480px, 100vw);
   display: flex; flex-direction: column;

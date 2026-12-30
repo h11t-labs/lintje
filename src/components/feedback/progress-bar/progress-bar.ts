@@ -7,6 +7,7 @@
 import { html, nothing, type PropertyDeclarations, type TemplateResult } from 'lit'
 import { classMap } from 'lit/directives/class-map.js'
 import { LintjeElement, define } from '../../../core/element'
+import { formatNumber } from '../../../core/format'
 import { styleProps } from '../../../core/style-props'
 import { shadowCss } from '../../../core/styles'
 import { iconStyles, renderIcon } from '../../../icons/render'
@@ -52,8 +53,18 @@ export class LintjeProgressBar extends LintjeElement {
     return this.state ?? (this.known && this.percent >= 100 ? 'done' : 'busy')
   }
 
+  /** As it is read out: one decimal is enough, and only a full bar is 100. */
+  private get rounded(): number {
+    const { percent } = this
+    return percent < 100 ? Math.min(99.9, Math.round(percent * 10) / 10) : percent
+  }
+
   private valueText(mark: { word: string } | undefined): string | undefined {
-    const figure = this.detail ?? (mark && this.known ? `${this.percent}%` : undefined)
+    const figure =
+      this.detail ??
+      (mark && this.known
+        ? `${formatNumber(this.rounded, Number.isInteger(this.rounded) ? 0 : 1)}%`
+        : undefined)
     return [figure, mark?.word].filter(Boolean).join(', ') || undefined
   }
 
@@ -95,7 +106,7 @@ export class LintjeProgressBar extends LintjeElement {
         aria-label=${this.label}
         aria-valuemin="0"
         aria-valuemax="100"
-        aria-valuenow=${this.known ? this.percent : nothing}
+        aria-valuenow=${this.known ? this.rounded : nothing}
         aria-valuetext=${this.valueText(mark) ?? nothing}
       >
         <div

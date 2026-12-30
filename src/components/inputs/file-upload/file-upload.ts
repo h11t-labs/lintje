@@ -135,6 +135,12 @@ export class LintjeFileUpload extends LintjeInputElement {
     super.disconnectedCallback()
   }
 
+  // The refused files are the element's own rows; the host keeps its `files`.
+  override formResetCallback(): void {
+    super.formResetCallback()
+    this.refused = []
+  }
+
   protected override willUpdate(changed: PropertyValues<this>): void {
     super.willUpdate(changed)
     const rowsChanged = changed.has('files') || (changed as Map<string, unknown>).has('refused')

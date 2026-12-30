@@ -71,7 +71,7 @@ import mobileHeaderCss from './mobile-header.css?inline'
 import topBarCss from './top-bar.css?inline'
 import tabCss from '../shared/tab.css?inline'
 import sheetCss from '../../shared/sheet.css?inline'
-import { SheetLeave } from '../../shared/sheet'
+import { SheetLeave, carrySheet } from '../../shared/sheet'
 import { nameTip } from '../../shared/name-tip'
 import tabBarCss from './tab-bar.css?inline'
 import dialogCloseCss from '../../shared/dialog-close.css?inline'
@@ -307,6 +307,11 @@ export class LintjeShell extends LintjeElement {
   override connectedCallback(): void {
     super.connectedCallback()
     document.addEventListener('keydown', this.#onEscape)
+    // Moved on the page with a sheet open: the disconnect let go of the focus and the scroll.
+    if (this.hasUpdated && (this.menuOpen || this.viewOpen || this.shareOpen)) {
+      this.#moved = this.menuOpen
+      this.requestUpdate()
+    }
     this.#nested = this.parentElement?.closest(this.localName) != null
     if (this.#nested) return
     window.addEventListener('scroll', this.#onScroll, { passive: true })
@@ -526,6 +531,8 @@ export class LintjeShell extends LintjeElement {
     }
   }
 
+  #moved = false
+
   #releaseMenu(): void {
     this.#menuReleased?.()
     this.#menuReleased = null
@@ -590,6 +597,7 @@ export class LintjeShell extends LintjeElement {
     this.#wasMobile = this.mobile.matches
     // The panel stays drawn until the slide out ends; the timer covers a missing `animationend`.
     if (changed.has('menuOpen')) {
+      if (this.mobile.matches && this.hasUpdated) carrySheet(this.renderRoot)
       if (this.#leaveTimer) clearTimeout(this.#leaveTimer)
       this.#leaveTimer = null
       if (!this.menuOpen && changed.get('menuOpen') === true) {
@@ -637,7 +645,8 @@ export class LintjeShell extends LintjeElement {
    */
   protected override updated(changed: PropertyValues<this>): void {
     super.updated(changed)
-    if (changed.has('menuOpen')) {
+    if (changed.has('menuOpen') || this.#moved) {
+      this.#moved = false
       if (this.menuOpen) {
         this.#menuReleased ??= lockScroll()
         const region = this.renderRoot.querySelector<HTMLElement>('.lintje-mobile-chrome')

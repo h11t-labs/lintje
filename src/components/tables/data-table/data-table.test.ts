@@ -10,6 +10,7 @@
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import './data-table'
+import * as model from './table-model'
 import type { LintjePagination } from '../pagination/pagination'
 import type { DataTableData, SortState } from '../../../types'
 
@@ -733,6 +734,23 @@ describe('a date column', () => {
 })
 
 describe('the expanded table', () => {
+  it('sorts and groups once for the tile and modal together', async () => {
+    const element = (await mount()) as TableElement & { expanded: boolean }
+    const sort = vi.spyOn(model, 'sortRows')
+    const group = vi.spyOn(model, 'groupRows')
+    try {
+      element.data = { ...element.data, expandable: true, groupBy: 'note' }
+      element.expanded = true
+      await element.updateComplete
+      expect(element.shadowRoot?.querySelectorAll('.lintje-data-table__full')).toHaveLength(2)
+      expect(sort).toHaveBeenCalledTimes(1)
+      expect(group).toHaveBeenCalledTimes(1)
+    } finally {
+      sort.mockRestore()
+      group.mockRestore()
+    }
+  })
+
   it('keeps every id once in the shadow root, the edit hint among them', async () => {
     const element = document.createElement('lintje-data-table') as TableElement & {
       expanded: boolean

@@ -481,3 +481,19 @@ describe('the calendar button’s name', () => {
     expect(tip()).toBe('')
   })
 })
+
+describe('another spelling of the value already there', () => {
+  it('is written out as the field writes it', async () => {
+    const element = document.createElement('lintje-date-input')
+    Object.assign(element, { label: 'Veld', value: '2026-02-01' })
+    document.body.append(element)
+    await element.updateComplete
+    const input = element.shadowRoot!.querySelector('input')!
+    input.value = '1-2-26'
+    input.dispatchEvent(new Event('change', { bubbles: true }))
+    await element.updateComplete
+    expect(input.value).toBe('01-02-2026')
+    expect(element.value).toBe('2026-02-01')
+    element.remove()
+  })
+})

@@ -130,6 +130,13 @@ export class LintjeRepeater extends LintjeElement {
   protected count: number = 0
   readonly #spoken = new LiveMessage(this)
   readonly #disabled = new PropertyHold('disabled')
+  // A control that joins inside a row changes no slot. It is taken after every other section has handed back
+  // what left it, so a control moved from one disabled section to another stays off.
+  readonly #joined = new MutationObserver((records) => {
+    this.#disabled.releaseOutside(this)
+    if (!this.disabled || !records.some((record) => record.addedNodes.length)) return
+    queueMicrotask(() => this.isConnected && this.#hold())
+  })
 
   /** The reader's last request, so focus can follow once the host has answered. */
   private pending: { kind: 'add' } | { kind: 'remove'; index: number } | null = null
@@ -142,12 +149,14 @@ export class LintjeRepeater extends LintjeElement {
   override connectedCallback(): void {
     super.connectedCallback()
     this.addEventListener('lintje-row-remove', this.onRowRemove)
+    this.#joined.observe(this, { childList: true, subtree: true })
     // Moved on the page: the disconnect let the fields go.
     if (this.hasUpdated && this.disabled) this.#hold()
   }
 
   override disconnectedCallback(): void {
     this.removeEventListener('lintje-row-remove', this.onRowRemove)
+    this.#joined.disconnect()
     this.#disabled.release()
     super.disconnectedCallback()
   }

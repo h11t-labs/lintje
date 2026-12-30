@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { copyImage, copyText } from './copied'
+import { CopyFeedback, copyImage, copyText } from './copied'
 
 function clipboard(value: Partial<Clipboard> | undefined): void {
   Object.defineProperty(navigator, 'clipboard', { configurable: true, value })
@@ -57,4 +57,21 @@ describe('copyImage', () => {
     vi.stubGlobal('ClipboardItem', undefined)
     await expect(copyImage(() => Promise.resolve(new Blob()))).rejects.toThrow()
   })
+})
+
+it('stops saying "gekopieerd" when the element leaves the page', () => {
+  const host = {
+    copied: false,
+    failed: false,
+    addController: () => {},
+    removeController: () => {},
+    requestUpdate: () => {},
+    updateComplete: Promise.resolve(true),
+  }
+  const feedback = new CopyFeedback(host)
+  feedback.confirm('Link gekopieerd')
+  expect(host.copied).toBe(true)
+  feedback.hostDisconnected()
+  expect(host.copied).toBe(false)
+  expect(feedback.text).toBe('')
 })

@@ -102,6 +102,12 @@ export class LintjeAnnouncement extends LintjeGridItemElement {
     next.focus()
   }
 
+  override connectedCallback(): void {
+    super.connectedCallback()
+    // Moved before the frame that fills the region: ask for that frame again.
+    if (this.hasUpdated && this.data?.live && this.filled !== this.identity) this.requestUpdate()
+  }
+
   override disconnectedCallback(): void {
     if (this.fillFrame) cancelAnimationFrame(this.fillFrame)
     this.fillFrame = 0

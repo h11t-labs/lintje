@@ -135,6 +135,8 @@ export class LintjeAppSearch extends LintjeElement {
 
   override connectedCallback(): void {
     super.connectedCallback()
+    // Moved on the page while open: the disconnect let go of the focus and the scroll.
+    if (this.open && this.hasUpdated) this.requestUpdate()
     connected.push(this)
     unregisterSlash ??= registerShortcut({
       keys: '/',
@@ -222,6 +224,8 @@ export class LintjeAppSearch extends LintjeElement {
         this.active = event.key === 'Home' ? 0 : count - 1
         return
       case 'Enter': {
+        // The key ends the word being composed.
+        if (event.isComposing) return
         event.preventDefault()
         // The rows still answer the previous term: search first, choose nothing.
         if (this.#debounce.pending) return this.#debounce.flush()

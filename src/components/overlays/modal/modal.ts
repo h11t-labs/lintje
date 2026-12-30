@@ -80,6 +80,12 @@ export class LintjeModal extends LintjeElement {
   readonly #scrim = new ScrimClick()
   #bodySize: ResizeObserver | null = null
 
+  override connectedCallback(): void {
+    super.connectedCallback()
+    // Moved on the page while open: the disconnect let go of the focus, Escape and the scroll.
+    if (this.open && this.hasUpdated) this.requestUpdate()
+  }
+
   override disconnectedCallback(): void {
     this.#release()
     super.disconnectedCallback()
@@ -143,7 +149,7 @@ export class LintjeModal extends LintjeElement {
     this.#hold.hold(dialog, {
       foot: this.renderRoot.querySelector<HTMLElement>('.lintje-modal__footer'),
     })
-    dialog.focus()
+    if (this.#hold.isTopmost()) dialog.focus()
     const chosen = this.querySelector<HTMLElement>('[autofocus]')
     if (!chosen) return
     // The chosen element takes the focus once the slotted elements have drawn their own roots.

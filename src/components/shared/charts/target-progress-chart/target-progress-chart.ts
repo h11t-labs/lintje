@@ -12,7 +12,7 @@ import { rowLabelColumn } from '../shared/scale'
 import { staggerStyle } from '../shared/stagger'
 import { renderTooltip } from '../shared/tooltip'
 import { chartColor, DEFAULT_SERIES_COLOR, insideLabelClass, labelInk } from '../shared/colors'
-import { renderRowGap, rowsHeight } from '../horizontal-bar-chart/horizontal-bar-chart'
+import { renderRowGap, rowBaseline, rowsHeight } from '../horizontal-bar-chart/horizontal-bar-chart'
 import { NO_DATA_KEY, renderHatch, renderLegend, THRESHOLD_KEY } from '../shared/axes'
 import type { ChartOptions, TooltipContent } from '../shared/controller'
 import { plotKeys, renderPlotStatus } from '../shared/plot-keys'
@@ -114,7 +114,7 @@ export function renderTargetProgressChart(
                @mousemove=${(event: MouseEvent) => keys.point(event, i)}
                @mouseleave=${keys.leave}>
               <rect x=${0} y=${y - 5} width=${width} height=${rowHeight} fill="transparent" />
-              <text x=${labelEnd} y=${y + barHeight - 3} text-anchor="end" class="lintje-chart__axis-label">${column.fit(row.label)}</text>
+              <text x=${labelEnd} y=${rowBaseline(y)} text-anchor="end" class="lintje-chart__axis-label">${column.fit(row.label)}</text>
               ${renderRowGap(id, barStart, y, plotWidth)}
             </g>
           `
@@ -125,12 +125,12 @@ export function renderTargetProgressChart(
                @mousemove=${(event: MouseEvent) => keys.point(event, i)}
                @mouseleave=${keys.leave}>
               <rect x=${0} y=${y - 5} width=${width} height=${rowHeight} fill="transparent" />
-              <text x=${labelEnd} y=${y + barHeight - 3} text-anchor="end" class="lintje-chart__axis-label">${column.fit(row.label)}</text>
+              <text x=${labelEnd} y=${rowBaseline(y)} text-anchor="end" class="lintje-chart__axis-label">${column.fit(row.label)}</text>
               <rect class="lintje-chart__bar lintje-chart__bar--horizontal" ${styleProps(staggerStyle(i, rows.length))}
                     x=${barStart} y=${y} width=${Math.max(0, barWidth)} height=${barHeight} fill=${color} />
               ${
                 labelInside(value)
-                  ? svg`<text x=${barStart + barWidth - 6} y=${y + barHeight - 3} text-anchor="end"
+                  ? svg`<text x=${barStart + barWidth - 6} y=${rowBaseline(y)} text-anchor="end"
                               class="lintje-chart__data-label ${inside}" font-weight="700">${formatPercent(value)}</text>`
                   : nothing
               }
@@ -147,7 +147,7 @@ export function renderTargetProgressChart(
         ${rows.map((row, i) =>
           row.value == null || labelInside(row.value)
             ? nothing
-            : svg`<text x=${barStart + scale(row.value) + 6} y=${i * rowHeight + 4 + barHeight - 3}
+            : svg`<text x=${barStart + scale(row.value) + 6} y=${rowBaseline(i * rowHeight + 4)}
                         class="lintje-chart__data-label lintje-chart__data-label--halo" font-weight="700"
                         @mousemove=${(event: MouseEvent) => keys.point(event, i)}
                         @mouseleave=${keys.leave}>${formatPercent(row.value)}</text>`,

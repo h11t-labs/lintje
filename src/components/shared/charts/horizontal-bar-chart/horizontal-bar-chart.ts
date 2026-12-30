@@ -34,11 +34,14 @@ const BAR_HEIGHT = 16
 /** Between a bar's end and its figure. */
 const FIGURE_GAP = 6
 
+/** The baseline that puts capitals and figures of 12 px, 8 px tall, on the middle of a bar. */
+export const rowBaseline = (barTop: number) => barTop + BAR_HEIGHT / 2 + 4
+
 /** A missing value is no bar of length 0: the row is hatched over the plot (rule 15). */
 export const renderRowGap = (id: string, x: number, y: number, width: number) =>
   svg`<rect class="lintje-chart__missing" x=${x} y=${y} width=${width} height=${BAR_HEIGHT}
             fill="url(#hatch-${id})" />
-    <text x=${x + 6} y=${y + BAR_HEIGHT - 3}
+    <text x=${x + 6} y=${rowBaseline(y)}
           class="lintje-chart__data-label lintje-chart__data-label--halo">${NO_DATA}</text>`
 
 /** Row charts draw 26 px per row; the 24 px under them hold the norm's label. */
@@ -185,7 +188,7 @@ export function renderHorizontalBarChart(
                @mousemove=${(event: MouseEvent) => keys.point(event, i)}
                @mouseleave=${keys.leave}>
               <rect x=${0} y=${y - 5} width=${width} height=${rowHeight} fill="transparent" />
-              <text x=${labelEnd} y=${y + barHeight - 3} text-anchor="end" class="lintje-chart__axis-label">${column.fit(row.label)}</text>
+              <text x=${labelEnd} y=${rowBaseline(y)} text-anchor="end" class="lintje-chart__axis-label">${column.fit(row.label)}</text>
               ${renderRowGap(id, barStart, y, plotWidth)}
             </g>
           `
@@ -200,7 +203,7 @@ export function renderHorizontalBarChart(
                @mouseleave=${keys.leave}>
               <!-- Hit area across the whole row, so the tooltip doesn't flicker between bars. -->
               <rect x=${0} y=${y - 5} width=${width} height=${rowHeight} fill="transparent" />
-              <text x=${labelEnd} y=${y + barHeight - 3} text-anchor="end" class="lintje-chart__axis-label">${column.fit(row.label)}</text>
+              <text x=${labelEnd} y=${rowBaseline(y)} text-anchor="end" class="lintje-chart__axis-label">${column.fit(row.label)}</text>
               <rect class="lintje-chart__bar lintje-chart__bar--horizontal ${below ? 'lintje-chart__bar--left' : ''} lintje-chart__mark ${mark.state}"
                     ${styleProps(staggerStyle(i, rows.length))}
                     x=${below ? end : zero} y=${y} width=${Math.abs(end - zero)} height=${barHeight}
@@ -208,7 +211,7 @@ export function renderHorizontalBarChart(
                     data-mark-id=${mark.markId} role=${mark.role} tabindex=${mark.tabIndex}
                     aria-pressed=${mark.pressed} aria-label=${mark.label}
                     @click=${mark.click} @auxclick=${mark.click} @keydown=${mark.keydown} />
-              <text x=${below ? end - FIGURE_GAP : end + FIGURE_GAP} y=${y + barHeight - 3}
+              <text x=${below ? end - FIGURE_GAP : end + FIGURE_GAP} y=${rowBaseline(y)}
                     text-anchor=${below ? 'end' : nothing} font-weight="700"
                     class="lintje-chart__data-label ${threshold != null ? 'lintje-chart__data-label--halo' : ''}">
                 ${withUnit(value)}

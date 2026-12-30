@@ -217,7 +217,7 @@ declare global {
   vult die; op de binnenste span zou een `height: 100%` resolven tegen een host met
   height auto — nul.
 - **Een nieuwe tag volgt regel 20**: map in zijn categorie, `categories.json` (in `composite` als
-  hij samengesteld is), `bundle/<category>.ts`, barrel, voor een view ook `LINTJE_VIEWS` en
+  hij samengesteld is), `npm run build:categories` voor `bundle/<category>.ts`, barrel, voor een view ook `LINTJE_VIEWS` en
   `types.ts`, en een eigen bestand in de build uit zijn `define()`. `bundle/entries.test.ts`
   bewaakt wat een categorie bereikt, `categories.test.ts` dat een bouwsteen niets samengestelds
   bereikt.

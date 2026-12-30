@@ -104,7 +104,11 @@ export class LintjeCombobox extends LintjeInputElement {
 
   protected override willUpdate(changed: PropertyValues<this>): void {
     super.willUpdate(changed)
-    if (changed.has('options') && this.remote) this.loading = false
+    if (changed.has('options') && this.remote && this.loading) {
+      this.loading = false
+      // The answer starts at its first row, as a list the element filters itself.
+      if (this.open && !this.emptied && this.visible.length) this.active = 0
+    }
     if (this.isDisabled) this.open = false
     this.remembered = this.chosenOption ?? this.remembered
     const count = this.visible.length

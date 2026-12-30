@@ -130,6 +130,35 @@ describe('an editable cell', () => {
     expect(said).toContain('Wordt opgeslagen')
   })
 
+  it('shows a choice that is being saved by its word, not by its code', async () => {
+    const options = [
+      { value: 'h', label: 'Hoog' },
+      { value: 'l', label: 'Laag' },
+    ]
+    const element = await mount({
+      columns: [
+        data.columns[0]!,
+        {
+          key: 'category',
+          header: 'Prioriteit',
+          format: 'label',
+          labels: { h: { label: 'Hoog' }, l: { label: 'Laag' } },
+          editor: { kind: 'select', options },
+        },
+      ],
+      rows: [{ id: 'm1', title: 'Onbeheerde tas', category: 'h' }],
+    })
+    key(cell(element, 'm1', 'category'), 'Enter')
+    await element.updateComplete
+    const select = cell(element, 'm1', 'category').querySelector('select')!
+    select.value = 'l'
+    key(select, 'Enter')
+    await element.updateComplete
+    const busy = cell(element, 'm1', 'category')
+    expect(busy.classList.contains('is-busy')).toBe(true)
+    expect(busy.textContent?.trim()).toBe('Laag')
+  })
+
   it('moves to the next editable cell with Tab, a select for a select column', async () => {
     const element = await mount()
     key(cell(element, 'm1', 'title'), 'Enter')

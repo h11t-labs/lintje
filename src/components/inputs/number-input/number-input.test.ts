@@ -251,3 +251,23 @@ describe('the steps’ names', () => {
     ).toEqual(['Verlagen', 'Verhogen'])
   })
 })
+
+describe('text a number field cannot read', () => {
+  it('is refused, not taken for an empty field', async () => {
+    const element = document.createElement('lintje-number-input')
+    Object.assign(element, { label: 'Aantal', value: 5 })
+    document.body.append(element)
+    await element.updateComplete
+    const told: unknown[] = []
+    element.addEventListener('lintje-change', (event) => told.push(event))
+    const input = element.shadowRoot!.querySelector('input')!
+    // The browser reports "5e" as an empty value with `badInput`.
+    input.value = ''
+    Object.defineProperty(input, 'validity', { value: { badInput: true } })
+    input.dispatchEvent(new Event('change', { bubbles: true }))
+    await element.updateComplete
+    expect(element.value).toBe(5)
+    expect(told).toEqual([])
+    expect(element.shadowRoot!.textContent).toContain('Vul een getal in')
+  })
+})

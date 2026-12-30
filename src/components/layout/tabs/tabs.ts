@@ -218,6 +218,8 @@ export class LintjeTabs extends LintjeElement {
   }
 
   private onKeydown(event: KeyboardEvent): void {
+    // With a modifier the key is the browser's: Alt+Left is the previous page.
+    if (event.altKey || event.ctrlKey || event.metaKey) return
     // A tab in "Meer" is not in the row: the arrows pass it.
     const row = this.tabs.map((_, index) => index).filter((i) => !this.tabElement(i)?.inert)
     if (!row.length) return

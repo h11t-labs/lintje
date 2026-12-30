@@ -138,9 +138,10 @@ export function renderStackedBarChart(spec: StackedBarSpec, options: ChartOption
   const baseline = area.height - area.bottom
   const { slots, yAt, xLabels } = barLayout(labels, area, min, max, controller)
   const { width: barWidth, bandWidth } = band(0, labels.length, area)
-  // Totals only if each one fits its band with 4 px to spare.
+  // Totals only if each one fits its band with 4 px to spare; of no part there is none.
   const showTotals =
     hasTotals &&
+    visible.length > 0 &&
     shown.every(
       (total) =>
         total == null || dataLabelFits(formatDataLabel(total, bandWidth, decimals), bandWidth - 4),

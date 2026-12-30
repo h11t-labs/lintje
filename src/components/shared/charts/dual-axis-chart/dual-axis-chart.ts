@@ -305,7 +305,7 @@ export function renderDualAxisChart(spec: DualAxisSpec, options: ChartOptions): 
           ${labels.map((_, i) => {
             const slot = band(i, labels.length, area)
             return svg`
-              <rect x=${slot.x} y=${area.top} width=${slot.bandWidth} height=${baseline - area.top}
+              <rect x=${slot.center - slot.bandWidth / 2} y=${area.top} width=${slot.bandWidth} height=${baseline - area.top}
                     fill="transparent"
                     @mousemove=${(event: MouseEvent) => keys.point(event, i)}
                     @mouseleave=${keys.leave} />

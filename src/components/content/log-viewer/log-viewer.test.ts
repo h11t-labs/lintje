@@ -580,3 +580,36 @@ describe('lintje-log-viewer and the place of the reader', () => {
     expect(root(element).querySelector('.lintje-log-viewer__latest')).not.toBeNull()
   })
 })
+
+describe('one line and long numbers', () => {
+  it('writes one line as one', async () => {
+    const element = await mount({ entries: [line(1)], live: false, truncated: 1 })
+    expect(foot(element)).toContain('1 regel')
+    expect(foot(element)).not.toContain('1 regels')
+    expect(log(element).textContent).toContain('1 oudere regel niet getoond')
+  })
+
+  it('widens the number column past five figures', async () => {
+    const raw = (n: number): LogEntry => ({ id: `r${n}`, line: n, message: 'uitvoer' })
+    const box = (element: LintjeLogViewer): HTMLElement =>
+      root(element).querySelector<HTMLElement>('.lintje-log-viewer__rows')!
+    const long = await mount({ entries: [raw(99_999), raw(100_000)] })
+    expect(box(long).style.getPropertyValue('--lintje-log-number')).toBe('6ch')
+    const short = await mount({ entries: [raw(1), raw(99_999)] })
+    expect(box(short).style.getPropertyValue('--lintje-log-number')).toBe('')
+  })
+})
+
+it('still reads new lines out when it moves on the page before that', async () => {
+  const element = await mount()
+  vi.useFakeTimers()
+  element.data = { ...element.data!, entries: [...LINES, line(5)] }
+  await element.updateComplete
+  const place = document.createElement('div')
+  document.body.append(place)
+  place.append(element)
+  await vi.advanceTimersByTimeAsync(6000)
+  await element.updateComplete
+  vi.useRealTimers()
+  expect(root(element).textContent).toContain('1 nieuwe regel')
+})
