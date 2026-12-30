@@ -106,3 +106,27 @@ describe('a list in a scrolling tile', () => {
     expect(page.scrollHeight).toBe(page.clientHeight)
   })
 })
+
+describe('selecting text in a row', () => {
+  it('does not open the row; a click does', async () => {
+    const element = Object.assign(document.createElement('lintje-list'), {
+      items: [{ id: 'a', title: 'Aanvraag', sub: 'Zaak 2026-0415 in behandeling', href: '#a' }],
+    })
+    document.body.append(element)
+    await element.updateComplete
+    const opened: unknown[] = []
+    element.addEventListener('lintje-row-click', (event) => {
+      event.preventDefault()
+      opened.push(event)
+    })
+    const sub = element.shadowRoot!.querySelector<HTMLElement>('.lintje-list__sub')!
+    await userEvent.dragAndDrop(sub, sub, {
+      sourcePosition: { x: 2, y: 8 },
+      targetPosition: { x: 90, y: 8 },
+    })
+    expect(getSelection()!.toString()).not.toBe('')
+    expect(opened).toHaveLength(0)
+    await userEvent.click(sub)
+    expect(opened).toHaveLength(1)
+  })
+})

@@ -142,6 +142,8 @@ export class LintjeRepeater extends LintjeElement {
   override connectedCallback(): void {
     super.connectedCallback()
     this.addEventListener('lintje-row-remove', this.onRowRemove)
+    // Moved on the page: the disconnect let the fields go.
+    if (this.hasUpdated && this.disabled) this.#hold()
   }
 
   override disconnectedCallback(): void {

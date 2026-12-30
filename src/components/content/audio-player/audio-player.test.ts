@@ -489,3 +489,39 @@ describe('plain on lintje-audio-player', () => {
     expect(root(old).querySelector('.lintje-audio-player--plain')).not.toBeNull()
   })
 })
+
+describe('another recording at a moment', () => {
+  it.each([
+    [
+      'src first',
+      (player: LintjeAudioPlayer) => ((player.src = '/b.wav'), (player.currentTime = 30)),
+    ],
+    [
+      'time first',
+      (player: LintjeAudioPlayer) => ((player.currentTime = 30), (player.src = '/b.wav')),
+    ],
+  ])('starts there, %s', async (_, set) => {
+    const player = await mount()
+    // Shorter than the moment asked of the next one.
+    await loaded(player, 20)
+    set(player)
+    await player.updateComplete
+    expect(player.currentTime).toBe(30)
+    const media = await loaded(player, 90)
+    expect(media.currentTime).toBe(30)
+    expect(player.currentTime).toBe(30)
+  })
+
+  it('starts at the beginning when only the file changes', async () => {
+    const player = await mount()
+    await loaded(player)
+    player.currentTime = 30
+    await player.updateComplete
+    // A time that was already there is not one for the next file.
+    player.currentTime = 30
+    await player.updateComplete
+    player.src = '/b.wav'
+    await player.updateComplete
+    expect(player.currentTime).toBe(0)
+  })
+})

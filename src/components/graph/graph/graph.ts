@@ -375,6 +375,7 @@ export class LintjeGraph extends LintjeContentTileElement {
 
   override connectedCallback(): void {
     super.connectedCallback()
+    if (this.#stale) this.requestUpdate()
     window.addEventListener('scroll', this.#onScroll, { capture: true, passive: true })
   }
 
@@ -388,6 +389,11 @@ export class LintjeGraph extends LintjeContentTileElement {
     this.#tile.detach()
     this.#modal?.detach()
     this.#runner.destroy()
+    // A layout that was under way never comes: it is asked for again when the element returns.
+    if (this.#busy) {
+      this.#layoutKey = ''
+      this.#stale = true
+    }
     cancelAnimationFrame(this.#frame)
     this.#frame = 0
     clearTimeout(this.#fadeTimer)
@@ -783,7 +789,10 @@ export class LintjeGraph extends LintjeContentTileElement {
 
   /** What a press on the drawing's parts other than its buttons does. */
   private static onDrawing(event: Event): boolean {
-    return !(event.target as Element).closest('button, .lintje-graph__overview')
+    // The path is of the press itself: a counter's icon is redrawn before the click gets here.
+    return !event
+      .composedPath()
+      .some((node) => node instanceof Element && node.matches('button, .lintje-graph__overview'))
   }
 
   /** A click or tap on the drawing: it chooses the line it is on, else undoes the choice. */

@@ -21,6 +21,7 @@ import {
   type TemplateResult,
 } from 'lit'
 import { classMap } from 'lit/directives/class-map.js'
+import { repeat } from 'lit/directives/repeat.js'
 import { LintjeElement, define } from '../../../core/element'
 import { deepActiveElement, holdsFocus, standsIn } from '../../../core/focus'
 import { prefersReducedMotion } from '../../../core/motion'
@@ -208,12 +209,22 @@ export class LintjeTranscript extends LintjeElement {
     )
   }
 
-  private focusInside(element: Element | null | undefined, selector: string): void {
+  /** The focus went with the control that had it: it stands on nothing, or on a box around this. */
+  private get lostFocus(): boolean {
+    const active = deepActiveElement()
+    return !active || standsIn(this, active)
+  }
+
+  private focusInside(
+    element: Element | null | undefined,
+    selector: string,
+    wanted: () => boolean = () => true,
+  ): void {
     const target = element as (Element & { updateComplete?: Promise<unknown> }) | null | undefined
     if (!target) return
-    void (target.updateComplete ?? Promise.resolve()).then(() =>
-      target.shadowRoot?.querySelector<HTMLElement>(selector)?.focus(),
-    )
+    void (target.updateComplete ?? Promise.resolve()).then(() => {
+      if (wanted()) target.shadowRoot?.querySelector<HTMLElement>(selector)?.focus()
+    })
   }
 
   /** The note's row shows only when the host gave it a sentence. */
@@ -339,10 +350,11 @@ export class LintjeTranscript extends LintjeElement {
           this.segmentElement(this.editingId)?.querySelector('lintje-textarea'),
           'textarea',
         )
-      } else if (before) {
+      } else if (before && this.lostFocus) {
         this.focusInside(
           this.segmentElement(before)?.querySelector('.lintje-transcript__edit'),
           'button',
+          () => this.lostFocus,
         )
       }
     }
@@ -502,17 +514,20 @@ export class LintjeTranscript extends LintjeElement {
         @touchmove=${this.onUserScroll}
         @keydown=${this.onListKeydown}
       >
-        ${this.segments.map((segment, index) => {
-          const isCurrent = index === current
-          const editing = this.editingId === segment.id
-          const repeat = this.segments[index - 1]?.speaker === segment.speaker
-          const colour = colours.get(segment.speaker)
-          return html`<li
+        ${repeat(
+          this.segments,
+          (segment) => segment.id,
+          (segment, index) => {
+            const isCurrent = index === current
+            const editing = this.editingId === segment.id
+            const sameSpeaker = this.segments[index - 1]?.speaker === segment.speaker
+            const colour = colours.get(segment.speaker)
+            return html`<li
             class=${classMap({
               'lintje-transcript__segment': true,
               'is-current': isCurrent,
               'is-editing': editing,
-              'is-repeat': repeat,
+              'is-repeat': sameSpeaker,
             })}
             data-id=${segment.id}
             aria-current=${isCurrent ? 'true' : nothing}
@@ -559,7 +574,8 @@ export class LintjeTranscript extends LintjeElement {
                   ></lintje-icon-button>`
             }
           </li>`
-        })}
+          },
+        )}
       </ol>
     </div>`
   }

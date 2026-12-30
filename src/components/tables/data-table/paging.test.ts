@@ -346,3 +346,28 @@ describe('groups with the host’s pages', () => {
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('groupBy'))
   })
 })
+
+describe('a filter applied without a change', () => {
+  it('stays on the page the host sent, and sends nothing', async () => {
+    const filter = { kind: 'text' as const }
+    const element = await mount(
+      hostData(3, {
+        columns: [
+          { key: 'name', header: 'Loket', filter },
+          { key: 'requests', header: 'Aanvragen' },
+        ],
+      }),
+    )
+    const sent: string[] = []
+    for (const name of ['lintje-filter-change', 'lintje-page-change'])
+      element.addEventListener(name, () => sent.push(name))
+    root(element).querySelector<HTMLElement>('.lintje-data-table__funnel')!.click()
+    await element.updateComplete
+    const buttons = root(element).querySelectorAll<HTMLElement>('lintje-popover lintje-button')
+    buttons[buttons.length - 1]!.click()
+    await element.updateComplete
+    expect(root(element).querySelector('lintje-popover')).toBeNull()
+    expect(pager(element).page).toBe(3)
+    expect(sent).toEqual([])
+  })
+})

@@ -14,6 +14,7 @@
  */
 import { html, nothing, type PropertyDeclarations, type TemplateResult } from 'lit'
 import { classMap } from 'lit/directives/class-map.js'
+import { live } from 'lit/directives/live.js'
 import { define } from '../../../core/element'
 import { shadowCss } from '../../../core/styles'
 import { iconStyles, renderIcon } from '../../../icons/render'
@@ -89,7 +90,7 @@ export class LintjeRadioGroup extends LintjeChoiceGroupElement {
         class="lintje-choice__input"
         name=${this.name || 'lintje-radio-group'}
         value=${option.value}
-        .checked=${chosen}
+        .checked=${live(chosen)}
         aria-describedby=${described ? descriptionId : nothing}
         ?disabled=${disabled}
         @change=${() => this.choose(option.value)}

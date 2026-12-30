@@ -72,13 +72,13 @@ export const PRESETS: readonly (readonly [string, (today: Date) => readonly [Dat
   ['Kwartaal', (today) => [addDays(today, -89), today]],
 ]
 
-/** The range a preset stands for; it ends at `maxDate` at the latest. */
+/** The range a preset stands for; no day of it lies after `maxDate`. */
 export function presetRange(name: string, today: Date, maxDate?: Date): DateRange | null {
   const preset = PRESETS.find(([label]) => label === name)
   if (!preset) return null
   const [start, end] = preset[1](today)
-  const last = maxDate && end > maxDate ? maxDate : end
-  return { from: formatDate(start), to: formatDate(last < start ? start : last) }
+  const within = (day: Date): string => formatDate(maxDate && day > maxDate ? maxDate : day)
+  return { from: within(start), to: within(end) }
 }
 
 export interface DateRange {

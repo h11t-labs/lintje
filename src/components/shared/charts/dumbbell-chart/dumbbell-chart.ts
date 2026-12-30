@@ -9,7 +9,7 @@ import { html, svg, nothing, type TemplateResult } from 'lit'
 import { ref } from 'lit/directives/ref.js'
 import { styleProps } from '../../../../core/style-props'
 import { formatNumber, textWidth, wrapToWidth } from '../../../../core/format'
-import { axisScale, fractionDigits, rowLabelColumn } from '../shared/scale'
+import { axisScale, figureDecimals, fractionDigits, rowLabelColumn } from '../shared/scale'
 import { staggerStyle } from '../shared/stagger'
 import { chartColor, DEFAULT_SERIES_COLOR, lineCasing } from '../shared/colors'
 import { renderTooltip } from '../shared/tooltip'
@@ -63,15 +63,9 @@ export function dumbbellHeight(count: number, mobile = false): number {
   return HEAD + count * (mobile ? PHONE_ROW : ROW) + FOOT
 }
 
-/** As many decimals as the most precise value of the rows. */
+/** The decimals of the rows' values, as every chart writes its figures. */
 export function dumbbellDecimals(rows: DumbbellRow[]): number {
-  return Math.max(
-    0,
-    ...rows
-      .flatMap((row) => [row.from, row.to])
-      .filter((value): value is number => value != null)
-      .map(fractionDigits),
-  )
+  return figureDecimals(rows.flatMap((row) => [row.from, row.to]))
 }
 
 /** `to` minus `from`, rounded to `decimals`, from the real values; `null` when an end is missing. */

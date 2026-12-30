@@ -60,3 +60,19 @@ describe('lintje-form-section', () => {
     expect(place.disabled).toBe(true)
   })
 })
+
+describe('a disabled section that is moved', () => {
+  it('keeps its fields off, and hands back what each had', async () => {
+    const element = await mount({ disabled: true })
+    const elsewhere = document.createElement('div')
+    document.body.append(elsewhere)
+    elsewhere.append(element)
+    await element.updateComplete
+    const off = () =>
+      [...element.querySelectorAll('lintje-text-input')].map((field) => field.disabled)
+    expect(off()).toEqual([true, true])
+    element.disabled = false
+    await element.updateComplete
+    expect(off()).toEqual([false, true])
+  })
+})

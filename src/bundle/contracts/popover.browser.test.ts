@@ -1589,3 +1589,36 @@ describe('the graph’s tooltip', () => {
     },
   )
 })
+
+describe('a panel whose content grows while it is open', () => {
+  it('stays on the page, at its anchor', async () => {
+    const box = document.createElement('div')
+    box.style.cssText = 'position: absolute; top: 40px; right: 16px'
+    box.innerHTML = '<button>Meer</button><lintje-popover placement="bottom-end"></lintje-popover>'
+    document.body.append(box)
+    const anchor = box.querySelector('button')!
+    const popover = box.querySelector('lintje-popover')!
+    const content = document.createElement('div')
+    content.style.cssText = 'width: 120px; height: 40px'
+    popover.append(content)
+    popover.open = true
+    await popover.updateComplete
+    await frames(3)
+    const off = (): number =>
+      Math.abs(
+        popover.shadowRoot!.querySelector('.lintje-popover')!.getBoundingClientRect().right -
+          anchor.getBoundingClientRect().right,
+      )
+    expect(off()).toBeLessThan(1)
+    content.style.width = '360px'
+    await expect.poll(off).toBeLessThan(1)
+    // Moved while open, it still follows its content.
+    const elsewhere = document.createElement('div')
+    document.body.append(elsewhere)
+    elsewhere.append(box)
+    await frames(3)
+    content.style.width = '520px'
+    await expect.poll(off).toBeLessThan(1)
+    elsewhere.remove()
+  })
+})

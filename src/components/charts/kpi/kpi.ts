@@ -17,12 +17,14 @@ import { classMap } from 'lit/directives/class-map.js'
 import { ref } from 'lit/directives/ref.js'
 import { styleProps } from '../../../core/style-props'
 import { define } from '../../../core/element'
+import { formatNumber } from '../../../core/format'
 import { durationMs, prefersReducedMotion } from '../../../core/motion'
 import { onBeforePrint } from '../../../core/print'
 import { shadowCss } from '../../../core/styles'
 import { LintjeGridItemElement, spanStyles } from '../../shared/grid-item-element'
 import { LiveMessage } from '../../shared/live-message'
 import { iconStyles, renderIcon, renderLeadingIcon } from '../../../icons/render'
+import { figureDecimals } from '../../shared/charts/shared/scale'
 import { TONE_ICON } from '../../shared/tone'
 import { EMPTY_TEXT, ERROR_TEXT, LOADING_TEXT } from '../../layout/tile/tile'
 import '../../feedback/skeleton/skeleton'
@@ -101,15 +103,24 @@ interface Counted {
   grouped: boolean
 }
 
+/** A figure as it reads: a number in Dutch, a text as the host wrote it. */
+function figureText(value: string | number | null | undefined): string | null {
+  if (typeof value !== 'number') return value ?? null
+  return formatNumber(value, figureDecimals([value]))
+}
+
 function parseCount(value: string | number | null | undefined): Counted | null {
-  const text = value == null ? null : String(value)
+  const text = figureText(value)
   const match = text?.match(/\d{1,3}(?:\.\d{3})+(?:,\d+)?|\d+(?:,\d+)?/)
   if (text == null || !match || match.index == null) return null
   const raw = match[0]
+  const before = text.slice(0, match.index)
+  // A minus belongs to the figure; a hyphen after a letter or a digit joins words.
+  const negative = /(?:^|[^\p{L}\d])[-\u2212]$/u.test(before)
   return {
-    before: text.slice(0, match.index),
+    before,
     after: text.slice(match.index + raw.length),
-    target: Number(raw.replace(/\./g, '').replace(',', '.')),
+    target: Number(raw.replace(/\./g, '').replace(',', '.')) * (negative ? -1 : 1),
     decimals: raw.split(',')[1]?.length ?? 0,
     grouped: raw.includes('.'),
   }
@@ -119,7 +130,8 @@ function parseCount(value: string | number | null | undefined): Counted | null {
 function formatCount(count: Counted, n: number): string {
   return (
     count.before +
-    n.toLocaleString('nl-NL', {
+    // The sign stands in `before`.
+    Math.abs(n).toLocaleString('nl-NL', {
       minimumFractionDigits: count.decimals,
       maximumFractionDigits: count.decimals,
       useGrouping: count.grouped,
@@ -273,6 +285,8 @@ export class LintjeKpi extends LintjeGridItemElement {
     this.#figureResize = null
     this.#figureParts = []
     cancelAnimationFrame(this.#frame)
+    // Moved halfway its count: nothing starts it again, so the value stands.
+    if (this.#played) this.counting = this.#counts.map(() => null)
     super.disconnectedCallback()
   }
 
@@ -313,6 +327,7 @@ export class LintjeKpi extends LintjeGridItemElement {
    * figure too wide or tall for the mouth, and then it stands above the arc.
    */
   private observeFigure(): void {
+    if (!this.isConnected) return
     const frame = this.renderRoot.querySelector('.lintje-gauge__frame')
     const value = frame?.querySelector(':scope > .lintje-kpi__value')
     const arc = frame?.querySelector(':scope > .lintje-gauge--arc')
@@ -530,7 +545,9 @@ export class LintjeKpi extends LintjeGridItemElement {
   /** The single figure on its scale; while loading the track stands and the text is a skeleton. */
   private gauged(gauge: KpiGauge): TemplateResult {
     const loading = this.state === 'loading'
-    const value = gauge.value !== undefined ? gauge.value : (parseCount(this.value)?.target ?? null)
+    const own =
+      typeof this.value === 'number' ? this.value : (parseCount(this.value)?.target ?? null)
+    const value = gauge.value !== undefined ? gauge.value : own
     const figure = loading
       ? html`<lintje-skeleton class="lintje-gauge__skeleton" height="34" width="40%"></lintje-skeleton>`
       : this.figure(0, { value: this.value, suffix: this.suffix })
@@ -672,10 +689,10 @@ export class LintjeKpi extends LintjeGridItemElement {
           : missing
             ? html`<span aria-hidden="true">—</span><span class="visually-hidden">geen gegevens</span>`
             : counting == null
-              ? item.value
+              ? figureText(item.value)
               : // The final value stays readable for screen readers; the counting copy lies over it.
                 html`<span class="lintje-kpi__count">
-              <span class="lintje-kpi__count-final">${item.value}</span>
+              <span class="lintje-kpi__count-final">${figureText(item.value)}</span>
               <span class="lintje-kpi__count-live" aria-hidden="true">${counting}</span>
             </span>`
       }${tail ? html`<span class="lintje-kpi__suffix">${tail}</span>` : nothing}

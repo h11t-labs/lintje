@@ -11,6 +11,7 @@ import {
   FROM_KEY,
   TO_KEY,
   dumbbellAxis,
+  dumbbellDecimals,
   dumbbellDifference,
   dumbbellHeight,
   renderDumbbellChart,
@@ -90,6 +91,14 @@ describe('dumbbellAxis', () => {
     })
     expect(dumbbellAxis({ rows: SPEC.rows, min: 5 })).toMatchObject({ min: 5, max: 8 })
     expect(dumbbellAxis({ rows: SPEC.rows, max: 8 })).toMatchObject({ min: 0, max: 8 })
+  })
+})
+
+describe('dumbbellDecimals', () => {
+  it('rounds a computed value and drops the dust of a sum', () => {
+    expect(dumbbellDecimals([{ label: 'a', from: 100 / 3, to: 40 }])).toBe(2)
+    expect(dumbbellDecimals([{ label: 'a', from: 20, to: 0.1 + 0.2 }])).toBe(1)
+    expect(dumbbellDecimals([{ label: 'a', from: 6.8, to: 7.25 }])).toBe(2)
   })
 })
 

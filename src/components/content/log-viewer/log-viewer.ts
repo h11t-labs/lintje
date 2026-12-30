@@ -22,9 +22,10 @@ import {
 import { classMap } from 'lit/directives/class-map.js'
 import { repeat } from 'lit/directives/repeat.js'
 import { define, type FrameSettings } from '../../../core/element'
-import { deepActiveElement, passFocus } from '../../../core/focus'
+import { deepActiveElement, holdsFocus, passFocus, standsIn } from '../../../core/focus'
 import { formatNumber } from '../../../core/format'
 import { lengthPx } from '../../../core/length'
+import { selectsText } from '../../../core/links'
 import { MediaController } from '../../../core/media'
 import { shadowCss } from '../../../core/styles'
 import { iconStyles, renderIcon } from '../../../icons/render'
@@ -154,6 +155,13 @@ export class LintjeLogViewer extends LintjeContentTileElement {
   #lastTop = 0
   #lastId: string | null = null
   #lastTerm = ''
+  /** What decides which lines the host sends: the level, and the term with `onlyHits`. */
+  #lastView = 'all '
+  #lastEntries: LogEntry[] | null = null
+  /** The filter changed and its lines have not come yet. */
+  #refiltered = false
+  /** The lines `#hits` counts. */
+  #hitEntries: LogEntry[] = []
   /** A step was taken: the current hit is brought into view once drawn. */
   #jump = false
   /** A filter went to the host: its answer's line count is read out. */
@@ -231,8 +239,7 @@ export class LintjeLogViewer extends LintjeContentTileElement {
     super.willUpdate(changed)
     this.noticeScrollUp()
     const changes: ReadonlyMap<PropertyKey, unknown> = changed
-    if (changes.has('data') || changes.has('clearedAfter'))
-      this.#hits = indexHits(this.shown, this.term)
+    if (changes.has('data') || changes.has('clearedAfter')) this.countHits()
     if (!changed.has('data')) return
     // A new term goes to its first hit, also the one a page opens with.
     if (this.term !== this.#lastTerm) {
@@ -245,12 +252,48 @@ export class LintjeLogViewer extends LintjeContentTileElement {
     }
     const entries = this.entries
     const last = entries.at(-1)?.id ?? null
-    if (this.#lastId !== null && last !== this.#lastId) {
+    // Another filter brings other lines, old ones too: none of them is news. A host that answers
+    // with its lines later sets the same ones with the filter first.
+    const { level, onlyHits } = this.filter
+    const view = `${level} ${onlyHits ? this.term : ''}`
+    if (view !== this.#lastView) {
+      this.#refiltered = true
+      this.unreadFrom = null
+      this.#pending = { lines: 0, errors: 0 }
+    }
+    this.#lastView = view
+    const refiltered = this.#refiltered
+    if (entries !== this.#lastEntries) this.#refiltered = false
+    this.#lastEntries = entries
+    if (!refiltered && this.#lastId !== null && last !== this.#lastId) {
       const before = entries.findIndex((entry) => entry.id === this.#lastId)
       const arrived = before === -1 ? [] : entries.slice(before + 1)
       if (arrived.length) this.arrive(arrived)
     }
     this.#lastId = last
+    // The first unread line left with the oldest ones: every line that still stands is unread.
+    if (this.unreadFrom && !entries.some((entry) => entry.id === this.unreadFrom))
+      this.unreadFrom = entries[0]?.id ?? null
+  }
+
+  /** Numbers the hits again; the current one stays on its line, or moves on to the next that is left. */
+  private countHits(): void {
+    const shown = this.shown
+    const before = this.#hits.lines
+    const old = this.#hitEntries
+    this.#hits = indexHits(shown, this.term)
+    this.#hitEntries = shown
+    if (this.term !== this.#lastTerm) return
+    const from = before.findIndex((line) => this.hit < line.first + line.hits)
+    if (from === -1) return
+    const places = new Map(shown.map((entry, index) => [entry.id, index]))
+    for (let at = from; at < old.length; at++) {
+      const line = this.#hits.lines[places.get(old[at]!.id) ?? -1]
+      if (!line?.hits) continue
+      const nth = at === from ? this.hit - before[from]!.first : 0
+      this.hit = line.first + Math.min(nth, line.hits - 1)
+      return
+    }
   }
 
   private arrive(lines: LogEntry[]): void {
@@ -323,7 +366,10 @@ export class LintjeLogViewer extends LintjeContentTileElement {
 
   /** The log's one tab stop: the active line, else the newest. */
   private get activeRow(): HTMLElement | null {
-    const rows = this.rows
+    return this.activeIn(this.rows)
+  }
+
+  private activeIn(rows: HTMLElement[]): HTMLElement | null {
     return rows.find((row) => row.dataset.id === this.activeId) ?? rows.at(-1) ?? null
   }
 
@@ -955,9 +1001,21 @@ export class LintjeLogViewer extends LintjeContentTileElement {
                 variant="link"
                 size="compact"
                 @click=${(event: Event) => {
-                  // The note goes with what it hid: the focus goes to the active line.
-                  passFocus(event.currentTarget as Element, [this.activeRow])
+                  // The note goes with what it hid: the focus goes to the active line beside it.
+                  const button = event.currentTarget as Element
+                  const log = button.closest('.lintje-log-viewer__log')!
+                  const line = (): HTMLElement | null =>
+                    this.activeIn([...log.querySelectorAll<HTMLElement>('.lintje-log-viewer__row')])
+                  const near = line()
+                  const held = holdsFocus(button)
+                  if (near) passFocus(button, [near])
                   this.showCleared()
+                  // Everything was cleared: the lines stand only after this update.
+                  if (held && !near)
+                    void this.updateComplete.then(() => {
+                      const active = deepActiveElement()
+                      if (!active || standsIn(this, active)) line()?.focus()
+                    })
                 }}
                 >Weer tonen</lintje-button
               >
@@ -1115,7 +1173,7 @@ export class LintjeLogViewer extends LintjeContentTileElement {
       (event.target as Element).closest('button, a, lintje-code, lintje-button, lintje-icon-button')
     )
       return
-    if (document.getSelection()?.isCollapsed === false) return
+    if (selectsText(event)) return
     this.select(this.data?.selected === id ? null : id, place)
   }
 

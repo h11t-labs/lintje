@@ -201,30 +201,49 @@ function styled(element: HTMLElement): { bold?: boolean; italic?: boolean } {
   }
 }
 
+/** Wraps text in a marker with its outer spaces outside it: `** x**` is not bold in markdown. */
 function wrap(text: string, marker: string): string {
   const match = /^(\s*)([\s\S]*?)(\s*)$/.exec(text)!
   return match[2] ? `${match[1]}${marker}${match[2]}${marker}${match[3]}` : text
 }
 
-/** Wraps text in a marker with its outer spaces outside it: `** x**` is not bold in markdown. */
-function inline(node: Node): string {
+interface Marks {
+  bold: boolean
+  italic: boolean
+}
+const PLAIN: Marks = { bold: false, italic: false }
+
+/** The marks of an element: its own style, else its tag, else those around it. */
+function marksOf(element: HTMLElement, around: Marks): Marks {
+  const own = styled(element)
+  const tag = element.tagName
+  return {
+    bold: own.bold ?? (tag === 'B' || tag === 'STRONG' || around.bold),
+    italic: own.italic ?? (tag === 'I' || tag === 'EM' || around.italic),
+  }
+}
+
+// `_` for italic, so bold and italic together are `**_x_**` and never an ambiguous `***`.
+function mark(text: string, marks: Marks, around: Marks): string {
+  const slanted = marks.italic && !around.italic ? wrap(text, '_') : text
+  return marks.bold && !around.bold ? wrap(slanted, '**') : slanted
+}
+
+/** `around` is what the text round it is marked as already: bold inside bold adds no marker. */
+function inline(node: Node, around: Marks = PLAIN): string {
   if (node.nodeType === 3) return escapeText((node.textContent ?? '').replace(/\s+/g, ' '))
   if (!isElement(node) || SKIPPED.has(node.tagName)) return ''
   if (node.tagName === 'BR') return '\n'
   if (node.tagName === 'IMG') return escapeText(node.getAttribute('alt') ?? '')
-  let text = [...node.childNodes].map(inline).join('')
-  const tag = node.tagName
-  const own = styled(node)
-  const bold = own.bold ?? (tag === 'B' || tag === 'STRONG')
-  const italic = own.italic ?? (tag === 'I' || tag === 'EM')
-  if (tag === 'A') {
+  const marks = marksOf(node, around)
+  // A marker of the text around it cannot be taken back halfway.
+  const inside = { bold: marks.bold || around.bold, italic: marks.italic || around.italic }
+  let text = [...node.childNodes].map((child) => inline(child, inside)).join('')
+  if (node.tagName === 'A') {
     const href = safeHref(node.getAttribute('href'))
     if (href && text.trim()) text = `[${text.trim()}](${href})`
   }
-  // `_` for italic, so bold and italic together are `**_x_**` and never an ambiguous `***`.
-  if (italic) text = wrap(text, '_')
-  if (bold) text = wrap(text, '**')
-  return text
+  return mark(text, marks, around)
 }
 
 const tidy = (text: string): string =>
@@ -234,15 +253,24 @@ const tidy = (text: string): string =>
     .join('\n')
     .replace(/^\n+|\n+$/g, '')
 
-function blocks(container: Node, out: Block[]): Block[] {
+/** An inline element around blocks, as Google Docs puts one round all it copies. */
+const wrapsBlocks = (node: Node): boolean =>
+  isElement(node) && [...node.childNodes].some((child) => isBlock(child) || wrapsBlocks(child))
+
+function blocks(container: Node, out: Block[], marks: Marks = PLAIN): Block[] {
   let run: Node[] = []
   const flush = () => {
-    const text = tidy(run.map(inline).join(''))
+    const text = tidy(mark(run.map((node) => inline(node, marks)).join(''), marks, PLAIN))
     if (text) out.push({ kind: 'p', text })
     run = []
   }
   for (const child of container.childNodes) {
     if (isElement(child) && SKIPPED.has(child.tagName)) continue
+    if (!isBlock(child) && isElement(child) && wrapsBlocks(child)) {
+      flush()
+      blocks(child, out, marksOf(child, marks))
+      continue
+    }
     if (!isBlock(child)) {
       run.push(child)
       continue
@@ -259,13 +287,14 @@ function blocks(container: Node, out: Block[]): Block[] {
         const own = [...item.childNodes].filter(
           (node) => !(isElement(node) && LISTS.has(node.tagName)),
         )
-        const text = tidy(
-          own.map((node) => (isBlock(node) ? ` ${inline(node)} ` : inline(node))).join(''),
-        )
+        const words = own
+          .map((node) => (isBlock(node) ? ` ${inline(node, marks)} ` : inline(node, marks)))
+          .join('')
+        const text = tidy(words.trim() ? mark(words.trim(), marks, PLAIN) : '')
         if (text) out.push({ kind: 'li', text: text.replace(/\n/g, ' ') })
       }
     } else {
-      blocks(element, out)
+      blocks(element, out, marks)
     }
   }
   flush()

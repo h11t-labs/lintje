@@ -28,7 +28,7 @@ import { answerMenuKey } from '../../menu-keys'
 import type { ChartController, ChartOptions } from '../shared/controller'
 import type { Mode } from '../../../../core/element'
 import { figureless, mapDrawings, routeStep, withUnit, type MapDrawing } from './drawings'
-import { seriesKey } from './marks'
+import { seriesKey, shownDrawings } from './marks'
 import { renderMapLegend } from './map-legend'
 import type { MapArea, MapControls, MapSpec, MapTool, MapValue } from '../shared/types'
 import { idsInArea, isRect } from './area'
@@ -265,7 +265,14 @@ export function renderMap(data: MapSpec, options: MapOptions): TemplateResult {
     controller.mapAreaAside = null
   }
   const area = tools.length > 0 ? controller.mapArea : null
-  const chosen = area ? idsInArea(area, drawings, data.geo) : []
+  /** What an area chooses, of the layers and series the legend has on now. */
+  const chosenIn = (within: MapArea): string[] =>
+    idsInArea(
+      within,
+      shownDrawings(drawings, controller.hiddenLayers, controller.hiddenSeries),
+      data.geo,
+    )
+  const chosen = area ? chosenIn(area) : []
   const active = controller.mapSelection
   const byId = new Map<string, MapValue>()
   const drawingOf = new Map<string, MapDrawing>()
@@ -325,11 +332,17 @@ export function renderMap(data: MapSpec, options: MapOptions): TemplateResult {
   const drawn = (next: MapArea) => {
     controller.mapAreaAside = null
     controller.mapArea = next
-    const ids = idsInArea(next, drawings, data.geo)
+    const ids = chosenIn(next)
     onArea?.(next, ids)
     // The panel is no live region: what the area chose is said beside it.
     controller.sayOnMap(`${chosenWords(ids.length)} gekozen, ${areaWords(next)}`)
     controller.requestUpdate()
+  }
+  // A switch in the legend changes what the standing area holds: the host hears the new choice.
+  const switched = () => {
+    if (!area) return
+    const ids = chosenIn(area)
+    if (ids.join('\n') !== chosen.join('\n')) onArea?.(area, ids)
   }
   // A new area begins: the one that stands goes from sight, its outline and panel, without
   // telling the host; the host hears once, of the new area (rule 14).
@@ -357,7 +370,7 @@ export function renderMap(data: MapSpec, options: MapOptions): TemplateResult {
     selection &&
     selectionDrawing &&
     ((selection.series && hidden.includes(seriesKey(selectionDrawing, selection.series))) ||
-      hiddenLayers.includes(selectionDrawing.index))
+      hiddenLayers.includes(selectionDrawing.key))
   ) {
     clear()
     return renderMap(data, options)
@@ -676,8 +689,14 @@ export function renderMap(data: MapSpec, options: MapOptions): TemplateResult {
               expanded,
               mobile,
               open: controller.mapLegendOpen,
-              onLayer: (index) => controller.toggleLayer(index),
-              onSeries: (key) => controller.toggleSeries(key),
+              onLayer: (key) => {
+                controller.toggleLayer(key)
+                switched()
+              },
+              onSeries: (key) => {
+                controller.toggleSeries(key)
+                switched()
+              },
               onOpen: (open) => {
                 controller.mapLegendOpen = open
                 controller.requestUpdate()

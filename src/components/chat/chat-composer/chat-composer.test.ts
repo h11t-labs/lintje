@@ -661,3 +661,70 @@ describe('lintje-chat-composer folded', () => {
     expect(hint()).toBe('Kies eerst een bron om een vraag te stellen')
   })
 })
+
+describe('a completion', () => {
+  const TERMS: ChatTermData[] = [
+    { label: 'Aantal zaken', kind: 'Definitie', source: 'requests' },
+    { label: 'Regio Noord', kind: 'Regio', source: 'requests' },
+  ]
+  const ask = async (text: string, props: Partial<LintjeChatComposer> = {}) => {
+    const element = await composer({ vocabulary: TERMS, ...props })
+    await type(element, text)
+    expect(element.renderRoot.querySelector('[role="listbox"]')).not.toBeNull()
+    return element
+  }
+
+  it('takes the place of all that was typed of the term, and is told as a draft', async () => {
+    vi.useFakeTimers()
+    try {
+      const element = await ask('Toon het aantal zak')
+      const drafts = heard(element, 'lintje-draft-change')
+      await press(element, { key: 'Tab' })
+      expect(element.draft).toBe('Toon het Aantal zaken ')
+      vi.advanceTimersByTime(250)
+      expect(drafts.at(-1)).toEqual({ text: 'Toon het Aantal zaken ' })
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('takes the place of the word alone where the term starts otherwise', async () => {
+    const element = await ask('zaken per noo')
+    await press(element, { key: 'Enter' })
+    expect(element.draft).toBe('zaken per Regio Noord ')
+  })
+
+  it('leaves Enter and Tab with another key to their own work', async () => {
+    for (const init of [
+      { key: 'Tab', shiftKey: true },
+      { key: 'Enter', shiftKey: true },
+    ]) {
+      const element = await ask('zaken per regio')
+      await press(element, init)
+      expect(element.draft).toBe('zaken per regio')
+    }
+    const element = await ask('zaken per regio')
+    element.sendKey = 'ctrl-enter'
+    await element.updateComplete
+    const sent = heard(element, 'lintje-message-send')
+    await press(element, { key: 'Enter', ctrlKey: true })
+    expect(sent).toHaveLength(1)
+  })
+
+  it('takes the whole word with the caret in it', async () => {
+    for (const [text, caret, draft] of [
+      ['Toon het aantal zaken nu', 'Toon het aantal za'.length, 'Toon het Aantal zaken nu'],
+      ['Toon het aantal zaken nu', 'Toon het aan'.length, 'Toon het Aantal zaken nu'],
+      ['Toon het aantal zak', 'Toon het aan'.length, 'Toon het Aantal zaken '],
+      ['aantal zaken, per jaar', 'aantal za'.length, 'Aantal zaken, per jaar'],
+      ['per noorden', 'per noo'.length, 'per Regio Noord '],
+    ] as const) {
+      const element = await ask('Toon het aantal zak')
+      element.draft = text
+      ;(element as unknown as { caret: number }).caret = caret
+      await element.updateComplete
+      await press(element, { key: 'Tab' })
+      expect(element.draft).toBe(draft)
+    }
+  })
+})

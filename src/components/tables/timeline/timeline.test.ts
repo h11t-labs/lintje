@@ -161,6 +161,33 @@ describe('lying layout', () => {
     expect(above.up).toBe(true)
     expect(above.x + above.width).toBeLessThanOrEqual(layout.today! - 40)
   })
+
+  const at = (day: string): TimelineMoment => ({ when: day, at: day, title: day })
+
+  it('does not fit when two moments on one side share their time', () => {
+    const same = [at('2026-01-05'), at('2026-03-02'), at('2026-03-02'), at('2026-06-01')]
+    expect(rowLayout(same, 'start', 1200).fits).toBe(false)
+    // In turn the two stand on either side of the rail.
+    expect(rowLayout(same, 'alternate', 1200).fits).toBe(true)
+  })
+
+  it("keeps today's label inside the element and clear of the labels beside it", () => {
+    const moments = [at('2026-01-05'), at('2026-02-01'), at('2026-03-02'), at('2026-06-01')]
+    const beside = rowLayout(moments, 'alternate', 1200, '2026-02-25', 124)
+    expect(beside.fits).toBe(true)
+    expect(beside.todayLabel! + 124).toBeLessThanOrEqual(beside.places[2]!.x)
+    expect(beside.places[0]!.x + beside.places[0]!.width).toBeLessThanOrEqual(beside.todayLabel!)
+
+    // Under the rail nothing stands beside it: it only stays inside.
+    const early = rowLayout(moments, 'start', 1200, '2026-01-06', 124)
+    expect(early.todayLabel).toBe(0)
+    const late = rowLayout(moments.slice(0, 2), 'start', 600, '2030-01-01', 700)
+    expect(late.todayLabel).toBe(0)
+    expect(late.fits).toBe(false)
+
+    // Above the rail there is no room for it over the first moment's own label.
+    expect(rowLayout(moments, 'alternate', 1200, '2026-01-06', 124).fits).toBe(false)
+  })
 })
 
 describe('lintje-timeline', () => {

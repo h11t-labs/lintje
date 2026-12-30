@@ -956,6 +956,12 @@ const SCRIMS: { name: string; tag: string; frame: string; scrim: string }[] = [
     frame: '.lintje-dialog',
     scrim: '.lintje-dialog__scrim',
   },
+  {
+    name: 'lintje-app-search',
+    tag: 'lintje-app-search',
+    frame: '.lintje-app-search',
+    scrim: '.lintje-app-search__scrim',
+  },
 ]
 
 describe.each(SCRIMS)('$name with a real pointer', ({ tag, frame, scrim }) => {
@@ -1067,5 +1073,64 @@ describe('the known failures', () => {
         (ran.some((label) => entry.test(label)) || !LABELS.some((label) => entry.test(label))),
     ).map(String)
     expect(stale, `fixed, so take out of KNOWN:\n${stale.join('\n')}`).toHaveLength(0)
+  })
+})
+
+/* examples/meldingen: the answer in the dialog closes the drawer below it too. */
+describe('a dialog over a drawer', () => {
+  it.each(['the drawer', 'the dialog'])(
+    'gives the focus to what opened the drawer, with %s closed first',
+    async (first) => {
+      document.body.innerHTML = `<main tabindex="-1"><div style="height: 1500px"></div>
+        <button id="opener">Open</button><div style="height: 1500px"></div></main>
+        <lintje-drawer heading="Melding"><button id="inside">Sluiten</button></lintje-drawer>
+        <lintje-dialog heading="Weggooien?"><button id="answer">Ja</button></lintje-dialog>`
+      const part = <T extends HTMLElement>(selector: string): T =>
+        document.querySelector<T>(selector)!
+      type Layer = HTMLElement & { open: boolean; updateComplete: Promise<unknown> }
+      const drawer = part<Layer>('lintje-drawer')
+      const dialog = part<Layer>('lintje-dialog')
+      const opener = part('#opener')
+      opener.scrollIntoView({ block: 'center' })
+      opener.focus()
+      const top = opener.getBoundingClientRect().top
+      drawer.open = true
+      await expect.poll(() => part('#inside').checkVisibility()).toBe(true)
+      part('#inside').focus()
+      dialog.open = true
+      await expect.poll(() => dialog.contains(document.activeElement)).toBe(true)
+      for (const layer of first === 'the drawer' ? [drawer, dialog] : [dialog, drawer])
+        layer.open = false
+      await expect.poll(() => document.activeElement).toBe(opener)
+      expect(opener.getBoundingClientRect().top).toBeCloseTo(top, 0)
+    },
+  )
+
+  it('leaves the focus in the drawer when the dialog opened with nothing focused', async () => {
+    document.body.innerHTML = `<main tabindex="-1"><button id="opener">Open</button></main>
+      <lintje-drawer heading="Melding"><button id="inside">Verwijderen</button></lintje-drawer>
+      <lintje-dialog heading="Weggooien?"><button id="answer">Ja</button></lintje-dialog>`
+    type Layer = HTMLElement & { open: boolean; updateComplete: Promise<unknown> }
+    const [drawer, dialog] = ['lintje-drawer', 'lintje-dialog'].map((tag) =>
+      document.querySelector<Layer>(tag)!,
+    ) as [Layer, Layer]
+    document.querySelector<HTMLElement>('#opener')!.focus()
+    drawer.open = true
+    const inside = document.querySelector<HTMLElement>('#inside')!
+    await expect.poll(() => inside.checkVisibility()).toBe(true)
+    inside.focus()
+    inside.remove()
+    dialog.open = true
+    await expect.poll(() => holdsFocus(dialog)).toBe(true)
+    dialog.open = false
+    await expect.poll(() => holdsFocus(drawer)).toBe(true)
+    // Again, and now the drawer goes first: what opened it takes the focus.
+    ;(document.activeElement as HTMLElement).blur()
+    dialog.open = true
+    await expect.poll(() => holdsFocus(dialog)).toBe(true)
+    drawer.open = false
+    await drawer.updateComplete
+    dialog.open = false
+    await expect.poll(() => document.activeElement?.id).toBe('opener')
   })
 })

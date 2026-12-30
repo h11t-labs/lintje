@@ -64,6 +64,7 @@
   max-width: var(--w-text);
   font: var(--text-translation);
   text-wrap: pretty;
+  overflow-wrap: anywhere;
 }
 
 .lintje-hero__action {

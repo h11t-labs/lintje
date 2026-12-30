@@ -46,6 +46,12 @@ export class LintjeFormSection extends LintjeElement {
     if (changed.has('disabled')) this.#hold()
   }
 
+  override connectedCallback(): void {
+    super.connectedCallback()
+    // Moved on the page: the disconnect let the controls go.
+    if (this.hasUpdated && this.disabled) this.#hold()
+  }
+
   override disconnectedCallback(): void {
     this.#disabled.release()
     super.disconnectedCallback()

@@ -390,7 +390,7 @@ export class LintjeCheckboxGroup extends LintjeChoiceGroupElement {
       hint=${option.description ?? nothing}
       icon=${option.icon ?? nothing}
       .count=${option.count}
-      .checked=${selected.includes(option.value)}
+      .checked=${live(selected.includes(option.value))}
       ?truncate=${this.truncate}
       ?disabled=${this.isDisabled || Boolean(option.disabled)}
       @lintje-change=${this.onRow([option.value])}
@@ -524,7 +524,7 @@ export class LintjeCheckboxGroup extends LintjeChoiceGroupElement {
             ? html`<lintje-checkbox
               class="lintje-checkbox-group__option lintje-checkbox-group__other"
               label=${this.otherLabel}
-              .checked=${this.otherChosen}
+              .checked=${live(this.otherChosen)}
               ?disabled=${this.isDisabled}
               @lintje-change=${this.onRow([OTHER_VALUE])}
             ></lintje-checkbox>`

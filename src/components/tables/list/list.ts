@@ -42,7 +42,7 @@ import type { BadgeTone } from '../../feedback/badge/badge'
 import listCss from './list.css?inline'
 import { renderMiddleCut } from '../../shared/middle-cut'
 import middleCutCss from '../../shared/middle-cut.css?inline'
-import { isPlainClick } from '../../../core/links'
+import { isPlainClick, selectsText } from '../../../core/links'
 import { MediaController } from '../../../core/media'
 import type {
   IconColor,
@@ -289,7 +289,7 @@ export class LintjeList extends LintjeElement {
         @keydown=${(event: KeyboardEvent) => {
           // Enter on "Annuleren" is that button's click, not a save.
           const field = (event.currentTarget as HTMLElement).querySelector('lintje-text-input')
-          if (!field || !event.composedPath().includes(field)) return
+          if (!field || event.isComposing || !event.composedPath().includes(field)) return
           if (event.key === 'Enter') {
             event.preventDefault()
             this.saveRename(item)
@@ -333,6 +333,7 @@ export class LintjeList extends LintjeElement {
     if (path.some((node) => node instanceof HTMLElement && node.dataset.part === 'action')) return
     const onLink = item.href && path.some((node) => node instanceof HTMLAnchorElement)
     if (onLink && !isPlainClick(event)) return
+    if (selectsText(event)) return event.preventDefault()
     // On the title link the browser follows the href unless the host cancels the event.
     if (!this.emit('lintje-row-click', this.detail(item)) || !onLink) event.preventDefault()
   }

@@ -302,6 +302,18 @@ describe('lintje-kpi without a value', () => {
     }
   })
 
+  it('writes a figure given as a number in Dutch', async () => {
+    const shown = async (value: number | string) => {
+      const root = (await kpi({ value })).renderRoot
+      const final = root.querySelector('.lintje-kpi__count-final')
+      return (final ?? root.querySelector('.lintje-kpi__value'))!.textContent!.trim()
+    }
+    expect(await shown(12.5)).toBe('12,5')
+    expect(await shown(1234567)).toBe('1.234.567')
+    expect(await shown(0.1 + 0.2)).toBe('0,3')
+    expect(await shown('12.345')).toBe('12.345')
+  })
+
   it('shows a real zero as 0', async () => {
     const element = await kpi({ value: 0, suffix: 'stuks' })
     expect(element.renderRoot.querySelector('.lintje-kpi__count-final')?.textContent).toBe('0')
@@ -401,6 +413,26 @@ describe('lintje-kpi gauge', () => {
   it('clamps a figure past the end of the scale', async () => {
     const element = await kpi({ value: 140, gauge: { shape: 'linear', max: 120 } })
     expect((query(element, '.lintje-gauge__bar-fill') as HTMLElement).style.width).toBe('100%')
+  })
+
+  it('reads a figure below zero, or one given as a number, as it is', async () => {
+    const width = async (value: number | string, gauge: KpiGauge) =>
+      (query(await kpi({ value, gauge }), '.lintje-gauge__bar-fill') as HTMLElement).style.width
+    const both: KpiGauge = { shape: 'linear', min: -10, max: 10 }
+    expect(await width(-5, both)).toBe('25%')
+    expect(await width('-5', both)).toBe('25%')
+    expect(await width('\u22125 punten', both)).toBe('25%')
+    // A range is no figure below zero.
+    expect(await width('fase-5', both)).toBe('75%')
+    expect(parseFloat(await width(4.567, { shape: 'linear', max: 10 }))).toBeCloseTo(45.67, 1)
+  })
+
+  it('writes a target with its own decimals', async () => {
+    const element = await kpi({ value: 12.5, gauge: { shape: 'linear', max: 20, target: 13.5 } })
+    expect(query(element, '.lintje-gauge__target-label')!.textContent).toBe('doel 13,5')
+    expect(query(element, '.lintje-gauge')!.getAttribute('aria-label')).toBe(
+      '12,5 op een schaal van 0 tot 20, doel 13,5',
+    )
   })
 })
 

@@ -6,6 +6,7 @@ import { render } from 'lit'
 import { afterEach, describe, expect, it } from 'vitest'
 import { ChartController, type ChartOptions } from '../shared/controller'
 import { renderBarChart } from './bar-chart'
+import { DEFAULT_PLOT_AREA } from '../shared/scale'
 import type { ChartSpec } from '../shared/types'
 
 type BarSpec = Extract<ChartSpec, { kind: 'bar' }>
@@ -281,5 +282,22 @@ describe('a forecast on the bar chart', () => {
       .map((text) => Number(text.textContent?.trim()))
       .filter(Number.isFinite)
     expect(Math.max(...ticks)).toBeGreaterThanOrEqual(26)
+  })
+})
+
+describe('the trend of a bar chart', () => {
+  it('stays inside the plot when it runs above the bars', () => {
+    const host = draw({
+      kind: 'bar',
+      labels: ['a', 'b', 'c'],
+      values: [80, 100, 90],
+      trend: [85, 120, 140],
+    })
+    const line = host.querySelector('.lintje-chart__trend polyline')!
+    const ys = line
+      .getAttribute('points')!
+      .split(' ')
+      .map((point) => Number(point.split(',')[1]))
+    expect(Math.min(...ys)).toBeGreaterThanOrEqual(DEFAULT_PLOT_AREA.top)
   })
 })

@@ -504,3 +504,43 @@ describe('lintje-chat and the assistant’s questions', () => {
     }
   })
 })
+
+describe('a conversation replaced while a question is edited', () => {
+  it('draws the questions of the next one', async () => {
+    const element = await chat({ turns: TURNS })
+    element.renderRoot.querySelector('lintje-chat-message')!.dispatchEvent(
+      new CustomEvent('lintje-editing-change', {
+        detail: { turnId: 't1', editing: true },
+        bubbles: true,
+        composed: true,
+      }),
+    )
+    await element.updateComplete
+    element.data = { turns: [] }
+    await element.updateComplete
+    element.data = {
+      turns: [
+        {
+          id: 'n1',
+          message: { text: 'Hoeveel?' },
+          answer: {
+            state: 'needs-clarification',
+            questions: {
+              questions: [
+                {
+                  id: 'q',
+                  label: 'Periode',
+                  text: 'Welke?',
+                  kind: 'one',
+                  options: [{ value: 'a', label: 'A' }],
+                },
+              ],
+            },
+          },
+        },
+      ],
+    }
+    await element.updateComplete
+    expect(element.renderRoot.querySelector('lintje-chat-questions')).not.toBeNull()
+  })
+})

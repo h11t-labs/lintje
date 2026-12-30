@@ -224,3 +224,37 @@ describe('lintje-announcement in content', () => {
     expect(document.activeElement).toBe(before)
   })
 })
+
+describe('a message the host takes away and sets again', () => {
+  it('shows again after the reader closed it, and is announced again', async () => {
+    const data: AnnouncementViewData = {
+      kind: 'error',
+      title: 'Opslaan is niet gelukt.',
+      text: 'Probeer het later nog eens.',
+      dismissible: true,
+      live: true,
+    }
+    const block = await announce(data)
+    const element = (block.getRootNode() as ShadowRoot).host as LintjeAnnouncement
+    await nextFrame()
+    await element.updateComplete
+    const shown = (): Element | null => element.renderRoot.querySelector('.lintje-announcement')
+    block.querySelector<HTMLElement>('.lintje-announcement__close')!.click()
+    await element.updateComplete
+    expect(shown()).toBeNull()
+    // The same message while it stands closed stays closed.
+    element.data = { ...data }
+    await element.updateComplete
+    expect(shown()).toBeNull()
+    element.data = null
+    await element.updateComplete
+    element.data = { ...data }
+    await element.updateComplete
+    expect(shown()).not.toBeNull()
+    // Empty for a frame, so the live region reads what comes into it.
+    expect(shown()!.textContent).not.toContain('Opslaan is niet gelukt.')
+    await nextFrame()
+    await element.updateComplete
+    expect(shown()!.textContent).toContain('Opslaan is niet gelukt.')
+  })
+})

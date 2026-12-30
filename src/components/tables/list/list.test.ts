@@ -411,3 +411,22 @@ describe('lintje-list with the kind on a surface', () => {
     expect(alone.shadowRoot!.querySelector('.lintje-list__icon')).not.toBeNull()
   })
 })
+
+describe('a rename with a word being composed', () => {
+  it('is saved by the Enter after it', async () => {
+    const element = await mount({
+      items: [{ id: 'p', title: 'Spreker', rename: { save: 'Wijzigen' } }],
+    })
+    const renames = collect(element, 'lintje-row-rename')
+    const input = element
+      .shadowRoot!.querySelector('lintje-text-input')!
+      .shadowRoot!.querySelector('input')!
+    input.value = 'にほ'
+    const enter = (isComposing: boolean): KeyboardEvent =>
+      new KeyboardEvent('keydown', { key: 'Enter', isComposing, bubbles: true, composed: true })
+    input.dispatchEvent(enter(true))
+    expect(renames).toEqual([])
+    input.dispatchEvent(enter(false))
+    expect(renames).toHaveLength(1)
+  })
+})

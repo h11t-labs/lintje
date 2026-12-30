@@ -162,7 +162,48 @@ export class LintjeSortableList extends LintjeElement {
 
   protected override willUpdate(changed: PropertyValues<this>): void {
     super.willUpdate(changed)
-    if (changed.has('items')) this.order = this.items.map((item) => ({ ...item }))
+    if (changed.has('items')) this.take()
+  }
+
+  /** The host's rows. A row in the hand stays in it only while the rows around it are the same. */
+  private take(): void {
+    const { grabbed } = this
+    const at = grabbed ? this.indexOf(grabbed.id) : -1
+    const before = grabbed ? moveItem(this.order, at, grabbed.from) : this.order
+    const next = this.items.map((item) => ({ ...item }))
+    // An open row lies folded in the hand, so its body changes no place there.
+    const opened = (item: SortableItem | undefined): boolean =>
+      Boolean(item?.content && item.open && item.id !== this.drag?.id)
+    const same =
+      next.length === before.length &&
+      next.every((item, index) => item.id === before[index]?.id) &&
+      (!this.drag || next.every((item, index) => opened(item) === opened(before[index])))
+    this.order = next
+    if (same) {
+      if (this.drag) this.#heights ??= this.heights()
+      if (grabbed) this.order = moveItem(next, grabbed.from, at)
+      return
+    }
+    // The places it was measured by are gone, so a drag ends as Escape ends it.
+    this.cancelDrag()
+    if (!grabbed) return
+    const from = this.indexOf(grabbed.id)
+    this.grabbed = from < 0 ? null : { ...grabbed, from }
+    if (from < 0) this.#message.clear()
+    else this.#message.say(this.place(from))
+  }
+
+  /** The rows' heights before the host's rows came during a drag; a checkbox draws its own later. */
+  #heights: string | null = null
+
+  private heights(): string {
+    const rows = this.renderRoot.querySelectorAll<HTMLElement>('.lintje-sortable-list__row')
+    return [...rows].map((row) => row.offsetHeight).join()
+  }
+
+  /** A title that wraps in the host's new rows moved the places the drag was measured by. */
+  private get outgrown(): boolean {
+    return this.#heights !== null && this.#heights !== this.heights()
   }
 
   override disconnectedCallback(): void {
@@ -279,10 +320,9 @@ export class LintjeSortableList extends LintjeElement {
     if (this.grabbed?.id !== item.id) return
     // A move re-renders the grip; it is focused again at once, so only a real leave counts.
     requestAnimationFrame(() => {
+      if (this.grabbed?.id !== item.id) return
       const active = this.renderRoot instanceof ShadowRoot ? this.renderRoot.activeElement : null
-      if (this.grabbed?.id === item.id && (active as HTMLElement | null)?.dataset.id !== item.id) {
-        this.putDown(item)
-      }
+      if ((active as HTMLElement | null)?.dataset.id !== item.id) this.putDown(item)
     })
   }
 
@@ -323,6 +363,7 @@ export class LintjeSortableList extends LintjeElement {
     this.settle(item.id)
     target.setPointerCapture?.(event.pointerId)
     event.preventDefault()
+    this.#heights = null
     this.drag = {
       id: item.id,
       from,
@@ -344,6 +385,7 @@ export class LintjeSortableList extends LintjeElement {
   private onPointerMove(event: PointerEvent): void {
     const drag = this.drag
     if (!drag || event.pointerId !== drag.pointerId) return
+    if (this.outgrown) return this.cancelDrag()
     const dy = event.clientY - drag.startY
     const to = dropIndex(drag.middles, drag.from, drag.top + dy, drag.bottom + dy)
     if (to !== drag.to) this.#message.say(this.place(to))
@@ -353,6 +395,7 @@ export class LintjeSortableList extends LintjeElement {
   private onPointerUp(event: PointerEvent, item: SortableItem): void {
     const drag = this.drag
     if (!drag || event.pointerId !== drag.pointerId) return
+    if (this.outgrown) return this.cancelDrag()
     document.removeEventListener('keydown', this.onDragKey, true)
     if (drag.to === drag.from && Math.abs(drag.dy) < TAP_SLOP) {
       this.drag = null

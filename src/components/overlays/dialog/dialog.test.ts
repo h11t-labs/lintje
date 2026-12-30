@@ -250,3 +250,20 @@ describe('lintje-dialog', () => {
     expect(document.body.style.overflow).toBe('')
   })
 })
+
+describe('a button the host set busy itself', () => {
+  it('is not handed back busy when the host lets go of it first', async () => {
+    const element = await mount()
+    const answer = button(element, 'Verwijderen')
+    const cancel = button(element, 'Annuleren')
+    answer.busy = true
+    element.busy = true
+    await element.updateComplete
+    expect(cancel.disabled).toBe(true)
+    answer.busy = false
+    element.busy = false
+    await element.updateComplete
+    expect(answer.busy).toBe(false)
+    expect(cancel.disabled).toBe(false)
+  })
+})

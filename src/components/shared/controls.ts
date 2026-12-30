@@ -103,7 +103,9 @@ interface ValueAccess {
 const BY_VALUE: ValueAccess = {
   read: (control) => control.value,
   write: (control, value) => {
-    control.value = value
+    // A page may only empty a native file field: another file than the one asked for goes.
+    if (control.type !== 'file') control.value = value
+    else if (control.value !== value) control.value = ''
   },
 }
 
@@ -246,6 +248,15 @@ export function focusInside(element: HTMLElement, options?: FocusOptions): void 
   if (holdsFocus(element) && (active !== element || isTabbable(element))) return
   ;(tabbables(element.shadowRoot ?? element)[0] ?? element).focus(options)
 }
+
+/**
+ * Whether `property` is still free to hold: a button the host set busy or disabled itself stays
+ * the host's, and is not handed back a value it has since changed.
+ */
+export const isFree =
+  (property: string) =>
+  (element: HTMLElement): boolean =>
+    (element as unknown as Record<string, unknown>)[property] !== true
 
 /** `apply()` remembers the value it first found on an element; `release()` writes it back. */
 export class PropertyHold {

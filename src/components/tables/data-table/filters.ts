@@ -30,6 +30,12 @@ export function filterOut(value: FilterValue | null | undefined): FilterValue | 
   return Array.isArray(value) ? value : value.trim()
 }
 
+/** Whether two values filter the same: the order the options were ticked in says nothing. */
+export function sameFilter(a: FilterValue | null, b: FilterValue | null): boolean {
+  if (!Array.isArray(a) || !Array.isArray(b)) return a === b
+  return a.length === b.length && a.every((value) => b.includes(value))
+}
+
 /** An option without a label of its own: in a `person` column, the person's name. */
 function optionLabel(column: TableColumnData, value: string): string {
   return (

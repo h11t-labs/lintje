@@ -96,7 +96,7 @@
 .lintje-list__row.is-static:focus-within .lintje-list__title { display: block; white-space: normal; overflow-wrap: anywhere; }
 .lintje-list__row:not(.is-static):hover .lintje-list__title,
 .lintje-list__title[href]:hover { text-decoration: underline; }
-.lintje-list__sub { font: var(--text-small); color: var(--color-text-muted); }
+.lintje-list__sub { font: var(--text-small); color: var(--color-text-muted); overflow-wrap: anywhere; }
 .lintje-list__progress { margin-top: var(--space-1); }
 .lintje-list__icon { grid-area: icon; color: var(--color-text-muted); }
 .lintje-list__avatar,
