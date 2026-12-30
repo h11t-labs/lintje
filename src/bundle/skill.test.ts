@@ -469,6 +469,15 @@ find('lintje-page-header')!.data = { title: 'Titel', fourth: 1 }`,
     expect(out).toContain('5 datatoewijzingen gevonden · 4 gecontroleerd')
   })
 
+  it('reads on after JSX that other compilers build, and skips a script that is broken', () => {
+    const wrong = "document.querySelector('lintje-chart').data = { typo: 1 }"
+    for (const jsx of ['<p>x > y</p>', '<p>a } b</p>', '<p title={first, second} />'])
+      expect(check('page.jsx', `const part = ${jsx}\n${wrong}`).join(' ')).toContain('data.typo')
+    expect(check('classic.js', `var n = 010\n${wrong}`).join(' ')).toContain('data.typo')
+    for (const broken of ['let a = ;', 'let a; let a;', 'const p = <p>x > y</p>; let a; let a;'])
+      expect(check('page.jsx', `${broken}\n${wrong}`).join(' ')).toMatch(/^1  hint  script/)
+  })
+
   it('reads only the scripts that run, with what a server template fills in', () => {
     const chart = "document.querySelector('lintje-chart').data = "
     expect(
