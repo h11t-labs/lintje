@@ -757,6 +757,26 @@ describe('lintje-filter-column: below 768 px', () => {
     )
   })
 
+  it('keeps an open sheet draft while the host temporarily clears data', async () => {
+    const { element } = await mount([KIND])
+    const data = element.data
+    await phone(element)
+    root(element).querySelector<HTMLElement>('.lintje-filter-column__open')!.click()
+    await element.updateComplete
+    const groupInSheet = () =>
+      root(element).querySelector('lintje-filter-sheet')!.querySelector('lintje-checkbox-group')
+    change(groupInSheet()!, ['ai'])
+    await element.updateComplete
+    expect(element.draft).toEqual({ soort: ['ai'] })
+    element.data = null
+    await element.updateComplete
+    expect(groupInSheet()).toBeNull()
+    element.data = data
+    await element.updateComplete
+    expect(element.sheetOpen).toBe(true)
+    expect(groupInSheet()?.value).toEqual(['ai'])
+  })
+
   it('opens the sheet with a draft that commits on "Toepassen" only', async () => {
     const { element, sent } = await mount([KIND, ACCESS])
     await phone(element)

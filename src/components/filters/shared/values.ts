@@ -14,8 +14,10 @@ export class FilterModel {
     return Object.fromEntries(this.visible.map(({ key, default: value }) => [key, value]))
   }
 
-  receive(filters: FilterDefinition[] = [], current: Values, draft?: Values) {
-    this.visible = filters.filter((filter) => !filter.hidden)
+  receive(filters: FilterDefinition[] | undefined, current: Values, draft?: Values) {
+    this.visible = filters?.filter((filter) => !filter.hidden) ?? []
+    // A gap in host data hides the controls without acknowledging a pending choice.
+    if (!filters) return
     const values: Values = Object.fromEntries(this.visible.map(({ key, value }) => [key, value]))
     const signature = JSON.stringify(values)
     if (signature === this.#signature) return
@@ -96,7 +98,10 @@ export function choiceText(
     case 'text':
       return typeof value === 'string' && value !== '' ? value : null
     case 'slider':
-      if (typeof value === 'string') return filter.unit ? `${value} ${filter.unit}` : value
+      if (typeof value === 'string') {
+        if (!value || !filter.steps?.includes(value)) return null
+        return filter.unit ? `${value} ${filter.unit}` : value
+      }
       return typeof value === 'number' ? figureText(value, filter.unit) : null
     case 'number':
       return typeof value === 'number' ? figureText(value, filter.unit) : null

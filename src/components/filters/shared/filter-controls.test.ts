@@ -53,3 +53,30 @@ it('keeps both changes when the bar has not rendered between events', async () =
   }
   expect(view.values).toEqual({ niveau: 'Midden', tweede: 'Midden' })
 })
+
+it.each(['lintje-filter-bar', 'lintje-filter-column'] as const)(
+  '%s hides controls without data and keeps a pending choice on return',
+  async (tag) => {
+    const view = document.createElement(tag)
+    const data = { filters: [level] }
+    view.data = data
+    document.body.append(view)
+    await view.updateComplete
+    const slider = () => view.shadowRoot!.querySelector('lintje-range')
+    slider()!.dispatchEvent(new CustomEvent('lintje-change', { detail: { value: 'Midden' } }))
+    await view.updateComplete
+    expect(slider()?.value).toBe('Midden')
+    view.data = null
+    await view.updateComplete
+    expect(slider()).toBeNull()
+    view.data = data
+    await view.updateComplete
+    expect(slider()?.value).toBe('Midden')
+  },
+)
+
+it.each(['', 'Onbekend', '10'])('omits a slider step outside the declared values (%j)', (value) => {
+  const filter = { ...level, value, steps: [0, 10, 20] }
+  expect(valueText(filter, value)).toBe('alle')
+  expect(filterChips([filter])).toEqual([])
+})
