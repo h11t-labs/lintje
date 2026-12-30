@@ -1014,11 +1014,14 @@ export class LintjeDataTable extends LintjeContentTileElement {
     const data = this.data
     if (!data) return nothing
     this.#selection = new TableSelection(this.checkedIds, data.uncheckableIds)
-    if (this.bare) return this.table(this.#edges)
+    // Tile and modal share a page, but each has its own scroll edges and focus targets.
+    const pages = this.bare || this.shownState === 'ready' ? this.pages(data) : null
+    const table = pages ? this.table(this.#edges, pages) : nothing
+    if (this.bare) return table
     // The region stands outside the switch of states, as the tile's does: one that comes in with
     // its words is not read out.
     if (this.plain)
-      return html`${this.content()}<span class="visually-hidden" role="status"
+      return html`${this.content(table)}<span class="visually-hidden" role="status"
           >${this.#live.text}</span
         >`
     const ready = this.shownState === 'ready'
@@ -1058,12 +1061,12 @@ export class LintjeDataTable extends LintjeContentTileElement {
           ? html`<lintje-announcement slot="notice" .data=${data.notice}></lintje-announcement>`
           : nothing
       }
-      ${this.content(true)}
+      ${this.content(table, true)}
     </lintje-tile>
 
     ${this.renderExpandModal(
       // Sort, page and checked rows live on the element, so the modal shows the same state.
-      this.expanded && ready ? this.table(this.#modalEdges) : nothing,
+      this.expanded && pages ? this.table(this.#modalEdges, pages) : nothing,
       {
         heading: data.title,
         subtitle,
@@ -1107,7 +1110,10 @@ export class LintjeDataTable extends LintjeContentTileElement {
    * The table, or its state. In a tile the skeleton goes in the tile's `loading` slot and empty
    * and error are the tile's; `plain`, without a tile, draws them in the tile's form.
    */
-  private content(inTile = false): TemplateResult | typeof nothing {
+  private content(
+    table: TemplateResult | typeof nothing,
+    inTile = false,
+  ): TemplateResult | typeof nothing {
     const data = this.data as DataTableData
     // Asked in every state, so an empty state that comes back is announced again.
     const stated = inTile ? nothing : this.renderPlainState({ ...data, state: this.shownState })
@@ -1120,20 +1126,30 @@ export class LintjeDataTable extends LintjeContentTileElement {
       case 'error':
         return stated
       default:
-        return this.table(this.#edges)
+        return table
     }
   }
 
-  private table(edges: ScrollEdges): TemplateResult {
-    const data = this.data as DataTableData
+  private pages(data: DataTableData) {
     const rows = this.sortedRows
-    const mobile = this.#mobile.matches
     const group = this.groupColumn
-    const grouped = Boolean(group)
     const groups = group ? groupRows(this.rows, rows, group) : null
+    return tablePages(rows, groups, {
+      page: this.page,
+      mobilePage: this.mobilePage,
+      pageSize: group ? this.groupsPerPage : (data.pageSize ?? 25),
+      host: this.host,
+      rowTotal: this.rowTotal,
+      collapsed: this.shutGroups,
+    })
+  }
+
+  private table(edges: ScrollEdges, pages: ReturnType<typeof tablePages>): TemplateResult {
+    const mobile = this.#mobile.matches
     const host = this.host
-    const pageSize = grouped ? this.groupsPerPage : (data.pageSize ?? 25)
     const {
+      groups,
+      pageSize,
       units,
       mobileSize,
       mobilePage,
@@ -1144,14 +1160,8 @@ export class LintjeDataTable extends LintjeContentTileElement {
       visible,
       mobileRows,
       before,
-    } = tablePages(rows, groups, {
-      page: this.page,
-      mobilePage: this.mobilePage,
-      pageSize,
-      host,
-      rowTotal: this.rowTotal,
-      collapsed: this.shutGroups,
-    })
+    } = pages
+    const grouped = Boolean(groups)
     // The count stands once: in a pager of rows when there is one, else in the toolbar.
     const paged = !grouped && (mobile ? mobilePageCount : pageCount) > 1
     const unit = grouped ? { many: 'groepen', one: 'groep' } : { many: 'rijen', one: 'rij' }

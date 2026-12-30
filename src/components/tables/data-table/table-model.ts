@@ -75,6 +75,8 @@ export function tablePages(
     ? groups.slice(0, start).reduce((count, group) => count + group.rows.length, 0)
     : start
   return {
+    groups,
+    pageSize,
     units,
     mobileSize,
     mobilePage,
