@@ -11,6 +11,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import './data-table'
 import * as model from './table-model'
+import { TableColumns } from './table-columns'
+import { TableSelection } from './table-selection'
 import type { LintjePagination } from '../pagination/pagination'
 import type { DataTableData, SortState } from '../../../types'
 
@@ -734,6 +736,27 @@ describe('a date column', () => {
 })
 
 describe('the expanded table', () => {
+  it('shares columns and selection across both layouts and copies, then rebuilds on change', async () => {
+    const element = (await mount()) as TableElement & { expanded: boolean; hiddenKeys: string[] }
+    const shown = vi.spyOn(TableColumns.prototype, 'shown')
+    const scope = vi.spyOn(TableSelection.prototype, 'scope')
+    try {
+      element.data = { ...element.data, expandable: true, selectable: true, columnChooser: true }
+      element.expanded = true
+      await element.updateComplete
+      expect(element.shadowRoot?.querySelectorAll('.lintje-data-table__full')).toHaveLength(2)
+      expect(shown).toHaveBeenCalledOnce()
+      expect(scope).toHaveBeenCalledOnce()
+      element.hiddenKeys = ['note']
+      await element.updateComplete
+      expect(shown).toHaveBeenCalledTimes(2)
+      expect(shown.mock.calls[1]?.[1]).toEqual(['note'])
+    } finally {
+      shown.mockRestore()
+      scope.mockRestore()
+    }
+  })
+
   it('sorts and groups once for the tile and modal together', async () => {
     const element = (await mount()) as TableElement & { expanded: boolean }
     const sort = vi.spyOn(model, 'sortRows')
