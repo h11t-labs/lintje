@@ -1548,8 +1548,8 @@ vragen en zegt ook wanneer een andere beter past; die keuze staat bij de soorten
   springt hij; alleen het eerste teken tilt hij met beweging op. De tooltip glijdt mee naar zijn
   nieuwe plek, zodat het oog hem houdt.
 - **De tooltip staat vast bij zijn teken**, op de plek die het toetsenbord gebruikt, nooit bij de
-  aanwijzer en nooit over zijn eigen teken, en hij verandert pas als de aanwijzer een ander teken
-  aanwijst. Hij vangt de aanwijzer: hij blijft staan zolang die op het teken of op de tooltip
+  aanwijzer en nooit over zijn eigen teken: ernaast, en op een kaart of heatmap waar dat aan geen
+  kant past eronder of erboven. Hij verandert pas als de aanwijzer een ander teken aanwijst. Hij vangt de aanwijzer: hij blijft staan zolang die op het teken of op de tooltip
   staat, en op weg erheen mag de aanwijzer over een buur gaan; elke andere beweging volgt hij
   meteen. Bereikt de aanwijzer hem, dan gaat de nadruk terug naar zijn teken. Escape haalt hem weg zonder de focus te verplaatsen. Op een aanraakscherm laat hij een tik door naar het teken eronder.
 - **Een taart rangschikt en vouwt zelf.** Haar delen zijn de onderverdelingen van één variabele:

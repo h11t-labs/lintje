@@ -16,6 +16,8 @@ export interface PlotPoint {
   side?: 'left'
   /** Where the tooltip ends when it does not fit right of `x` (`TooltipState.flip`). */
   flip?: number
+  /** Half the mark's height (`TooltipState.reach`). */
+  reach?: number
 }
 
 /** What the drawing (the `<svg>`) takes, and its marks. */
@@ -104,6 +106,7 @@ export function plotKeys(
       (box.top - origin.top) / scale + point.y,
       point.content,
       point.side ?? (point.flip != null ? left + point.flip : undefined),
+      point.reach,
     )
   }
   const show = (drawing: Element, index: number) => {

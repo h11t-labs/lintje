@@ -151,6 +151,7 @@ export function renderHeatmap(spec: HeatmapSpec, options: ChartOptions): Templat
     return {
       x: (cell.left + cell.width / 2 - box.left) / scale,
       y: (cell.top + cell.height / 2 - box.top) / scale,
+      reach: cell.height / 2 / scale,
       content: contentAt(row, column),
       // An empty cell is said as its tooltip reads: "ma · 2: geen meting".
       sentence: value == null ? undefined : cellSentence(row, column, value),

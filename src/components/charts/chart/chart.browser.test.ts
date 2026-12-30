@@ -404,6 +404,43 @@ describe.each([
   },
 )
 
+describe('the tooltip on a narrow heatmap', () => {
+  it('stands clear of the cell the arrow keys reach, under or over it', async () => {
+    const tile = document.createElement('lintje-chart')
+    tile.style.display = 'block'
+    tile.style.width = '300px'
+    tile.data = {
+      title: 'Drukte',
+      description: 'Drukte per dag.',
+      chart: {
+        kind: 'heatmap',
+        rowLabels: ['ma', 'di', 'wo', 'do', 'vr'],
+        columnLabels: ['8', '9', '10'],
+        values: Array.from({ length: 5 }, () => [4, 8, 6]),
+        unit: 'aanvragen',
+      },
+    }
+    document.body.append(tile)
+    await tile.updateComplete
+    const all = (selector: string): Element[] => [...tile.shadowRoot!.querySelectorAll(selector)]
+    await expect.poll(() => all('.lintje-heatmap__slot').length).toBe(15)
+    await frames()
+    tile.shadowRoot!.querySelector<HTMLElement>('.lintje-heatmap__grid')!.focus()
+    await userEvent.keyboard('{Home}{ArrowRight}')
+    await expect.poll(() => all('.lintje-chart-tooltip').length).toBe(1)
+    await frames()
+    const area = tile.shadowRoot!.querySelector('[data-tooltip-anchor]')!.getBoundingClientRect()
+    const cell = all('.lintje-heatmap__slot')[1]!.getBoundingClientRect()
+    const box = all('.lintje-chart-tooltip')[0]!.getBoundingClientRect()
+    const middle = cell.left + cell.width / 2
+    expect(all('.lintje-chart-tooltip')[0]!.textContent).toContain('9')
+    // Neither side has room for it.
+    expect(middle + 12 + box.width).toBeGreaterThan(area.right)
+    expect(middle - 12 - box.width).toBeLessThan(area.left)
+    expect(box.top >= cell.bottom || box.bottom <= cell.top).toBe(true)
+  })
+})
+
 describe('a heatmap in its modal', () => {
   it('takes the first Escape for its tooltip, and the modal stays open', async () => {
     const tile = document.createElement('lintje-chart')

@@ -31,3 +31,5 @@
 
 - Een open submenu in de menubalk sluit als de muis naar een ander menu-item gaat. Staat het
   toetsenbord erin, dan blijft het open. (#614)
+- De tooltip van een smalle kaart of heatmap staat niet meer over het teken waar hij bij hoort, maar
+  eronder of erboven. Zo kun je het teken ook aanklikken. (#614)
