@@ -9,6 +9,7 @@ import {
   DEFAULT_PLOT_AREA,
   axisColumn,
   axisScale,
+  figureDecimals,
   plotWidth,
   xPosition,
   yPosition,
@@ -157,7 +158,16 @@ export function renderLineChart(spec: LineSpec, options: ChartOptions): Template
     series.flatMap((row) => row.values).filter((value): value is number => value != null),
     series.flatMap((row) => (forecasts(row) ? intervalValues(row.forecast) : [])),
   )
-  const { min, max, ticks } = fixedMax == null ? scale : axisScale(fixedMax, 4, scale.min)
+  const decimals = figureDecimals(
+    series.flatMap((row) => [
+      ...row.values,
+      ...(forecasts(row) ? intervalValues(row.forecast) : []),
+    ]),
+  )
+  const { min, max, ticks } =
+    fixedMax == null
+      ? scale
+      : axisScale(fixedMax, 4, scale.min, [...scale.ticks, fixedMax].every(Number.isInteger))
   // The first x label is centered on the plot's left edge; the column keeps room for half of it.
   const axis = axisColumn(ticks, controller.width, {
     font: controller.font,
@@ -251,7 +261,7 @@ export function renderLineChart(spec: LineSpec, options: ChartOptions): Template
       rows: visible.flatMap((row) => [
         {
           label: row.label,
-          value: row.values[i] == null ? 'geen gegevens' : formatNumber(row.values[i]!),
+          value: row.values[i] == null ? 'geen gegevens' : formatNumber(row.values[i]!, decimals),
           color: colorOf(row),
           // The swatch says how the point is drawn, as the legend does; dotted in a forecast.
           marker: row.comparison
@@ -260,7 +270,7 @@ export function renderLineChart(spec: LineSpec, options: ChartOptions): Template
               ? ('dotted' as const)
               : ('line' as const),
         },
-        ...(isForecast(row, i) && row.forecast ? [intervalRow(row.forecast, i)] : []),
+        ...(isForecast(row, i) && row.forecast ? [intervalRow(row.forecast, i, decimals)] : []),
       ]),
       ...(here.length ? { events: here } : {}),
     }
@@ -460,7 +470,9 @@ export function renderLineChart(spec: LineSpec, options: ChartOptions): Template
           lastValue: (() => {
             const first = visible.find((row) => !row.comparison)
             const value = first?.values[lastKnown]
-            return value != null ? `${formatNumber(value)}${unit ? ` ${unit}` : ''}` : undefined
+            return value != null
+              ? `${formatNumber(value, decimals)}${unit ? ` ${unit}` : ''}`
+              : undefined
           })(),
         })
       : nothing,

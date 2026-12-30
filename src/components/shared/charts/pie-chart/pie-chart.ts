@@ -17,6 +17,7 @@ import { styleProps } from '../../../../core/style-props'
 import { formatNumber, formatPercent } from '../../../../core/format'
 import { chartColor } from '../shared/colors'
 import { renderTooltip } from '../shared/tooltip'
+import { figureDecimals } from '../shared/scale'
 import type { ChartOptions, TooltipContent } from '../shared/controller'
 import { markSelection, type MarkAttributes } from '../shared/mark-select'
 import { drawingRole, focusRingStyle, renderFocusRing, renderLegend } from '../shared/axes'
@@ -120,6 +121,7 @@ export function renderPieChart(spec: PieSpec, options: ChartOptions): TemplateRe
   const size = expanded ? Math.max(240, Math.min(560, controller.height - 24)) : pieSize(spec)
 
   const total = segments.reduce((sum, segment) => sum + segment.value, 0)
+  const decimals = figureDecimals(known.map((segment) => segment.value))
   const percent = (value: number) => (total > 0 ? formatPercent((value / total) * 100) : NO_SHARE)
   const radius = size / 2
   const innerRadius = donut ? radius * 0.62 : 0
@@ -158,6 +160,16 @@ export function renderPieChart(spec: PieSpec, options: ChartOptions): TemplateRe
     const start = angle
     const end = angle + part * 360
     angle = end
+    // Nothing to draw, not even the edge that keeps two parts apart.
+    if (part === 0) return { segment, i, d: '', color: colors[i], middle: start }
+    if (part === 1) {
+      // An arc that ends where it starts draws nothing: the whole is two halves, a ring's hole
+      // the other way round.
+      const circle = (r: number, sweep: 0 | 1) =>
+        `M ${radius} ${radius - r} A ${r} ${r} 0 1 ${sweep} ${radius} ${radius + r} A ${r} ${r} 0 1 ${sweep} ${radius} ${radius - r} Z`
+      const d = donut ? `${circle(radius, 1)} ${circle(innerRadius, 0)}` : circle(radius, 1)
+      return { segment, i, d, color: colors[i], middle: (start + end) / 2 }
+    }
     const largeArc = part > 0.5 ? 1 : 0
     const [x1, y1] = point(start, radius)
     const [x2, y2] = point(end, radius)
@@ -201,7 +213,7 @@ export function renderPieChart(spec: PieSpec, options: ChartOptions): TemplateRe
     controller.requestUpdate()
   }
   const share = (segment: PieSegment) =>
-    `${formatNumber(segment.value)} · ${percent(segment.value)}`
+    `${formatNumber(segment.value, decimals)} · ${percent(segment.value)}`
   const contentAt = (i: number): TooltipContent => ({
     title: segments[i].label,
     rows: [{ label: 'Aantal', value: share(segments[i]), color: colors[i] }],
@@ -257,6 +269,8 @@ export function renderPieChart(spec: PieSpec, options: ChartOptions): TemplateRe
         </defs>
         <g mask="url(#${id}-sweep)">
         ${arcs.map(({ segment, i, d, color }) => {
+          // Nothing to see or press; its legend row keeps the link.
+          if (!d) return nothing
           const mark = selection.of(links[i], segment.label, `${segment.label}: ${share(segment)}`)
           return svg`
           <path d=${d} fill=${color}
@@ -310,7 +324,7 @@ export function renderPieChart(spec: PieSpec, options: ChartOptions): TemplateRe
               <tr class="lintje-pie-chart__row ${hover === i ? 'is-hovered' : ''} ${rowState(i)}"
                   @mouseenter=${() => setHover(i)} @mouseleave=${() => setHover(null)}>
                 <th scope="row" class="lintje-pie-chart__label">${rowLabel(segment, i)}</th>
-                <td class="lintje-pie-chart__value">${formatNumber(segment.value)}</td>
+                <td class="lintje-pie-chart__value">${formatNumber(segment.value, decimals)}</td>
                 <td class="lintje-pie-chart__value">${percent(segment.value)}</td>
               </tr>
             `,
@@ -337,7 +351,7 @@ export function renderPieChart(spec: PieSpec, options: ChartOptions): TemplateRe
                   ? `, zonder ${missing.map((segment) => segment.label).join(', ')}`
                   : ''
               }</th>
-              <td class="lintje-pie-chart__total">${formatNumber(total)}</td>
+              <td class="lintje-pie-chart__total">${formatNumber(total, decimals)}</td>
               <td class="lintje-pie-chart__total"></td>
             </tr>
           </tfoot>

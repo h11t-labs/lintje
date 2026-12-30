@@ -28,6 +28,7 @@ import {
 } from 'lit'
 import { classMap } from 'lit/directives/class-map.js'
 import { ref } from 'lit/directives/ref.js'
+import { repeat } from 'lit/directives/repeat.js'
 import { define, type FrameSettings } from '../../../core/element'
 import { isNewTabClick } from '../../../core/links'
 import { fromSlotted } from '../../../core/slots'
@@ -88,7 +89,14 @@ import {
   isDateFormat,
   type Row,
 } from './table-columns'
-import { groupRows, sortRows, tablePages, MOBILE_PAGE_SIZE, type Group } from './table-model'
+import {
+  groupRows,
+  sortRows,
+  tablePages,
+  uniqueKeys,
+  MOBILE_PAGE_SIZE,
+  type Group,
+} from './table-model'
 import {
   columnsChange,
   filterOut,
@@ -433,6 +441,7 @@ export class LintjeDataTable extends LintjeContentTileElement {
 
   protected override willUpdate(changed: PropertyValues<this>): void {
     super.willUpdate(changed)
+    this.#editing.beforeDraw(this.renderRoot)
     if (changed.has('data') || changed.has('checkedIds')) this.#noteFocus()
     if (!changed.has('data')) return
     this.#fields = new TableColumns(this.data)
@@ -553,7 +562,7 @@ export class LintjeDataTable extends LintjeContentTileElement {
 
   protected override updated(changed: PropertyValues<this>): void {
     super.updated(changed)
-    this.#editing.restoreFocus(this.renderRoot)
+    this.#editing.afterDraw(this.renderRoot)
     this.#keepFocus()
   }
 
@@ -726,6 +735,15 @@ export class LintjeDataTable extends LintjeContentTileElement {
   private get sortedRows(): Row[] {
     if (this.host) return this.rows
     return sortRows(this.rows, this.#fields, this.activeSort)
+  }
+
+  /** The rows in the order they are drawn, over every page: by group, without the shut ones. */
+  private get drawnRows(): Row[] {
+    const group = this.groupColumn
+    if (!group) return this.sortedRows
+    return groupRows(this.rows, this.sortedRows, group)
+      .filter(({ key }) => !this.shutGroups.includes(key))
+      .flatMap(({ rows }) => rows)
   }
 
   private toggleSort(column: TableColumnData): void {
@@ -1370,8 +1388,15 @@ export class LintjeDataTable extends LintjeContentTileElement {
     }
     const span =
       columns.length + (selectable ? 1 : 0) + (details ? 1 : 0) + (this.actionColumn ? 1 : 0)
-    const rowsOf = (list: Row[], first: number, inGroup: boolean): unknown =>
-      list.map((row, index) => this.fullRow(row, first + index, grid, copy, inGroup))
+    // By key: a row that shifts takes its open field along, instead of lending it to another row.
+    const rowsOf = (list: Row[], first: number, inGroup: boolean): unknown => {
+      const keys = uniqueKeys(list.map((row) => this.rowKey(row)))
+      return repeat(
+        list,
+        (_, index) => keys[index],
+        (row, index) => this.fullRow(row, first + index, grid, copy, inGroup),
+      )
+    }
 
     return html`<table
       class="lintje-data-table__full ${this.busy ? 'is-waiting' : ''}"
@@ -1420,16 +1445,20 @@ export class LintjeDataTable extends LintjeContentTileElement {
         groups
           ? (() => {
               let first = 0
-              return groups.map((group) => {
-                const open = !this.shutGroups.includes(group.key)
-                const start = first
-                first += open ? group.rows.length : 0
-                return html`<tbody class="lintje-data-table__group">
+              return repeat(
+                groups,
+                ({ key }) => key,
+                (group) => {
+                  const open = !this.shutGroups.includes(group.key)
+                  const start = first
+                  first += open ? group.rows.length : 0
+                  return html`<tbody class="lintje-data-table__group">
                   ${this.groupRow(group, open)}
                   ${open ? rowsOf(group.rows, start, true) : nothing}
                   ${open ? this.subtotalRow(group, columns) : nothing}
                 </tbody>`
-              })
+                },
+              )
             })()
           : html`<tbody>
               ${rowsOf(visible, 0, false)}
@@ -2668,7 +2697,7 @@ export class LintjeDataTable extends LintjeContentTileElement {
         const others = this.checkedIds.filter((key) => key !== id)
         if (on && this.#shift && this.data?.bulkActions) {
           const uncheckable = this.#selection.disabled
-          const order = this.sortedRows
+          const order = this.drawnRows
             .map((candidate) => this.rowKey(candidate))
             .filter((key) => !uncheckable.has(key))
           this.setChecked(withRange(this.checkedIds, rangeIds(order, this.#rangeAnchor, id)))
@@ -2687,7 +2716,11 @@ export class LintjeDataTable extends LintjeContentTileElement {
     onChange: (checked: boolean) => void,
     disabled: boolean = false,
   ): TemplateResult {
-    return html`<label class="lintje-choice${disabled ? ' is-disabled' : ''}">
+    // A Shift+press selects text, after which Chromium no longer passes the click to the checkbox.
+    const press = (event: MouseEvent): void => {
+      if (event.shiftKey) event.preventDefault()
+    }
+    return html`<label class="lintje-choice${disabled ? ' is-disabled' : ''}" @mousedown=${press}>
       <input
         type="checkbox"
         class="lintje-choice__input"

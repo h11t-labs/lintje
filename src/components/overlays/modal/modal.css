@@ -47,6 +47,8 @@
   /* LintjeModal sets --chart-h-expanded on this body; a chart reads its own height token. */
   --chart-h-main: var(--chart-h-expanded);
   --chart-h-small: var(--chart-h-expanded);
+  /* A table's selection bar sticks at this body's edge, past its padding, not under the page's bars. */
+  --lintje-stuck-top: calc(var(--space-5) * -1);
 }
 
 /* Both wrap, as the small dialog's footer does: a button of the host's never leaves the window. */

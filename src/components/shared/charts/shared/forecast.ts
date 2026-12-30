@@ -67,17 +67,17 @@ export function hasInterval(
 /**
  * The tooltip's line under a forecast value: low – high, the one bound there is, or no margin.
  */
-export function intervalRow(forecast: ChartForecast, index: number): TooltipRow {
+export function intervalRow(forecast: ChartForecast, index: number, decimals = 0): TooltipRow {
   const { low, high } = boundsAt(forecast, index)
   if (low != null && high != null) {
     return {
       label: 'laag – hoog',
-      value: `${formatNumber(low)} – ${formatNumber(high)}`,
+      value: `${formatNumber(low, decimals)} – ${formatNumber(high, decimals)}`,
       note: true,
     }
   }
-  if (low != null) return { label: 'ondergrens', value: formatNumber(low), note: true }
-  if (high != null) return { label: 'bovengrens', value: formatNumber(high), note: true }
+  if (low != null) return { label: 'ondergrens', value: formatNumber(low, decimals), note: true }
+  if (high != null) return { label: 'bovengrens', value: formatNumber(high, decimals), note: true }
   return { label: 'laag – hoog', value: 'geen marge', note: true }
 }
 

@@ -65,6 +65,18 @@ function sentence(filters: FilterDefinition[], values: Values): SentencePart[] {
   return parts
 }
 
+/**
+ * The height of each bar that sticks on the page, the latest told last. Usually one; the next
+ * page's bar may already stand when the previous one goes.
+ */
+const rooms = new Map<object, number>()
+
+/** What sticks further down the page (a table's selection bar) stands under this height. */
+function showRoom(height: number): void {
+  setFrameState({ sentenceHeight: height })
+  document.documentElement.style.setProperty('--lintje-filter-bar-room', `${height}px`)
+}
+
 export class LintjeFilterBar extends LintjeElement {
   static override styles = shadowCss(layoutCss)
 
@@ -186,7 +198,12 @@ export class LintjeFilterBar extends LintjeElement {
     super.disconnectedCallback()
     this.#sentenceSize?.disconnect()
     this.#sentenceSize = null
-    if (!this.data?.standalone) clearFilterZone()
+    if (this.data?.standalone) return
+    rooms.delete(this)
+    const left = [...rooms.values()].at(-1)
+    if (left !== undefined) return showRoom(left)
+    clearFilterZone()
+    document.documentElement.style.removeProperty('--lintje-filter-bar-room')
   }
 
   protected override updated(changed: PropertyValues<this>): void {
@@ -222,9 +239,11 @@ export class LintjeFilterBar extends LintjeElement {
   // sentence wraps; above, the closed bar's, whose reset wraps under the sentence on a narrow host.
   #reportHeight(): void {
     const zone = this.renderRoot.querySelector('lintje-filter-zone')
-    if (this.data?.standalone || !zone) return
+    if (this.data?.standalone || !zone || !this.isConnected) return
     const height = this.mobile.matches ? zone.getBoundingClientRect().height : this.#barHeight
-    setFrameState({ sentenceHeight: height })
+    rooms.delete(this)
+    rooms.set(this, height)
+    showRoom(height)
   }
 
   #watchSentence(): void {

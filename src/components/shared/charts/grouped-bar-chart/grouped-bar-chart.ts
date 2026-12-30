@@ -9,6 +9,7 @@ import {
   axisColumn,
   band,
   barSpan,
+  figureDecimals,
   valueScale,
 } from '../shared/scale'
 import { formatNumber, formatDataLabel, dataLabelFits } from '../../../../core/format'
@@ -57,6 +58,7 @@ export function renderGroupedBarChart(spec: GroupedBarSpec, options: ChartOption
   )
   // Every series sets the scale, so switching one off moves nothing up or down.
   const { min, max, ticks } = valueScale(series.flatMap((row) => known(row.values)))
+  const decimals = figureDecimals(series.flatMap((row) => row.values))
   const axis = axisColumn(ticks, controller.width, { font: controller.font })
   const slotWidth =
     band(0, labels.length, chartArea(options, { left: axis.width })).width /
@@ -88,7 +90,7 @@ export function renderGroupedBarChart(spec: GroupedBarSpec, options: ChartOption
   // Labels only if each fits its slot; adjacent slots are 2 px apart.
   const showLabels = visible.every((row) =>
     known(row.values).every((value) =>
-      dataLabelFits(formatDataLabel(value, slotWidth), slotWidth - 2),
+      dataLabelFits(formatDataLabel(value, slotWidth, decimals), slotWidth - 2),
     ),
   )
 
@@ -105,7 +107,7 @@ export function renderGroupedBarChart(spec: GroupedBarSpec, options: ChartOption
     title: labels[i],
     rows: visible.map((row) => ({
       label: row.label,
-      value: row.values[i] == null ? NO_DATA : formatNumber(row.values[i]!),
+      value: row.values[i] == null ? NO_DATA : formatNumber(row.values[i]!, decimals),
       color: row.color,
     })),
   })
@@ -139,7 +141,7 @@ export function renderGroupedBarChart(spec: GroupedBarSpec, options: ChartOption
             : selection.of(
                 row.links?.[i],
                 `${label} · ${row.label}`,
-                `${label}, ${row.label}: ${formatNumber(value)}`,
+                `${label}, ${row.label}: ${formatNumber(value, decimals)}`,
               )
           boxes.push({ x, y, width, height, mark })
           return svg`
@@ -155,7 +157,7 @@ export function renderGroupedBarChart(spec: GroupedBarSpec, options: ChartOption
                    draw in again. -->
               <g class="lintje-chart__series ${!row.hidden && showLabels ? '' : 'is-off'}">
                 <text x=${x + width / 2} y=${value < 0 ? y + height + 15 : y - 4} text-anchor="middle"
-                      class="lintje-chart__data-label">${formatDataLabel(value, slotWidth)}</text>
+                      class="lintje-chart__data-label">${formatDataLabel(value, slotWidth, decimals)}</text>
               </g>
             </g>
           `

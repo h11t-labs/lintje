@@ -74,6 +74,8 @@
   padding: var(--lintje-dialog-ring) var(--space-6);
   /* A field the focus scrolls to keeps its ring in view too. */
   scroll-padding-block: var(--lintje-dialog-ring);
+  /* A table's selection bar sticks at this body's edge, past its padding, not under the page's bars. */
+  --lintje-stuck-top: calc(var(--lintje-dialog-ring) * -1);
   font: var(--text-body);
 }
 /* The field gap of a form between the body's elements; the slotted footer and head do not count. */

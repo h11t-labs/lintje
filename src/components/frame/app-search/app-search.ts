@@ -222,9 +222,10 @@ export class LintjeAppSearch extends LintjeElement {
         return
       case 'Enter': {
         event.preventDefault()
+        // The rows still answer the previous term: search first, choose nothing.
+        if (this.#debounce.pending) return this.#debounce.flush()
         const item = this.results[this.active]
         if (item && !this.busy) this.choose(item)
-        else this.#debounce.flush()
       }
     }
   }

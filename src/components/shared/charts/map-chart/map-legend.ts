@@ -12,6 +12,7 @@ import { seriesStyle } from './series-style'
 import { CLASSES, pointRadius, seriesKey } from './marks'
 import { assumed, figureless, withUnit, type MapDrawing } from './drawings'
 import type { MapSeriesKey } from '../shared/types'
+import { figureDecimals } from '../shared/scale'
 
 /** The lines a tile shows before the rest folds under "Nog n lagen". */
 export const LEGEND_ROWS = 3
@@ -34,26 +35,26 @@ export interface MapLegendOptions {
 }
 
 /** The bounds of the five classes, as `classFor` divides the figures: equal steps to the max. */
-function classBounds(max: number): number[] {
-  return [0, 1, 2, 3, 4, 5].map((n) => (max * n) / 5)
+function classBounds({ low, max }: MapDrawing): number[] {
+  return [0, 1, 2, 3, 4, 5].map((n) => low + ((max - low) * n) / 5)
 }
 
-/** A bound between two classes: exact, with a decimal where the fifth of the max has one. */
+/** A bound between two classes: exact, with the decimals a fifth of the range has. */
 function formatBound(bound: number): string {
   if (Math.abs(bound) >= 10_000) return formatCompactNumber(bound)
-  return formatNumber(bound, Number.isInteger(bound) ? 0 : 1)
+  return formatNumber(bound, figureDecimals([bound]))
 }
 
-/** The classes on a tile: the ramp between 0 and the max; in the modal each class by its range. */
+/** The classes on a tile: the ramp from its low to its max; in the modal each class by its range. */
 function renderClasses(drawing: MapDrawing, expanded: boolean): TemplateResult {
-  const { max, unit } = drawing
+  const { low, max, decimals, unit } = drawing
   if (!expanded)
     return html`<span class="lintje-map-legend__key">
-      <span class="lintje-map-legend__figure">0</span>
+      <span class="lintje-map-legend__figure">${formatCompactNumber(low, decimals)}</span>
       <span class="lintje-map-legend__ramp">${CLASSES.map((klass) => html`<i ${styleProps({ background: klass })}></i>`)}</span>
-      <span class="lintje-map-legend__figure">${withUnit(formatCompactNumber(max), unit)}</span>
+      <span class="lintje-map-legend__figure">${withUnit(formatCompactNumber(max, decimals), unit)}</span>
     </span>`
-  const bounds = classBounds(max)
+  const bounds = classBounds(drawing)
   const items: LegendItem[] = CLASSES.map((klass, n) => ({
     label: withUnit(
       `${formatBound(bounds[n])} – ${formatBound(bounds[n + 1])}`,
@@ -67,9 +68,10 @@ function renderClasses(drawing: MapDrawing, expanded: boolean): TemplateResult {
 
 /** The figure a round number lands on between `min` and `max`, nearest their geometric middle. */
 function middle(min: number, max: number): number {
-  const centre = Math.sqrt(Math.max(min, 1) * max)
+  const floor = Math.max(min, max > 1 ? 1 : max / 100)
+  const centre = Math.sqrt(floor * max)
   let best = max / 4
-  for (let power = 10 ** Math.floor(Math.log10(Math.max(min, 1))); power <= max; power *= 10)
+  for (let power = 10 ** Math.floor(Math.log10(floor)); power <= max; power *= 10)
     for (const lead of [1, 2, 5]) {
       const figure = lead * power
       if (figure <= min || figure >= max) continue
@@ -83,9 +85,12 @@ function middle(min: number, max: number): number {
  * modal three nested circles at the size the points draw, each with its figure.
  */
 function renderSizes(drawing: MapDrawing, expanded: boolean): TemplateResult {
-  const { min, max, unit } = drawing
-  const range = withUnit(`${formatCompactNumber(min)} – ${formatCompactNumber(max)}`, unit)
-  if (!expanded || min >= max)
+  const { min, max, decimals, unit } = drawing
+  const range = withUnit(
+    `${formatCompactNumber(min, decimals)} – ${formatCompactNumber(max, decimals)}`,
+    unit,
+  )
+  if (!expanded || min >= max || max <= 0)
     return html`<span class="lintje-map-legend__key">
       <svg class="lintje-map-legend__sizes" width="49" height="22" aria-hidden="true">
         <circle cx="4" cy="11" r="3" /><circle cx="17.5" cy="11" r="6.5" /><circle cx="38" cy="11" r="10" />
@@ -103,7 +108,7 @@ function renderSizes(drawing: MapDrawing, expanded: boolean): TemplateResult {
       r,
       top: bottom - 2 * r,
       line: lines[n],
-      label: withUnit(formatCompactNumber(figure), n === 0 ? unit : ''),
+      label: withUnit(formatCompactNumber(figure, figureDecimals([figure])), n === 0 ? unit : ''),
     }
   })
   return html`<span class="lintje-map-legend__key">
@@ -120,10 +125,10 @@ function renderSizes(drawing: MapDrawing, expanded: boolean): TemplateResult {
 
 /** The widths: one wedge from thin to thick, with the range. */
 function renderWidths(drawing: MapDrawing): TemplateResult {
-  const { min, max, unit } = drawing
+  const { min, max, decimals, unit } = drawing
   return html`<span class="lintje-map-legend__key">
     <svg class="lintje-map-legend__wedge" width="58" height="12" aria-hidden="true"><path d="M0 5.5 L58 2 L58 10 L0 6.5 Z" /></svg>
-    <span class="lintje-map-legend__figure">${withUnit(`${formatCompactNumber(min)} – ${formatCompactNumber(max)}`, unit)}</span>
+    <span class="lintje-map-legend__figure">${withUnit(`${formatCompactNumber(min, decimals)} – ${formatCompactNumber(max, decimals)}`, unit)}</span>
   </span>`
 }
 

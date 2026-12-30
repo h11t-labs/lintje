@@ -7,7 +7,15 @@ import { ref } from 'lit/directives/ref.js'
 import { repeat } from 'lit/directives/repeat.js'
 import { styleProps } from '../../../../core/style-props'
 import { staggerStyle } from '../shared/stagger'
-import { axisColumn, valueScale, plotWidth, yPosition, type PlotArea } from '../shared/scale'
+import {
+  axisColumn,
+  figureDecimals,
+  tickDecimals,
+  valueScale,
+  plotWidth,
+  yPosition,
+  type PlotArea,
+} from '../shared/scale'
 import { lengthPx } from '../../../../core/length'
 import { formatNumber, textWidth, type TextFont } from '../../../../core/format'
 import { chartColor, lineCasing } from '../shared/colors'
@@ -136,7 +144,8 @@ export function placeDataLabels(
 
 const capitalise = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
 
-const withUnit = (value: number, unit?: string) => `${formatNumber(value)}${unit ? ` ${unit}` : ''}`
+const withUnit = (value: number, decimals: number, unit?: string) =>
+  `${formatNumber(value, decimals)}${unit ? ` ${unit}` : ''}`
 
 /**
  * Each series' colour and shape. A series that names no colour takes the next data colour that
@@ -190,13 +199,16 @@ export function renderScatterChart(spec: ScatterSpec, options: ChartOptions): Te
     options.mobile ? 3 : 6,
   )
   const y = valueScale([...drawable.map(({ point }) => point.y), threshold ?? 0])
+  const xDecimals = figureDecimals(drawable.map(({ point }) => point.x))
+  const yDecimals = figureDecimals([...drawable.map(({ point }) => point.y), threshold])
   const axis = axisColumn(y.ticks, controller.width, { font: controller.font })
   const area = chartArea(options, { left: axis.width, bottom: BOTTOM })
   const xPosition = (value: number) =>
     area.left + (plotWidth(area) * (value - x.min)) / (x.max - x.min)
 
+  const xTickDecimals = tickDecimals(x.ticks)
   const xLabels = x.ticks.map((tick, i) => ({
-    label: formatNumber(tick),
+    label: formatNumber(tick, xTickDecimals),
     x: xPosition(tick),
     anchor: i === x.ticks.length - 1 ? ('end' as const) : ('middle' as const),
   }))
@@ -215,7 +227,7 @@ export function renderScatterChart(spec: ScatterSpec, options: ChartOptions): Te
       ? [
           {
             key: THRESHOLD_KEY,
-            label: thresholdLabel ?? `Norm ${withUnit(threshold, unit)}`,
+            label: thresholdLabel ?? `Norm ${withUnit(threshold, yDecimals, unit)}`,
             color: 'var(--color-chart-emphasis)',
             shape: 'dashed' as const,
             hidden: thresholdOff,
@@ -230,8 +242,8 @@ export function renderScatterChart(spec: ScatterSpec, options: ChartOptions): Te
       title: point.label,
       rows: [
         { label: row.label, value: '', color: row.color, symbol: row.symbol },
-        { label: capitalise(xTitle), value: withUnit(point.x, xUnit) },
-        { label: capitalise(axisTitle), value: withUnit(point.y, unit) },
+        { label: capitalise(xTitle), value: withUnit(point.x, xDecimals, xUnit) },
+        { label: capitalise(axisTitle), value: withUnit(point.y, yDecimals, unit) },
       ],
     }
   }
@@ -240,7 +252,7 @@ export function renderScatterChart(spec: ScatterSpec, options: ChartOptions): Te
     if (threshold == null || thresholdOff) return content
     const norm = {
       label: thresholdLabel ?? 'Norm',
-      value: withUnit(threshold, unit),
+      value: withUnit(threshold, yDecimals, unit),
       color: 'var(--color-chart-emphasis)',
       marker: 'dashed' as const,
     }
@@ -267,7 +279,7 @@ export function renderScatterChart(spec: ScatterSpec, options: ChartOptions): Te
   )
 
   const thresholdY = threshold != null ? yPosition(threshold, y.max, area, y.min) : 0
-  const thresholdText = thresholdLabel ?? `norm ${withUnit(threshold ?? 0, unit)}`
+  const thresholdText = thresholdLabel ?? `norm ${withUnit(threshold ?? 0, yDecimals, unit)}`
   const dataLabels = placeDataLabels(
     points.map((entry, i) => ({ label: entry.point.label, ...at(i) })),
     spec.namedPoints ?? spec.dataLabels ?? [],

@@ -526,6 +526,14 @@ const CHARTS = [
     },
   },
   {
+    id: 'bar-decimals', title: 'Staven met decimalen',
+    description: 'Gemiddelde wachttijd in minuten per dag: ma 0,4, di 0,7, wo 0,25, do 0,9, vr 0,6.',
+    spec: {
+      kind: 'bar', labels: ['ma', 'di', 'wo', 'do', 'vr'], values: [0.4, 0.7, 0.25, 0.9, 0.6],
+      axisTitle: 'Gemiddelde wachttijd in minuten',
+    },
+  },
+  {
     id: 'bar-trend-gap', title: 'Staven met een onderbroken trendlijn',
     description: 'Afgehandelde aanvragen per dag deze week, met de vorige week als trendlijn. Van woensdag en zaterdag vorige week zijn geen gegevens, dus daar breekt de trendlijn.',
     spec: {
@@ -628,6 +636,19 @@ const CHARTS = [
       kind: 'target-progress', color: 'yellow',
       rows: breakdown('staffing_per_region').map((row) => ({ label: row.label, value: row.value })),
       target: 100, targetLabel: 'norm',
+    },
+  },
+  {
+    id: 'target-progress-over', title: 'Voortgang ver boven het doel',
+    description: 'Behandelde aanvragen als percentage van het doel: Balie Noord 210, Balie Zuid 96, Balie Oost 64.',
+    spec: {
+      kind: 'target-progress',
+      rows: [
+        { label: 'Balie Noord', value: 210 },
+        { label: 'Balie Zuid', value: 96 },
+        { label: 'Balie Oost', value: 64 },
+      ],
+      target: 100,
     },
   },
   {
@@ -776,6 +797,14 @@ const CHARTS = [
         { label: 'Post', value: 61 },
         { label: 'Telefoon', value: 158 },
       ],
+    },
+  },
+  {
+    id: 'pie-whole', title: 'Taart met één deel',
+    description: 'Alle 24 aanvragen kwamen digitaal binnen.',
+    spec: {
+      kind: 'pie', labelHeader: 'Kanaal',
+      segments: [{ label: 'Digitaal', value: 24 }, { label: 'Balie', value: 0 }],
     },
   },
   {

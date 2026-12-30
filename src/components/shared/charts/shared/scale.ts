@@ -82,10 +82,11 @@ export function axisColumn(
   const cap = Math.min(AXIS_COLUMN_MAX, Math.round(chartWidth * AXIS_COLUMN_SHARE))
   const needed = (format: (tick: number) => string) =>
     Math.ceil(Math.max(0, ...ticks.map((tick) => textWidth(format(tick), font))) + AXIS_GAP)
-  let format = formatNumber
+  const decimals = tickDecimals(ticks)
+  let format = (tick: number) => formatNumber(tick, decimals)
   let width = needed(format)
   if (width > cap) {
-    format = formatCompactNumber
+    format = (tick) => formatCompactNumber(tick, decimals)
     width = needed(format)
   }
   return { width: Math.min(cap, Math.max(minimum, width)), format }
@@ -100,7 +101,29 @@ function plotHeight(v: PlotArea): number {
 
 /** The decimals a value is written with, so a norm of 7.5 does not read 8. */
 export function fractionDigits(value: number): number {
-  return Number.isInteger(value) ? 0 : (String(value).split('.')[1]?.length ?? 0)
+  if (Number.isInteger(value)) return 0
+  // A very small number reads "8e-8": the exponent adds its places.
+  const [figure, exponent = '0'] = String(value).split('e')
+  // `Intl.NumberFormat` refuses more than a hundred.
+  return Math.min(100, Math.max(0, (figure!.split('.')[1]?.length ?? 0) - Number(exponent)))
+}
+
+/** The decimals the ticks of an axis share, so a step of 2.5 does not read 3, 5, 8. */
+export function tickDecimals(ticks: readonly number[]): number {
+  return Math.max(0, ...ticks.map(fractionDigits))
+}
+
+/**
+ * The decimals a chart writes its figures with: those of its most precise value, so 2.6 does not
+ * read 3. A computed value (a third, a sum in floating point) has no precision of its own: at most
+ * two, and more only where every value is so small that two would leave no figure.
+ */
+export function figureDecimals(values: readonly (number | null | undefined)[]): number {
+  const known = values.filter((value): value is number => value != null && Number.isFinite(value))
+  const largest = Math.max(0, ...known.map(Math.abs))
+  if (largest === 0) return 0
+  const cap = Math.min(6, Math.max(2, 1 - Math.floor(Math.log10(largest))))
+  return Math.max(0, ...known.map((value) => fractionDigits(Number(value.toFixed(cap)))))
 }
 
 export interface AxisScale {
@@ -110,15 +133,21 @@ export interface AxisScale {
   ticks: number[]
 }
 
-/** Round ticks from 0 to past `max`; with a `min` below 0 they run on to past that one too. */
-export function axisScale(max: number, steps = 4, min = 0): AxisScale {
+/** Without the float dust a multiple of a step leaves behind. */
+const tidy = (value: number): number => Number(value.toPrecision(12))
+
+/**
+ * Round ticks from 0 to past `max`; with a `min` below 0 they run on to past that one too. With
+ * `whole` (counts) no tick falls between two whole numbers.
+ */
+export function axisScale(max: number, steps = 4, min = 0, whole = false): AxisScale {
   const low = Math.min(0, min)
   const high = Math.max(0, max)
   if (high === low) return { min: 0, max: 1, ticks: [0, 1] }
   const raw = (high - low) / steps
   const magnitude = Math.pow(10, Math.floor(Math.log10(raw)))
   const normalized = raw / magnitude
-  const step =
+  const round =
     (normalized <= 1
       ? 1
       : normalized <= 2
@@ -128,19 +157,20 @@ export function axisScale(max: number, steps = 4, min = 0): AxisScale {
           : normalized <= 5
             ? 5
             : 10) * magnitude
+  const step = whole ? Math.max(1, Math.floor(round)) : round
   // Whole steps from 0, so one tick is exactly 0: the zero line.
   const last = Math.ceil(high / step)
   const ticks: number[] = []
-  for (let n = Math.floor(low / step); n <= last; n++) ticks.push(Number((n * step).toFixed(6)))
-  return { min: low < 0 ? ticks[0] : 0, max: last * step, ticks }
+  for (let n = Math.floor(low / step); n <= last; n++) ticks.push(tidy(n * step))
+  return { min: low < 0 ? ticks[0] : 0, max: ticks[ticks.length - 1], ticks }
 }
 
 /** The scale of the values as drawn: from 0 up, and below 0 only when a value is. */
 export function valueScale(values: number[], steps = 4): AxisScale {
   const low = Math.min(0, ...values)
-  return low < 0
-    ? axisScale(Math.max(0, ...values), steps, low)
-    : axisScale(Math.max(...values, 1), steps)
+  const high = Math.max(0, ...values)
+  // Only an axis without any figure ends at 1: shares of 0.02 to 0.08 would lie flat under it.
+  return axisScale(high || (low < 0 ? 0 : 1), steps, low, values.every(Number.isInteger))
 }
 
 /** More intervals than this and the ticks of a pair crowd each other. */
@@ -159,9 +189,7 @@ export function pairedScales(a: number[], b: number[]): [AxisScale, AxisScale] {
     const above = Math.max(...scales.map((s) => s.ticks.length - 1 - s.ticks.indexOf(0)))
     pair = scales.map(({ ticks }) => {
       const step = ticks[1] - ticks[0]
-      const all = Array.from({ length: below + above + 1 }, (_, i) =>
-        Number(((i - below) * step).toFixed(6)),
-      )
+      const all = Array.from({ length: below + above + 1 }, (_, i) => tidy((i - below) * step))
       return { min: all[0], max: all[all.length - 1], ticks: all }
     }) as [AxisScale, AxisScale]
     if (below + above <= PAIR_INTERVALS) break

@@ -14,7 +14,9 @@ const drawing = (variant: MapDrawing['variant'], values: MapDrawing['values']): 
   arrows: true,
   unit: '',
   max: 1,
+  low: 0,
   min: 1,
+  decimals: 0,
 })
 
 describe('an area on the map', () => {

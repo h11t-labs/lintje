@@ -270,7 +270,9 @@ export class LintjeMultiselect extends LintjeInputElement {
   }
 
   private choose(next: string[]): void {
+    if (this.isDisabled) return
     this.news = `${next.length} geselecteerd`
+    this.value = next
     this.announce(next)
   }
 

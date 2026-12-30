@@ -146,7 +146,7 @@ function panelFigure(value: MapValue, drawing: MapDrawing | undefined, unit: str
     return step ? `Punt ${formatNumber(step)} van ${formatNumber(count)}` : ''
   }
   if (value.value == null) return 'geen gegevens'
-  return withUnit(formatNumber(value.value), drawing?.unit ?? unit)
+  return withUnit(formatNumber(value.value, drawing?.decimals), drawing?.unit ?? unit)
 }
 
 /** How many marks an area chose, as its panel says it. */
